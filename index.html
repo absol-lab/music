@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.29">
+<meta name="app-version" content="3.30">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -265,6 +265,8 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
 .ppill{ appearance:none; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:999px; padding:5px 11px; min-height:32px; font-size:.78em; cursor:pointer; font-family:inherit; flex:none; }
 .ppill.on{ background:var(--acc); color:#1c1508; border-color:var(--acc); font-weight:700; }
 .ppill.pspd{ padding:4px 9px; min-height:28px; font-size:.75em; }
+.ambtn{ text-decoration:none; font-size:1.05em; line-height:1; padding:5px 13px; }
+.sheetctl .ambtn{ margin-left:auto; }
 .peff{ font-size:.75em; color:var(--sub); flex:none; }
 .peff b{ color:var(--acc); }
 .plbl{ font-size:.75em; color:var(--sub); flex:none; }
@@ -417,7 +419,7 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.29';
+const APP_VERSION='3.30';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -1062,6 +1064,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.30','2026-11-29','曲をApple Musicで開くボタンをつけた'],
  ['3.29','2026-11-29','図鑑を登録した人だけの表示にした'],
  ['3.28','2026-11-29','コードと＋の間隔を少し開けた'],
  ['3.27','2026-11-29','相関図・年表を削除した'],
@@ -1743,6 +1746,16 @@ function playToggleStrum(){
   const st=document.querySelector('.strumstrip');
   if(st){ st.classList.toggle('collapsed', !playState.strumOpen); const t=st.querySelector('.strum-tgl'); if(t) t.textContent=playState.strumOpen?'▴':'▾'; }
 }
+/* Apple Music link for the open song (v3.30): a stored amlink on the song
+   itself or in songMeta wins; otherwise fall back to an Apple Music search
+   for title + artist (same pattern as the catalog's amLink fallback). */
+function playAmUrl(song){
+  if(!song) return '';
+  const meta=(data.songMeta||{})[song.id]||{};
+  const stored=song.amlink||meta.amlink||'';
+  if(stored) return stored;
+  return 'https://music.apple.com/jp/search?term='+encodeURIComponent(((song.title||'')+' '+(song.artist||'')).trim());
+}
 function renderSong(){
   const el=$('v-play'); if(!el) return;
   const song=playSongById(playState.openId); if(!song){ backToPlayList(); return; }
@@ -1758,6 +1771,7 @@ function renderSong(){
   h+='<div class="prow sheetctl" id="sheetCtl">'
     +'<div class="pstep"><span>カポ</span><button onclick="playAdjCapo(-1)">−</button><span class="pv"><b>'+playState.capo+'</b></span><button onclick="playAdjCapo(1)">＋</button></div>'
     +'<button class="ppill'+(playState.easy?' on':'')+'" onclick="playToggleEasy()">かんたん</button>'
+    +'<a class="ppill ambtn" href="'+esc(playAmUrl(song))+'" target="_blank" rel="noopener" aria-label="Apple Musicで開く">♫</a>'
     +'<div class="ctlrow2"><span class="sheetctl-lbl">スクロール</span><input type="range" min="10" max="120" step="2" value="'+playState.scrollSpeed+'" oninput="playSetScrollSpeed(this.value)"></div>'
     +'</div>';
   if(secs.some(s=>s.name)){
@@ -1807,6 +1821,7 @@ function renderSong(){
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">カポ</span><span class="pstep"><button onclick="playAdjCapo(-1)">−</button><span class="pv"><b>'+playState.capo+'</b></span><button onclick="playAdjCapo(1)">＋</button></span></div>'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">かんたん</span><button class="ppill'+(playState.easy?' on':'')+'" onclick="playToggleEasy()">かんたん</button></div>'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">スクロール</span><input type="range" min="10" max="120" step="2" value="'+playState.scrollSpeed+'" oninput="playSetScrollSpeed(this.value)"></div>'
+    +'<div class="ctlpop-row"><span class="ctlpop-lbl">Apple Music</span><a class="ppill ambtn" href="'+esc(playAmUrl(song))+'" target="_blank" rel="noopener" aria-label="Apple Musicで開く">♫</a></div>'
     +'</div>';
   h+='</div>';
   el.innerHTML=h;
