@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.33">
+<meta name="app-version" content="3.35">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -417,7 +417,7 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.33';
+const APP_VERSION='3.35';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -552,7 +552,17 @@ function mergeData(a,b){
   const cids=new Set([...Object.keys(a.custom||{}),...Object.keys(b.custom||{})]);
   cids.forEach(id=>{ const x=a.custom[id], y=b.custom[id]; out.custom[id]=(!y)?x:(!x)?y:((+y.u||0)>(+x.u||0)?y:x); });
   const sids=new Set([...Object.keys(a.songs||{}),...Object.keys(b.songs||{})]);
-  sids.forEach(id=>{ const x=(a.songs||{})[id], y=(b.songs||{})[id]; out.songs[id]=(!y)?x:(!x)?y:((+y.u||0)>(+x.u||0)?y:x); });
+  sids.forEach(id=>{ const x=(a.songs||{})[id], y=(b.songs||{})[id];
+    if(!y){ out.songs[id]=x; return; }
+    if(!x){ out.songs[id]=y; return; }
+    const win=(+y.u||0)>(+x.u||0)? y : x;
+    const lose=(win===y)? x : y;
+    // v3.35 passthrough (the same hardening v3.27 applied to the artists data):
+    // start from the loser and overlay the winner, so a field only the loser
+    // carries — amlink today, anything tomorrow — is never silently wiped by
+    // the merge. The winner still wins every field it actually has.
+    out.songs[id]=Object.assign({}, lose, win);
+  });
   const smids=new Set([...Object.keys(a.songMeta||{}),...Object.keys(b.songMeta||{})]);
   smids.forEach(id=>{
     const x=(a.songMeta||{})[id], y=(b.songMeta||{})[id];
@@ -560,11 +570,15 @@ function mergeData(a,b){
     if(!y){ out.songMeta[id]=x; return; }
     const win=(+y.u||0)>(+x.u||0)? y : x;
     const lose=(win===y)? x : y;
-    const merged=Object.assign({}, win);
+    // v3.35 passthrough (as in the songs merge above): loser fields the winner
+    // lacks carry over wholesale, not just the named ones — an unknown field
+    // must never silently vanish in a merge.
+    const merged=Object.assign({}, lose, win);
     // keep lyrics payloads from the loser if the winner lacks them (a stale local meta must not wipe alignedBody/lyrics)
     if(!merged.alignedBody && lose.alignedBody) merged.alignedBody=lose.alignedBody;
     if(!merged.body && lose.body) merged.body=lose.body;
     if(!merged.lyrics && lose.lyrics) merged.lyrics=lose.lyrics;
+    if(!merged.amlink && lose.amlink) merged.amlink=lose.amlink;
     out.songMeta[id]=merged;
   });
   const aids=new Set([...Object.keys(a.artists||{}),...Object.keys(b.artists||{})]);
@@ -1031,6 +1045,8 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.35','2026-11-29','コード追加の二重登録と編集できない問題を直した'],
+ ['3.34','2026-11-29','Apple Musicリンクが同期で消える問題を直した'],
  ['3.33','2026-11-29','コード追加位置と譜面スクロールの飛びを直した'],
  ['3.32','2026-11-29','リクエストを図鑑の検索に統合した'],
  ['3.31','2026-11-29','探すを削除し、図鑑に検索欄とリクエストを戻した'],
@@ -1166,7 +1182,7 @@ function importData(inp){
   f.text().then(tx=>{ try{ data=normalizeData(JSON.parse(tx)); saveLocal(); renderRec(); renderLib(); alert('取り込みました'); }catch(e){ alert('読み込めませんでした：'+e.message); } });
 }
 /* ================= play: chord scores (U-FRET superior) ================= */
-const BUILTIN_SONGS=[{id:'sekai-wa-hiroiyo', title:'世界は広いよ', artist:'betcover!!', bpm:136, key:'B', capo:0, strum:'8ビートで前のめりに刻む。サビは開いて強く、Aメロはミュート気味に。B→Bmの切り替わりが一番効く所。', sections:[
+const BUILTIN_SONGS=[{id:'sekai-wa-hiroiyo', title:'世界は広いよ', artist:'betcover!!', bpm:136, key:'B', capo:0, amlink:'https://music.apple.com/jp/album/1469032628?i=1469032634', strum:'8ビートで前のめりに刻む。サビは開いて強く、Aメロはミュート気味に。B→Bmの切り替わりが一番効く所。', sections:[
  {name:'Aメロ', bars:['Bm | B | D#m | C#m','B | E | B | D#m','C#m | B | E | G#m','F# | B']},
  {name:'プレコーラス', bars:['C#m | D#m | G#m | F#','C#m | B | D#m | E','F#']},
  {name:'サビ（基本形）', bars:['E | F# | B | B','E | F# | B | B']},
@@ -1840,7 +1856,12 @@ let insMarkCtx=null;
    add / delete patch ONLY the affected segment or bar-cell node in place:
    the rest of the sheet DOM (and the scroll position) is never touched.
    iOS WebKit ghosts/duplicates painted rows when #sheetWrap's innerHTML is
-   rebuilt while scrolled, which is why the full rebuild had to go. */
+   rebuilt while scrolled, which is why the full rebuild had to go.
+   v3.35: EVERY patch path (edit / insert / delete, lyric and bar) ends with
+   the renumber pass for its line/row, so the indices baked into each node's
+   onclick are always rewritten from the node's live DOM position — a node
+   can never be left pointing at a different segment than the one it shows
+   (the "this chord won't open for editing" failure). */
 function segHTML(si, li, sgi, sg){
   if(!sg.chord) return '<span class="seg plain" data-idx="'+sgi+'"><span class="seg-top"></span><span class="seg-lyr">'+esc(sg.text)+'</span></span>';
   const cd=chordDiagram(sg.chord, 48), dc=cd.name;
@@ -1945,6 +1966,7 @@ function patchSheetForEdit(ctx){
       const old=segEls(line)[ctx.idx];
       if(!old || !ln.segs || !ln.segs[ctx.idx]){ renderSong(); return; }
       line.replaceChild(elFromHTML(segHTML(ctx.si, ctx.li, ctx.idx, ln.segs[ctx.idx])), old);
+      renumberLyricLine(line, ctx.si, ctx.li);
     }else{
       if(!ln.segs || !ln.segs[ctx.at]){ renderSong(); return; }
       const segs=segEls(line);
@@ -1971,6 +1993,7 @@ function patchSheetForEdit(ctx){
     }
     if(!old || !parts[ctx.pi] || parts[ctx.pi][ctx.ti]==null){ renderSong(); return; }
     row.replaceChild(elFromHTML(barCellHTML(ctx.si, ctx.li, ctx.pi, ctx.ti, parts[ctx.pi][ctx.ti])), old);
+    renumberBarRow(row, ctx.si, ctx.li);
   }else if(ctx.kind==='ins-bar'){
     const g=ctx.pi+1;
     if(!parts[g] || !parts[g].length){ renderSong(); return; }
@@ -2001,6 +2024,7 @@ function patchSheetForDelete(ctx){
     const old=segEls(line)[ctx.idx];
     if(!old || !ln.segs || !ln.segs[ctx.idx]){ renderSong(); return; }
     line.replaceChild(elFromHTML(segHTML(ctx.si, ctx.li, ctx.idx, ln.segs[ctx.idx])), old);
+    renumberLyricLine(line, ctx.si, ctx.li);
     return;
   }
   if(ctx.kind==='bar'){
@@ -2207,7 +2231,7 @@ function openChordEditor(ctx){
   else if(ctx.kind==='ins-seg'){ if(!ln.segs || ctx.at<0 || ctx.at>ln.segs.length) return; }
   else if(ctx.kind==='ins-bar'){ const parts=barLineTokens(ln.raw); if(ctx.pi<-1 || ctx.pi>=parts.length) return; }
   else return;
-  ctx.sections=sections; ctx.srcKind=src.kind; ctx.songId=song.id; ctx.tab='name'; ctx.mode=isAdd? 'add':'edit'; ctx.delArmed=false;
+  ctx.sections=sections; ctx.srcKind=src.kind; ctx.songId=song.id; ctx.tab='name'; ctx.mode=isAdd? 'add':'edit'; ctx.delArmed=false; ctx.consumed=false;
   /* add mode (v3.25): the panel title names the anchor (the preceding chord's
      DISPLAY name, or 先頭 at the start), and the sheet shows the .insmark slot
      at the exact landing spot while the panel is open. */
@@ -2257,7 +2281,7 @@ function openChordEditor(ctx){
     +'<div class="note" id="ceBoardErr" style="color:#e5484d;display:none;margin-top:4px">候補からコードを選んでください</div>'
     +'<div style="margin-top:8px"><button class="btn small" onclick="fbClear(\'ce\')">クリア</button></div>'
     +'</div>';
-  h+='<div class="btnrow"><button class="btn primary" onclick="playApplyChordEdit()">'+(isAdd? '追加':'変更')+'</button><button class="btn" onclick="closeDetail()">キャンセル</button></div>';
+  h+='<div class="btnrow"><button class="btn primary" id="ceApplyBtn" onclick="playApplyChordEdit()">'+(isAdd? '追加':'変更')+'</button><button class="btn" onclick="closeDetail()">キャンセル</button></div>';
   if(!isAdd){
     h+='<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><button class="btn small" id="ceDelBtn" onclick="playDeleteChord()">このコードを削除</button><div class="note" style="margin-top:4px">タップした位置のコードだけを消します（歌詞は残ります。小節形式では、そのコードだけのセルはセルごと消えます）。誤タップ防止のため、削除は2回タップで実行されます。</div></div>';
   }
@@ -2300,7 +2324,7 @@ function persistChordEdit(ctx, text){
   return true;
 }
 function playApplyChordEdit(){
-  const ctx=chordEditCtx; if(!ctx) return;
+  const ctx=chordEditCtx; if(!ctx || ctx.consumed) return;
   let token='';
   if(ctx.tab==='board'){
     // fretboard tab: the selected candidate name + the board's fingering as an annotation.
@@ -2317,6 +2341,16 @@ function playApplyChordEdit(){
   }
   const sec=ctx.sections[ctx.si]; if(!sec) return;
   const ln=sec.lines[ctx.li]; if(!ln) return;
+  /* v3.35: one panel submission applies exactly once. The handler used to
+     trust the global session ctx with no idempotency, so a duplicated
+     dispatch of the same tap (both apply paths — name tab and fretboard tab —
+     funnel into this one function) re-ran the splice below and persisted the
+     same chord twice. Consume the session at the commit point and disable
+     the button; any later dispatch against this session is a no-op.
+     (Validation failures above return BEFORE this point, so the user can
+     fix the input and retry.) */
+  ctx.consumed=true;
+  const ab=$('ceApplyBtn'); if(ab) ab.disabled=true;
   if(ctx.kind==='seg'){ if(!ln.segs || !ln.segs[ctx.idx]) return; ln.segs[ctx.idx].chord=token; }
   else if(ctx.kind==='bar'){ const parts=barLineTokens(ln.raw); if(!parts[ctx.pi] || parts[ctx.pi][ctx.ti]==null) return; parts[ctx.pi][ctx.ti]=token; ln.raw=barLineJoin(parts); }
   else if(ctx.kind==='ins-seg'){
@@ -2343,13 +2377,16 @@ function playApplyChordEdit(){
    tapped position is removed, the lyric text stays. Bar format: remove just
    that chord from its cell, or the whole cell when it was the cell's only chord. */
 function playDeleteChord(){
-  const ctx=chordEditCtx; if(!ctx || ctx.mode!=='edit') return;
+  const ctx=chordEditCtx; if(!ctx || ctx.mode!=='edit' || ctx.consumed) return;
   if(!ctx.delArmed){
     ctx.delArmed=true;
     const btn=$('ceDelBtn');
     if(btn){ btn.textContent='本当に削除する'; btn.classList.add('danger'); }
     return;
   }
+  /* v3.35: same one-shot rule as playApplyChordEdit — the executing tap
+     consumes the session, so a duplicated dispatch cannot delete twice. */
+  ctx.consumed=true;
   const sec=ctx.sections[ctx.si]; if(!sec) return;
   const ln=sec.lines[ctx.li]; if(!ln) return;
   if(ctx.kind==='seg'){
@@ -2469,7 +2506,7 @@ function playSaveSong(){
   const editId=playState.editingId;
   const _es=editId? playSongById(editId):null; const existing=(_es && !_es.builtin)? (data.songs||{})[editId] : null;
   const id=existing? editId : ('s'+Date.now());
-  data.songs[id]={title:title, artist:artist, bpm:bpm, key:key, capo:capo, body:body, memo:memo, strum:memo, u:Date.now(), del:false};
+  data.songs[id]=Object.assign({}, existing||{}, {title:title, artist:artist, bpm:bpm, key:key, capo:capo, body:body, memo:memo, strum:memo, u:Date.now(), del:false});
   saveLocal();
   playState.editingId=null;
   openPlaySong(id);
