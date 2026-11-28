@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.30">
+<meta name="app-version" content="3.31">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -401,7 +401,6 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
 <main>
   <section class="view on" id="v-rec"></section>
   <section class="view" id="v-art"></section>
-  <section class="view" id="v-genre"></section>
   <section class="view" id="v-lib"></section>
   <section class="view" id="v-play"></section>
   <section class="view" id="v-set"></section>
@@ -411,7 +410,6 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
 <nav id="nav">
   <button data-v="rec" class="on" onclick="go('rec')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg><span>おすすめ</span></button>
   <button data-v="art" onclick="go('art')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span>図鑑</span></button>
-  <button data-v="genre" onclick="go('genre')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span>探す</span></button>
   <button data-v="lib" onclick="go('lib')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="2.3"/></svg><span>マイ記録</span></button>
   <button data-v="play" onclick="go('play')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span>弾く</span></button>
   <button data-v="set" onclick="go('set')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.2v2.7M12 18.1v2.7M3.2 12h2.7M18.1 12h2.7M5.8 5.8l1.9 1.9M16.3 16.3l1.9 1.9M18.2 5.8l-1.9 1.9M7.7 16.3l-1.9 1.9"/></svg><span>設定</span></button>
@@ -419,7 +417,7 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.30';
+const APP_VERSION='3.31';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -609,7 +607,7 @@ function setRating(id, patch){
 }
 function clearRating(id){ data.ratings[id]={s:'',stars:0,memo:'',u:Date.now(),del:true}; saveLocal(); renderRec(); renderLib(); renderSyncStatus(); }
 /* ================= views ================= */
-const VIEW_ORDER=['rec','art','genre','lib','play','set'];
+const VIEW_ORDER=['rec','art','lib','play','set'];
 let tabHist=[];
 function go(v, isBack){
   if(typeof stopPlayFx==='function') stopPlayFx();
@@ -624,7 +622,7 @@ function go(v, isBack){
   el.classList.add((isBack || VIEW_ORDER.indexOf(v)<VIEW_ORDER.indexOf(prev))? 'bwd':'fwd');
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
   window.scrollTo(0,0);
-  if(v==='genre') loadRequests();
+  if(v==='art') loadRequests();
 }
 function backTab(){ if(!tabHist.length) return false; const v=tabHist.pop(); go(v, true); return true; }
 function amLink(c){ return c[8] || ('https://music.apple.com/jp/search?term='+encodeURIComponent(c[2]+' '+c[1])); }
@@ -805,78 +803,11 @@ const ARTISTS=[
 ["krall","Diana Krall","1964–",["ジャズ"],"カナダのピアニスト／歌手。スモーキーな歌声とピアノで知られる。","The Look of Love／Live in Paris"]
 ];
 const GENRES=[["ジャズ",["ジャズ"]],["クラシック／現代音楽",["クラシック","現代音楽"]],["ロック",["ロック","オルタナ","グランジ","シューゲイザー"]],["パンク",["パンク"]],["ソウル／R&B",["ソウル","R&B","ファンク"]],["ヒップホップ",["ヒップホップ"]],["エレクトロニカ",["エレクトロニカ","エレクトロニック","アンビエント","トリップホップ","テクノ"]],["ポップ",["ポップ"]],["ブルース",["ブルース"]],["フォーク／SSW",["フォーク","シンガーソングライター","アメリカーナ"]],["ムード音楽",["ムード","ラウンジ","イージー"]]];
-function gMatch(str, toks){ return toks.some(t=>String(str||'').includes(t)); }
-function genreAlbums(key){ const g=GENRES.find(x=>x[0]===key); return g? CATALOG.filter(c=>gMatch(c[4], g[1])) : []; }
-function genreArtists(key){ const g=GENRES.find(x=>x[0]===key); return g? allArtists().filter(a=>a[3].some(x=>gMatch(x,g[1]))) : []; }
-function genreEvents(key){ const g=GENRES.find(x=>x[0]===key); return g? TIMELINE.filter(ev=>gMatch(ev[2], g[1])) : []; }
-function genreKeyFor(label){ const g=GENRES.find(x=>gMatch(label, x[1])); return g? g[0] : null; }
-let curGenre=null, artQuery='';
-function goGenre(key){ curGenre=key; browseMode='genre'; go('genre'); renderGenre(); }
-let browseMode='genre', selDecade=null, selTag=null, selMoodAxis='sen';
-function decadesList(){ const s=new Set(); CATALOG.forEach(c=>s.add(Math.floor(c[3]/10)*10)); TIMELINE.forEach(e=>s.add(Math.floor(e[0]/10)*10)); return [...s].sort((a,b)=>a-b); }
-function eraAlbums(d){ return CATALOG.filter(c=>Math.floor(c[3]/10)*10===d); }
-function eraEvents(d){ return TIMELINE.filter(e=>Math.floor(e[0]/10)*10===d); }
-function eraArtists(d){ return allArtists().filter(a=>{ const m=String(a[2]).match(/(\d{4})/); if(!m) return false; const st=+m[1]; const m2=String(a[2]).match(/–(\d{4})/); const en=m2? +m2[1] : 2026; return st<d+10 && en>=d; }); }
-function tagList(){ const m=new Map(); const add=t=>{ if(t) m.set(t,(m.get(t)||0)+1); }; CATALOG.forEach(c=>add(c[4])); allArtists().forEach(a=>a[3].forEach(add)); TIMELINE.forEach(e=>add(e[2])); return [...m.entries()].sort((a,b)=>b[1]-a[1]); }
-function tagAlbums(t){ return CATALOG.filter(c=>c[4]===t||c[4].includes(t)); }
-function tagArtists(t){ return allArtists().filter(a=>a[3].some(g=>g===t||g.includes(t))); }
-function tagEvents(t){ return TIMELINE.filter(e=>e[2]===t); }
+let artQuery='';
 let reqDraft={type:'add', name:'', note:''};
-function renderGenre(){
-  const _rqN=$('req-name'); if(_rqN) reqDraft={type:(($('req-type')||{}).value||'add'), name:_rqN.value||'', note:(($('req-note')||{}).value||'')};
-  const modes=[['genre','ジャンル'],['era','年代'],['mood','ムード'],['tag','カテゴリ']];
-  let h='<div class="secttl">探す</div><div class="chiprow">'+modes.map(m=>'<button class="tagchip'+(browseMode===m[0]?' on':'')+'" onclick="browseMode=\''+m[0]+'\';renderGenre()">'+m[1]+'</button>').join('')+'</div>';
-  if(browseMode==='genre'){
-    if(!curGenre){
-      h+='<div class="gchips">';
-      GENRES.forEach(g=>{ const n=genreAlbums(g[0]).length+genreArtists(g[0]).length+genreEvents(g[0]).length; if(n) h+='<button class="gchip" onclick="goGenre(\''+g[0]+'\')">'+esc(g[0])+'<span>'+n+'件</span></button>'; });
-      h+='</div>';
-    } else {
-      const al=genreAlbums(curGenre), ar=genreArtists(curGenre), ev=genreEvents(curGenre);
-      h+='<button class="btn small" onclick="curGenre=null;renderGenre()">← ジャンル一覧</button><div class="secttl" style="margin-top:10px">'+esc(curGenre)+'</div>';
-      if(al.length) h+='<div class="gseclbl">アルバム</div>'+albumRows(al);
-      if(ar.length) h+='<div class="gseclbl">アーティスト</div>'+artistTiles(ar);
-      if(ev.length) h+='<div class="gseclbl">年表</div>'+eventRows(ev);
-    }
-  } else if(browseMode==='era'){
-    if(selDecade===null){
-      h+='<div class="gchips">'+decadesList().map(d=>'<button class="gchip" onclick="selDecade='+d+';renderGenre()">'+d+'年代<span>'+(eraAlbums(d).length+eraArtists(d).length+eraEvents(d).length)+'件</span></button>').join('')+'</div>';
-    } else {
-      const d=selDecade, al=eraAlbums(d), ar=eraArtists(d), ev=eraEvents(d);
-      h+='<button class="btn small" onclick="selDecade=null;renderGenre()">← 年代一覧</button><div class="secttl" style="margin-top:10px">'+d+'年代</div>';
-      if(al.length) h+='<div class="gseclbl">アルバム</div>'+albumRows(al);
-      if(ar.length) h+='<div class="gseclbl">アーティスト</div>'+artistTiles(ar);
-      if(ev.length) h+='<div class="gseclbl">年表</div>'+eventRows(ev);
-    }
-  } else if(browseMode==='mood'){
-    const axI=AXES.findIndex(a=>a[0]===selMoodAxis);
-    h+='<div class="chiprow">'+AXES.map(([k,l])=>'<button class="tagchip'+(selMoodAxis===k?' on':'')+'" onclick="selMoodAxis=\''+k+'\';renderGenre()">'+l+'</button>').join('')+'</div>';
-    const list=CATALOG.slice().sort((a,b)=> (b[5][axI]-a[5][axI]) || a[1].localeCompare(b[1]));
-    h+=list.map(c=>'<div class="grow2" onclick="openAlbum(\''+c[0]+'\')" style="cursor:pointer">'+coverHtml(c,'gsm')+'<div style="flex:1;min-width:0"><div style="font-size:.95em">'+esc(c[1])+'</div><div class="ameta">'+esc(c[2])+' ・ '+c[3]+'</div></div><span style="color:var(--acc);font-size:.8em;letter-spacing:2px">'+'●'.repeat(c[5][axI])+'<span style="color:var(--sub)">'+'●'.repeat(5-c[5][axI])+'</span></span></div>').join('');
-  } else {
-    if(!selTag){
-      h+='<div class="chiprow">'+tagList().map(([t,n])=>'<button class="tagchip" onclick="selTag=\''+t+'\';renderGenre()">'+esc(t)+' ('+n+')</button>').join('')+'</div>';
-    } else {
-      const al=tagAlbums(selTag), ar=tagArtists(selTag), ev=tagEvents(selTag);
-      h+='<button class="btn small" onclick="selTag=null;renderGenre()">← カテゴリ一覧</button><div class="secttl" style="margin-top:10px">'+esc(selTag)+'</div>';
-      if(al.length) h+='<div class="gseclbl">アルバム</div>'+albumRows(al);
-      if(ar.length) h+='<div class="gseclbl">アーティスト</div>'+artistTiles(ar);
-      if(ev.length) h+='<div class="gseclbl">年表</div>'+eventRows(ev);
-    }
-  }
-  h+='<div class="secttl" style="margin-top:24px">リクエスト</div>'
-   +'<div style="display:grid;gap:8px"><select id="req-type" class="textin"><option value="add"'+(reqDraft.type==='add'?' selected':'')+'>アーティスト追加</option><option value="info"'+(reqDraft.type==='info'?' selected':'')+'>情報リクエスト</option></select>'
-   +'<input id="req-name" class="textin" type="text" placeholder="アーティスト名" autocomplete="off" value="'+escA(reqDraft.name)+'">'
-   +'<textarea id="req-note" rows="2" placeholder="補足（任意：代表作、直してほしい点など）">'+esc(reqDraft.note)+'</textarea>'
-   +'<div><button class="btn small primary" onclick="sendRequest()">リクエストを送る</button></div>'
-   +'<div class="note" id="reqmsg"></div></div>'
-   +'<div id="reqhist" style="margin-top:6px"></div>';
-  $('v-genre').innerHTML=h;
-  renderReqHist();
-}
 function jumpArtist(id){ openArtist(id); }
 function refreshArtResults(){ const g=$('artgrid'), s=$('artsugg'), al=$('artalbums'); if(g) g.innerHTML=artGridHtml(); if(s) s.innerHTML=artSuggestHtml(); if(al) al.innerHTML=artAlbumHtml(); }
-function artGridHtml(){ const q=normText(artQuery); const all=allArtists(); const list=all.filter(a=>!q || normText(artistSearchText(a)).includes(q)); if(!list.length){ if(!all.length && !q) return '<div class="note">まだ誰も登録されていません。追加したい人は「探す」タブ下部のリクエストから送れます。</div>'; return ''; } return artistTiles(list); }
+function artGridHtml(){ const q=normText(artQuery); const all=allArtists(); const list=all.filter(a=>!q || normText(artistSearchText(a)).includes(q)); if(!list.length){ if(!all.length && !q) return '<div class="note">まだ誰も登録されていません。追加したい人は下のリクエストから送れます。</div>'; return ''; } return artistTiles(list); }
 function artAlbumHtml(){ const q=normText(artQuery); if(!q) return ''; const list=CATALOG.filter(c=>normText(c[1]+' '+c[2]).includes(q)); if(!list.length) return ''; return '<div class="gseclbl">アルバム</div>'+albumRows(list); }
 function artSuggestHtml(){
   const q=normText(artQuery); if(!q) return '';
@@ -884,14 +815,22 @@ function artSuggestHtml(){
   if(hit) return '';
   const cand=allArtists().map(a=>{ const names=[a[1]].concat(ALIASES[a[0]]||[]); return {a:a, d:Math.min.apply(null, names.map(n=>lev(q, normText(n))))}; })
     .filter(x=>x.d<=Math.max(2, Math.floor(q.length/2))).sort((x,y)=>x.d-y.d).slice(0,3);
-  if(!cand.length) return '<div class="note">見つかりませんでした。「探す」タブ下部のリクエストから追加を送れます。</div>';
+  if(!cand.length) return '<div class="note">見つかりませんでした。下のリクエストから追加を送れます。</div>';
   return '<div class="note">もしかして：</div><div class="chiprow">'+cand.map(x=>'<button class="tagchip" onclick="artQuery=\''+x.a[1]+'\';renderArtists()">'+esc(x.a[1])+'</button>').join('')+'</div>';
 }
 function renderArtists(){
+  const _rqN=$('req-name'); if(_rqN) reqDraft={type:(($('req-type')||{}).value||'add'), name:_rqN.value||'', note:(($('req-note')||{}).value||'')};
   $('v-art').innerHTML='<div class="secttl">アーティスト図鑑</div>'
-   +'<input id="artq" type="search" placeholder="名前・ジャンルで検索" value="'+esc(artQuery)+'" oninput="artQuery=this.value;refreshArtResults()" style="width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);margin-bottom:12px;box-sizing:border-box">'
-   +'<div id="artsugg"></div><div id="artgrid"></div><div id="artalbums"></div>';
-  refreshArtResults();
+   +'<input id="artq" class="textin" type="search" placeholder="名前・別名・ジャンルで検索" value="'+esc(artQuery)+'" oninput="artQuery=this.value;refreshArtResults()" style="margin-bottom:12px">'
+   +'<div id="artsugg"></div><div id="artgrid"></div><div id="artalbums"></div>'
+   +'<div class="secttl" style="margin-top:24px">リクエスト</div>'
+   +'<div style="display:grid;gap:8px"><select id="req-type" class="textin"><option value="add"'+(reqDraft.type==='add'?' selected':'')+'>アーティスト追加</option><option value="info"'+(reqDraft.type==='info'?' selected':'')+'>情報リクエスト</option></select>'
+   +'<input id="req-name" class="textin" type="text" placeholder="アーティスト名" autocomplete="off" value="'+escA(reqDraft.name)+'">'
+   +'<textarea id="req-note" rows="2" placeholder="補足（任意：代表作、直してほしい点など）">'+esc(reqDraft.note)+'</textarea>'
+   +'<div><button class="btn small primary" onclick="sendRequest()">リクエストを送る</button></div>'
+   +'<div class="note" id="reqmsg"></div></div>'
+   +'<div id="reqhist" style="margin-top:6px"></div>';
+  refreshArtResults(); renderReqHist();
 }
 
 const ALIASES={"armstrong": ["ルイ・アームストロング", "サッチモ", "Satchmo"], "ellington": ["デューク・エリントン"], "hawkins": ["コールマン・ホーキンス"], "basie": ["カウント・ベイシー"], "young": ["レスター・ヤング", "プレズ"], "tatum": ["アート・テイタム"], "parker": ["チャーリー・パーカー", "バード", "Bird"], "gillespie": ["ディジー・ガレスピー"], "monk": ["セロニアス・モンク"], "powell": ["バド・パウエル"], "getz": ["スタン・ゲッツ"], "brubeck": ["デイヴ・ブルーベック"], "baker": ["チェット・ベイカー"], "miles": ["マイルス・デイヴィス", "マイルス・デウィス"], "mingus": ["チャールズ・ミンガス"], "evans": ["ビル・エヴァンス", "ビル・エバンス"], "cannonball": ["キャノンボール・アダレイ"], "silver": ["ホレス・シルヴァー"], "rollins": ["ソニー・ロリンズ"], "brown": ["クリフォード・ブラウン"], "blakey": ["アート・ブレイキー"], "coltrane": ["ジョン・コルトレーン", "トレーン", "Trane"], "shorter": ["ウェイン・ショーター"], "tyner": ["マッコイ・タイナー"], "ornette": ["オーネット・コールマン"], "dolphy": ["エリック・ドルフィー"], "sunra": ["サン・ラ"], "cecil": ["セシル・テイラー"], "alice": ["アリス・コルトレーン"], "pharoah": ["ファラオ・サンダース"], "hancock": ["ハービー・ハンコック"], "hubbard": ["フレディ・ハバード"], "corea": ["チック・コリア"], "jarrett": ["キース・ジャレット"], "metheny": ["パット・メセニー"], "marsalis": ["ウィントン・マルサリス"], "kamasi": ["カマシ・ワシントン"], "gleason": ["ジャッキー・グリーソン"], "badalamenti": ["アンジェロ・バダラメンティ"], "cruise": ["ジュリー・クルーズ"], "fiona": ["フィオナ・アップル"], "buckley": ["ジェフ・バックリィ", "ジェフ・バックリー"], "walker": ["スコット・ウォーカー"], "johnston": ["ダニエル・ジョンストン"], "bjork": ["ビョーク"], "kate": ["ケイト・ブッシュ"], "waits": ["トム・ウェイツ"], "nina": ["ニーナ・シモン"], "paert": ["アルヴォ・ペルト"], "krall": ["ダイアナ・クラール"], "morton": ["ジェリー・ロール・モートン"], "oliver": ["キング・オリヴァー"], "bechet": ["シドニー・ベシェ"], "henderson": ["フレッチャー・ヘンダーソン"], "goodman": ["ベニー・グッドマン"], "django": ["ジャンゴ・ラインハルト"], "christian": ["チャーリー・クリスチャン"], "hines": ["アール・ハインズ"], "marylouwilliams": ["メアリー・ルー・ウィリアムズ"], "hodges": ["ジョニー・ホッジス"], "webster": ["ベン・ウェブスター"], "eldridge": ["ロイ・エルドリッジ"], "holiday": ["ビリー・ホリデイ", "レディ・デイ"], "ella": ["エラ・フィッツジェラルド"], "vaughan": ["サラ・ヴォーン"], "natkingcole": ["ナット・キング・コール"], "roach": ["マックス・ローチ"], "kennyclarke": ["ケニー・クラーク"], "gordon": ["デクスター・ゴードン"], "navarro": ["ファッツ・ナヴァロ"], "morgan": ["リー・モーガン"], "joehenderson": ["ジョー・ヘンダーソン"], "elvin": ["エルヴィン・ジョーンズ"], "roncarter": ["ロン・カーター"], "chambers": ["ポール・チェンバース"], "wes": ["ウェス・モンゴメリー"], "gilevans": ["ギル・エヴァンス"], "jamal": ["アーマッド・ジャマル"], "peterson": ["オスカー・ピーターソン"], "miltjackson": ["ミルト・ジャクソン"], "mulligan": ["ジェリー・マリガン"], "konitz": ["リー・コニッツ"], "pepper": ["アート・ペッパー"], "ayler": ["アルバート・アイラー"], "doncherry": ["ドン・チェリー"], "shepp": ["アーチー・シェップ"], "haden": ["チャーリー・ヘイデン"], "carlabley": ["カーラ・ブレイ"], "braxton": ["アンソニー・ブラクストン"], "tonywilliams": ["トニー・ウィリアムス"], "mclaughlin": ["ジョン・マクラフリン"], "zawinul": ["ジョー・ザヴィヌル"], "jaco": ["ジャコ・パストリアス"], "frisell": ["ビル・フリゼール"], "scofield": ["ジョン・スコフィールド"], "mehldau": ["ブラッド・メルドー"], "glasper": ["ロバート・グラスパー"], "spalding": ["エスペランサ・スポルディング"], "nubya": ["ヌビア・ガルシア"], "makaya": ["マカヤ・マクレイヴン"], "vijay": ["ヴィジェイ・アイヤー"], "toshiko": ["秋吉敏子"], "sadao": ["渡辺貞夫"], "hino": ["日野皓正"], "yamashita": ["山下洋輔"]};
@@ -930,7 +869,7 @@ function openArtist(id){
   let h='<div style="display:flex;gap:14px;align-items:flex-start">'
     +(p? '<img src="'+p+'" alt="" style="width:104px;height:104px;object-fit:cover;border-radius:14px;border:1px solid var(--line)">':'')
     +'<div style="flex:1;min-width:0"><div class="atitle" style="font-size:1.15em">'+esc(a[1])+'</div><div class="ameta">'+esc(a[2])+'</div>'
-    +'<div class="chiprow">'+a[3].map(g=>{ const k=genreKeyFor(g); return k? '<button class="tagchip" onclick="closeDetail();goGenre(\''+k+'\')">'+esc(g)+'</button>' : '<span class="tagchip">'+esc(g)+'</span>'; }).join('')+'</div></div>'
+    +'<div class="chiprow">'+a[3].map(g=>'<span class="tagchip">'+esc(g)+'</span>').join('')+'</div></div>'
     +'<button class="btn small" onclick="closeDetail()">✕</button></div>';
   if(a[4]) h+='<div class="areason" style="margin-top:10px">'+esc(a[4])+'</div>';
   if(a[5]) h+='<div class="ameta" style="margin-top:6px">代表作：'+esc(a[5])+'</div>';
@@ -941,7 +880,7 @@ function openArtist(id){
   if(con.length) h+=con.map(x=>'<div class="grow2"><div style="flex:1;min-width:0"><div style="font-size:.92em">'+x.date+'　'+esc(x.venue)+'（'+esc(x.city)+'）</div><div class="ameta">'+esc(x.title)+'</div></div><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="'+x.url+'" target="_blank" rel="noopener">公式</a></div>').join('');
   else h+='<div class="note">現在、確認済みの日本の公演はありません。</div>';
   h+='<div class="btnrow"><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="https://www.songkick.com/search?query='+encodeURIComponent(a[1])+'" target="_blank" rel="noopener">Songkickで公演を探す</a></div>';
-  h+='<div class="btnrow" style="margin-top:14px"><button class="btn small" onclick="closeDetail();go(\'genre\');setTimeout(()=>prefillRequest(\'info\',\''+esc(a[1]).replace(/'/g,"\\'")+'\'),80)">この人の情報をリクエスト</button></div>';
+  h+='<div class="btnrow" style="margin-top:14px"><button class="btn small" onclick="closeDetail();go(\'art\');setTimeout(()=>prefillRequest(\'info\',\''+esc(a[1]).replace(/'/g,"\\'")+'\'),80)">この人の情報をリクエスト</button></div>';
   openSheet(h);
 }
 function openAlbum(id){
@@ -999,9 +938,7 @@ function albumRows(list){
 function artistTiles(list){
   return '<div class="agrid">'+list.map(a=>{ const p=artistPortrait(a); return '<button class="atile" onclick="openArtist(\''+a[0]+'\')">'+(p? '<img src="'+p+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':'<div class="aph">'+esc(a[1].slice(0,1))+'</div>')+'<div class="aname">'+esc(a[1])+'</div></button>'; }).join('')+'</div>';
 }
-function eventRows(list){
-  return list.slice().sort((a,b)=>a[0]-b[0]).map(e=>'<div class="grow2"><span class="tl-year">'+e[0]+'</span><div style="font-size:.92em">'+esc(e[1])+'</div></div>').join('');
-}
+
 
 
 function renderLib(){
@@ -1064,6 +1001,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.31','2026-11-29','探すを削除し、図鑑に検索欄とリクエストを戻した'],
  ['3.30','2026-11-29','曲をApple Musicで開くボタンをつけた'],
  ['3.29','2026-11-29','図鑑を登録した人だけの表示にした'],
  ['3.28','2026-11-29','コードと＋の間隔を少し開けた'],
@@ -2863,7 +2801,7 @@ async function syncNow(reason){
     if(changed) await relayCall('put', DRIVE_FILE_NAME, JSON.stringify(merged));
     data=merged; storeSet(LS_DATA, JSON.stringify(data));
     syncStatus='synced'; lastSyncAt=Date.now();
-    renderRec(); renderLib(); renderArtists(); renderGenre(); try{ if(typeof renderPlay==='function') renderPlay(); }catch(e){}
+    renderRec(); renderLib(); renderArtists(); try{ if(typeof renderPlay==='function') renderPlay(); }catch(e){}
   }catch(e){ syncStatus='error'; syncErr=(e&&e.message)||String(e); }
   syncRunning=false; renderSyncStatus();
 }
@@ -2987,7 +2925,7 @@ function selfUpdate(fromFg){
 function boot(){
   $('verBadge').textContent='v'+APP_VERSION;
   applyUi(); renderBell(); initSwipe(); initSheetSwipe();
-  renderRec(); renderLib(); renderSet(); renderArtists(); renderGenre(); renderSyncStatus(); try{ renderPlay(); }catch(e){}
+  renderRec(); renderLib(); renderSet(); renderArtists(); renderSyncStatus(); try{ renderPlay(); }catch(e){}
   const veil=$('veil'); if(veil){ veil.style.opacity='0'; setTimeout(()=>veil.remove(), 700); }
   if(relayReady()) syncNow('startup');
   selfUpdate();
