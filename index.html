@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.35">
+<meta name="app-version" content="3.37">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -417,7 +417,7 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.35';
+const APP_VERSION='3.37';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -1045,6 +1045,8 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.37','2026-11-29','編集後の譜面表示がデータとずれる問題を直した'],
+ ['3.36','2026-11-29','名前入力でmMaj7などのコード名も受け付けるようにした'],
  ['3.35','2026-11-29','コード追加の二重登録と編集できない問題を直した'],
  ['3.34','2026-11-29','Apple Musicリンクが同期で消える問題を直した'],
  ['3.33','2026-11-29','コード追加位置と譜面スクロールの飛びを直した'],
@@ -1208,12 +1210,22 @@ function transposeChord(name, semitones){
   let s=((semitones%12)+12)%12;
   return NOTES[(p.idx+s)%12]+p.suffix;
 }
+/* Suffix aliases users type that the engine writes differently (v3.36):
+   the canonical display forms are the CHORD_FORMULAS spellings ('maj7',
+   'mMaj7'), so typed 'M7'/'Maj7'/'mmaj7'/'mM7' are stored canonically.
+   Root ♭→♯ normalization rides on parseChord's FLATMAP, as before.
+   Anything not in the alias table passes through with its suffix intact. */
+const SUFFIX_ALIASES={'M7':'maj7','Maj7':'maj7','mmaj7':'mMaj7','mM7':'mMaj7'};
+function normalizeChordName(name){
+  const p=parseChord(name); if(!p) return null;
+  return p.root+(SUFFIX_ALIASES[p.suffix]||p.suffix);
+}
 function isMinorSuffix(suf){ return /^m(?!aj)/.test(suf||''); }
 const OPEN_SHAPES={
  'C':[-1,3,2,0,1,0],'C7':[-1,3,2,3,1,0],'Cmaj7':[-1,3,2,0,0,0],'Cm':[-1,3,1,0,1,3],
  'G':[3,2,0,0,0,3],'G7':[3,2,0,0,0,1],'Gmaj7':[3,2,0,0,0,2],'Gm':[3,1,0,0,3,3],
- 'A':[-1,0,2,2,2,0],'A7':[-1,0,2,0,2,0],'Amaj7':[-1,0,2,1,2,0],'Am':[-1,0,2,2,1,0],'Am7':[-1,0,2,0,1,0],
- 'E':[0,2,2,1,0,0],'E7':[0,2,0,1,0,0],'Emaj7':[0,2,1,1,0,0],'Em':[0,2,2,0,0,0],'Em7':[0,2,0,0,0,0],
+ 'A':[-1,0,2,2,2,0],'A7':[-1,0,2,0,2,0],'Amaj7':[-1,0,2,1,2,0],'Am':[-1,0,2,2,1,0],'Am7':[-1,0,2,0,1,0],'AmMaj7':[-1,0,2,1,1,0],
+ 'E':[0,2,2,1,0,0],'E7':[0,2,0,1,0,0],'Emaj7':[0,2,1,1,0,0],'Em':[0,2,2,0,0,0],'Em7':[0,2,0,0,0,0],'EmMaj7':[0,2,1,0,0,0],
  'D':[-1,-1,0,2,3,2],'D7':[-1,-1,0,2,1,2],'Dmaj7':[-1,-1,0,2,2,2],'Dm':[-1,-1,0,2,3,1],'Dm7':[-1,-1,0,2,1,1],
  'F':[1,3,3,2,1,1],'Fmaj7':[-1,-1,3,2,1,0],'F7':[1,3,1,2,1,1],
  'B7':[-1,2,1,2,0,2],'Bm7':[-1,2,0,2,0,2]
@@ -1230,7 +1242,8 @@ function barreFingering(p){
   const suf=p.suffix||'';
   const fam7=(suf==='7'||suf==='9'||suf.indexOf('7')===0);
   const famm7=(suf==='m7'||suf==='m9');
-  const fammaj7=(suf==='maj7'||suf==='M7');
+  const fammaj7=(suf==='maj7'||suf==='M7'||suf==='Maj7');
+  const fammMaj7=(suf==='mMaj7'||suf==='mmaj7'||suf==='mM7');
   const minor=isMinorSuffix(suf);
   // E-shape (root on 6th string, open E idx 4)
   let f=(p.idx-4+12)%12;
@@ -1238,6 +1251,7 @@ function barreFingering(p){
     if(famm7) return OPEN_SHAPES['Em7'].slice();
     if(fam7) return OPEN_SHAPES['E7'].slice();
     if(fammaj7) return OPEN_SHAPES['Emaj7'].slice();
+    if(fammMaj7) return OPEN_SHAPES['EmMaj7'].slice();
     if(minor) return OPEN_SHAPES['Em'].slice();
     return OPEN_SHAPES['E'].slice();
   }
@@ -1247,6 +1261,7 @@ function barreFingering(p){
     if(famm7) return OPEN_SHAPES['Am7'].slice();
     if(fam7) return OPEN_SHAPES['A7'].slice();
     if(fammaj7) return OPEN_SHAPES['Amaj7'].slice();
+    if(fammMaj7) return OPEN_SHAPES['AmMaj7'].slice();
     if(minor) return OPEN_SHAPES['Am'].slice();
     return OPEN_SHAPES['A'].slice();
   }
@@ -1255,12 +1270,14 @@ function barreFingering(p){
     if(famm7) return [-1,f5,f5+2,f5,f5+1,f5];
     if(fam7) return [-1,f5,f5+2,f5,f5+2,f5];
     if(fammaj7) return [-1,f5,f5+2,f5+1,f5+2,f5];
+    if(fammMaj7) return [-1,f5,f5+2,f5+1,f5+1,f5];
     if(minor) return [-1,f5,f5+2,f5+2,f5+1,f5];
     return [-1,f5,f5+2,f5+2,f5+2,f5];
   }
   if(famm7) return [f,f+2,f,f,f,f];
   if(fam7) return [f,f+2,f,f+1,f,f];
   if(fammaj7) return [f,f+2,f+1,f+1,f,f];
+  if(fammMaj7) return [f,f+2,f+1,f,f,f];
   if(minor) return [f,f+2,f+2,f,f,f];
   return [f,f+2,f+2,f+1,f,f];
 }
@@ -1354,7 +1371,7 @@ function identifyChord(pcSet, bassPc){
   return out.slice(0,12);
 }
 function chordNotesOf(name){
-  const p=parseChord(name); if(!p) return [];
+  const p=parseChord(normalizeChordName(name)||name); if(!p) return [];
   for(let i=0;i<CHORD_FORMULAS.length;i++){
     if(CHORD_FORMULAS[i][0]===p.suffix) return CHORD_FORMULAS[i][1].map(v=>NOTES[(p.idx+v)%12]);
   }
@@ -1397,7 +1414,7 @@ function boardToAnnotation(strings, capo){
   }
   return s;
 }
-const CHORD_NAME_RE=/^[A-G](?:#|b)?(?:m|maj|min|dim|aug|sus|add|M)?[0-9]*(?:b5|#5|b9|#9|sus[24]|add[0-9])*(?:\/[A-G](?:#|b)?)?$/;
+const CHORD_NAME_RE=/^[A-G](?:#|b)?(?:mMaj7|mmaj7|mM7|Maj7|M7|maj|min|dim|aug|sus|add|m|M)?[0-9]*(?:b5|#5|b9|#9|sus[24]|add[0-9])*(?:\/[A-G](?:#|b)?)?$/;
 function isChordName(tok){ return !!tok && CHORD_NAME_RE.test(String(tok).trim()); }
 function isChordToken(tok){
   if(!tok) return false;
@@ -1751,7 +1768,7 @@ function renderSong(){
   const el=$('v-play'); if(!el) return;
   const song=playSongById(playState.openId); if(!song){ backToPlayList(); return; }
   /* v3.33: a legitimate full re-render (capo / かんたん / lyrics save / reset /
-     patch fallback) rebuilds #sheetWrap from scratch, and a fresh scroller
+     chord edit operations since v3.37) rebuilds #sheetWrap from scratch, and a fresh scroller
      starts at scrollTop 0 — the reading position must survive the rebuild.
      A #sheetWrap only exists while this same song view is on screen, so its
      scrollTop is always this song's position. */
@@ -1850,18 +1867,19 @@ let chordEditCtx=null;
    index for bar lines). The .insmark slot is a real element inserted into /
    removed from the sheet DOM by showInsMark/hideInsMark; no re-render. */
 let insMarkCtx=null;
-/* ============ sheet segment builders + local DOM patching (v3.26) ============
-   renderSong and the edit flows share these builders, so a locally patched
-   node is byte-identical to what a full render would produce. Edit save /
-   add / delete patch ONLY the affected segment or bar-cell node in place:
-   the rest of the sheet DOM (and the scroll position) is never touched.
-   iOS WebKit ghosts/duplicates painted rows when #sheetWrap's innerHTML is
-   rebuilt while scrolled, which is why the full rebuild had to go.
-   v3.35: EVERY patch path (edit / insert / delete, lyric and bar) ends with
-   the renumber pass for its line/row, so the indices baked into each node's
-   onclick are always rewritten from the node's live DOM position — a node
-   can never be left pointing at a different segment than the one it shows
-   (the "this chord won't open for editing" failure). */
+/* ============ sheet segment builders (shared with renderSong) ============
+   segHTML / barCellHTML / barInsHTML below are used ONLY by renderSong.
+   v3.37: chord add / edit / delete used to patch the affected DOM node in
+   place (v3.26 local patch surgery: patchSheetForEdit / patchSheetForDelete
+   + renumber passes). On the user's device that repeatedly left the sheet
+   DOM out of sync with the data — duplicated lyric nodes, gaps, a chord
+   painted below its lyric — even though mini-DOM harnesses passed, so the
+   patch architecture was removed. Edit OPERATIONS now persist the data and
+   call renderSong(): the sheet is rebuilt from the same parse the editor
+   used, so DOM ≡ data by construction, and the editor indices baked into
+   each node's onclick come from that same fresh parse. The scroll position
+   survives via renderSong's v3.33 capture/restore. The edit-mode TOGGLE
+   stays render-free (class toggle only, the v3.26 rule). */
 function segHTML(si, li, sgi, sg){
   if(!sg.chord) return '<span class="seg plain" data-idx="'+sgi+'"><span class="seg-top"></span><span class="seg-lyr">'+esc(sg.text)+'</span></span>';
   const cd=chordDiagram(sg.chord, 48), dc=cd.name;
@@ -1876,11 +1894,6 @@ function barCellHTML(si, li, pi, ti, tok){
 }
 function barInsHTML(si, li, pi, ti, label){
   return '<button class="insbtn" data-pi="'+pi+'" onclick="playInsertChordBar(event,'+si+','+li+','+pi+','+ti+')" aria-label="'+label+'">＋</button>';
-}
-function elFromHTML(html){
-  const t=document.createElement('div');
-  t.innerHTML=html;
-  return t.firstElementChild || t.firstChild;
 }
 function sheetLineEl(si, li, cls){
   const sec=$('psec-'+si); if(!sec) return null;
@@ -1900,39 +1913,6 @@ function cellEls(row){
   const out=[], kids=row.children;
   for(let i=0;i<kids.length;i++) if(kids[i].classList && kids[i].classList.contains('bar-cell')) out.push(kids[i]);
   return out;
-}
-/* After a local insert/delete the positional indices baked into the onclick
-   attributes of the following siblings shift; rewrite them for one line. */
-function renumberLyricLine(line, si, li){
-  segEls(line).forEach((segEl, i)=>{
-    segEl.setAttribute('data-idx', i);
-    const top=segEl.querySelector('.seg-top');
-    if(top && top.getAttribute('onclick')) top.setAttribute('onclick', 'playEditChord(event,'+si+','+li+','+i+')');
-    const ins=segEl.querySelector('.insbtn');
-    if(ins) ins.setAttribute('onclick', 'playInsertChord(event,'+si+','+li+','+(i+1)+')');
-  });
-}
-function renumberBarRow(row, si, li){
-  let pi=-1, ti=0, lastPi=null;
-  const kids=row.children;
-  for(let i=0;i<kids.length;i++){
-    const el=kids[i];
-    if(!el.classList) continue;
-    if(el.classList.contains('bar-cell')){
-      const cur=el.getAttribute('data-pi');
-      if(cur!==lastPi){ pi++; ti=0; lastPi=cur; }
-      el.setAttribute('data-pi', pi); el.setAttribute('data-ti', ti);
-      el.setAttribute('onclick', 'playEditChordBar(event,'+si+','+li+','+pi+','+ti+')');
-      ti++;
-    }else if(el.classList.contains('insbtn')){
-      if(el.getAttribute('data-pi')==='-1'){
-        el.setAttribute('onclick', 'playInsertChordBar(event,'+si+','+li+',-1,0)');
-      }else{
-        el.setAttribute('data-pi', pi);
-        el.setAttribute('onclick', 'playInsertChordBar(event,'+si+','+li+','+pi+','+ti+')');
-      }
-    }
-  }
 }
 function showInsMark(){
   hideInsMark();
@@ -1954,98 +1934,6 @@ function showInsMark(){
 function hideInsMark(){
   const mk=$('insMark');
   if(mk && mk.parentNode) mk.parentNode.removeChild(mk);
-}
-/* Patch the sheet DOM after a chord edit / insert (data already persisted).
-   Falls back to a full renderSong only if the expected node is not found. */
-function patchSheetForEdit(ctx){
-  const sec=ctx.sections[ctx.si]; if(!sec) { renderSong(); return; }
-  const ln=sec.lines[ctx.li]; if(!ln) { renderSong(); return; }
-  if(ctx.kind==='seg' || ctx.kind==='ins-seg'){
-    const line=sheetLineEl(ctx.si, ctx.li, 'lyr-line'); if(!line){ renderSong(); return; }
-    if(ctx.kind==='seg'){
-      const old=segEls(line)[ctx.idx];
-      if(!old || !ln.segs || !ln.segs[ctx.idx]){ renderSong(); return; }
-      line.replaceChild(elFromHTML(segHTML(ctx.si, ctx.li, ctx.idx, ln.segs[ctx.idx])), old);
-      renumberLyricLine(line, ctx.si, ctx.li);
-    }else{
-      if(!ln.segs || !ln.segs[ctx.at]){ renderSong(); return; }
-      const segs=segEls(line);
-      /* v3.33: the insert moved the previous segment's lyric text into the
-         new segment (see playApplyChordEdit), so rebuild that previous node
-         too — its lyric is now empty and the text effectively sits under
-         the new segment. All other nodes keep their identity. */
-      if(ctx.movedText && ctx.at>0 && segs[ctx.at-1] && ln.segs[ctx.at-1]){
-        line.replaceChild(elFromHTML(segHTML(ctx.si, ctx.li, ctx.at-1, ln.segs[ctx.at-1])), segs[ctx.at-1]);
-      }
-      const nn=elFromHTML(segHTML(ctx.si, ctx.li, ctx.at, ln.segs[ctx.at]));
-      if(ctx.at<segs.length) line.insertBefore(nn, segs[ctx.at]); else line.appendChild(nn);
-      renumberLyricLine(line, ctx.si, ctx.li);
-    }
-    return;
-  }
-  const row=sheetLineEl(ctx.si, ctx.li, 'bar-row'); if(!row){ renderSong(); return; }
-  const parts=barLineTokens(ln.raw);
-  if(ctx.kind==='bar'){
-    const cells=cellEls(row);
-    let old=null;
-    for(let i=0;i<cells.length;i++){
-      if(+cells[i].getAttribute('data-pi')===ctx.pi && +cells[i].getAttribute('data-ti')===ctx.ti){ old=cells[i]; break; }
-    }
-    if(!old || !parts[ctx.pi] || parts[ctx.pi][ctx.ti]==null){ renderSong(); return; }
-    row.replaceChild(elFromHTML(barCellHTML(ctx.si, ctx.li, ctx.pi, ctx.ti, parts[ctx.pi][ctx.ti])), old);
-    renumberBarRow(row, ctx.si, ctx.li);
-  }else if(ctx.kind==='ins-bar'){
-    const g=ctx.pi+1;
-    if(!parts[g] || !parts[g].length){ renderSong(); return; }
-    const nn=elFromHTML(barCellHTML(ctx.si, ctx.li, 'new', 0, parts[g][0]));
-    const ins=elFromHTML(barInsHTML(ctx.si, ctx.li, 'new', 1, 'このセルの後にコードを追加'));
-    let ref=null;
-    if(ctx.pi<0){
-      const cells=cellEls(row); ref=cells.length? cells[0] : null;
-    }else{
-      const kids=row.children;
-      let anchorFound=false;
-      for(let i=0;i<kids.length;i++){
-        if(kids[i].classList && kids[i].classList.contains('insbtn') && kids[i].getAttribute('data-pi')===String(ctx.pi)){ ref=kids[i].nextElementSibling; anchorFound=true; break; }
-      }
-      if(!anchorFound){ renderSong(); return; }
-    }
-    if(ref){ row.insertBefore(nn, ref); row.insertBefore(ins, ref); }
-    else{ row.appendChild(nn); row.appendChild(ins); }
-    renumberBarRow(row, ctx.si, ctx.li);
-  }
-}
-/* Patch the sheet DOM after a chord delete (data already persisted). */
-function patchSheetForDelete(ctx){
-  const sec=ctx.sections[ctx.si]; if(!sec) { renderSong(); return; }
-  const ln=sec.lines[ctx.li]; if(!ln) { renderSong(); return; }
-  if(ctx.kind==='seg'){
-    const line=sheetLineEl(ctx.si, ctx.li, 'lyr-line'); if(!line){ renderSong(); return; }
-    const old=segEls(line)[ctx.idx];
-    if(!old || !ln.segs || !ln.segs[ctx.idx]){ renderSong(); return; }
-    line.replaceChild(elFromHTML(segHTML(ctx.si, ctx.li, ctx.idx, ln.segs[ctx.idx])), old);
-    renumberLyricLine(line, ctx.si, ctx.li);
-    return;
-  }
-  if(ctx.kind==='bar'){
-    const row=sheetLineEl(ctx.si, ctx.li, 'bar-row'); if(!row){ renderSong(); return; }
-    const cells=cellEls(row);
-    let old=null;
-    for(let i=0;i<cells.length;i++){
-      if(+cells[i].getAttribute('data-pi')===ctx.pi && +cells[i].getAttribute('data-ti')===ctx.ti){ old=cells[i]; break; }
-    }
-    if(!old){ renderSong(); return; }
-    const groupLeft=cellEls(row).some(c=>c!==old && +c.getAttribute('data-pi')===ctx.pi);
-    row.removeChild(old);
-    if(!groupLeft){
-      /* the emptied cell group goes away together with its trailing ＋ */
-      const kids=row.children;
-      for(let i=0;i<kids.length;i++){
-        if(kids[i].classList && kids[i].classList.contains('insbtn') && kids[i].getAttribute('data-pi')===String(ctx.pi)){ row.removeChild(kids[i]); break; }
-      }
-    }
-    renumberBarRow(row, ctx.si, ctx.li);
-  }
 }
 function playToggleChordEdit(){
   playState.chordEdit=!playState.chordEdit;
@@ -2298,7 +2186,7 @@ function chordEditPreview(){
   const v=(inp.value||'').trim();
   const err=$('ceErr');
   if(v && isChordName(v)){
-    const p=$('cePrev'); if(p) p.innerHTML=diagramSVG(v,{easy:playState.easy, w:48});
+    const p=$('cePrev'); if(p) p.innerHTML=diagramSVG(normalizeChordName(v)||v,{easy:playState.easy, w:48});
     const n=$('cePrevName'); if(n) n.textContent=v;
     if(err) err.style.display='none';
   }else{
@@ -2337,7 +2225,7 @@ function playApplyChordEdit(){
     // generated diagram), per the v3.18 rule.
     const inp=$('ceInput'); const v=inp? (inp.value||'').trim() : '';
     if(!v || !isChordName(v)){ const err=$('ceErr'); if(err) err.style.display=''; return; }
-    token=transposeChord(v, playState.capo - playState.transpose);
+    token=transposeChord(normalizeChordName(v)||v, playState.capo - playState.transpose);
   }
   const sec=ctx.sections[ctx.si]; if(!sec) return;
   const ln=sec.lines[ctx.li]; if(!ln) return;
@@ -2361,7 +2249,6 @@ function playApplyChordEdit(){
        right beside S with the lyric under the NEW chord. */
     let moved='';
     if(ctx.at>0){ const prev=ln.segs[ctx.at-1]; if(prev && prev.text){ moved=prev.text; prev.text=''; } }
-    ctx.movedText=moved;
     ln.segs.splice(ctx.at, 0, {chord:token, text:moved});
   }
   else if(ctx.kind==='ins-bar'){ const parts=barLineTokens(ln.raw); if(ctx.pi<-1 || ctx.pi>=parts.length) return; parts.splice(ctx.pi+1, 0, [token]); ln.raw=barLineJoin(parts); }
@@ -2369,7 +2256,11 @@ function playApplyChordEdit(){
   const text=serializeSongBody(ctx.sections);
   if(!persistChordEdit(ctx, text)) return;
   closeDetail();
-  patchSheetForEdit(ctx);
+  /* v3.37: no local patch surgery anymore — re-render the sheet from the
+     persisted data so the DOM is the data by construction. renderSong
+     preserves the scroll position (v3.33 machinery, incl. auto-scroll
+     state), so the reading position survives the rebuild. */
+  renderSong();
 }
 /* Chord deletion (v3.20): edit-mode only, two-step confirm on the panel button
    (first tap arms, second executes; a fresh ctx per panel open = closing or
@@ -2404,7 +2295,8 @@ function playDeleteChord(){
   const text=serializeSongBody(ctx.sections);
   if(!persistChordEdit(ctx, text)) return;
   closeDetail();
-  patchSheetForDelete(ctx);
+  /* v3.37: same rule as playApplyChordEdit — full re-render from data. */
+  renderSong();
 }
 function playResetSongEdits(){
   const song=playSongById(playState.openId); if(!song || !song.builtin) return;
@@ -2413,8 +2305,8 @@ function playResetSongEdits(){
   data.songMeta[song.id]=nm;
   saveLocal();
   closeDetail();
-  /* reset swaps the whole data source (override -> built-in body), so this one
-     still re-renders in full; it is not part of the edit save/add/delete flow. */
+  /* reset swaps the whole data source (override -> built-in body); like the
+     edit operations it re-renders in full via renderSong. */
   renderSong();
 }
 /* metronome (functional audio, independent of SOUND_MUTED / playTap) */
