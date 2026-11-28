@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.47">
+<meta name="app-version" content="3.48">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -12,7 +12,7 @@
 <style>
 :root{ --bg:#141210; --panel:#1e1a17; --panel2:#262019; --line:#3a332a; --tx:#ece5d8; --sub:#a99e8c; --acc:#d8a24a; --acc2:#7fb0a5; --red:#e5484d; --green:#46a758; }
 *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-html,body{ margin:0; padding:0; background:var(--bg); color:var(--tx); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; touch-action:manipulation; }
+html,body{ margin:0; padding:0; background:var(--bg); color:var(--tx); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; touch-action:manipulation; overscroll-behavior:none; }
 body{ padding-bottom:96px; }
 #veil{ position:fixed; inset:0; background:#000; z-index:99; transition:opacity .6s ease; }
 header{ position:sticky; top:0; z-index:20; background:rgba(20,18,16,.92); backdrop-filter:blur(8px); padding:calc(env(safe-area-inset-top, 0px) + 16px) 14px 8px; border-bottom:1px solid var(--line); }
@@ -155,7 +155,7 @@ svg .node.sel text{ fill:#141210; font-weight:700; }
    every tab box is the same width no matter which tab is active and nothing
    shifts when switching (zukan behaviour). The .on rule changes only paint
    (color / background / shadow) — never geometry or text metrics. */
-#nav{ position:fixed; left:50%; transform:translateX(-50%); bottom:15px; width:calc(100vw - 24px); max-width:560px; height:56px; background:rgba(30,26,23,.9); backdrop-filter:blur(10px); border:1px solid var(--line); border-radius:999px; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px; padding:4px; box-sizing:border-box; z-index:30; overflow:hidden; }
+#nav{ position:fixed; left:50%; transform:translateX(-50%) translateZ(0); bottom:15px; width:calc(100vw - 24px); max-width:560px; height:56px; background:rgba(30,26,23,.9); backdrop-filter:blur(10px); border:1px solid var(--line); border-radius:999px; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px; padding:4px; box-sizing:border-box; z-index:30; overflow:hidden; }
 #nav button{ min-width:0; background:none; border:none; border-radius:999px; color:var(--sub); height:100%; cursor:pointer; white-space:nowrap; padding:0 1px; font-size:10px; line-height:1.15; transition:background .25s; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; }
 #nav button svg{ width:21px; height:21px; flex:none; }
 #nav button.on{ color:var(--tx); background:rgba(216,162,74,.22); box-shadow:inset 0 0 0 1px rgba(216,162,74,.55); }
@@ -259,6 +259,11 @@ select.textin{ appearance:none; }
 /* song overlay covers the whole screen incl. app header (top:0); padding-bottom: #nav height 56 + bottom offset 15 = 71px footprint, +6px clearance = 77px (was 84px) */
 #v-play.songmode{ position:fixed; left:0; right:0; top:0; bottom:0; z-index:25; background:var(--bg); display:block; padding:calc(8px + env(safe-area-inset-top)) 14px 77px; box-sizing:border-box; touch-action:pan-y; overflow:hidden; }
 html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:none; }
+/* v3.48: while any play sub-page is open the app header is REMOVED from the
+   rendering (display:none) — its sticky translucent backdrop-filter layer
+   must never sit over a sub-page (it blurred the sub-page head on iOS and,
+   whenever .songmode was dropped, the head scrolled away beneath it). */
+body.subpage header{ display:none !important; }
 .songhead{ flex:none; padding-bottom:4px; touch-action:none; }
 .stitle-row{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .pback{ min-height:30px; padding:4px 11px; font-size:.78em; flex:none; }
@@ -364,7 +369,12 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
 .insbtn.insslot{ width:52px; height:48px; border-radius:6px; border:1px dashed rgba(216,162,74,.7); background:rgba(216,162,74,.08); font-size:22px; display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; }
 /* v3.47: the line-head slot sits in its own block row ABOVE the lyric (where a
    chord diagram would sit in this layout), never inline in the text flow. */
-.linehead-row{ display:block; }
+.linehead-row{ display:block; line-height:0; }
+/* v3.48: on a chord-less line in edit mode the line-head slot (48px) takes
+   the place of the plain segment's empty .seg-top (64px) — the two must not
+   stack (that made the block 112px above the lyric vs 64px on chord lines).
+   Scoped to .editing so view mode renders exactly as before. */
+#sheetWrap.editing .lyr-line.has-linehead .seg.plain .seg-top{ height:0; min-height:0; }
 .insbtn.insslot.sm{ width:48px; height:45px; }
 /* insmark (v3.25): temporary insertion marker shown in the sheet while the
    add-chord panel is open — a dashed gold slot at the exact landing spot. */
@@ -438,7 +448,13 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
 .chartchips{ display:flex; gap:7px; overflow-x:auto; padding:2px 2px 8px; margin-bottom:6px; -webkit-overflow-scrolling:touch; }
 .chartchip{ flex:none; }
 .chartgrid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
-.chartcard{ background:#2a241d; border:1px solid #453b2f; border-radius:12px; padding:8px 3px; text-align:center; box-sizing:border-box; min-width:0; cursor:pointer; }
+.chartcard{ background:#2a241d; border:1px solid #453b2f; border-radius:12px; padding:8px 3px; text-align:center; box-sizing:border-box; min-width:0; cursor:pointer; position:relative; }
+/* v3.48: per-card play button (the card tap still opens the detail; this
+   button stops propagation and strums the card's main fingering). */
+.chartplay{ position:absolute; top:5px; right:5px; width:30px; height:30px; border-radius:50%; border:1px solid var(--line); background:rgba(24,20,16,.88); color:#fff; line-height:1; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; z-index:2; font-family:inherit; }
+.chartplay.playing, .ppill.playing{ background:var(--acc); border-color:var(--acc); }
+.spkico{ flex:none; display:block; }
+.ppill .spkico{ display:inline-block; vertical-align:-2px; }
 .chartcard .drilldiag{ padding:6px 5px; border-radius:10px; }
 .chartcard svg{ max-width:100%; height:auto; }
 /* chart detail (v3.47): main fingering large, alternatives small; every
@@ -486,7 +502,7 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.47';
+const APP_VERSION='3.48';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -696,7 +712,14 @@ function go(v, isBack){
   if(v==='lib') v='art'; /* v3.40: マイ記録 merged into 図鑑 — stale state/callers land on art */
   if(typeof stopPlayFx==='function') stopPlayFx();
   if(v!=='play' && typeof unlockSongOverlay==='function') unlockSongOverlay();
-  if(v==='play' && typeof playState!=='undefined' && ((playState.mode==='song' && playState.openId) || playState.mode==='guide') && typeof lockSongOverlay==='function') lockSongOverlay();
+  if(v==='play' && typeof playState!=='undefined' && playState.mode && playState.mode!=='list' && typeof lockSongOverlay==='function'){
+    /* v3.48: stopPlayFx() above unlocked the overlay; restore it for EVERY
+       overlay sub-page (chart/rev used to come back unlocked, in flow under
+       the frosted app header — blurred head, back button scrolled away).
+       Non-overlay sub-pages (edit/drill/tuner) still hide the header. */
+    if(playState.mode==='guide' || playState.mode==='rev' || playState.mode==='chart' || (playState.mode==='song' && playState.openId)){ lockSongOverlay(); if(typeof scheduleOverlayLayout==='function') scheduleOverlayLayout(); }
+    else if(typeof setAppHeaderHidden==='function') setAppHeaderHidden(true);
+  }
   const prev=curView;
   if(v!==prev && !isBack){ tabHist.push(prev); if(tabHist.length>30) tabHist.shift(); }
   curView=v;
@@ -1133,6 +1156,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.48','2026-11-29','サブページ上部の不具合を修正：アプリのヘッダーが重なって題名がぼやける／戻るボタンが消える問題、譜面の先頭が枠に切れる問題、コードのない行の余白が広すぎる問題。標準名のない変形コードに理論名を自動提案。コード表のカードからも直接鳴らせる。タブバーの位置ずれ対策（バウンス抑制とレイヤー分離）'],
  ['3.47','2026-11-29','タブバーを均等幅にして位置がずれないように。コードのない歌詞行の追加スロットを歌詞の真上に移動。ベルのお知らせにリクエストの完了も表示（図鑑アプリと同じ形式）。コード表を3列表示に。コード表で別の押さえ方を表示。押さえ方タップでコードを鳴らせる。各コードに響き・コツ・行き先のコメントと必須マーク'],
  ['3.46','2026-11-29','9／m9の押さえ方を修正し、曲画面にダイアトニックコードを追加'],
  ['3.45','2026-11-29','コード表の全種に正しい押さえ方を用意した'],
@@ -1474,6 +1498,11 @@ function getFingering(chordName, easy){
   if(easy && EASY_SHAPES[chordName]) return EASY_SHAPES[chordName].slice();
   if(OPEN_SHAPES[chordName]) return OPEN_SHAPES[chordName].slice();
   const p=parseChord(chordName); if(!p) return [-1,-1,-1,-1,-1,-1];
+  /* v3.48: coined deformed-chord names (Badd♭5 etc.) get a locally searched
+     fingering; standard names never reach this branch (parseCoinedName
+     returns null for standard suffixes). */
+  const cn=parseCoinedName(chordName);
+  if(cn) return coinedFingering(cn);
   // try open shape of normalized root+suffix family
   return barreFingering(p);
 }
@@ -1592,11 +1621,87 @@ function identifyChordNear(pcSet, bassPc){
     || (b.fit-a.fit) || ((b.bass?1:0)-(a.bass?1:0)) || (a.simp-b.simp) || (a.root-b.root));
   return out.slice(0,12);
 }
+/* Coined names for deformed chords (v3.48): a voicing whose pitch set is a
+   triad-family formula plus exactly ONE extra note has no standard name, so
+   the app coins one from theory — root + base suffix + add<tension>
+   (x23442 = {B,D#,F,F#} -> 'Badd♭5'). Coining is deliberately narrow:
+   triad-family bases only ('', m, aug, dim, sus4, sus2), exactly one added
+   note, and only the tensions in COIN_ADD_LABEL. When a standard exact name
+   already covers the set, nothing is coined. */
+const COIN_ADD_LABEL={1:'add♭9',2:'add9',3:'add♯9',5:'add11',6:'add♭5',8:'add♯5',9:'add13'};
+const COIN_BASE_SUFFS=['','m','aug','dim','sus4','sus2'];
+function coinChordNames(pcSet, bassPc){
+  const S=(pcSet instanceof Set)? pcSet : new Set(pcSet||[]);
+  if(!S.size) return [];
+  const exact=identifyChord(S, bassPc);
+  if(exact.some(c=>c.fit===1)) return [];
+  const exactNames=new Set(exact.map(c=>c.name));
+  const out=[], seen=new Set();
+  identifyChordNear(S, bassPc).forEach(cd=>{
+    if(cd.near!=='lack') return;
+    if(COIN_BASE_SUFFS.indexOf(cd.suf)<0) return;
+    const iv=((cd.diffPc-cd.root)%12+12)%12;
+    const label=COIN_ADD_LABEL[iv]; if(!label) return;
+    const nm=NOTES[cd.root]+cd.suf+label;
+    if(exactNames.has(nm) || seen.has(nm)) return;
+    seen.add(nm); out.push(nm);
+  });
+  return out;
+}
+/* Parse a coined name back into its formula (v3.48): root + triad-family
+   base + add + tension, where ♭ may be typed 'b' and ♯ as '#'
+   ('Badd♭5' / 'Baddb5' -> B triad + interval 6). Standard suffixes are NOT
+   coined names — they return null here, so every existing path (all 264
+   chart fingerings included) is untouched. */
+const COIN_ADD_IV={'9':2,'♭9':1,'b9':1,'#9':3,'♯9':3,'11':5,'♭5':6,'b5':6,'#5':8,'♯5':8,'13':9};
+function parseCoinedName(name){
+  const p=parseChord(name); if(!p) return null;
+  for(let i=0;i<CHORD_FORMULAS.length;i++){ if(CHORD_FORMULAS[i][0]===p.suffix) return null; }
+  const m=p.suffix.match(/^(m|aug|dim|sus4|sus2)?add(♭|b|#|♯)?(9|11|5|13)$/);
+  if(!m) return null;
+  const iv=COIN_ADD_IV[(m[2]||'')+m[3]]; if(iv==null) return null;
+  const baseSuf=m[1]||'';
+  for(let i=0;i<CHORD_FORMULAS.length;i++){
+    if(CHORD_FORMULAS[i][0]===baseSuf) return {root:p.root, idx:p.idx, baseSuf:baseSuf, addIv:iv, ivs:CHORD_FORMULAS[i][1].concat([iv])};
+  }
+  return null;
+}
+/* Fingering for a coined name (v3.48): start from the base triad's fingering
+   and search SINGLE-string changes — fretted strings ±1 fret first, then
+   open strings fretted inside the position window, then muted strings
+   fretted inside the window. The first change whose sounding pitch set
+   equals the coined formula exactly (span <= 5) wins; if none does, the
+   base fingering is returned and the name still displays verbatim.
+   (For Badd♭5 the base B is x24442 and the first hit is the user's own
+   x23442: 4th string 4->3.) */
+function coinedFingering(cn){
+  const base=getFingering(cn.root+cn.baseSuf);
+  const target=new Set(cn.ivs.map(v=>(cn.idx+v)%12));
+  const setOf=fr=>{ const s=new Set(); for(let i=0;i<6;i++){ if(fr[i]>=0) s.add((STRING_OPEN_PC[i]+fr[i])%12); } return s; };
+  const eqSet=s=>{ if(s.size!==target.size) return false; let ok=true; target.forEach(pc=>{ if(!s.has(pc)) ok=false; }); return ok; };
+  const spanOf=fr=>{ const pos=fr.filter(f=>f>0); return pos.length? Math.max.apply(null,pos)-Math.min.apply(null,pos) : 0; };
+  if(eqSet(setOf(base))) return base.slice();
+  const pos=base.filter(f=>f>0);
+  const winLo=Math.max(1, (pos.length? Math.min.apply(null,pos) : 1)-2);
+  const winHi=(pos.length? Math.max.apply(null,pos) : 5)+2;
+  const tries=[];
+  for(let i=0;i<6;i++){ if(base[i]>0){ tries.push([i, base[i]-1]); tries.push([i, base[i]+1]); } }
+  for(let i=0;i<6;i++){ if(base[i]===0){ for(let f=winLo; f<=winHi; f++) tries.push([i, f]); } }
+  for(let i=0;i<6;i++){ if(base[i]<0){ for(let f=winLo; f<=winHi; f++) tries.push([i, f]); } }
+  for(let k=0;k<tries.length;k++){
+    const cand=base.slice(); cand[tries[k][0]]=tries[k][1];
+    if(spanOf(cand)>5) continue;
+    if(eqSet(setOf(cand))) return cand;
+  }
+  return base.slice();
+}
 function chordNotesOf(name){
   const p=parseChord(normalizeChordName(name)||name); if(!p) return [];
   for(let i=0;i<CHORD_FORMULAS.length;i++){
     if(CHORD_FORMULAS[i][0]===p.suffix) return CHORD_FORMULAS[i][1].map(v=>NOTES[(p.idx+v)%12]);
   }
+  const cn=parseCoinedName(name);
+  if(cn) return cn.ivs.map(v=>NOTES[(cn.idx+v)%12]);
   return [p.root];
 }
 /* Fingering annotation: a chord token may carry "|hhhhhh" — 6 chars, one per string
@@ -1649,7 +1754,10 @@ function isChordToken(tok){
        line on the next load and lose its structure. */
     return sp.ann!=null && sp.name.trim().length>0;
   }
-  return CHORD_NAME_RE.test(s);
+  /* v3.48: an unannotated coined name (Badd♭5) is also a chord token, so a
+     bar line holding one re-parses as a bar line (same failure family as
+     the v3.43 annotated free names). */
+  return CHORD_NAME_RE.test(s) || !!parseCoinedName(s);
 }
 function splitBarParts(line){
   // Split a bar line on its '|' separators WITHOUT breaking fingering annotations:
@@ -1737,6 +1845,9 @@ function renderPlay(){
   if(playState.mode==='rev'){ renderRevChord(); return; }
   if(playState.mode==='chart'){ renderChordChart(); return; }
   unlockSongOverlay();
+  /* v3.48: edit/drill/tuner render in flow (no fixed overlay), but the
+     frosted app header must not sit over them either. */
+  if(playState.mode==='edit' || playState.mode==='drill' || playState.mode==='tuner') setAppHeaderHidden(true);
   if(playState.mode==='edit'){ renderSongEditor(); return; }
   if(playState.mode==='drill'){ renderDrill(); return; }
   if(playState.mode==='tuner'){ renderTuner(); return; }
@@ -1776,7 +1887,8 @@ function layoutGuideWrap(){
   const vp=$('v-play'), head=document.querySelector('.songhead');
   if(!vp || !head){ wrap.style.top='120px'; return; }
   const vr=vp.getBoundingClientRect(), hr=head.getBoundingClientRect();
-  wrap.style.top=Math.round(hr.bottom - vr.top + 6)+'px';
+  /* v3.48: clamp as in layoutSheetWrap — never above head height + 6px. */
+  wrap.style.top=Math.max(Math.round(hr.bottom - vr.top + 6), (head.offsetTop||0) + (head.offsetHeight||0) + 6)+'px';
 }
 function renderGuide(){
   const el=$('v-play'); if(!el) return;
@@ -1837,6 +1949,7 @@ function renderGuide(){
   h+='</div></div>';
   el.innerHTML=h;
   if(window.requestAnimationFrame) requestAnimationFrame(layoutGuideWrap); else layoutGuideWrap();
+  scheduleOverlayLayout();
 }
 /* reverse chord lookup page (v3.18): the shared fretboard component as a standalone
    reference tool — no insert/apply; tapping a candidate shows its big diagram. */
@@ -1846,7 +1959,8 @@ function layoutRevWrap(){
   const vp=$('v-play'), head=document.querySelector('.songhead');
   if(!vp || !head){ wrap.style.top='120px'; return; }
   const vr=vp.getBoundingClientRect(), hr=head.getBoundingClientRect();
-  wrap.style.top=Math.round(hr.bottom - vr.top + 6)+'px';
+  /* v3.48: clamp as in layoutSheetWrap — never above head height + 6px. */
+  wrap.style.top=Math.max(Math.round(hr.bottom - vr.top + 6), (head.offsetTop||0) + (head.offsetHeight||0) + 6)+'px';
 }
 function renderRevChord(){
   const el=$('v-play'); if(!el) return;
@@ -1865,6 +1979,7 @@ function renderRevChord(){
   fbRender('rc');
   renderRevResult();
   if(window.requestAnimationFrame) requestAnimationFrame(layoutRevWrap); else layoutRevWrap();
+  scheduleOverlayLayout();
 }
 function renderRevResult(){
   const box=$('rcResult'); if(!box) return;
@@ -1890,7 +2005,8 @@ function layoutChartWrap(){
   const vp=$('v-play'), head=document.querySelector('.songhead');
   if(!vp || !head){ wrap.style.top='120px'; return; }
   const vr=vp.getBoundingClientRect(), hr=head.getBoundingClientRect();
-  wrap.style.top=Math.round(hr.bottom - vr.top + 6)+'px';
+  /* v3.48: clamp as in layoutSheetWrap — never above head height + 6px. */
+  wrap.style.top=Math.max(Math.round(hr.bottom - vr.top + 6), (head.offsetTop||0) + (head.offsetHeight||0) + 6)+'px';
 }
 function renderChordChart(){
   const el=$('v-play'); if(!el) return;
@@ -1908,6 +2024,7 @@ function renderChordChart(){
   el.innerHTML=h;
   renderChartGrid();
   if(window.requestAnimationFrame) requestAnimationFrame(layoutChartWrap); else layoutChartWrap();
+  scheduleOverlayLayout();
 }
 function chartSelRoot(i){
   chartRoot=i;
@@ -1932,7 +2049,8 @@ function renderChartGrid(){
   box.innerHTML=CHORD_FORMULAS.map((f,fi)=>{
     const name=root+f[0];
     const notes=chordNotesOf(name);
-    return '<div class="chartcard" onclick="openChartDetail('+fi+')"><div class="drilldiag">'+diagramSVG(name,{scale:3})+'</div>'
+    const fr=getFingering(name);
+    return '<div class="chartcard" onclick="openChartDetail('+fi+')"><button class="chartplay" onclick="event.stopPropagation();playChartFingering(['+fr.join(',')+'],this)" aria-label="'+esc(name)+'を鳴らす">'+SPEAKER_SVG+'</button><div class="drilldiag">'+diagramSVG(name,{scale:3})+'</div>'
       +'<div class="chartname">'+esc(name)+(isEssentialChord(name)? '<span class="esschip">必須</span>':'')+'</div>'
       +(notes.length? '<div class="chartnotes">構成音：'+notes.join('・')+'</div>' : '')
       +'</div>';
@@ -2033,13 +2151,13 @@ function isEssentialChord(name){
 /* Chart detail (v3.47): tap a card -> the standard sheet with the chord's
    main fingering large (the same fingering the card shows) and, when
    ALT_FINGERINGS has entries, a 別の押さえ方 row of smaller diagrams.
-   Every diagram (and its ▶ pill) plays its own fingering. */
+   Every diagram (and its speaker-icon pill) plays its own fingering; v3.48: cards play too. */
 function openChartDetail(fi){
   const f=CHORD_FORMULAS[fi]; if(!f) return;
   const name=NOTES[chartRoot]+f[0];
   const notes=chordNotesOf(name);
   const main=getFingering(name);
-  const pill=fr=>'<div style="margin-top:7px"><button class="ppill" onclick="playChartFingering(['+fr.join(',')+'])">▶ 鳴らす</button></div>';
+  const pill=fr=>'<div style="margin-top:7px"><button class="ppill" onclick="playChartFingering(['+fr.join(',')+'],this)">'+SPEAKER_SVG+' 鳴らす</button></div>';
   let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.3em;flex:1;color:var(--acc)">'+esc(name)+(isEssentialChord(name)? '<span class="esschip">必須</span>':'')+'</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
   if(notes.length) h+='<div class="ameta" style="margin-top:2px">構成音：'+notes.join('・')+'</div>';
   const hibiki=CHORD_HIBIKI[f[0]], ikisaki=CHORD_IKISAKI[f[0]], tip=chartMainTip(main);
@@ -2062,7 +2180,7 @@ function openChartDetail(fi){
    Strings sound low->high about 35ms apart and decay over ~2s through a
    compressor so stacked notes cannot clip. The context is created lazily
    on the first tap (iOS gesture rule) and resumed when suspended; with no
-   Web Audio at all the tap simply stays silent. Chart detail only. */
+   Web Audio at all the tap simply stays silent. Chart detail and chart cards. */
 const CHART_OPEN_MIDI=[40,45,50,55,59,64];
 function chartFingeringMidis(frets){
   const out=[];
@@ -2089,8 +2207,16 @@ function stopChartStrum(){
   chartLiveSrc.forEach(s=>{ try{ s.stop(); }catch(e){} });
   chartLiveSrc=[];
 }
-function playChartFingering(frets){
+/* Flat speaker + sound-waves icon (single-colour, currentColor) used by
+   every play affordance — chart card buttons and detail pills (v3.48,
+   replacing the speaker emoji at the user's direction: dark round button,
+   white flat glyph, like a video player's volume icon). */
+const SPEAKER_SVG='<svg class="spkico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>';
+function playChartFingering(frets, btn){
   try{
+    /* v3.48: brief accent flash on the tapped button so the user can see
+       which fingering is sounding (cards and detail pills alike). */
+    if(btn && btn.classList){ btn.classList.add('playing'); setTimeout(()=>{ try{ btn.classList.remove('playing'); }catch(e){} }, 650); }
     const AC=window.AudioContext||window.webkitAudioContext;
     if(!AC) return;
     if(!chartAC){
@@ -2181,13 +2307,40 @@ function lockSongOverlay(){
   el.classList.add('songmode');
   document.documentElement.classList.add('songlock');
   if(document.body) document.body.classList.add('songlock');
+  setAppHeaderHidden(true);
 }
 function unlockSongOverlay(){
   const el=$('v-play'); if(el) el.classList.remove('songmode');
   document.documentElement.classList.remove('songlock');
   if(document.body) document.body.classList.remove('songlock');
+  setAppHeaderHidden(false);
 }
-function layoutSongOverlay(){ if(typeof playState==='undefined') return; if(playState.mode==='song' && playState.openId){ lockSongOverlay(); layoutSheetWrap(); } else if(playState.mode==='guide'){ lockSongOverlay(); layoutGuideWrap(); } else if(playState.mode==='rev'){ lockSongOverlay(); layoutRevWrap(); } }
+/* v3.48: the app header (sticky, backdrop-filter) is display:none whenever
+   any play sub-page is open — toggled here, in the same place that owns
+   .songmode, so no translucent layer can ever sit over a sub-page. Modes
+   that do not take the fixed overlay (edit/drill/tuner) call this directly. */
+function setAppHeaderHidden(on){
+  if(!document.body) return;
+  document.body.classList.toggle('subpage', !!on);
+}
+function layoutSongOverlay(){ if(typeof playState==='undefined') return; if(playState.mode==='song' && playState.openId){ lockSongOverlay(); layoutSheetWrap(); } else if(playState.mode==='guide'){ lockSongOverlay(); layoutGuideWrap(); } else if(playState.mode==='rev'){ lockSongOverlay(); layoutRevWrap(); } else if(playState.mode==='chart'){ lockSongOverlay(); layoutChartWrap(); } }
+/* v3.48: sub-page scroller tops are measured from .songhead rects, which are
+   stale mid-slide (the .view animation runs .28s) and before the head's flex
+   rows settle. Re-measure immediately, on the next frame, when the view's
+   animation/transition ends, once more after 350ms, and when fonts land;
+   each layout function also clamps against the head's layout height. */
+let overlayLayoutBound=false;
+function scheduleOverlayLayout(){
+  layoutSongOverlay();
+  if(window.requestAnimationFrame) requestAnimationFrame(layoutSongOverlay);
+  setTimeout(layoutSongOverlay, 350);
+  if(!overlayLayoutBound){
+    overlayLayoutBound=true;
+    const vp=$('v-play');
+    if(vp && vp.addEventListener){ vp.addEventListener('transitionend', layoutSongOverlay); vp.addEventListener('animationend', layoutSongOverlay); }
+    if(document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(function(){ layoutSongOverlay(); });
+  }
+}
 function layoutSheetWrap(){
   const wrap=$('sheetWrap'); if(!wrap) return;
   /* v3.33: changing top resizes the scroller (its bottom is fixed), which
@@ -2199,13 +2352,17 @@ function layoutSheetWrap(){
   const vp=$('v-play'), head=document.querySelector('.songhead');
   if(!vp || !head){ wrap.style.top='120px'; if(btn) btn.style.top='128px'; if(pop) pop.style.top='170px'; if(keepY && wrap.scrollTop!==keepY) wrap.scrollTop=keepY; return; }
   const vr=vp.getBoundingClientRect(), hr=head.getBoundingClientRect();
-  const topPx=Math.round(hr.bottom - vr.top + 6);
+  /* v3.48: clamp to the head's layout height (offsetTop/offsetHeight are
+     transform-independent) so a stale mid-transition rect can never pull
+     the scroller up over the head and clip the first segment. */
+  const topPx=Math.max(Math.round(hr.bottom - vr.top + 6), (head.offsetTop||0) + (head.offsetHeight||0) + 6);
   wrap.style.top=topPx+'px';
   if(btn) btn.style.top=(topPx + 8)+'px';
   if(pop) pop.style.top=(topPx + 50)+'px';
   if(keepY && wrap.scrollTop!==keepY) wrap.scrollTop=keepY;
 }
 window.addEventListener('resize', layoutSongOverlay);
+window.addEventListener('orientationchange', layoutSongOverlay);
 function onSheetScroll(){
   const w=$('sheetWrap'), row=$('sheetCtl'), btn=$('ctlFloat'); if(!w || !row || !btn) return;
   const wr=w.getBoundingClientRect(), rr=row.getBoundingClientRect();
@@ -2328,6 +2485,7 @@ function renderSong(){
   restoreScroll();
   onSheetScroll();
   if(window.requestAnimationFrame) requestAnimationFrame(()=>{ layoutSheetWrap(); restoreScroll(); }); else { layoutSheetWrap(); restoreScroll(); }
+  scheduleOverlayLayout();
   if(insMarkCtx) showInsMark();
 }
 function playScrollToSec(i){ const wrap=$('sheetWrap'), t=$('psec-'+i); if(!wrap || !t) return; const wr=wrap.getBoundingClientRect(), r=t.getBoundingClientRect(); wrap.scrollTop=Math.max(0, wrap.scrollTop + (r.top - wr.top) - 6); if(playState.scrolling) scrollPos=wrap.scrollTop; }
@@ -2373,7 +2531,12 @@ let insMarkCtx=null;
    the stacked block it has always been. Grouping is presentation-only:
    the segments, their order and their editor indices are untouched. */
 function lyrLineHTML(si, li, segs){
-  let lh='<div class="lyr-line" data-li="'+li+'">';
+  const lineText=segs.map(sg=>String(sg.text||'')).join('');
+  const hasLineHead=!!(segs.length && segs.every(sg=>!sg.chord) && lineText.trim());
+  /* v3.48: .has-linehead lets the edit-mode CSS collapse the plain seg's
+     empty .seg-top under the slot (see the stylesheet) so the block keeps
+     the normal line rhythm. */
+  let lh='<div class="lyr-line'+(hasLineHead? ' has-linehead':'')+'" data-li="'+li+'">';
   /* v3.43: a lyric line with NO chord segment at all gets one leading
      insert slot, so a chord can be added at its head. Like every .insbtn
      it is always in the DOM and the .sheetwrap:not(.editing) rule hides
@@ -2381,8 +2544,7 @@ function lyrLineHTML(si, li, segs){
      v3.47: the slot is wrapped in a block row (.linehead-row) so it renders
      ABOVE the lyric text — a chord diagram sits above its lyric in this
      layout — instead of floating inline beside the text. */
-  const lineText=segs.map(sg=>String(sg.text||'')).join('');
-  if(segs.length && segs.every(sg=>!sg.chord) && lineText.trim()){
+  if(hasLineHead){
     lh+='<span class="linehead-row"><button class="insbtn insslot linehead" onclick="playInsertChordLineHead(event,'+si+','+li+')" aria-label="この行の先頭にコードを追加">＋</button></span>';
   }
   const n=segs.length;
@@ -2609,6 +2771,23 @@ function fbRender(id){
         if(near.length){
           ch+='<span class="nearlbl">近い候補</span>'+near.map(cd=>'<button class="candchip'+(sess.sel===cd.name?' sel':'')+'" onclick="fbSelect(\''+id+'\',\''+cd.name+'\')">'+esc(cd.name)+'（'+esc(cd.diffNote)+(cd.near==='lack'? 'は構成音に含まれません' : 'が加わります')+'）</button>').join('');
         }
+        /* v3.48: coined theory names for triad+1 deformed voicings, in the
+           same near-miss section, marked 変形. Selecting one saves through
+           the exact same path as a near-miss (name + board annotation). */
+        const coined=coinChordNames(info.pcs, info.bass);
+        if(coined.length){
+          if(!near.length) ch+='<span class="nearlbl">近い候補</span>';
+          ch+=coined.map(nm=>'<button class="candchip'+(sess.sel===nm?' sel':'')+'" onclick="fbSelect(\''+id+'\',\''+nm+'\')">'+esc(nm)+'<span class="fit">変形</span></button>').join('');
+        }
+      }
+      if(id==='rc'){
+        /* v3.48: the reverse page offers coined names too — with coined-name
+           parsing they resolve to a real fingering and note list in the
+           result pane, like any exact candidate. */
+        const coined=coinChordNames(info.pcs, info.bass);
+        if(coined.length){
+          ch+='<span class="nearlbl">変形コード（理論名）</span>'+coined.map(nm=>'<button class="candchip'+(sess.sel===nm?' sel':'')+'" onclick="fbSelect(\''+id+'\',\''+nm+'\')">'+esc(nm)+'<span class="fit">変形</span></button>').join('');
+        }
       }
       c.innerHTML= ch? ch : '<span class="note">候補がありません（構成音の組み合わせを確認してください）</span>';
     }
@@ -2759,7 +2938,7 @@ function chordEditPreview(){
   const inp=$('ceInput'); if(!inp) return;
   const v=(inp.value||'').trim();
   const err=$('ceErr');
-  if(v && isChordName(v)){
+  if(v && (isChordName(v) || parseCoinedName(v))){
     const p=$('cePrev'); if(p) p.innerHTML=diagramSVG(normalizeChordName(v)||v,{easy:playState.easy, w:48});
     const n=$('cePrevName'); if(n) n.textContent=v;
     if(err) err.style.display='none';
@@ -2815,7 +2994,7 @@ function playApplyChordEdit(){
     // name tab: a plain rename/insert — any previous annotation is dropped (new name =
     // generated diagram), per the v3.18 rule.
     const inp=$('ceInput'); const v=inp? (inp.value||'').trim() : '';
-    if(!v || !isChordName(v)){ const err=$('ceErr'); if(err) err.style.display=''; return; }
+    if(!v || !(isChordName(v) || parseCoinedName(v))){ const err=$('ceErr'); if(err) err.style.display=''; return; }
     token=transposeChord(normalizeChordName(v)||v, playState.capo - playState.transpose);
   }
   const sec=ctx.sections[ctx.si]; if(!sec) return;
