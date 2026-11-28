@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.40">
+<meta name="app-version" content="3.41">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -331,9 +331,17 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
 .seg-row .insbtn, .bar-row>.insbtn{ margin-left:10px; }
 /* v3.39 (change 1): a run of lyric-less chords renders as ONE horizontal row
    of units (see lyrLineHTML) — a chord added after another chord sits to its
-   RIGHT with the lyric under the last unit, instead of stacking below it. */
+   RIGHT with the lyric under the last unit, instead of stacking below it.
+   v3.41: the run's lyric NO LONGER lives inside the last unit — on the real
+   device the lyric's width (~a full line) counted toward that unit's
+   max-content width, so previous unit + lyric width exceeded the sheet and
+   flex-wrap dropped the last unit below, recreating the old stacking. The
+   lyric now renders as a full-width block AFTER the row (.segrun-lyr), and
+   run units are pinned non-stretch (flex:0 0 auto) so only the diagrams
+   and names decide the row's width. */
 .segrun{ display:inline-flex; flex-wrap:wrap; gap:10px; align-items:flex-start; vertical-align:bottom; margin-bottom:8px; }
-.segrun .seg{ margin-bottom:0; }
+.segrun .seg{ margin-bottom:0; flex:0 0 auto; width:auto; }
+.segrun-lyr{ display:block; }
 /* v3.39 (change 2): the insert affordance is an empty chord SLOT — a dashed
    placeholder with the same outer size as the diagram chip beside it
    (segment chip 52x48, bar chip 48x45) and the same dashed gold as the
@@ -436,7 +444,7 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.40';
+const APP_VERSION='3.41';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -1083,6 +1091,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.41','2026-11-29','横並びの行で歌詞が幅を占有して折り返す問題を修正'],
  ['3.40','2026-11-29','図鑑とマイ記録を統合した'],
  ['3.39','2026-11-29','コードを横並びに表示し、追加ボタンを空枠にした'],
  ['3.38','2026-11-29','図鑑の検索を作家図鑑の形式に合わせた'],
@@ -1919,12 +1928,17 @@ let insMarkCtx=null;
    each node's onclick come from that same fresh parse. The scroll position
    survives via renderSong's v3.33 capture/restore. The edit-mode TOGGLE
    stays render-free (class toggle only, the v3.26 rule). */
-/* lyrLineHTML (v3.39, change 1): builds one lyric line. A maximal run of
-   consecutive chord segments in which every segment except the last has
-   EMPTY lyric text (run length >= 2) renders as ONE horizontal row
-   (.segrun): the units sit left-to-right and the last unit carries the
-   run's lyric under its name — so a chord added after another chord
-   appears to its RIGHT, not below it. Every other segment renders as
+/* lyrLineHTML (v3.39, change 1; v3.41 fix): builds one lyric line. A maximal
+   run of consecutive chord segments in which every segment except the last
+   has EMPTY lyric text (run length >= 2) renders as ONE horizontal row
+   (.segrun): the units sit left-to-right — so a chord added after another
+   chord appears to its RIGHT, not below it. v3.41: units inside the row
+   carry NO lyric (segHTML's inRun flag); the run's lyric (the last
+   segment's text) renders as a full-width block immediately AFTER the
+   row (.seg-lyr.segrun-lyr, a sibling of .segrun), exactly once. Keeping
+   the lyric inside the last unit made that unit as wide as the whole
+   lyric line, so the row wrapped on the real device and the added chord
+   landed below the previous one again. Every other segment renders as
    the stacked block it has always been. Grouping is presentation-only:
    the segments, their order and their editor indices are untouched. */
 function lyrLineHTML(si, li, segs){
@@ -1942,8 +1956,12 @@ function lyrLineHTML(si, li, segs){
       if(j<n && segs[j].chord) end=j+1;
       if(end-i>=2){
         lh+='<span class="segrun">';
-        for(let k=i;k<end;k++) lh+=segHTML(si, li, k, segs[k]);
+        for(let k=i;k<end;k++) lh+=segHTML(si, li, k, segs[k], true);
         lh+='</span>';
+        /* v3.41: the run's lyric is a sibling block after the row, never
+           inside a unit — see the comment above. */
+        const runText=String(segs[end-1].text||'');
+        if(runText.trim()) lh+='<span class="seg-lyr segrun-lyr">'+esc(runText)+'</span>';
         i=end;
         continue;
       }
@@ -1954,12 +1972,14 @@ function lyrLineHTML(si, li, segs){
   lh+='</div>';
   return lh;
 }
-function segHTML(si, li, sgi, sg){
+function segHTML(si, li, sgi, sg, inRun){
   if(!sg.chord) return '<span class="seg plain" data-idx="'+sgi+'"><span class="seg-top"></span><span class="seg-lyr">'+esc(sg.text)+'</span></span>';
   const cd=chordDiagram(sg.chord, 48), dc=cd.name;
   const ins='<button class="insbtn insslot" onclick="playInsertChord(event,'+si+','+li+','+(sgi+1)+')" aria-label="'+esc(dc)+'の後にコードを追加">＋</button>';
   const top='<span class="seg-row"><span class="dgchip">'+cd.svg+'</span>'+ins+'</span><span class="cname">'+esc(dc)+'</span>';
-  return '<span class="seg" data-idx="'+sgi+'"><span class="seg-top ced" onclick="playEditChord(event,'+si+','+li+','+sgi+')">'+top+'</span><span class="seg-lyr">'+esc(sg.text)+'</span></span>';
+  /* v3.41: inside a .segrun row the unit is diagram + name (+ slot) only;
+     the lyric is emitted by lyrLineHTML as a block after the row. */
+  return '<span class="seg" data-idx="'+sgi+'"><span class="seg-top ced" onclick="playEditChord(event,'+si+','+li+','+sgi+')">'+top+'</span>'+(inRun? '' : '<span class="seg-lyr">'+esc(sg.text)+'</span>')+'</span>';
 }
 function barCellHTML(si, li, pi, ti, tok){
   const cd=chordDiagram(tok, 44), dc=cd.name;
