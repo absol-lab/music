@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.31">
+<meta name="app-version" content="3.33">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -417,7 +417,7 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.31';
+const APP_VERSION='3.33';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -804,31 +804,49 @@ const ARTISTS=[
 ];
 const GENRES=[["ジャズ",["ジャズ"]],["クラシック／現代音楽",["クラシック","現代音楽"]],["ロック",["ロック","オルタナ","グランジ","シューゲイザー"]],["パンク",["パンク"]],["ソウル／R&B",["ソウル","R&B","ファンク"]],["ヒップホップ",["ヒップホップ"]],["エレクトロニカ",["エレクトロニカ","エレクトロニック","アンビエント","トリップホップ","テクノ"]],["ポップ",["ポップ"]],["ブルース",["ブルース"]],["フォーク／SSW",["フォーク","シンガーソングライター","アメリカーナ"]],["ムード音楽",["ムード","ラウンジ","イージー"]]];
 let artQuery='';
-let reqDraft={type:'add', name:'', note:''};
 function jumpArtist(id){ openArtist(id); }
 function refreshArtResults(){ const g=$('artgrid'), s=$('artsugg'), al=$('artalbums'); if(g) g.innerHTML=artGridHtml(); if(s) s.innerHTML=artSuggestHtml(); if(al) al.innerHTML=artAlbumHtml(); }
-function artGridHtml(){ const q=normText(artQuery); const all=allArtists(); const list=all.filter(a=>!q || normText(artistSearchText(a)).includes(q)); if(!list.length){ if(!all.length && !q) return '<div class="note">まだ誰も登録されていません。追加したい人は下のリクエストから送れます。</div>'; return ''; } return artistTiles(list); }
+function artGridHtml(){ const q=normText(artQuery); const all=allArtists(); const list=all.filter(a=>!q || normText(artistSearchText(a)).includes(q)); if(!list.length){ if(!all.length && !q) return '<div class="note">まだ誰も登録されていません。追加したい人は、上の検索欄に名前を入れるとそのままリクエストできます。</div>'; return ''; } return artistTiles(list); }
 function artAlbumHtml(){ const q=normText(artQuery); if(!q) return ''; const list=CATALOG.filter(c=>normText(c[1]+' '+c[2]).includes(q)); if(!list.length) return ''; return '<div class="gseclbl">アルバム</div>'+albumRows(list); }
 function artSuggestHtml(){
   const q=normText(artQuery); if(!q) return '';
-  const hit=allArtists().some(a=>normText(artistSearchText(a)).includes(q)) || CATALOG.some(c=>normText(c[1]+' '+c[2]).includes(q));
+  const hit=allArtists().some(a=>normText(artistSearchText(a)).includes(q));
   if(hit) return '';
+  let h='';
   const cand=allArtists().map(a=>{ const names=[a[1]].concat(ALIASES[a[0]]||[]); return {a:a, d:Math.min.apply(null, names.map(n=>lev(q, normText(n))))}; })
     .filter(x=>x.d<=Math.max(2, Math.floor(q.length/2))).sort((x,y)=>x.d-y.d).slice(0,3);
-  if(!cand.length) return '<div class="note">見つかりませんでした。下のリクエストから追加を送れます。</div>';
-  return '<div class="note">もしかして：</div><div class="chiprow">'+cand.map(x=>'<button class="tagchip" onclick="artQuery=\''+x.a[1]+'\';renderArtists()">'+esc(x.a[1])+'</button>').join('')+'</div>';
+  if(cand.length) h+='<div class="note">もしかして：</div><div class="chiprow">'+cand.map(x=>'<button class="tagchip" onclick="artQuery=\''+x.a[1]+'\';renderArtists()">'+esc(x.a[1])+'</button>').join('')+'</div>';
+  h+=reqPanelHtml();
+  return h;
+}
+/* v3.32: request panel folded into the encyclopedia search results.
+   State is keyed by the trimmed/lowercased query so re-renders keep the
+   sent / error state for the query it belongs to. */
+let reqSentKey='', reqErrKey='', reqErrMsg='', reqSending=false;
+function reqPanelHtml(){
+  const raw=artQuery.trim(); if(!raw) return '';
+  const key=raw.toLowerCase();
+  let inner;
+  if(reqSentKey===key) inner='<div class="note">リクエストを送りました。登録されると、ここに表示されます。</div>';
+  else if(reqPendingFor(raw)) inner='<div class="note">"'+esc(raw)+'" はリクエスト済みです（処理中）</div>';
+  else inner='<div class="note">"'+esc(raw)+'" はまだ登録されていません</div>'
+    +'<div style="margin-top:8px"><button class="btn small primary" onclick="sendSearchRequest()"'+(reqSending?' disabled':'')+'>'+(reqSending?'送信中…':'この名前でリクエストを送る')+'</button></div>'
+    +(reqErrKey===key && reqErrMsg? '<div class="note" style="margin-top:6px">'+esc(reqErrMsg)+'</div>':'');
+  return '<div style="margin:2px 0 12px">'+inner+'</div>';
+}
+async function sendSearchRequest(){
+  const name=artQuery.trim(); if(!name || reqSending) return;
+  reqSending=true; reqErrKey=''; reqErrMsg=''; refreshArtResults();
+  const r=await submitRequestEntry('add', name, '');
+  reqSending=false;
+  if(r.ok){ reqSentKey=name.toLowerCase(); }
+  else { reqErrKey=name.toLowerCase(); reqErrMsg=r.err||'送信に失敗しました'; }
+  refreshArtResults(); renderReqHist();
 }
 function renderArtists(){
-  const _rqN=$('req-name'); if(_rqN) reqDraft={type:(($('req-type')||{}).value||'add'), name:_rqN.value||'', note:(($('req-note')||{}).value||'')};
   $('v-art').innerHTML='<div class="secttl">アーティスト図鑑</div>'
    +'<input id="artq" class="textin" type="search" placeholder="名前・別名・ジャンルで検索" value="'+esc(artQuery)+'" oninput="artQuery=this.value;refreshArtResults()" style="margin-bottom:12px">'
    +'<div id="artsugg"></div><div id="artgrid"></div><div id="artalbums"></div>'
-   +'<div class="secttl" style="margin-top:24px">リクエスト</div>'
-   +'<div style="display:grid;gap:8px"><select id="req-type" class="textin"><option value="add"'+(reqDraft.type==='add'?' selected':'')+'>アーティスト追加</option><option value="info"'+(reqDraft.type==='info'?' selected':'')+'>情報リクエスト</option></select>'
-   +'<input id="req-name" class="textin" type="text" placeholder="アーティスト名" autocomplete="off" value="'+escA(reqDraft.name)+'">'
-   +'<textarea id="req-note" rows="2" placeholder="補足（任意：代表作、直してほしい点など）">'+esc(reqDraft.note)+'</textarea>'
-   +'<div><button class="btn small primary" onclick="sendRequest()">リクエストを送る</button></div>'
-   +'<div class="note" id="reqmsg"></div></div>'
    +'<div id="reqhist" style="margin-top:6px"></div>';
   refreshArtResults(); renderReqHist();
 }
@@ -880,7 +898,8 @@ function openArtist(id){
   if(con.length) h+=con.map(x=>'<div class="grow2"><div style="flex:1;min-width:0"><div style="font-size:.92em">'+x.date+'　'+esc(x.venue)+'（'+esc(x.city)+'）</div><div class="ameta">'+esc(x.title)+'</div></div><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="'+x.url+'" target="_blank" rel="noopener">公式</a></div>').join('');
   else h+='<div class="note">現在、確認済みの日本の公演はありません。</div>';
   h+='<div class="btnrow"><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="https://www.songkick.com/search?query='+encodeURIComponent(a[1])+'" target="_blank" rel="noopener">Songkickで公演を探す</a></div>';
-  h+='<div class="btnrow" style="margin-top:14px"><button class="btn small" onclick="closeDetail();go(\'art\');setTimeout(()=>prefillRequest(\'info\',\''+esc(a[1]).replace(/'/g,"\\'")+'\'),80)">この人の情報をリクエスト</button></div>';
+  if(reqPendingFor(a[1])) h+='<div class="btnrow" style="margin-top:14px"><button class="btn small" disabled>リクエスト済み</button></div>';
+  else h+='<div class="btnrow" style="margin-top:14px"><button class="btn small" onclick="sendArtistRequest(this,\''+esc(a[1]).replace(/'/g,"\\'")+'\')">この人の情報をリクエスト</button><span class="note" id="artistreqmsg"></span></div>';
   openSheet(h);
 }
 function openAlbum(id){
@@ -915,23 +934,34 @@ async function loadRequests(){
   if(reqLoaded || !relayReady()) return; reqLoaded=true;
   try{ const j=await relayCall('get', REQ_FILE); const d=JSON.parse(j.content); if(d && Array.isArray(d.requests)){ reqCache=d.requests; storeSet(LS_REQ, JSON.stringify(reqCache)); renderReqHist(); } }catch(e){}
 }
-async function sendRequest(){
-  const name=(($('req-name')||{}).value||'').trim(), note=(($('req-note')||{}).value||'').trim(), type=($('req-type')||{}).value||'add', msg=$('reqmsg');
-  if(!name){ if(msg) msg.textContent='アーティスト名を入れてください'; return; }
-  if(!relayReady()){ if(msg) msg.textContent='先に「設定」で中継を接続してください'; return; }
-  if(msg) msg.textContent='送信中…';
+/* v3.32: single request-submit path, shared by the search panel and the
+   artist-detail button. Payload shape is exactly what the old form's
+   sendRequest() produced: {id, type, name, note, status:'pending',
+   reply:'', createdAt, updatedAt} appended to {requests:[...]}. */
+async function submitRequestEntry(type, name, note){
+  if(!relayReady()) return {ok:false, err:'先に「設定」で中継を接続してください'};
   try{
     let list=[];
     try{ const j=await relayCall('get', REQ_FILE); const d=JSON.parse(j.content); if(d && Array.isArray(d.requests)) list=d.requests; }catch(e){}
-    list.push({id:'rq'+Date.now().toString(36)+Math.floor(Math.random()*999), type:type, name:name, note:note, status:'pending', reply:'', createdAt:Date.now(), updatedAt:Date.now()});
+    list.push({id:'rq'+Date.now().toString(36)+Math.floor(Math.random()*999), type:type, name:name, note:note||'', status:'pending', reply:'', createdAt:Date.now(), updatedAt:Date.now()});
     await relayCall('put', REQ_FILE, JSON.stringify({requests:list}));
     reqCache=list; storeSet(LS_REQ, JSON.stringify(reqCache));
-    $('req-name').value=''; $('req-note').value='';
-    if(msg) msg.textContent='送信しました。公式ソースで確認できたものから、順番に登録されます。';
-    renderReqHist();
-  }catch(e){ if(msg) msg.textContent='送信に失敗しました：'+((e&&e.message)||e); }
+    return {ok:true};
+  }catch(e){ return {ok:false, err:'送信に失敗しました：'+((e&&e.message)||e)}; }
 }
-function prefillRequest(type, name){ const t=$('req-type'), n=$('req-name'); if(t) t.value=type; if(n){ n.value=name; } window.scrollTo(0, document.body.scrollHeight); }
+/* Unresolved = status pending / working (or missing, which renders as
+   pending). Name match is trimmed + case-insensitive, per spec. */
+function reqPendingFor(name){
+  const k=String(name||'').trim().toLowerCase(); if(!k) return null;
+  return reqCache.find(r=>String(r.name||'').trim().toLowerCase()===k && (r.status==='pending' || r.status==='working' || !r.status)) || null;
+}
+async function sendArtistRequest(btn, name){
+  if(reqPendingFor(name)){ if(btn){ btn.disabled=true; btn.textContent='リクエスト済み'; } return; }
+  if(btn){ btn.disabled=true; btn.textContent='送信中…'; }
+  const r=await submitRequestEntry('info', name, '');
+  if(r.ok){ if(btn){ btn.disabled=true; btn.textContent='リクエスト済み'; } const m=$('artistreqmsg'); if(m) m.textContent=''; renderReqHist(); }
+  else { if(btn){ btn.disabled=false; btn.textContent='この人の情報をリクエスト'; } const m=$('artistreqmsg'); if(m) m.textContent=r.err||'送信に失敗しました'; }
+}
 function albumRows(list){
   return list.map(c=>'<div class="grow2" onclick="openAlbum(\''+c[0]+'\')" style="cursor:pointer">'+coverHtml(c,'gsm')+'<div style="flex:1;min-width:0"><div style="font-size:.95em">'+esc(c[1])+'</div><div class="ameta">'+esc(c[2])+' ・ '+c[3]+' ・ '+esc(c[4])+'</div></div></div>').join('');
 }
@@ -1001,6 +1031,8 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.33','2026-11-29','コード追加位置と譜面スクロールの飛びを直した'],
+ ['3.32','2026-11-29','リクエストを図鑑の検索に統合した'],
  ['3.31','2026-11-29','探すを削除し、図鑑に検索欄とリクエストを戻した'],
  ['3.30','2026-11-29','曲をApple Musicで開くボタンをつけた'],
  ['3.29','2026-11-29','図鑑を登録した人だけの表示にした'],
@@ -1646,15 +1678,20 @@ function unlockSongOverlay(){
 function layoutSongOverlay(){ if(typeof playState==='undefined') return; if(playState.mode==='song' && playState.openId){ lockSongOverlay(); layoutSheetWrap(); } else if(playState.mode==='guide'){ lockSongOverlay(); layoutGuideWrap(); } else if(playState.mode==='rev'){ lockSongOverlay(); layoutRevWrap(); } }
 function layoutSheetWrap(){
   const wrap=$('sheetWrap'); if(!wrap) return;
+  /* v3.33: changing top resizes the scroller (its bottom is fixed), which
+     can make the browser clamp scrollTop on resize / keyboard events —
+     keep the reading position across the relayout. */
+  const keepY=wrap.scrollTop;
   const btn=$('ctlFloat');
   const pop=$('ctlPop');
   const vp=$('v-play'), head=document.querySelector('.songhead');
-  if(!vp || !head){ wrap.style.top='120px'; if(btn) btn.style.top='128px'; if(pop) pop.style.top='170px'; return; }
+  if(!vp || !head){ wrap.style.top='120px'; if(btn) btn.style.top='128px'; if(pop) pop.style.top='170px'; if(keepY && wrap.scrollTop!==keepY) wrap.scrollTop=keepY; return; }
   const vr=vp.getBoundingClientRect(), hr=head.getBoundingClientRect();
   const topPx=Math.round(hr.bottom - vr.top + 6);
   wrap.style.top=topPx+'px';
   if(btn) btn.style.top=(topPx + 8)+'px';
   if(pop) pop.style.top=(topPx + 50)+'px';
+  if(keepY && wrap.scrollTop!==keepY) wrap.scrollTop=keepY;
 }
 window.addEventListener('resize', layoutSongOverlay);
 function onSheetScroll(){
@@ -1697,6 +1734,13 @@ function playAmUrl(song){
 function renderSong(){
   const el=$('v-play'); if(!el) return;
   const song=playSongById(playState.openId); if(!song){ backToPlayList(); return; }
+  /* v3.33: a legitimate full re-render (capo / かんたん / lyrics save / reset /
+     patch fallback) rebuilds #sheetWrap from scratch, and a fresh scroller
+     starts at scrollTop 0 — the reading position must survive the rebuild.
+     A #sheetWrap only exists while this same song view is on screen, so its
+     scrollTop is always this song's position. */
+  const prevWrap=$('sheetWrap');
+  const keepScroll=prevWrap? prevWrap.scrollTop : null;
   lockSongOverlay();
   const aligned=builtinAligned(song);
   const secs=songSections(song);
@@ -1763,8 +1807,15 @@ function renderSong(){
     +'</div>';
   h+='</div>';
   el.innerHTML=h;
+  const restoreScroll=()=>{
+    if(keepScroll==null) return;
+    const w=$('sheetWrap'); if(!w) return;
+    if(w.scrollTop!==keepScroll) w.scrollTop=keepScroll;
+    if(playState.scrolling){ scrollPos=keepScroll; scrollLastWritten=keepScroll; }
+  };
+  restoreScroll();
   onSheetScroll();
-  if(window.requestAnimationFrame) requestAnimationFrame(layoutSheetWrap); else layoutSheetWrap();
+  if(window.requestAnimationFrame) requestAnimationFrame(()=>{ layoutSheetWrap(); restoreScroll(); }); else { layoutSheetWrap(); restoreScroll(); }
   if(insMarkCtx) showInsMark();
 }
 function playScrollToSec(i){ const wrap=$('sheetWrap'), t=$('psec-'+i); if(!wrap || !t) return; const wr=wrap.getBoundingClientRect(), r=t.getBoundingClientRect(); wrap.scrollTop=Math.max(0, wrap.scrollTop + (r.top - wr.top) - 6); if(playState.scrolling) scrollPos=wrap.scrollTop; }
@@ -1896,8 +1947,15 @@ function patchSheetForEdit(ctx){
       line.replaceChild(elFromHTML(segHTML(ctx.si, ctx.li, ctx.idx, ln.segs[ctx.idx])), old);
     }else{
       if(!ln.segs || !ln.segs[ctx.at]){ renderSong(); return; }
-      const nn=elFromHTML(segHTML(ctx.si, ctx.li, ctx.at, ln.segs[ctx.at]));
       const segs=segEls(line);
+      /* v3.33: the insert moved the previous segment's lyric text into the
+         new segment (see playApplyChordEdit), so rebuild that previous node
+         too — its lyric is now empty and the text effectively sits under
+         the new segment. All other nodes keep their identity. */
+      if(ctx.movedText && ctx.at>0 && segs[ctx.at-1] && ln.segs[ctx.at-1]){
+        line.replaceChild(elFromHTML(segHTML(ctx.si, ctx.li, ctx.at-1, ln.segs[ctx.at-1])), segs[ctx.at-1]);
+      }
+      const nn=elFromHTML(segHTML(ctx.si, ctx.li, ctx.at, ln.segs[ctx.at]));
       if(ctx.at<segs.length) line.insertBefore(nn, segs[ctx.at]); else line.appendChild(nn);
       renumberLyricLine(line, ctx.si, ctx.li);
     }
@@ -2036,8 +2094,10 @@ function fbBoardHTML(id, sess){
 /* Rebuilding the board replaces the tapped button itself; without restoring the
    surrounding scrollers, the browser can jump the sheet/page between taps (v3.21). */
 function fbScrollSnapshot(){
-  const snap={card:null, rev:null, doc:null, body:null, boards:{}};
+  const snap={card:null, rev:null, doc:null, body:null, sheet:null, boards:{}};
   const card=$('dcard'); if(card) snap.card=card.scrollTop;
+  /* v3.33: fingerboard interaction must never move the song sheet either */
+  const sheet=$('sheetWrap'); if(sheet) snap.sheet=sheet.scrollTop;
   const rev=$('revWrap'); if(rev) snap.rev=rev.scrollTop;
   if(document.documentElement) snap.doc=document.documentElement.scrollTop;
   if(document.body) snap.body=document.body.scrollTop;
@@ -2057,6 +2117,7 @@ function fbRestoreScroll(snap){
     if(board) board.scrollLeft=snap.boards[id];
   });
   const rev=$('revWrap'); if(rev && snap.rev!=null) rev.scrollTop=snap.rev;
+  const sheet=$('sheetWrap'); if(sheet && snap.sheet!=null) sheet.scrollTop=snap.sheet;
   const card=$('dcard'); if(card && snap.card!=null) card.scrollTop=snap.card;
   if(document.documentElement && snap.doc!=null) document.documentElement.scrollTop=snap.doc;
   if(document.body && snap.body!=null) document.body.scrollTop=snap.body;
@@ -2258,7 +2319,17 @@ function playApplyChordEdit(){
   const ln=sec.lines[ctx.li]; if(!ln) return;
   if(ctx.kind==='seg'){ if(!ln.segs || !ln.segs[ctx.idx]) return; ln.segs[ctx.idx].chord=token; }
   else if(ctx.kind==='bar'){ const parts=barLineTokens(ln.raw); if(!parts[ctx.pi] || parts[ctx.pi][ctx.ti]==null) return; parts[ctx.pi][ctx.ti]=token; ln.raw=barLineJoin(parts); }
-  else if(ctx.kind==='ins-seg'){ if(!ln.segs) return; ln.segs.splice(ctx.at, 0, {chord:token, text:''}); }
+  else if(ctx.kind==='ins-seg'){
+    if(!ln.segs) return;
+    /* v3.33: "after chord S" means directly after S's chord token, BEFORE
+       S's lyric text — token order [S][NEW]text. S keeps an empty text and
+       the new segment inherits S's lyric text, so the new block renders
+       right beside S with the lyric under the NEW chord. */
+    let moved='';
+    if(ctx.at>0){ const prev=ln.segs[ctx.at-1]; if(prev && prev.text){ moved=prev.text; prev.text=''; } }
+    ctx.movedText=moved;
+    ln.segs.splice(ctx.at, 0, {chord:token, text:moved});
+  }
   else if(ctx.kind==='ins-bar'){ const parts=barLineTokens(ln.raw); if(ctx.pi<-1 || ctx.pi>=parts.length) return; parts.splice(ctx.pi+1, 0, [token]); ln.raw=barLineJoin(parts); }
   else return;
   const text=serializeSongBody(ctx.sections);
@@ -2801,7 +2872,17 @@ async function syncNow(reason){
     if(changed) await relayCall('put', DRIVE_FILE_NAME, JSON.stringify(merged));
     data=merged; storeSet(LS_DATA, JSON.stringify(data));
     syncStatus='synced'; lastSyncAt=Date.now();
-    renderRec(); renderLib(); renderArtists(); try{ if(typeof renderPlay==='function') renderPlay(); }catch(e){}
+    renderRec(); renderLib(); renderArtists();
+    /* v3.33: background sync must never rebuild an open 弾く sub-view. The
+       merge above already updated the data layer, but renderPlay() here used
+       to rebuild the open song sheet (a fresh #sheetWrap starts at
+       scrollTop 0) — and a sync fires ~1.5s after every saveLocal, including
+       the play-count bump when a song is merely opened. That was the
+       "sheet jumps back to the top on its own" bug. The deferred views
+       re-render when the user returns to them (backToPlayList etc.). */
+    if(!(typeof playState!=='undefined' && playState && playState.mode && playState.mode!=='list')){
+      try{ if(typeof renderPlay==='function') renderPlay(); }catch(e){}
+    }
   }catch(e){ syncStatus='error'; syncErr=(e&&e.message)||String(e); }
   syncRunning=false; renderSyncStatus();
 }
