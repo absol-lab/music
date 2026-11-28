@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.46">
+<meta name="app-version" content="3.47">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -99,6 +99,9 @@ input.artq{ border-radius:999px; min-height:48px; padding:11px 50px 11px 16px; b
 .axisrow{ display:flex; align-items:center; gap:8px; margin-top:5px; font-size:.82em; }
 .axisbar{ flex:1; height:6px; border-radius:3px; background:var(--panel2); overflow:hidden; }
 .axisbar i{ display:block; height:100%; background:var(--acc); }
+/* v3.47: notification chip in the bell panel (zukan format) */
+.ntchip{ flex:none; font-size:.7em; border-radius:6px; padding:2px 8px; border:1px solid var(--acc); color:var(--acc); height:fit-content; margin-top:2px; }
+.ntchip.dec{ border-color:var(--line); color:var(--sub); }
 .reqst{ display:inline-block; font-size:.7em; border-radius:6px; padding:2px 8px; border:1px solid var(--line); color:var(--sub); }
 .reqst.done{ color:var(--green); border-color:var(--green); }
 .reqst.working{ color:var(--acc); border-color:var(--acc); }
@@ -148,10 +151,14 @@ svg .node.hub circle{ fill:#3d2f16; stroke:var(--acc); stroke-width:2.2; }
 svg .node.sel circle{ fill:var(--acc); }
 svg .node.sel text{ fill:#141210; font-weight:700; }
 /* nav */
-#nav{ position:fixed; left:50%; transform:translateX(-50%); bottom:15px; width:calc(100vw - 24px); max-width:560px; height:56px; background:rgba(30,26,23,.9); backdrop-filter:blur(10px); border:1px solid var(--line); border-radius:999px; display:flex; gap:2px; padding:4px; box-sizing:border-box; z-index:30; overflow:hidden; }
-#nav button{ flex:1; background:none; border:none; border-radius:999px; color:var(--sub); height:100%; cursor:pointer; white-space:nowrap; padding:0 1px; font-size:10px; line-height:1.15; transition:background .25s; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; }
+/* v3.47: the tab bar is a 4-column grid of identical minmax(0,1fr) tracks, so
+   every tab box is the same width no matter which tab is active and nothing
+   shifts when switching (zukan behaviour). The .on rule changes only paint
+   (color / background / shadow) — never geometry or text metrics. */
+#nav{ position:fixed; left:50%; transform:translateX(-50%); bottom:15px; width:calc(100vw - 24px); max-width:560px; height:56px; background:rgba(30,26,23,.9); backdrop-filter:blur(10px); border:1px solid var(--line); border-radius:999px; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px; padding:4px; box-sizing:border-box; z-index:30; overflow:hidden; }
+#nav button{ min-width:0; background:none; border:none; border-radius:999px; color:var(--sub); height:100%; cursor:pointer; white-space:nowrap; padding:0 1px; font-size:10px; line-height:1.15; transition:background .25s; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; }
 #nav button svg{ width:21px; height:21px; flex:none; }
-#nav button.on{ color:var(--tx); font-weight:700; background:rgba(216,162,74,.22); box-shadow:inset 0 0 0 1px rgba(216,162,74,.55); }
+#nav button.on{ color:var(--tx); background:rgba(216,162,74,.22); box-shadow:inset 0 0 0 1px rgba(216,162,74,.55); }
 #verBadge{ position:fixed; top:calc(env(safe-area-inset-top, 0px) + 2px); left:50%; transform:translateX(-50%); font-size:11px; letter-spacing:.03em; color:var(--sub); opacity:.85; z-index:39; pointer-events:none; white-space:nowrap; }
 .hrow{ display:flex; align-items:center; gap:10px; }
 .hrow h1{ flex:1; min-width:0; }
@@ -355,6 +362,9 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
    fit in the section title row. Visibility still rides on .insbtn, so the
    slot exists only in edit mode, exactly like the old button. */
 .insbtn.insslot{ width:52px; height:48px; border-radius:6px; border:1px dashed rgba(216,162,74,.7); background:rgba(216,162,74,.08); font-size:22px; display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; }
+/* v3.47: the line-head slot sits in its own block row ABOVE the lyric (where a
+   chord diagram would sit in this layout), never inline in the text flow. */
+.linehead-row{ display:block; }
 .insbtn.insslot.sm{ width:48px; height:45px; }
 /* insmark (v3.25): temporary insertion marker shown in the sheet while the
    add-chord panel is open — a dashed gold slot at the exact landing spot. */
@@ -421,15 +431,31 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
 .gchord{ background:#2e2820; border:1px solid #574c3a; color:#d8a24a; font-weight:800; border-radius:8px; padding:3px 9px; font-size:.85em; line-height:1.3; }
 .garr{ color:var(--sub); font-size:.8em; }
 /* chord chart page (v3.44): all 12 roots × the engine's 22 types, diagrams from
-   the same pipeline as the song sheets so the chart can never disagree. */
+   the same pipeline as the song sheets so the chart can never disagree.
+   v3.47: the grid is 3 columns; the diagram SVG keeps its fixed viewBox and
+   scales down via max-width:100%/height:auto, so the horizontal diagram's
+   proportions never distort — only its size follows the narrower card. */
 .chartchips{ display:flex; gap:7px; overflow-x:auto; padding:2px 2px 8px; margin-bottom:6px; -webkit-overflow-scrolling:touch; }
 .chartchip{ flex:none; }
-.chartgrid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-.chartcard{ background:#2a241d; border:1px solid #453b2f; border-radius:12px; padding:10px 4px 9px; text-align:center; box-sizing:border-box; min-width:0; }
-.chartcard .drilldiag{ padding:7px 8px; border-radius:10px; }
+.chartgrid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.chartcard{ background:#2a241d; border:1px solid #453b2f; border-radius:12px; padding:8px 3px; text-align:center; box-sizing:border-box; min-width:0; cursor:pointer; }
+.chartcard .drilldiag{ padding:6px 5px; border-radius:10px; }
 .chartcard svg{ max-width:100%; height:auto; }
-.chartname{ color:var(--acc); font-weight:800; font-size:1.02em; margin-top:8px; line-height:1.25; }
-.chartnotes{ color:var(--sub); font-size:.74em; margin-top:3px; line-height:1.5; }
+/* chart detail (v3.47): main fingering large, alternatives small; every
+   diagram is tappable and plays its fingering (see playChartFingering). */
+.chartmain{ padding:12px 14px; cursor:pointer; }
+.altgrid{ display:flex; flex-wrap:wrap; gap:10px; }
+.altitem{ text-align:center; }
+.altdd{ padding:8px 9px; border-radius:10px; cursor:pointer; }
+.altdd svg{ max-width:100%; height:auto; }
+/* chart comments + essential chip + legend (v3.47) */
+.cmtbox{ margin-top:10px; border-top:1px solid var(--line); padding-top:8px; }
+.cmtrow{ display:flex; gap:8px; font-size:.86em; line-height:1.55; padding:2px 0; text-align:left; }
+.cmtlbl{ flex:none; width:44px; color:var(--acc); font-weight:700; }
+.esschip{ display:inline-block; font-size:.6em; font-weight:700; color:#1c1508; background:var(--acc); border-radius:5px; padding:1px 5px; margin-left:5px; vertical-align:3px; letter-spacing:.05em; }
+.chartlegend{ color:var(--sub); font-size:.72em; line-height:1.5; margin:0 2px 8px; }
+.chartname{ color:var(--acc); font-weight:800; font-size:.88em; margin-top:6px; line-height:1.25; }
+.chartnotes{ color:var(--sub); font-size:.66em; margin-top:3px; line-height:1.45; }
 .strumstrip{ display:flex; align-items:center; gap:8px; background:#2e2820; border:1px solid #453b2f; color:#d9d0bf; border-radius:9px; padding:5px 11px; font-size:.8em; line-height:1.4; margin-bottom:8px; cursor:pointer; min-height:30px; box-sizing:border-box; }
 .strumstrip b{ color:var(--acc); flex:none; }
 .strumstrip .strum-txt{ flex:1; min-width:0; }
@@ -460,7 +486,7 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.46';
+const APP_VERSION='3.47';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -1001,7 +1027,7 @@ function renderReqHist(){
 async function loadRequests(){
   renderReqHist();
   if(reqLoaded || !relayReady()) return; reqLoaded=true;
-  try{ const j=await relayCall('get', REQ_FILE); const d=JSON.parse(j.content); if(d && Array.isArray(d.requests)){ reqCache=d.requests; storeSet(LS_REQ, JSON.stringify(reqCache)); renderReqHist(); } }catch(e){}
+  try{ const j=await relayCall('get', REQ_FILE); const d=JSON.parse(j.content); if(d && Array.isArray(d.requests)){ reqCache=d.requests; storeSet(LS_REQ, JSON.stringify(reqCache)); renderReqHist(); renderBell(); } }catch(e){}
 }
 /* v3.32: single request-submit path, shared by the search panel and the
    artist-detail button. Payload shape is exactly what the old form's
@@ -1107,6 +1133,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.47','2026-11-29','タブバーを均等幅にして位置がずれないように。コードのない歌詞行の追加スロットを歌詞の真上に移動。ベルのお知らせにリクエストの完了も表示（図鑑アプリと同じ形式）。コード表を3列表示に。コード表で別の押さえ方を表示。押さえ方タップでコードを鳴らせる。各コードに響き・コツ・行き先のコメントと必須マーク'],
  ['3.46','2026-11-29','9／m9の押さえ方を修正し、曲画面にダイアトニックコードを追加'],
  ['3.45','2026-11-29','コード表の全種に正しい押さえ方を用意した'],
  ['3.44','2026-11-29','弾くにコード表（全12ルート×22種）を追加'],
@@ -1166,12 +1193,37 @@ const HISTORY=[
  ['2.1','2026-11-13','図鑑を写真＋名前だけのグリッドに簡素化。相関図のパン（移動）に外枠の限界を設定']
 ];
 const LS_BELL='music.bell.seen';
+const LS_BELL_REQ='music.bell.reqseen';
 function verCmp(a,b){ const x=String(a).split('.').map(Number), y=String(b).split('.').map(Number); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; }
-function bellUnread(){ const seen=storeGet(LS_BELL)||'0'; return HISTORY.filter(h=>verCmp(h[0], seen)>0).length; }
+/* v3.47: completed requests (done / declined) are notifications too, in the
+   zukan format — kind chip, name, completion note, resolved date/time. */
+function reqDoneList(){ return reqCache.filter(r=>r && (r.status==='done' || r.status==='declined')); }
+function bellUnread(){
+  const seen=storeGet(LS_BELL)||'0';
+  const v=HISTORY.filter(h=>verCmp(h[0], seen)>0).length;
+  const rs=Number(storeGet(LS_BELL_REQ)||0)||0;
+  const rq=reqDoneList().filter(r=>(r.updatedAt||0)>rs).length;
+  return v+rq;
+}
 function renderBell(){ const b=$('bellbdg'); if(!b) return; const n=bellUnread(); b.textContent=n>0? n:''; b.classList.toggle('on', n>0); }
+function fmtReqDate(ms){ const d=new Date(ms||0); const p=n=>String(n).padStart(2,'0'); return (d.getMonth()+1)+'月'+d.getDate()+'日 '+p(d.getHours())+':'+p(d.getMinutes()); }
 function openHistory(){
-  storeSet(LS_BELL, APP_VERSION); renderBell();
+  const done=reqDoneList().slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  storeSet(LS_BELL, APP_VERSION);
+  storeSet(LS_BELL_REQ, String(done.length? Math.max.apply(null, done.map(r=>r.updatedAt||0)) : Date.now()));
+  renderBell();
   let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.1em;flex:1">更新履歴</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
+  if(done.length){
+    h+='<div class="gseclbl" style="margin-top:2px">お知らせ</div>';
+    h+=done.map(r=>{
+      const dec=r.status==='declined';
+      const chip=dec? '見送り' : (r.type==='add'? '追加' : '完了');
+      return '<div class="histrow"><span class="ntchip'+(dec?' dec':'')+'">'+chip+'</span><div style="flex:1;min-width:0"><div class="histb"><b>'+esc(r.name||'')+'</b></div>'
+        +(r.reply? '<div class="histb">'+esc(r.reply)+'</div>':'')
+        +'<div class="histd">'+fmtReqDate(r.updatedAt)+'</div></div></div>';
+    }).join('');
+    h+='<div class="gseclbl">アプリの更新</div>';
+  }
   h+=HISTORY.map(x=>'<div class="histrow"><div class="histv">v'+x[0]+'</div><div style="flex:1;min-width:0"><div class="histb">'+esc(x[2])+'</div><div class="histd">'+x[1]+'</div></div></div>').join('');
   openSheet(h);
 }
@@ -1850,6 +1902,7 @@ function renderChordChart(){
   h+='<div class="chartchips" id="chartChips">'
     +NOTES.map((n,i)=>'<button class="tagchip chartchip'+(i===chartRoot?' on':'')+'" onclick="chartSelRoot('+i+')">'+n+'</button>').join('')
     +'</div>';
+  h+='<div class="chartlegend">図は横向き：左端がナット、数字はフレット。○は開放弦、×はミュート</div>';
   h+='<div class="chartgrid" id="chartGrid"></div>';
   h+='</div></div>';
   el.innerHTML=h;
@@ -1862,17 +1915,202 @@ function chartSelRoot(i){
   chips.querySelectorAll('.chartchip').forEach((c,j)=>c.classList.toggle('on', j===i));
   renderChartGrid();
 }
+/* Alternative fingerings (v3.47): real positions from chords-db
+   (tombatossals/chords-db), normalized to diagramSVG's fingering arrays
+   (index 0 = 6th string, -1 mute, 0 open, absolute frets), selected under
+   the same strengthened criterion as the main fingerings: every sounding
+   note inside the formula, all defining tones present (9/m9 need both the
+   2 and the 10), root present, >=4 sounding strings, span fits the
+   diagram's 5-fret window, and different from the main fingering.
+   251 of 264 chords have 1-3 alternatives; the rest show the main
+   fingering only. Chart-only: song sheets and the reverse lookup do not
+   use this table. */
+const ALT_FINGERINGS={"C":[[8,10,10,9,8,8],[-1,3,5,5,5,3],[-1,-1,5,5,5,8]],"Cm":[[3,3,5,5,4,3],[8,10,10,8,8,8],[8,6,5,5,-1,-1]],"C7":[[8,10,8,9,8,8],[-1,3,5,3,5,3],[-1,-1,5,5,5,6]],"Cmaj7":[[3,3,2,0,0,0],[3,3,5,4,5,3],[-1,-1,5,5,5,7]],"Cm7":[[3,3,5,3,4,3],[8,10,8,8,8,8],[-1,3,1,3,4,-1]],"CmMaj7":[[3,3,5,4,4,3],[8,10,9,8,8,8],[-1,3,1,0,0,-1]],"C6":[[-1,3,2,2,1,0],[8,-1,10,9,10,8],[8,-1,7,9,8,-1]],"Cm6":[[8,10,10,8,10,8],[-1,3,1,2,1,3],[8,-1,7,8,8,8]],"Csus4":[[3,3,5,5,6,3],[8,10,10,10,8,8],[-1,3,3,0,1,1]],"Csus2":[[3,3,5,5,3,3],[-1,3,0,0,1,3],[-1,3,0,0,3,3]],"Cdim":[[-1,3,1,-1,1,2],[8,6,-1,8,7,-1]],"Caug":[[8,7,6,5,5,-1],[-1,3,2,1,1,-1],[-1,3,6,5,5,-1]],"Cdim7":[[-1,3,4,2,4,2],[-1,-1,1,2,1,2],[8,-1,7,8,7,-1]],"Cm7b5":[[8,9,10,8,11,8],[-1,3,4,3,4,-1],[-1,-1,4,5,4,6]],"C7sus4":[[3,3,5,3,6,3],[8,10,8,10,8,8],[-1,3,3,3,1,1]],"Cadd9":[[8,7,0,0,8,0],[-1,3,2,0,3,0],[-1,3,0,0,3,0]],"Cmadd9":[[8,6,0,7,8,8],[-1,3,1,0,3,3],[-1,3,0,5,4,3]],"C9":[[3,3,2,3,3,3],[-1,-1,10,9,11,10]],"Cm9":[[8,10,8,8,8,10],[-1,3,0,3,4,3],[-1,6,8,7,8,8]],"C7b5":[[8,-1,8,9,7,0],[-1,-1,2,3,1,2],[-1,3,4,3,5,-1]],"Caug7":[[-1,3,6,3,5,4],[8,-1,8,9,9,0],[-1,3,2,3,-1,4]],"C#":[[4,4,6,6,6,4],[9,8,6,6,6,9],[9,11,11,10,9,9]],"C#m":[[4,4,6,6,5,4],[9,11,11,9,9,9],[9,7,6,6,-1,9]],"C#7":[[9,8,6,6,6,7],[9,11,9,10,9,9],[-1,4,3,4,2,-1]],"C#maj7":[[4,4,6,5,6,4],[-1,4,3,1,1,1],[9,-1,10,10,9,-1]],"C#m7":[[9,11,9,9,9,9],[-1,-1,6,6,5,7],[9,-1,9,9,9,-1]],"C#mMaj7":[[4,4,6,5,5,4],[9,11,10,9,9,9],[-1,11,11,13,13,12]],"C#6":[[9,8,8,6,6,6],[9,-1,11,10,11,9],[-1,4,3,3,2,-1]],"C#m6":[[9,11,11,9,11,9],[-1,4,2,3,2,4],[-1,-1,6,6,5,6]],"C#sus4":[[4,4,6,6,7,4],[9,11,11,11,9,9],[9,-1,6,6,7,9]],"C#sus2":[[4,4,6,6,4,4],[11,11,11,13,14,11],[9,6,6,8,9,-1]],"C#dim":[[-1,4,2,-1,2,3],[9,7,-1,9,8,-1]],"C#aug":[[9,8,7,6,6,-1],[9,-1,11,10,10,9]],"C#dim7":[[-1,4,5,3,5,3],[-1,-1,2,3,2,3],[9,-1,8,9,8,-1]],"C#m7b5":[[-1,4,5,4,5,-1],[-1,-1,5,6,5,7],[9,-1,9,9,8,-1]],"C#7sus4":[[4,4,6,4,7,4],[9,11,9,11,9,9],[-1,4,4,4,2,2]],"C#add9":[[-1,4,3,1,4,1],[-1,4,3,-1,4,4],[9,8,-1,8,9,-1]],"C#madd9":[[-1,4,6,6,4,0],[9,7,-1,8,9,0],[-1,4,2,1,4,-1]],"C#9":[[4,4,3,4,4,4],[9,11,9,10,9,11],[-1,-1,11,10,12,11]],"C#m9":[[9,11,9,9,9,11],[-1,6,6,6,5,7],[-1,7,9,8,9,9]],"C#7b5":[[-1,4,3,0,0,1],[-1,4,5,4,6,-1],[9,-1,9,10,8,-1]],"C#aug7":[[-1,4,3,2,0,1],[-1,4,7,4,6,5],[9,8,7,-1,0,7]],"D":[[10,12,12,11,10,10],[-1,5,4,2,3,2],[-1,5,7,7,7,5]],"Dm":[[5,5,7,7,6,5],[10,12,12,10,10,10],[-1,8,7,7,6,-1]],"D7":[[5,5,7,5,7,5],[10,12,10,11,10,10],[-1,5,4,5,3,-1]],"Dmaj7":[[5,5,7,6,7,5],[-1,5,4,2,2,2],[-1,-1,7,7,7,9]],"Dm7":[[10,12,10,10,10,10],[-1,5,7,5,6,5],[-1,-1,7,7,6,8]],"DmMaj7":[[5,5,7,6,6,5],[10,12,11,10,10,10],[-1,-1,0,2,2,1]],"D6":[[7,9,7,7,10,7],[-1,-1,0,2,0,2],[-1,5,4,4,3,-1]],"Dm6":[[-1,5,3,4,3,5],[10,-1,9,10,10,10],[-1,-1,0,2,0,1]],"Dsus4":[[5,5,7,7,8,5],[10,12,12,12,10,10],[-1,5,0,0,3,5]],"Dsus2":[[5,5,7,7,5,5],[-1,7,7,7,10,10],[-1,-1,0,2,3,0]],"Ddim":[[-1,5,3,-1,3,4],[10,8,-1,10,9,-1]],"Daug":[[10,9,8,7,7,-1],[-1,-1,0,3,3,2],[-1,5,4,3,3,-1]],"Ddim7":[[10,11,12,10,12,10],[-1,5,6,4,6,4],[-1,8,0,10,9,7]],"Dm7b5":[[-1,5,3,5,3,4],[-1,8,0,10,9,8],[-1,-1,0,1,1,1]],"D7sus4":[[5,5,7,5,8,5],[10,12,10,12,10,10],[-1,-1,0,2,1,3]],"Dadd9":[[-1,5,4,2,5,2],[-1,5,7,7,7,0],[-1,-1,0,9,7,10]],"Dmadd9":[[-1,5,3,2,3,0],[-1,5,7,7,6,0],[-1,5,3,2,5,-1]],"D9":[[5,5,4,5,5,5],[10,12,10,11,10,12],[-1,7,0,7,7,8]],"Dm9":[[1,0,0,2,1,0],[10,12,10,10,10,12],[-1,5,7,5,6,0]],"D7b5":[[-1,-1,0,1,1,2],[-1,-1,4,5,3,4],[-1,5,6,5,7,-1]],"Daug7":[[-1,5,8,5,7,6],[-1,-1,0,3,1,2],[-1,5,4,5,-1,6]],"D#":[[-1,6,5,3,4,3],[-1,-1,1,3,4,3],[-1,-1,8,8,8,11]],"D#m":[[6,6,8,8,7,6],[11,13,13,11,11,11],[-1,-1,1,3,4,2]],"D#7":[[11,13,11,12,11,11],[-1,-1,1,3,2,3],[-1,-1,8,8,8,9]],"D#maj7":[[6,6,8,7,8,6],[-1,1,1,3,3,3],[-1,6,5,3,3,3]],"D#m7":[[6,6,8,6,7,6],[11,13,11,11,11,11],[-1,-1,1,3,2,2]],"D#mMaj7":[[11,13,12,11,11,11],[-1,-1,1,3,3,2],[-1,6,4,3,3,-1]],"D#6":[[-1,-1,1,3,1,3],[-1,6,5,5,4,-1],[11,-1,10,12,11,-1]],"D#m6":[[11,13,13,11,13,11],[-1,1,1,3,1,2],[-1,6,4,5,4,6]],"D#sus4":[[6,6,8,8,9,6],[11,13,13,13,11,11],[-1,-1,1,3,4,4]],"D#sus2":[[1,1,1,3,4,1],[6,6,8,8,6,6],[11,8,8,10,11,-1]],"D#dim":[[-1,6,4,-1,4,5],[11,9,-1,11,10,-1]],"D#aug":[[11,10,9,8,8,-1],[-1,-1,5,4,4,3],[-1,6,5,4,4,-1]],"D#dim7":[[-1,6,7,5,7,5],[-1,-1,1,2,1,2],[-1,-1,7,8,7,8]],"D#m7b5":[[-1,-1,1,2,2,2],[-1,6,7,6,7,-1],[-1,-1,7,8,7,9]],"D#7sus4":[[6,6,8,6,9,6],[11,13,11,13,11,11],[-1,6,6,6,4,4]],"D#add9":[[-1,6,5,3,6,3],[-1,6,5,0,6,6],[11,10,-1,10,11,-1]],"D#madd9":[[-1,-1,4,3,4,1],[-1,6,4,3,6,-1],[-1,6,4,-1,6,6]],"D#9":[[11,13,11,12,11,13],[-1,6,5,6,6,6],[11,10,11,10,-1,-1]],"D#m9":[[11,13,11,11,11,13],[-1,9,11,10,11,11]],"D#7b5":[[-1,-1,1,2,2,3],[-1,-1,5,6,4,5],[11,-1,11,12,10,-1]],"D#aug7":[[11,10,11,0,0,9],[-1,6,9,6,8,7],[-1,-1,1,4,2,3]],"E":[[-1,7,6,4,5,4],[-1,7,9,9,9,7],[-1,-1,2,4,5,4]],"Em":[[0,2,2,4,5,3],[-1,7,9,9,8,7],[12,10,9,9,-1,-1]],"E7":[[7,7,9,7,9,7],[-1,7,6,7,5,-1],[-1,-1,9,9,9,10]],"Emaj7":[[7,7,9,8,9,7],[-1,7,6,4,4,4],[-1,-1,2,4,4,4]],"Em7":[[0,2,2,0,3,0],[0,2,2,4,3,3],[7,7,9,7,8,7]],"EmMaj7":[[0,2,2,4,4,3],[7,7,9,8,8,7],[-1,7,5,4,4,-1]],"E6":[[0,2,2,4,2,4],[-1,7,9,9,9,9],[-1,7,6,6,5,-1]],"Em6":[[0,2,2,4,2,3],[-1,7,5,6,5,7],[-1,-1,9,9,8,9]],"Esus4":[[0,2,2,4,5,5],[7,7,9,9,10,7],[-1,-1,9,9,10,0]],"Esus2":[[2,2,2,4,5,2],[0,7,9,9,7,7],[0,9,9,9,0,0]],"Edim":[[-1,7,5,-1,5,6],[-1,7,8,9,8,-1],[12,10,-1,12,11,-1]],"Eaug":[[12,11,10,9,9,0],[-1,7,6,5,5,-1],[-1,7,10,9,9,-1]],"Edim7":[[-1,-1,2,3,2,3],[-1,7,8,6,8,-1],[12,-1,11,12,11,-1]],"Em7b5":[[0,1,2,3,3,3],[-1,7,8,7,8,-1],[-1,-1,8,9,8,10]],"E7sus4":[[7,7,9,7,10,7],[-1,7,7,7,5,5],[-1,-1,9,9,10,10]],"Eadd9":[[0,2,2,1,0,2],[-1,7,6,4,7,4],[-1,7,6,-1,7,7]],"E9":[[7,7,6,7,7,7],[0,9,9,9,9,10],[4,-1,2,4,3,2]],"Em9":[[0,2,2,0,3,2],[0,10,12,11,12,10],[-1,7,5,7,7,7]],"E7b5":[[-1,-1,2,3,3,4],[-1,-1,6,7,5,6],[-1,7,8,7,9,-1]],"Eaug7":[[-1,7,10,7,9,8],[-1,-1,2,5,3,4],[12,-1,12,13,13,-1]],"F":[[-1,8,7,5,6,5],[-1,8,10,10,10,8],[-1,-1,3,2,1,1]],"Fm":[[-1,8,10,10,9,8],[-1,-1,3,5,6,4],[13,11,10,10,-1,-1]],"F7":[[8,8,10,8,10,8],[-1,3,3,5,4,5],[-1,-1,10,10,10,11]],"Fmaj7":[[1,3,2,2,1,1],[8,8,10,9,10,8],[-1,3,3,5,5,5]],"Fm7":[[8,8,10,8,9,8],[1,-1,1,1,1,-1],[-1,-1,3,5,4,4]],"FmMaj7":[[8,8,10,9,9,8],[-1,-1,3,5,5,4],[-1,-1,15,13,13,12]],"F6":[[8,8,10,10,10,10],[1,-1,3,2,3,1],[-1,3,3,5,3,5]],"Fm6":[[1,-1,0,1,1,1],[-1,8,6,7,6,8],[-1,-1,3,5,3,4]],"Fsus4":[[8,8,10,10,11,8],[-1,-1,3,5,6,6]],"Fsus2":[[3,3,3,5,6,3],[8,8,10,10,8,8],[1,3,3,-1,1,3]],"Fdim":[[-1,8,6,-1,6,7],[-1,8,9,10,9,-1],[13,11,-1,13,12,-1]],"Faug":[[13,12,11,10,10,-1],[-1,-1,3,2,2,1],[-1,8,7,6,6,-1]],"Fdim7":[[7,8,9,7,9,7],[1,-1,0,1,0,1],[-1,-1,3,4,3,4]],"Fm7b5":[[13,11,13,13,0,-1],[1,-1,1,1,0,-1],[-1,-1,3,4,4,4]],"F7sus4":[[6,8,8,8,6,6],[8,8,10,8,11,8],[-1,-1,10,10,11,11]],"Fadd9":[[-1,8,7,5,8,5],[-1,8,7,0,8,8],[-1,-1,3,2,1,3]],"Fmadd9":[[-1,8,6,0,6,8],[-1,8,10,0,9,8],[-1,-1,3,1,1,3]],"F9":[[8,8,7,8,8,8],[-1,10,10,10,10,11],[-1,-1,3,2,4,3]],"Fm9":[[13,11,13,0,13,13],[-1,3,3,0,4,4],[-1,8,6,8,8,8]],"F7b5":[[1,0,1,2,0,1],[-1,-1,3,4,4,5],[-1,-1,7,8,6,7]],"Faug7":[[1,0,1,2,2,-1],[-1,8,11,8,10,9],[-1,-1,3,6,4,5]],"F#":[[6,9,8,6,7,6],[9,9,11,11,11,9],[-1,4,4,6,7,6]],"F#m":[[9,9,11,11,10,9],[-1,4,4,6,7,5],[-1,-1,7,6,7,5]],"F#7":[[9,9,11,9,11,9],[-1,4,4,6,5,6],[-1,9,8,9,7,-1]],"F#maj7":[[9,9,11,10,11,9],[-1,4,4,6,6,6],[-1,9,8,6,6,6]],"F#m7":[[9,9,11,9,10,9],[2,-1,2,2,2,-1],[-1,-1,4,6,5,5]],"F#mMaj7":[[9,9,11,10,10,9],[-1,4,4,6,6,5],[-1,9,7,6,6,-1]],"F#6":[[2,-1,4,3,4,2],[-1,4,4,6,4,6],[-1,9,11,11,11,11]],"F#m6":[[2,-1,1,2,2,2],[-1,4,4,6,4,5],[-1,9,7,8,7,9]],"F#sus4":[[9,9,11,11,12,9],[-1,4,4,6,7,7],[-1,-1,11,11,12,14]],"F#sus2":[[4,4,4,6,7,4],[9,9,11,11,9,9],[14,11,11,13,14,-1]],"F#dim":[[2,0,-1,2,1,-1],[-1,9,7,-1,7,8],[-1,9,10,11,10,-1]],"F#aug":[[14,13,12,11,11,-1],[-1,-1,4,3,3,2],[-1,9,8,7,7,-1]],"F#dim7":[[8,9,10,8,10,8],[2,-1,1,2,1,-1],[-1,-1,4,5,4,5]],"F#m7b5":[[2,0,2,2,1,0],[-1,-1,4,5,5,5],[-1,9,10,9,10,-1]],"F#7sus4":[[9,9,11,9,12,9],[-1,9,9,9,7,7],[-1,-1,4,6,5,7]],"F#add9":[[2,1,-1,1,2,2],[-1,9,8,6,9,6],[-1,-1,4,3,2,4]],"F#madd9":[[2,4,4,2,2,4],[-1,-1,4,2,2,4],[-1,9,7,6,9,-1]],"F#9":[[9,9,8,9,9,9],[-1,11,11,11,11,12],[-1,-1,4,3,5,4]],"F#m9":[[2,4,2,2,2,4],[-1,9,7,9,9,9]],"F#7b5":[[-1,7,8,9,7,8],[-1,9,10,9,11,0],[2,-1,2,3,1,-1]],"F#aug7":[[-1,9,8,7,7,0],[-1,9,12,9,11,10],[2,-1,2,3,3,-1]],"G":[[3,5,5,4,3,3],[7,10,9,7,8,7],[-1,-1,5,7,8,7]],"Gm":[[3,5,5,3,3,3],[10,10,12,12,11,10],[-1,-1,5,7,8,6]],"G7":[[3,5,3,4,3,3],[10,10,12,10,12,10],[-1,5,5,7,6,7]],"Gmaj7":[[3,5,4,4,3,3],[-1,5,5,7,7,7],[-1,10,12,11,12,10]],"Gm7":[[10,10,12,10,11,10],[-1,5,5,7,6,6],[-1,10,8,10,8,10]],"GmMaj7":[[3,1,0,0,3,2],[-1,5,5,7,7,6],[-1,10,12,11,11,10]],"G6":[[3,2,0,0,0,0],[-1,5,5,7,5,7],[-1,10,12,12,12,12]],"Gm6":[[3,-1,2,3,3,3],[-1,5,5,7,5,6],[-1,10,8,9,8,10]],"Gsus4":[[3,3,0,0,1,3],[10,10,12,12,13,10],[-1,5,5,7,8,8]],"Gsus2":[[3,0,0,0,3,3],[5,5,5,7,8,5],[10,10,12,12,10,10]],"Gdim":[[3,1,-1,3,2,-1],[-1,10,8,-1,8,9],[-1,10,11,12,11,-1]],"Gaug":[[3,2,1,0,0,-1],[3,-1,5,4,4,-1],[-1,10,9,8,8,-1]],"Gdim7":[[3,1,-1,3,2,0],[3,-1,2,3,2,0],[-1,-1,5,6,5,6]],"Gm7b5":[[3,-1,-1,3,2,1],[3,-1,3,3,2,-1],[-1,-1,5,6,6,6]],"G7sus4":[[3,3,0,0,1,1],[10,10,12,10,13,10],[-1,10,10,10,8,8]],"Gadd9":[[3,0,0,2,0,3],[-1,10,9,7,10,7],[-1,10,9,0,10,10]],"Gmadd9":[[3,1,0,2,3,3],[-1,-1,5,3,3,5],[-1,-1,7,0,8,6]],"G9":[[3,5,3,4,3,5],[10,10,9,10,10,10],[3,2,3,2,3,-1]],"Gm9":[[3,5,3,3,3,5],[-1,10,8,10,10,10],[-1,-1,7,0,6,6]],"G7b5":[[-1,10,9,10,0,9],[3,-1,3,4,2,-1],[-1,-1,5,6,6,7]],"Gaug7":[[3,2,1,0,0,1],[-1,10,13,10,12,11],[3,-1,3,4,4,-1]],"G#":[[8,11,10,8,9,8],[4,3,1,1,1,-1],[-1,6,6,8,9,8]],"G#m":[[11,11,13,13,12,11],[-1,-1,6,8,9,7],[-1,-1,9,8,9,7]],"G#7":[[11,11,13,11,13,11],[-1,6,6,8,7,8],[-1,-1,1,1,1,2]],"G#maj7":[[11,11,13,12,13,11],[-1,6,6,8,8,8],[-1,11,10,12,9,-1]],"G#m7":[[11,11,13,11,12,11],[-1,6,6,8,7,7],[4,-1,4,4,4,-1]],"G#mMaj7":[[-1,2,1,1,4,3],[-1,6,6,8,8,7],[-1,11,13,12,12,11]],"G#6":[[-1,3,1,1,1,1],[-1,6,6,8,6,8],[4,-1,3,5,4,-1]],"G#m6":[[-1,6,6,8,6,7],[-1,11,9,10,9,11],[4,-1,3,4,4,-1]],"G#sus4":[[11,11,13,13,14,11],[-1,6,6,8,9,9],[-1,-1,1,1,2,4]],"G#sus2":[[6,6,6,8,9,6],[11,11,13,13,11,11],[4,6,6,-1,4,6]],"G#dim":[[4,2,-1,4,3,-1],[-1,11,9,-1,9,10],[-1,11,12,13,12,-1]],"G#aug":[[4,3,2,1,1,-1],[4,-1,6,5,5,-1],[-1,11,10,9,9,-1]],"G#dim7":[[10,11,12,10,12,10],[4,-1,3,4,3,4],[-1,-1,0,1,0,1]],"G#m7b5":[[-1,-1,0,1,0,2],[4,-1,4,4,3,-1],[-1,-1,6,7,7,7]],"G#7sus4":[[11,11,13,11,14,11],[-1,11,11,11,9,9],[-1,-1,1,1,2,2]],"G#add9":[[-1,11,10,8,11,8],[4,3,-1,3,4,-1],[-1,-1,6,5,4,6]],"G#madd9":[[4,6,6,4,4,6],[4,2,-1,3,4,-1],[-1,-1,6,4,4,6]],"G#9":[[4,6,4,5,4,6],[11,11,10,11,11,11],[-1,-1,6,5,7,6]],"G#m9":[[4,6,4,4,4,6],[7,9,8,8,9,7],[-1,11,9,11,11,11]],"G#7b5":[[-1,9,10,11,9,10],[4,-1,4,5,3,-1],[-1,-1,6,7,7,8]],"G#aug7":[[4,-1,4,5,5,0],[-1,11,10,11,9,0],[-1,11,14,11,13,12]],"A":[[5,7,7,6,5,5],[-1,0,2,2,2,5],[-1,0,7,9,10,9]],"Am":[[5,7,7,5,5,5],[-1,0,2,5,5,5],[-1,0,7,9,10,8]],"A7":[[5,7,5,6,5,5],[-1,0,2,2,2,3],[-1,0,7,9,8,9]],"Amaj7":[[5,7,6,6,5,5],[-1,0,2,2,2,4],[-1,0,7,9,9,9]],"Am7":[[5,7,5,5,5,5],[-1,0,2,2,1,3],[-1,0,5,5,5,5]],"AmMaj7":[[5,7,6,5,5,5],[-1,7,7,9,9,8],[-1,12,10,9,9,-1]],"A6":[[5,7,-1,6,7,5],[5,-1,4,6,5,-1],[-1,12,11,11,10,-1]],"Am6":[[5,7,7,5,7,5],[5,-1,4,5,5,5],[-1,7,7,9,7,8]],"Asus4":[[5,7,7,7,5,5],[-1,7,7,9,10,10],[-1,0,0,-1,3,0]],"Asus2":[[7,7,7,9,10,7],[-1,0,2,4,0,0],[-1,0,9,9,0,0]],"Adim":[[-1,12,10,-1,10,11]],"Aaug":[[5,4,3,2,2,-1],[5,-1,7,6,6,5],[-1,12,11,10,10,-1]],"Adim7":[[5,6,7,5,7,5],[-1,0,7,8,7,8],[5,-1,4,5,4,-1]],"Am7b5":[[5,6,7,5,8,5],[-1,0,1,0,1,-1],[5,-1,5,5,4,-1]],"A7sus4":[[5,7,5,7,5,5],[-1,0,7,9,8,10],[-1,12,12,12,10,10]],"Aadd9":[[-1,12,11,9,12,9],[-1,-1,7,6,5,7],[-1,12,11,-1,12,12]],"Amadd9":[[-1,-1,7,5,5,7],[-1,-1,7,9,0,8],[-1,12,10,9,12,-1]],"A9":[[5,7,5,6,5,7],[-1,0,2,4,2,3],[-1,12,11,12,12,12]],"Am9":[[5,7,5,5,5,7],[8,0,9,0,8,0],[-1,12,10,12,12,12]],"A7b5":[[-1,0,1,2,2,3],[-1,0,5,6,4,5],[-1,10,11,12,10,11]],"Aaug7":[[-1,0,3,0,2,1],[-1,0,5,6,6,5],[-1,-1,7,10,8,9]],"A#":[[6,8,8,7,6,6],[6,5,3,3,3,-1],[-1,8,8,10,11,10]],"A#m":[[6,8,8,6,6,6],[-1,-1,8,6,6,6],[-1,-1,8,10,11,9]],"A#7":[[6,8,6,7,6,6],[-1,8,8,10,9,10],[-1,13,12,13,11,-1]],"A#maj7":[[6,8,7,7,6,6],[-1,8,8,10,10,10],[-1,-1,3,3,3,5]],"A#m7":[[6,8,6,6,6,6],[-1,8,8,10,9,9],[-1,-1,3,3,2,4]],"A#mMaj7":[[6,8,7,6,6,6],[-1,8,8,10,10,9],[-1,13,11,10,10,-1]],"A#6":[[6,5,0,0,6,6],[6,8,-1,7,8,6]],"A#m6":[[6,8,8,6,8,6],[6,-1,5,6,6,6],[-1,1,3,-1,2,3]],"A#sus4":[[6,8,8,8,6,6],[-1,8,8,10,11,11],[-1,-1,3,3,4,6]],"A#sus2":[[1,1,3,3,1,1],[8,8,8,10,11,8],[6,3,3,5,6,-1]],"A#dim":[[6,4,-1,6,5,-1],[-1,13,11,-1,11,12]],"A#aug":[[6,5,4,3,3,-1],[-1,1,4,3,3,-1],[-1,-1,8,7,7,6]],"A#dim7":[[6,7,8,6,8,6],[-1,1,2,0,2,0],[-1,-1,2,3,2,3]],"A#m7b5":[[-1,1,2,1,2,-1],[-1,-1,2,3,2,4],[6,-1,6,6,5,-1]],"A#7sus4":[[6,8,6,8,6,6],[-1,-1,3,3,4,4],[-1,-1,8,10,9,11]],"A#add9":[[-1,1,0,3,1,1],[-1,13,12,10,13,10],[-1,-1,8,7,6,8]],"A#madd9":[[-1,4,3,3,1,-1],[6,4,-1,5,6,-1],[-1,-1,8,6,6,8]],"A#9":[[6,8,6,7,6,8],[6,5,6,5,6,-1],[-1,13,12,13,13,13]],"A#m9":[[6,8,6,6,6,8],[-1,13,11,13,13,-1]],"A#7b5":[[6,-1,6,7,5,0],[-1,13,12,13,11,0],[-1,1,2,1,3,-1]],"A#aug7":[[-1,1,4,1,3,2],[6,-1,6,7,7,-1],[-1,-1,8,11,9,10]],"B":[[2,2,4,4,4,2],[7,9,9,8,7,7],[-1,9,9,11,12,11]],"Bm":[[2,2,4,4,3,2],[7,9,9,7,7,7],[-1,-1,9,11,12,10]],"B7":[[2,2,4,2,4,2],[7,9,7,8,7,7],[-1,-1,4,4,4,5]],"Bmaj7":[[2,2,4,3,4,2],[7,9,8,8,7,7],[-1,9,9,11,11,11]],"Bm7":[[2,2,4,2,3,2],[7,9,7,7,7,7],[-1,9,9,11,10,10]],"BmMaj7":[[2,2,4,3,3,2],[7,9,8,7,7,7],[-1,2,0,3,0,2]],"B6":[[-1,2,1,1,0,-1],[7,-1,9,8,9,-1],[-1,-1,9,11,9,11]],"Bm6":[[2,2,0,1,0,2],[7,9,9,7,9,7],[-1,-1,4,4,3,4]],"Bsus4":[[2,2,4,4,5,2],[7,9,9,9,7,7],[-1,9,9,11,12,12]],"Bsus2":[[2,2,4,4,2,2],[9,9,9,11,12,9],[-1,14,11,11,12,14]],"Bdim":[[-1,2,0,-1,0,1],[7,5,-1,7,6,-1]],"Baug":[[-1,2,1,0,0,-1],[-1,-1,5,4,4,3],[7,-1,9,8,8,-1]],"Bdim7":[[7,8,9,7,9,7],[-1,2,3,1,3,1],[-1,-1,3,4,3,4]],"Bm7b5":[[7,8,9,7,10,7],[-1,2,3,2,3,-1],[7,-1,7,7,6,-1]],"B7sus4":[[2,2,4,2,5,2],[7,9,7,9,7,7],[-1,2,2,2,0,0]],"Badd9":[[7,6,-1,6,7,7],[-1,14,13,11,14,11],[-1,2,1,-1,2,2]],"Bmadd9":[[7,5,0,6,7,-1],[-1,5,4,4,2,-1],[-1,-1,9,7,7,9]],"B9":[[7,4,4,6,4,5],[7,9,7,8,7,9],[-1,-1,9,8,10,9]],"Bm9":[[7,9,7,7,7,9],[10,12,11,11,12,10],[-1,4,4,4,3,5]],"B7b5":[[-1,2,1,2,0,1],[-1,2,3,2,4,-1],[7,-1,7,8,6,-1]],"Baug7":[[-1,2,1,2,0,3],[-1,2,5,2,4,3],[7,-1,7,8,8,-1]]};
 function renderChartGrid(){
   const box=$('chartGrid'); if(!box) return;
   const root=NOTES[chartRoot];
-  box.innerHTML=CHORD_FORMULAS.map(f=>{
+  box.innerHTML=CHORD_FORMULAS.map((f,fi)=>{
     const name=root+f[0];
     const notes=chordNotesOf(name);
-    return '<div class="chartcard"><div class="drilldiag">'+diagramSVG(name,{scale:3})+'</div>'
-      +'<div class="chartname">'+esc(name)+'</div>'
+    return '<div class="chartcard" onclick="openChartDetail('+fi+')"><div class="drilldiag">'+diagramSVG(name,{scale:3})+'</div>'
+      +'<div class="chartname">'+esc(name)+(isEssentialChord(name)? '<span class="esschip">必須</span>':'')+'</div>'
       +(notes.length? '<div class="chartnotes">構成音：'+notes.join('・')+'</div>' : '')
       +'</div>';
   }).join('');
+}
+/* Per-type comments (v3.47, in the spirit of muuu.jp/chords but written
+   here from theory, not copied): 響き = the type's character, 行き先 =
+   where the type typically goes. Keyed by CHORD_FORMULAS suffix; all 22
+   types are covered. コツ is NOT templated — it is derived mechanically
+   from the displayed main fingering by chartMainTip below. */
+const CHORD_HIBIKI={
+ '':'明るく安定した響き。曲の土台になる',
+ 'm':'落ち着いた、少し影のある響き',
+ '7':'不安定で泥臭い。解決したがる響き',
+ 'maj7':'洗練された、少し切ない広がり',
+ 'm7':'まろやかで大人びた響き。ジャズやソウルの色',
+ 'mMaj7':'暗さの中に緊張が混じる、映画音楽のような響き',
+ '6':'穏やかでレトロな甘さ',
+ 'm6':'渋くて哀愁のある響き',
+ 'sus4':'爽やかで浮いた感じ。大抵メジャーに戻る',
+ 'sus2':'透き通った浮遊感。sus4よりさらに軽い',
+ 'dim':'張りつめた不安定な響き。単独では落ち着かない',
+ 'aug':'ふわりと浮く、不思議で夢のような響き',
+ '5':'骨格だけのパワーコード。濁りがなく力強い',
+ 'dim7':'最も不安定で不気味。どこへでも転がれる響き',
+ 'm7b5':'頼りなく揺れる響き。マイナーの中で緊張を作る',
+ '7sus4':'ドミナントの力を持ちながら、少し浮いた響き',
+ 'add9':'透明感のある広がり。基本の響きを崩さず色がつく',
+ 'madd9':'マイナーの影に透明な光が差す響き',
+ '9':'分厚くて洒落たドミナント。7に色気が増した響き',
+ 'm9':'深くてまろやかなマイナー。ネオソウルの色',
+ '7b5':'鋭くて危ういドミナント。ジャズで光る響き',
+ 'aug7':'浮いた緊張感のあるドミナント。転調の入口になる'
+};
+const CHORD_IKISAKI={
+ '':'どこへでも行ける土台。進行はまずこの形を中心に組まれる',
+ 'm':'マイナーキーでは i として中心になる',
+ '7':'ドミナントの代表。Iへの解決や、ブルースでIVへ動く時に使う',
+ 'maj7':'IやIVに置くと洗練される。バラードの色付けに',
+ 'm7':'マイナーでは ii や i、メジャーでは vi や iii に置ける万能型',
+ 'mMaj7':'マイナーの i に置くと、緊張感のある幕開けになる',
+ '6':'Iの締めに置くとレトロに決まる',
+ 'm6':'マイナーの締めや、m7b5からの受けに',
+ 'sus4':'次は同じルートのメジャーに戻るのが定番',
+ 'sus2':'メジャーの代わりに置いて軽くしたり、sus4と行き来させたりする',
+ 'dim':'コードとコードの間をつなぐ経過に置く',
+ 'aug':'Vの代わりに置いてIへ進むと、半音の流れが生まれる',
+ '5':'ロックのリフの中心。歪ませても濁らない',
+ 'dim7':'半音上下のコードへの経過に使う',
+ 'm7b5':'マイナーで ii として置き、V→i へつなぐ',
+ '7sus4':'解決を少し遅らせるドミナント。次は7かメジャーへ',
+ 'add9':'IやIVに置くと透明感が増す。今どきのポップスの定番',
+ 'madd9':'マイナーの i や iv に置くと、深みと透明感が両立する',
+ '9':'Vとして使うと洒落た解決になる。ファンクのカッティングにも',
+ 'm9':'マイナーの i に置く定番。ゆったりしたグルーヴに合う',
+ '7b5':'ドミナントの変形。Iへの解決や、裏コード的な使い方で',
+ 'aug7':'Iへ進むドミナントの変形。ベースの半音進行を作れる'
+};
+/* Barre detection shared by the tip and the essential mark: a barre form
+   rings NO open string, and the lowest fret is held by one finger across
+   either 3+ strings (E-shape) or both edge strings of the shape (A-shape,
+   e.g. x13331-style roots on the 5th string). An open form like A (x02220)
+   shares a fret across 3 strings too, but its open strings prove the
+   shared fret is fingertips, not a barre. */
+function fingeringHasBarre(frets){
+  const pos=frets.filter(f=>f>0); if(!pos.length) return false;
+  if(frets.some(f=>f===0)) return false;
+  const mn=Math.min.apply(null,pos);
+  if(frets.filter(f=>f===mn).length>=3) return true;
+  return frets[1]===mn && frets[5]===mn;
+}
+/* コツ: derived only from the fingering itself, so it can never contradict
+   what is on screen. Priority: barre > wide span > many open strings. */
+function chartMainTip(frets){
+  const pos=frets.filter(f=>f>0);
+  const opens=frets.filter(f=>f===0).length;
+  if(fingeringHasBarre(frets)) return '人差し指のセーハが要る形。セーハを先に決めてから、残りの指を置くと安定する';
+  if(pos.length){
+    const mn=Math.min.apply(null,pos), mx=Math.max.apply(null,pos);
+    if(mx-mn>=4) return '指を大きく開く形。手首を少し前に出すと届きやすい';
+  }
+  if(opens>=3) return '開放弦が多い形。押さえた指が隣の弦に触れると開放弦が濁るので、指は立てる';
+  return '';
+}
+/* 必須 (v3.47): a beginner-essential type whose MAIN fingering is a basic
+   open form — every used fret within 0-3 and at least one open string
+   ringing (a fully fretted ≤3 shape is a moved barre form, e.g. A# =
+   A-shape barre at fret 1, so it never counts). Deterministic from data. */
+const ESSENTIAL_TYPES=['','m','7','maj7','m7','sus4','add9'];
+function isEssentialChord(name){
+  const p=parseChord(name); if(!p) return false;
+  if(ESSENTIAL_TYPES.indexOf(p.suffix)<0) return false;
+  const fr=getFingering(name);
+  if(fr.some(f=>f>3)) return false;
+  if(!fr.some(f=>f===0)) return false;
+  return true;
+}
+/* Chart detail (v3.47): tap a card -> the standard sheet with the chord's
+   main fingering large (the same fingering the card shows) and, when
+   ALT_FINGERINGS has entries, a 別の押さえ方 row of smaller diagrams.
+   Every diagram (and its ▶ pill) plays its own fingering. */
+function openChartDetail(fi){
+  const f=CHORD_FORMULAS[fi]; if(!f) return;
+  const name=NOTES[chartRoot]+f[0];
+  const notes=chordNotesOf(name);
+  const main=getFingering(name);
+  const pill=fr=>'<div style="margin-top:7px"><button class="ppill" onclick="playChartFingering(['+fr.join(',')+'])">▶ 鳴らす</button></div>';
+  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.3em;flex:1;color:var(--acc)">'+esc(name)+(isEssentialChord(name)? '<span class="esschip">必須</span>':'')+'</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
+  if(notes.length) h+='<div class="ameta" style="margin-top:2px">構成音：'+notes.join('・')+'</div>';
+  const hibiki=CHORD_HIBIKI[f[0]], ikisaki=CHORD_IKISAKI[f[0]], tip=chartMainTip(main);
+  let cmt='';
+  if(hibiki) cmt+='<div class="cmtrow"><span class="cmtlbl">響き</span><span>'+esc(hibiki)+'</span></div>';
+  if(tip) cmt+='<div class="cmtrow"><span class="cmtlbl">コツ</span><span>'+esc(tip)+'</span></div>';
+  if(ikisaki) cmt+='<div class="cmtrow"><span class="cmtlbl">行き先</span><span>'+esc(ikisaki)+'</span></div>';
+  if(cmt) h+='<div class="cmtbox">'+cmt+'</div>';
+  h+='<div style="text-align:center;margin-top:12px"><div class="drilldiag chartmain" onclick="playChartFingering(['+main.join(',')+'])">'+diagramSVG(name,{scale:4.5})+'</div>'+pill(main)+'</div>';
+  const alts=ALT_FINGERINGS[name];
+  if(alts && alts.length){
+    h+='<div class="gseclbl">別の押さえ方</div>';
+    h+='<div class="altgrid">'+alts.map(a=>'<div class="altitem"><div class="drilldiag altdd" onclick="playChartFingering(['+a.join(',')+'])">'+diagramSVG(name,{frets:a, scale:2})+'</div>'+pill(a)+'</div>').join('')+'</div>';
+  }
+  openSheet(h);
+}
+/* Strumming (v3.47): Karplus-Strong plucked strings, Web Audio only, no
+   samples. Pitch comes straight from the fingering (absolute frets, the
+   chart has no capo): open-string MIDI 6th->1st is E2 A2 D3 G3 B3 E4.
+   Strings sound low->high about 35ms apart and decay over ~2s through a
+   compressor so stacked notes cannot clip. The context is created lazily
+   on the first tap (iOS gesture rule) and resumed when suspended; with no
+   Web Audio at all the tap simply stays silent. Chart detail only. */
+const CHART_OPEN_MIDI=[40,45,50,55,59,64];
+function chartFingeringMidis(frets){
+  const out=[];
+  for(let i=0;i<6;i++){ const f=frets? frets[i] : -1; if(f!=null && f>=0) out.push(CHART_OPEN_MIDI[i]+f); }
+  return out;
+}
+let chartAC=null, chartMaster=null, chartPluckCache={}, chartLiveSrc=[];
+function chartKsBuffer(ctx, midi){
+  if(chartPluckCache[midi]) return chartPluckCache[midi];
+  const sr=ctx.sampleRate, len=Math.floor(sr*2);
+  const buf=ctx.createBuffer(1, len, sr);
+  const d=buf.getChannelData(0);
+  const freq=440*Math.pow(2,(midi-69)/12);
+  const N=Math.max(2, Math.round(sr/freq));
+  for(let i=0;i<N && i<len;i++) d[i]=Math.random()*2-1;
+  const g=Math.pow(0.001, 1/(freq*1.8)); /* about -60dB by 1.8s at any pitch */
+  for(let i=N;i<len;i++){ const a=d[i-N], b=(i-N-1>=0)? d[i-N-1] : a; d[i]=g*0.5*(a+b); }
+  const fade=Math.floor(sr*0.05); /* no click at the tail */
+  for(let i=0;i<fade;i++) d[len-1-i]*=i/fade;
+  chartPluckCache[midi]=buf;
+  return buf;
+}
+function stopChartStrum(){
+  chartLiveSrc.forEach(s=>{ try{ s.stop(); }catch(e){} });
+  chartLiveSrc=[];
+}
+function playChartFingering(frets){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC) return;
+    if(!chartAC){
+      chartAC=new AC();
+      const comp=chartAC.createDynamicsCompressor();
+      chartMaster=chartAC.createGain(); chartMaster.gain.value=0.55;
+      chartMaster.connect(comp); comp.connect(chartAC.destination);
+    }
+    if(chartAC.state==='suspended' && chartAC.resume) chartAC.resume();
+    stopChartStrum();
+    const t0=chartAC.currentTime+0.03;
+    chartFingeringMidis(frets).forEach((m,k)=>{
+      const src=chartAC.createBufferSource();
+      src.buffer=chartKsBuffer(chartAC, m);
+      src.connect(chartMaster);
+      src.onended=()=>{ const i=chartLiveSrc.indexOf(src); if(i>=0) chartLiveSrc.splice(i,1); };
+      chartLiveSrc.push(src);
+      src.start(t0+k*0.035);
+    });
+  }catch(e){ /* audio unavailable: stay silent, never break the sheet */ }
 }
 function dispChord(orig){
   // annotated tokens (v3.18): transpose only the name part; the annotation is physical
@@ -2139,10 +2377,13 @@ function lyrLineHTML(si, li, segs){
   /* v3.43: a lyric line with NO chord segment at all gets one leading
      insert slot, so a chord can be added at its head. Like every .insbtn
      it is always in the DOM and the .sheetwrap:not(.editing) rule hides
-     it outside edit mode — view mode renders the line exactly as before. */
+     it outside edit mode — view mode renders the line exactly as before.
+     v3.47: the slot is wrapped in a block row (.linehead-row) so it renders
+     ABOVE the lyric text — a chord diagram sits above its lyric in this
+     layout — instead of floating inline beside the text. */
   const lineText=segs.map(sg=>String(sg.text||'')).join('');
   if(segs.length && segs.every(sg=>!sg.chord) && lineText.trim()){
-    lh+='<button class="insbtn insslot linehead" onclick="playInsertChordLineHead(event,'+si+','+li+')" aria-label="この行の先頭にコードを追加">＋</button>';
+    lh+='<span class="linehead-row"><button class="insbtn insslot linehead" onclick="playInsertChordLineHead(event,'+si+','+li+')" aria-label="この行の先頭にコードを追加">＋</button></span>';
   }
   const n=segs.length;
   const isEmptyChord=sg=>!!sg.chord && !String(sg.text||'').trim();
@@ -3320,6 +3561,7 @@ function boot(){
   $('verBadge').textContent='v'+APP_VERSION;
   applyUi(); renderBell(); initSwipe(); initSheetSwipe();
   renderRec(); renderLib(); renderSet(); renderArtists(); renderSyncStatus(); try{ renderPlay(); }catch(e){}
+  loadRequests(); /* v3.47: fetch requests at boot too, so the bell badge/panel can show completions (zukan-style notifications) */
   const veil=$('veil'); if(veil){ veil.style.opacity='0'; setTimeout(()=>veil.remove(), 700); }
   if(relayReady()) syncNow('startup');
   restorePlaceAfterUpdate();
