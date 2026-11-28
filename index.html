@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.39">
+<meta name="app-version" content="3.40">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -422,7 +422,6 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
 <main>
   <section class="view on" id="v-rec"></section>
   <section class="view" id="v-art"></section>
-  <section class="view" id="v-lib"></section>
   <section class="view" id="v-play"></section>
   <section class="view" id="v-set"></section>
 </main>
@@ -431,14 +430,13 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
 <nav id="nav">
   <button data-v="rec" class="on" onclick="go('rec')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg><span>おすすめ</span></button>
   <button data-v="art" onclick="go('art')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span>図鑑</span></button>
-  <button data-v="lib" onclick="go('lib')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="2.3"/></svg><span>マイ記録</span></button>
   <button data-v="play" onclick="go('play')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span>弾く</span></button>
   <button data-v="set" onclick="go('set')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.2v2.7M12 18.1v2.7M3.2 12h2.7M18.1 12h2.7M5.8 5.8l1.9 1.9M16.3 16.3l1.9 1.9M18.2 5.8l-1.9 1.9M7.7 16.3l-1.9 1.9"/></svg><span>設定</span></button>
 </nav></nav>
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.39';
+const APP_VERSION='3.40';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -642,9 +640,10 @@ function setRating(id, patch){
 }
 function clearRating(id){ data.ratings[id]={s:'',stars:0,memo:'',u:Date.now(),del:true}; saveLocal(); renderRec(); renderLib(); renderSyncStatus(); }
 /* ================= views ================= */
-const VIEW_ORDER=['rec','art','lib','play','set'];
+const VIEW_ORDER=['rec','art','play','set'];
 let tabHist=[];
 function go(v, isBack){
+  if(v==='lib') v='art'; /* v3.40: マイ記録 merged into 図鑑 — stale state/callers land on art */
   if(typeof stopPlayFx==='function') stopPlayFx();
   if(v!=='play' && typeof unlockSongOverlay==='function') unlockSongOverlay();
   if(v==='play' && typeof playState!=='undefined' && ((playState.mode==='song' && playState.openId) || playState.mode==='guide') && typeof lockSongOverlay==='function') lockSongOverlay();
@@ -892,8 +891,9 @@ function renderArtists(){
    +'<div class="artqwrap"><input id="artq" class="textin artq" type="text" placeholder="名前・別名・ジャンルで検索" value="'+esc(artQuery)+'" oninput="onArtQueryInput(this)">'
    +'<button id="artqx" class="artqx" type="button" aria-label="検索をクリア" onclick="clearArtQuery()"'+(artQuery?'':' hidden')+'>✕</button></div>'
    +'<div id="artlbl"></div><div id="artsugg"></div><div id="artgrid"></div><div id="artalbums"></div>'
+   +'<div id="libsec"></div>'
    +'<div id="reqhist" style="margin-top:6px"></div>';
-  refreshArtResults(); renderReqHist();
+  refreshArtResults(); renderReqHist(); renderLib();
 }
 
 const ALIASES={"armstrong": ["ルイ・アームストロング", "サッチモ", "Satchmo"], "ellington": ["デューク・エリントン"], "hawkins": ["コールマン・ホーキンス"], "basie": ["カウント・ベイシー"], "young": ["レスター・ヤング", "プレズ"], "tatum": ["アート・テイタム"], "parker": ["チャーリー・パーカー", "バード", "Bird"], "gillespie": ["ディジー・ガレスピー"], "monk": ["セロニアス・モンク"], "powell": ["バド・パウエル"], "getz": ["スタン・ゲッツ"], "brubeck": ["デイヴ・ブルーベック"], "baker": ["チェット・ベイカー"], "miles": ["マイルス・デイヴィス", "マイルス・デウィス"], "mingus": ["チャールズ・ミンガス"], "evans": ["ビル・エヴァンス", "ビル・エバンス"], "cannonball": ["キャノンボール・アダレイ"], "silver": ["ホレス・シルヴァー"], "rollins": ["ソニー・ロリンズ"], "brown": ["クリフォード・ブラウン"], "blakey": ["アート・ブレイキー"], "coltrane": ["ジョン・コルトレーン", "トレーン", "Trane"], "shorter": ["ウェイン・ショーター"], "tyner": ["マッコイ・タイナー"], "ornette": ["オーネット・コールマン"], "dolphy": ["エリック・ドルフィー"], "sunra": ["サン・ラ"], "cecil": ["セシル・テイラー"], "alice": ["アリス・コルトレーン"], "pharoah": ["ファラオ・サンダース"], "hancock": ["ハービー・ハンコック"], "hubbard": ["フレディ・ハバード"], "corea": ["チック・コリア"], "jarrett": ["キース・ジャレット"], "metheny": ["パット・メセニー"], "marsalis": ["ウィントン・マルサリス"], "kamasi": ["カマシ・ワシントン"], "gleason": ["ジャッキー・グリーソン"], "badalamenti": ["アンジェロ・バダラメンティ"], "cruise": ["ジュリー・クルーズ"], "fiona": ["フィオナ・アップル"], "buckley": ["ジェフ・バックリィ", "ジェフ・バックリー"], "walker": ["スコット・ウォーカー"], "johnston": ["ダニエル・ジョンストン"], "bjork": ["ビョーク"], "kate": ["ケイト・ブッシュ"], "waits": ["トム・ウェイツ"], "nina": ["ニーナ・シモン"], "paert": ["アルヴォ・ペルト"], "krall": ["ダイアナ・クラール"], "morton": ["ジェリー・ロール・モートン"], "oliver": ["キング・オリヴァー"], "bechet": ["シドニー・ベシェ"], "henderson": ["フレッチャー・ヘンダーソン"], "goodman": ["ベニー・グッドマン"], "django": ["ジャンゴ・ラインハルト"], "christian": ["チャーリー・クリスチャン"], "hines": ["アール・ハインズ"], "marylouwilliams": ["メアリー・ルー・ウィリアムズ"], "hodges": ["ジョニー・ホッジス"], "webster": ["ベン・ウェブスター"], "eldridge": ["ロイ・エルドリッジ"], "holiday": ["ビリー・ホリデイ", "レディ・デイ"], "ella": ["エラ・フィッツジェラルド"], "vaughan": ["サラ・ヴォーン"], "natkingcole": ["ナット・キング・コール"], "roach": ["マックス・ローチ"], "kennyclarke": ["ケニー・クラーク"], "gordon": ["デクスター・ゴードン"], "navarro": ["ファッツ・ナヴァロ"], "morgan": ["リー・モーガン"], "joehenderson": ["ジョー・ヘンダーソン"], "elvin": ["エルヴィン・ジョーンズ"], "roncarter": ["ロン・カーター"], "chambers": ["ポール・チェンバース"], "wes": ["ウェス・モンゴメリー"], "gilevans": ["ギル・エヴァンス"], "jamal": ["アーマッド・ジャマル"], "peterson": ["オスカー・ピーターソン"], "miltjackson": ["ミルト・ジャクソン"], "mulligan": ["ジェリー・マリガン"], "konitz": ["リー・コニッツ"], "pepper": ["アート・ペッパー"], "ayler": ["アルバート・アイラー"], "doncherry": ["ドン・チェリー"], "shepp": ["アーチー・シェップ"], "haden": ["チャーリー・ヘイデン"], "carlabley": ["カーラ・ブレイ"], "braxton": ["アンソニー・ブラクストン"], "tonywilliams": ["トニー・ウィリアムス"], "mclaughlin": ["ジョン・マクラフリン"], "zawinul": ["ジョー・ザヴィヌル"], "jaco": ["ジャコ・パストリアス"], "frisell": ["ビル・フリゼール"], "scofield": ["ジョン・スコフィールド"], "mehldau": ["ブラッド・メルドー"], "glasper": ["ロバート・グラスパー"], "spalding": ["エスペランサ・スポルディング"], "nubya": ["ヌビア・ガルシア"], "makaya": ["マカヤ・マクレイヴン"], "vijay": ["ヴィジェイ・アイヤー"], "toshiko": ["秋吉敏子"], "sadao": ["渡辺貞夫"], "hino": ["日野皓正"], "yamashita": ["山下洋輔"]};
@@ -1016,7 +1016,10 @@ function artistTiles(list){
 
 
 
-function renderLib(){
+/* v3.40: マイ記録 is a section inside the 図鑑 view (#libsec). renderLib
+   refreshes only that container, so the artist search query, the artist
+   results and the page scroll are left untouched. */
+function libSectionHtml(){
   const heard=[], want=[];
   Object.keys(data.ratings).forEach(id=>{ const r=ratingOf(id); if(!r) return; const c=catById(id); if(!c) return; (r.s==='heard'? heard: want).push({c, r}); });
   heard.sort((a,b)=>(b.r.stars||0)-(a.r.stars||0));
@@ -1037,7 +1040,11 @@ function renderLib(){
     +'<div style="margin-top:8px"><input class="textin" id="cu-title" placeholder="アルバム名"></div>'
     +'<div style="margin-top:8px"><input class="textin" id="cu-artist" placeholder="アーティスト名"></div>'
     +'<div class="btnrow"><button class="btn small primary" onclick="addCustom()">聞いた盤として追加</button></div></div>';
-  $('v-lib').innerHTML=h;
+  return h;
+}
+function renderLib(){
+  const el=$('libsec'); if(!el) return;
+  el.innerHTML=libSectionHtml();
 }
 function addCustom(){
   const t=($('cu-title').value||'').trim(), a=($('cu-artist').value||'').trim();
@@ -1076,6 +1083,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.40','2026-11-29','図鑑とマイ記録を統合した'],
  ['3.39','2026-11-29','コードを横並びに表示し、追加ボタンを空枠にした'],
  ['3.38','2026-11-29','図鑑の検索を作家図鑑の形式に合わせた'],
  ['3.37','2026-11-29','編集後の譜面表示がデータとずれる問題を直した'],
