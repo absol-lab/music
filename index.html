@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.42">
+<meta name="app-version" content="3.43">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -376,6 +376,7 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
 .candchip{ appearance:none; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:999px; padding:6px 12px; min-height:34px; font-size:.88em; cursor:pointer; font-family:inherit; font-weight:700; }
 .candchip .fit{ color:var(--sub); font-size:.8em; font-weight:400; margin-left:4px; }
 .candchip.sel{ background:#d8a24a; border-color:#d8a24a; color:#1c1508; }
+.nearlbl{ flex-basis:100%; font-size:.8em; color:var(--sub); margin-top:4px; }
 .candchip.sel .fit{ color:#5a4512; }
 .fbsel{ font-size:.9em; margin-top:9px; color:var(--sub); height:22px; line-height:22px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .fbsel b{ color:#d8a24a; font-size:1.05em; }
@@ -444,7 +445,7 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.42';
+const APP_VERSION='3.43';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -1091,6 +1092,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.43','2026-11-29','指板のニアミス候補・自由な名前での追加と、コードのない行への追加に対応'],
  ['3.42','2026-11-29','更新があったら自動で再起動して元の場所に戻るようにした'],
  ['3.41','2026-11-29','横並びの行で歌詞が幅を占有して折り返す問題を修正'],
  ['3.40','2026-11-29','図鑑とマイ記録を統合した'],
@@ -1421,6 +1423,39 @@ function identifyChord(pcSet, bassPc){
   out.sort((a,b)=> (b.fit-a.fit) || ((b.bass?1:0)-(a.bass?1:0)) || (a.simp-b.simp) || (a.root-b.root));
   return out.slice(0,12);
 }
+/* Near-miss candidates (v3.43): same table, but the candidate's pitch-class
+   set differs from the fingered set by EXACTLY ONE pitch class — either the
+   candidate lacks one fingered note ('lack': every candidate note is
+   fingered, one fingered note is not a chord tone) or it adds one note the
+   fingering does not have ('add'). A voicing like x23442 = {B,D#,F,F#} has
+   no exact name (F is the ♭5 of B, F# its 5th — they coexist in no standard
+   chord), yet B is one note away; surfacing it lets the user save the
+   fingering under that name, annotation intact. Ranking: 'lack' before
+   'add', then the identifyChord order (fit, root==bass, table simplicity). */
+function identifyChordNear(pcSet, bassPc){
+  const S=(pcSet instanceof Set)? pcSet : new Set(pcSet||[]);
+  if(!S.size) return [];
+  const out=[];
+  for(let r=0;r<12;r++){
+    for(let fi=0; fi<CHORD_FORMULAS.length; fi++){
+      const suf=CHORD_FORMULAS[fi][0], ivs=CHORD_FORMULAS[fi][1];
+      const set=new Set(ivs.map(v=>(r+v)%12));
+      let lackDiff=-1, addDiff=-1, ok=true;
+      S.forEach(pc=>{ if(!set.has(pc)){ if(lackDiff>=0) ok=false; else lackDiff=pc; } });
+      if(!ok) continue;
+      set.forEach(pc=>{ if(!S.has(pc)){ if(addDiff>=0) ok=false; else addDiff=pc; } });
+      if(!ok) continue;
+      /* exactly one differing pitch class in total */
+      if((lackDiff>=0 && addDiff>=0) || (lackDiff<0 && addDiff<0)) continue;
+      const kind=(lackDiff>=0)? 'lack' : 'add';
+      out.push({name:NOTES[r]+suf, root:r, suf:suf, fit:S.size/set.size, bass:(bassPc===r), simp:fi,
+        near:kind, diffPc:(kind==='lack'? lackDiff : addDiff), diffNote:NOTES[kind==='lack'? lackDiff : addDiff]});
+    }
+  }
+  out.sort((a,b)=> ((a.near===b.near)? 0 : (a.near==='lack'? -1 : 1))
+    || (b.fit-a.fit) || ((b.bass?1:0)-(a.bass?1:0)) || (a.simp-b.simp) || (a.root-b.root));
+  return out.slice(0,12);
+}
 function chordNotesOf(name){
   const p=parseChord(normalizeChordName(name)||name); if(!p) return [];
   for(let i=0;i<CHORD_FORMULAS.length;i++){
@@ -1472,7 +1507,11 @@ function isChordToken(tok){
   const s=String(tok).trim();
   if(s.indexOf('|')>=0){
     const sp=splitChordToken(s);
-    return sp.ann!=null && isChordName(sp.name);
+    /* v3.43: an annotated token counts as a chord even when its name is a
+       free name the chord-name grammar cannot parse (fretboard free-name
+       add) — otherwise a bar line holding one would re-parse as a lyric
+       line on the next load and lose its structure. */
+    return sp.ann!=null && sp.name.trim().length>0;
   }
   return CHORD_NAME_RE.test(s);
 }
@@ -1944,6 +1983,14 @@ let insMarkCtx=null;
    the segments, their order and their editor indices are untouched. */
 function lyrLineHTML(si, li, segs){
   let lh='<div class="lyr-line" data-li="'+li+'">';
+  /* v3.43: a lyric line with NO chord segment at all gets one leading
+     insert slot, so a chord can be added at its head. Like every .insbtn
+     it is always in the DOM and the .sheetwrap:not(.editing) rule hides
+     it outside edit mode — view mode renders the line exactly as before. */
+  const lineText=segs.map(sg=>String(sg.text||'')).join('');
+  if(segs.length && segs.every(sg=>!sg.chord) && lineText.trim()){
+    lh+='<button class="insbtn insslot linehead" onclick="playInsertChordLineHead(event,'+si+','+li+')" aria-label="この行の先頭にコードを追加">＋</button>';
+  }
   const n=segs.length;
   const isEmptyChord=sg=>!!sg.chord && !String(sg.text||'').trim();
   let i=0;
@@ -2157,9 +2204,19 @@ function fbRender(id){
     if(!info.pcs.size){ c.innerHTML=''; }
     else{
       const cands=identifyChord(info.pcs, info.bass);
-      c.innerHTML= cands.length
-        ? cands.map(cd=>'<button class="candchip'+(sess.sel===cd.name?' sel':'')+'" onclick="fbSelect(\''+id+'\',\''+cd.name+'\')">'+esc(cd.name)+(sess.showPct? '<span class="fit">'+Math.round(cd.fit*100)+'%</span>':'')+'</button>').join('')
-        : '<span class="note">候補がありません（構成音の組み合わせを確認してください）</span>';
+      let ch=cands.map(cd=>'<button class="candchip'+(sess.sel===cd.name?' sel':'')+'" onclick="fbSelect(\''+id+'\',\''+cd.name+'\')">'+esc(cd.name)+(sess.showPct? '<span class="fit">'+Math.round(cd.fit*100)+'%</span>':'')+'</button>').join('');
+      /* v3.43: the editor also offers near-miss candidates (one pitch class
+         off) under a 近い候補 heading, each labeled with the differing note.
+         Selecting one saves the name with the user's own fingering as the
+         annotation, exactly like an exact candidate. The 逆引き page ('rc')
+         stays exact-only. */
+      if(id==='ce'){
+        const near=identifyChordNear(info.pcs, info.bass);
+        if(near.length){
+          ch+='<span class="nearlbl">近い候補</span>'+near.map(cd=>'<button class="candchip'+(sess.sel===cd.name?' sel':'')+'" onclick="fbSelect(\''+id+'\',\''+cd.name+'\')">'+esc(cd.name)+'（'+esc(cd.diffNote)+(cd.near==='lack'? 'は構成音に含まれません' : 'が加わります')+'）</button>').join('');
+        }
+      }
+      c.innerHTML= ch? ch : '<span class="note">候補がありません（構成音の組み合わせを確認してください）</span>';
     }
   }
   const sn=$(id+'Sel');
@@ -2190,6 +2247,8 @@ function fbSelect(id, name){
   fbRender(id);
   if(id==='ce'){
     const inp=$('ceInput'); if(inp) inp.value=name;
+    /* a candidate tap supersedes any free-name text (v3.43) */
+    const fn=$('ceFreeName'); if(fn) fn.value='';
     chordEditPreview();
     const err=$('ceBoardErr'); if(err) err.style.display='none';
   }
@@ -2205,6 +2264,7 @@ function fbInitFromFrets(sess, frets){
 function playEditChord(e, si, li, idx){ if(!playState.chordEdit) return; if(e && e.stopPropagation) e.stopPropagation(); openChordEditor({kind:'seg', si:si, li:li, idx:idx}); }
 function playEditChordBar(e, si, li, pi, ti){ if(!playState.chordEdit) return; if(e && e.stopPropagation) e.stopPropagation(); openChordEditor({kind:'bar', si:si, li:li, pi:pi, ti:ti}); }
 function playInsertChord(e, si, li, at){ if(!playState.chordEdit) return; if(e && e.stopPropagation) e.stopPropagation(); openChordEditor({kind:'ins-seg', si:si, li:li, at:at}); }
+function playInsertChordLineHead(e, si, li){ if(!playState.chordEdit) return; if(e && e.stopPropagation) e.stopPropagation(); openChordEditor({kind:'linehead', si:si, li:li}); }
 function playInsertChordBar(e, si, li, pi, ti){ if(!playState.chordEdit) return; if(e && e.stopPropagation) e.stopPropagation(); openChordEditor({kind:'ins-bar', si:si, li:li, pi:pi, ti:ti}); }
 function chordEditTab(t){
   if(!chordEditCtx) return;
@@ -2223,12 +2283,13 @@ function openChordEditor(ctx){
   const sections=parseSongBody(src.text);
   const sec=sections[ctx.si]; if(!sec) return;
   const ln=sec.lines[ctx.li]; if(!ln) return;
-  const isAdd=(ctx.kind==='ins-seg' || ctx.kind==='ins-bar');
+  const isAdd=(ctx.kind==='ins-seg' || ctx.kind==='ins-bar' || ctx.kind==='linehead');
   let cur='';
   if(ctx.kind==='seg'){ if(!ln.segs || !ln.segs[ctx.idx] || !ln.segs[ctx.idx].chord) return; cur=ln.segs[ctx.idx].chord; }
   else if(ctx.kind==='bar'){ const parts=barLineTokens(ln.raw); if(!parts[ctx.pi] || parts[ctx.pi][ctx.ti]==null) return; cur=parts[ctx.pi][ctx.ti]; }
   else if(ctx.kind==='ins-seg'){ if(!ln.segs || ctx.at<0 || ctx.at>ln.segs.length) return; }
   else if(ctx.kind==='ins-bar'){ const parts=barLineTokens(ln.raw); if(ctx.pi<-1 || ctx.pi>=parts.length) return; }
+  else if(ctx.kind==='linehead'){ if(ln.type!=='lyric' || !ln.segs || !ln.segs.length || ln.segs.some(sg=>sg.chord)) return; }
   else return;
   ctx.sections=sections; ctx.srcKind=src.kind; ctx.songId=song.id; ctx.tab='name'; ctx.mode=isAdd? 'add':'edit'; ctx.delArmed=false; ctx.consumed=false;
   /* add mode (v3.25): the panel title names the anchor (the preceding chord's
@@ -2236,12 +2297,19 @@ function openChordEditor(ctx){
      at the exact landing spot while the panel is open. */
   let addTitle='コードを追加';
   if(isAdd){
-    let anchor='';
-    if(ctx.kind==='ins-seg' && ctx.at>0){ const ps=ln.segs[ctx.at-1]; if(ps && ps.chord) anchor=dispChord(ps.chord); }
-    else if(ctx.kind==='ins-bar' && ctx.pi>=0){ const parts=barLineTokens(ln.raw); const cell=parts[ctx.pi]; if(cell && cell.length) anchor=dispChord(cell[cell.length-1]); }
-    if(anchor) addTitle=anchor+' の後にコードを追加';
-    else if((ctx.kind==='ins-seg' && ctx.at===0) || (ctx.kind==='ins-bar' && ctx.pi<0)) addTitle='先頭にコードを追加';
-    insMarkCtx={ si:ctx.si, li:ctx.li, before:(ctx.kind==='ins-bar'? ctx.pi+1 : ctx.at), bar:(ctx.kind==='ins-bar') };
+    if(ctx.kind==='linehead'){
+      /* v3.43: the title names the chordless line itself (truncated). */
+      const lt=(ln.segs||[]).map(sg=>String(sg.text||'')).join('').trim();
+      addTitle='『'+(lt.length>4? lt.slice(0,4)+'…' : lt)+'』の行頭にコードを追加';
+      insMarkCtx={ si:ctx.si, li:ctx.li, before:0, bar:false };
+    }else{
+      let anchor='';
+      if(ctx.kind==='ins-seg' && ctx.at>0){ const ps=ln.segs[ctx.at-1]; if(ps && ps.chord) anchor=dispChord(ps.chord); }
+      else if(ctx.kind==='ins-bar' && ctx.pi>=0){ const parts=barLineTokens(ln.raw); const cell=parts[ctx.pi]; if(cell && cell.length) anchor=dispChord(cell[cell.length-1]); }
+      if(anchor) addTitle=anchor+' の後にコードを追加';
+      else if((ctx.kind==='ins-seg' && ctx.at===0) || (ctx.kind==='ins-bar' && ctx.pi<0)) addTitle='先頭にコードを追加';
+      insMarkCtx={ si:ctx.si, li:ctx.li, before:(ctx.kind==='ins-bar'? ctx.pi+1 : ctx.at), bar:(ctx.kind==='ins-bar') };
+    }
     showInsMark();
   }
   const disp=isAdd? '' : dispChord(cur);
@@ -2277,8 +2345,9 @@ function openChordEditor(ctx){
   h+='<div id="ceTabBoard" style="display:none">'
     +'<div id="ceBoard"></div><div class="fbnotes" id="ceNotes"></div><div class="fbcands" id="ceCands"></div>'
     +'<div class="fbsel" id="ceSel"></div>'
-    +'<div class="note" id="ceBoardErr" style="color:#e5484d;display:none;margin-top:4px">候補からコードを選んでください</div>'
+    +'<div class="note" id="ceBoardErr" style="color:#e5484d;display:none;margin-top:4px">候補からコードを選ぶか、下の欄に名前を付けてください</div>'
     +'<div style="margin-top:8px"><button class="btn small" onclick="fbClear(\'ce\')">クリア</button></div>'
+    +'<div class="playform" style="margin-top:10px"><label>名前を付けて追加</label><input class="textin" id="ceFreeName" value="" oninput="ceFreeNameInput()" autocomplete="off" autocapitalize="off" placeholder="候補にない名前を付けたい時"></div>'
     +'</div>';
   h+='<div class="btnrow"><button class="btn primary" id="ceApplyBtn" onclick="playApplyChordEdit()">'+(isAdd? '追加':'変更')+'</button><button class="btn" onclick="closeDetail()">キャンセル</button></div>';
   if(!isAdd){
@@ -2305,6 +2374,15 @@ function chordEditPreview(){
   }
 }
 function chordEditPick(name){ const inp=$('ceInput'); if(inp) inp.value=name; chordEditPreview(); }
+/* v3.43: typing a free name in the fretboard tab supersedes any candidate
+   selection; the apply path then saves that name with the board's fingering
+   as the annotation, so even a nameless voicing can be added. */
+function ceFreeNameInput(){
+  const sess=fbSessions.ce; if(!sess) return;
+  const fn=$('ceFreeName'); const v=fn? (fn.value||'').trim() : '';
+  if(v && sess.sel){ sess.sel=null; fbRender('ce'); }
+  const err=$('ceBoardErr'); if(err && v) err.style.display='none';
+}
 /* Shared write-back for chord edit / insert / delete: same paths and item-level
    merge carry-over as the v3.17 editor (alignedBody if in use, else the built-in
    songMeta.body override, else the own-song body). Returns false if the song vanished. */
@@ -2328,8 +2406,16 @@ function playApplyChordEdit(){
   if(ctx.tab==='board'){
     // fretboard tab: the selected candidate name + the board's fingering as an annotation.
     const sess=fbSessions.ce;
-    if(!sess || !sess.sel){ const err=$('ceBoardErr'); if(err) err.style.display=''; return; }
-    const storedName=transposeChord(sess.sel, playState.capo - playState.transpose);
+    /* v3.43: a selected candidate (exact or near-miss) wins; otherwise a
+       free name typed in the board tab is used — normalized when it parses
+       as a chord, saved as-is when it does not. Either way the token keeps
+       the board's fingering as its annotation. */
+    const fnEl=$('ceFreeName'); const free=fnEl? (fnEl.value||'').trim() : '';
+    let dispName='';
+    if(sess && sess.sel) dispName=sess.sel;
+    else if(sess && free) dispName=normalizeChordName(free)||free;
+    if(!sess || !dispName){ const err=$('ceBoardErr'); if(err) err.style.display=''; return; }
+    const storedName=transposeChord(dispName, playState.capo - playState.transpose);
     token=storedName+'|'+boardToAnnotation(sess.strings, playState.capo);
   }else{
     // name tab: a plain rename/insert — any previous annotation is dropped (new name =
@@ -2363,6 +2449,13 @@ function playApplyChordEdit(){
     ln.segs.splice(ctx.at, 0, {chord:token, text:moved});
   }
   else if(ctx.kind==='ins-bar'){ const parts=barLineTokens(ln.raw); if(ctx.pi<-1 || ctx.pi>=parts.length) return; parts.splice(ctx.pi+1, 0, [token]); ln.raw=barLineJoin(parts); }
+  else if(ctx.kind==='linehead'){
+    /* v3.43: prepend the new chord at the head of a chordless lyric line;
+       the lyric text stays with the plain segment that follows it, so the
+       serialized line is exactly '[E]君の中で…'. */
+    if(!ln.segs || !ln.segs.length) return;
+    ln.segs.splice(0, 0, {chord:token, text:''});
+  }
   else return;
   const text=serializeSongBody(ctx.sections);
   if(!persistChordEdit(ctx, text)) return;
