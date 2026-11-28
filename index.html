@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.28">
+<meta name="app-version" content="3.29">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -53,8 +53,10 @@ main{ padding:12px 14px 0; max-width:640px; margin:0 auto; }
 .stars{ display:flex; gap:4px; margin-top:8px; }
 .stars button{ appearance:none; background:none; border:none; font-size:22px; color:#574c3a; padding:4px; cursor:pointer; min-width:40px; min-height:40px; }
 .stars button.lit{ color:var(--acc); }
-textarea,input.textin,select.textin{ width:100%; background:#17140f; border:1px solid var(--line); border-radius:10px; color:var(--tx); padding:11px 12px; font-size:.92em; }
+textarea,input.textin,select.textin{ width:100%; background:#17140f; border:1px solid var(--line); border-radius:10px; color:var(--tx); padding:11px 12px; font-size:16px; }
 textarea{ min-height:56px; resize:vertical; }
+/* v3.29: iOS input-focus auto-zoom guard — every text field stays >=16px */
+input,textarea,select{ font-size:16px; }
 .chiprow{ display:flex; gap:7px; flex-wrap:wrap; margin:8px 0 4px; }
 .tagchip{ border:1px solid var(--line); background:var(--panel); color:var(--sub); border-radius:999px; padding:7px 13px; font-size:.8em; min-height:44px; cursor:pointer; }
 .tagchip.on{ background:var(--acc); color:#1c1508; border-color:var(--acc); font-weight:700; }
@@ -179,7 +181,7 @@ select.textin{ appearance:none; }
 .bar-cell:first-child{ border-left:none; }
 .bar-cell .cname{ font-weight:800; font-size:.92em; color:#d8a24a; margin-top:2px; line-height:1.2; text-align:center; }
 .lyr-line{ line-height:1.25; margin-bottom:16px; word-break:break-all; }
-.seg{ display:inline-flex; flex-direction:column; align-items:flex-start; vertical-align:bottom; }
+.seg{ display:inline-flex; flex-direction:column; align-items:flex-start; vertical-align:bottom; margin-bottom:8px; }
 .seg-top{ height:64px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; min-width:60px; }
 /* seg-row (v3.26): chip and its ＋ sit in one horizontal row — ＋ immediately
    to the RIGHT of the diagram, vertically centered on it; the name goes below. */
@@ -415,7 +417,7 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.28';
+const APP_VERSION='3.29';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -620,7 +622,7 @@ function go(v, isBack){
   el.classList.add((isBack || VIEW_ORDER.indexOf(v)<VIEW_ORDER.indexOf(prev))? 'bwd':'fwd');
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
   window.scrollTo(0,0);
-  if(v==='art') loadRequests();
+  if(v==='genre') loadRequests();
 }
 function backTab(){ if(!tabHist.length) return false; const v=tabHist.pop(); go(v, true); return true; }
 function amLink(c){ return c[8] || ('https://music.apple.com/jp/search?term='+encodeURIComponent(c[2]+' '+c[1])); }
@@ -817,7 +819,9 @@ function tagList(){ const m=new Map(); const add=t=>{ if(t) m.set(t,(m.get(t)||0
 function tagAlbums(t){ return CATALOG.filter(c=>c[4]===t||c[4].includes(t)); }
 function tagArtists(t){ return allArtists().filter(a=>a[3].some(g=>g===t||g.includes(t))); }
 function tagEvents(t){ return TIMELINE.filter(e=>e[2]===t); }
+let reqDraft={type:'add', name:'', note:''};
 function renderGenre(){
+  const _rqN=$('req-name'); if(_rqN) reqDraft={type:(($('req-type')||{}).value||'add'), name:_rqN.value||'', note:(($('req-note')||{}).value||'')};
   const modes=[['genre','ジャンル'],['era','年代'],['mood','ムード'],['tag','カテゴリ']];
   let h='<div class="secttl">探す</div><div class="chiprow">'+modes.map(m=>'<button class="tagchip'+(browseMode===m[0]?' on':'')+'" onclick="browseMode=\''+m[0]+'\';renderGenre()">'+m[1]+'</button>').join('')+'</div>';
   if(browseMode==='genre'){
@@ -858,11 +862,19 @@ function renderGenre(){
       if(ev.length) h+='<div class="gseclbl">年表</div>'+eventRows(ev);
     }
   }
+  h+='<div class="secttl" style="margin-top:24px">リクエスト</div>'
+   +'<div style="display:grid;gap:8px"><select id="req-type" class="textin"><option value="add"'+(reqDraft.type==='add'?' selected':'')+'>アーティスト追加</option><option value="info"'+(reqDraft.type==='info'?' selected':'')+'>情報リクエスト</option></select>'
+   +'<input id="req-name" class="textin" type="text" placeholder="アーティスト名" autocomplete="off" value="'+escA(reqDraft.name)+'">'
+   +'<textarea id="req-note" rows="2" placeholder="補足（任意：代表作、直してほしい点など）">'+esc(reqDraft.note)+'</textarea>'
+   +'<div><button class="btn small primary" onclick="sendRequest()">リクエストを送る</button></div>'
+   +'<div class="note" id="reqmsg"></div></div>'
+   +'<div id="reqhist" style="margin-top:6px"></div>';
   $('v-genre').innerHTML=h;
+  renderReqHist();
 }
 function jumpArtist(id){ openArtist(id); }
 function refreshArtResults(){ const g=$('artgrid'), s=$('artsugg'), al=$('artalbums'); if(g) g.innerHTML=artGridHtml(); if(s) s.innerHTML=artSuggestHtml(); if(al) al.innerHTML=artAlbumHtml(); }
-function artGridHtml(){ const q=normText(artQuery); const list=allArtists().filter(a=>!q || normText(artistSearchText(a)).includes(q)); if(!list.length) return ''; return artistTiles(list); }
+function artGridHtml(){ const q=normText(artQuery); const all=allArtists(); const list=all.filter(a=>!q || normText(artistSearchText(a)).includes(q)); if(!list.length){ if(!all.length && !q) return '<div class="note">まだ誰も登録されていません。追加したい人は「探す」タブ下部のリクエストから送れます。</div>'; return ''; } return artistTiles(list); }
 function artAlbumHtml(){ const q=normText(artQuery); if(!q) return ''; const list=CATALOG.filter(c=>normText(c[1]+' '+c[2]).includes(q)); if(!list.length) return ''; return '<div class="gseclbl">アルバム</div>'+albumRows(list); }
 function artSuggestHtml(){
   const q=normText(artQuery); if(!q) return '';
@@ -870,27 +882,23 @@ function artSuggestHtml(){
   if(hit) return '';
   const cand=allArtists().map(a=>{ const names=[a[1]].concat(ALIASES[a[0]]||[]); return {a:a, d:Math.min.apply(null, names.map(n=>lev(q, normText(n))))}; })
     .filter(x=>x.d<=Math.max(2, Math.floor(q.length/2))).sort((x,y)=>x.d-y.d).slice(0,3);
-  if(!cand.length) return '<div class="note">見つかりませんでした。下のリクエストから追加を送れます。</div>';
+  if(!cand.length) return '<div class="note">見つかりませんでした。「探す」タブ下部のリクエストから追加を送れます。</div>';
   return '<div class="note">もしかして：</div><div class="chiprow">'+cand.map(x=>'<button class="tagchip" onclick="artQuery=\''+x.a[1]+'\';renderArtists()">'+esc(x.a[1])+'</button>').join('')+'</div>';
 }
 function renderArtists(){
   $('v-art').innerHTML='<div class="secttl">アーティスト図鑑</div>'
-   +'<input id="artq" type="search" placeholder="名前・別名・ジャンルで検索（例：マイルス、bird）" value="'+esc(artQuery)+'" oninput="artQuery=this.value;refreshArtResults()" style="width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);margin-bottom:12px;box-sizing:border-box">'
-   +'<div id="artsugg"></div><div id="artgrid"></div><div id="artalbums"></div>'
-   +'<div class="secttl" style="margin-top:24px">リクエスト</div>'
-   +'<div style="display:grid;gap:8px"><select id="req-type" class="textin"><option value="add">アーティスト追加</option><option value="info">情報リクエスト</option></select>'
-   +'<input id="req-name" class="textin" type="text" placeholder="アーティスト名" autocomplete="off">'
-   +'<textarea id="req-note" rows="2" placeholder="補足（任意：代表作、直してほしい点など）"></textarea>'
-   +'<div><button class="btn small primary" onclick="sendRequest()">リクエストを送る</button></div>'
-   +'<div class="note" id="reqmsg"></div></div>'
-   +'<div id="reqhist" style="margin-top:6px"></div>';
-  refreshArtResults(); renderReqHist();
+   +'<input id="artq" type="search" placeholder="名前・ジャンルで検索" value="'+esc(artQuery)+'" oninput="artQuery=this.value;refreshArtResults()" style="width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);margin-bottom:12px;box-sizing:border-box">'
+   +'<div id="artsugg"></div><div id="artgrid"></div><div id="artalbums"></div>';
+  refreshArtResults();
 }
 
 const ALIASES={"armstrong": ["ルイ・アームストロング", "サッチモ", "Satchmo"], "ellington": ["デューク・エリントン"], "hawkins": ["コールマン・ホーキンス"], "basie": ["カウント・ベイシー"], "young": ["レスター・ヤング", "プレズ"], "tatum": ["アート・テイタム"], "parker": ["チャーリー・パーカー", "バード", "Bird"], "gillespie": ["ディジー・ガレスピー"], "monk": ["セロニアス・モンク"], "powell": ["バド・パウエル"], "getz": ["スタン・ゲッツ"], "brubeck": ["デイヴ・ブルーベック"], "baker": ["チェット・ベイカー"], "miles": ["マイルス・デイヴィス", "マイルス・デウィス"], "mingus": ["チャールズ・ミンガス"], "evans": ["ビル・エヴァンス", "ビル・エバンス"], "cannonball": ["キャノンボール・アダレイ"], "silver": ["ホレス・シルヴァー"], "rollins": ["ソニー・ロリンズ"], "brown": ["クリフォード・ブラウン"], "blakey": ["アート・ブレイキー"], "coltrane": ["ジョン・コルトレーン", "トレーン", "Trane"], "shorter": ["ウェイン・ショーター"], "tyner": ["マッコイ・タイナー"], "ornette": ["オーネット・コールマン"], "dolphy": ["エリック・ドルフィー"], "sunra": ["サン・ラ"], "cecil": ["セシル・テイラー"], "alice": ["アリス・コルトレーン"], "pharoah": ["ファラオ・サンダース"], "hancock": ["ハービー・ハンコック"], "hubbard": ["フレディ・ハバード"], "corea": ["チック・コリア"], "jarrett": ["キース・ジャレット"], "metheny": ["パット・メセニー"], "marsalis": ["ウィントン・マルサリス"], "kamasi": ["カマシ・ワシントン"], "gleason": ["ジャッキー・グリーソン"], "badalamenti": ["アンジェロ・バダラメンティ"], "cruise": ["ジュリー・クルーズ"], "fiona": ["フィオナ・アップル"], "buckley": ["ジェフ・バックリィ", "ジェフ・バックリー"], "walker": ["スコット・ウォーカー"], "johnston": ["ダニエル・ジョンストン"], "bjork": ["ビョーク"], "kate": ["ケイト・ブッシュ"], "waits": ["トム・ウェイツ"], "nina": ["ニーナ・シモン"], "paert": ["アルヴォ・ペルト"], "krall": ["ダイアナ・クラール"], "morton": ["ジェリー・ロール・モートン"], "oliver": ["キング・オリヴァー"], "bechet": ["シドニー・ベシェ"], "henderson": ["フレッチャー・ヘンダーソン"], "goodman": ["ベニー・グッドマン"], "django": ["ジャンゴ・ラインハルト"], "christian": ["チャーリー・クリスチャン"], "hines": ["アール・ハインズ"], "marylouwilliams": ["メアリー・ルー・ウィリアムズ"], "hodges": ["ジョニー・ホッジス"], "webster": ["ベン・ウェブスター"], "eldridge": ["ロイ・エルドリッジ"], "holiday": ["ビリー・ホリデイ", "レディ・デイ"], "ella": ["エラ・フィッツジェラルド"], "vaughan": ["サラ・ヴォーン"], "natkingcole": ["ナット・キング・コール"], "roach": ["マックス・ローチ"], "kennyclarke": ["ケニー・クラーク"], "gordon": ["デクスター・ゴードン"], "navarro": ["ファッツ・ナヴァロ"], "morgan": ["リー・モーガン"], "joehenderson": ["ジョー・ヘンダーソン"], "elvin": ["エルヴィン・ジョーンズ"], "roncarter": ["ロン・カーター"], "chambers": ["ポール・チェンバース"], "wes": ["ウェス・モンゴメリー"], "gilevans": ["ギル・エヴァンス"], "jamal": ["アーマッド・ジャマル"], "peterson": ["オスカー・ピーターソン"], "miltjackson": ["ミルト・ジャクソン"], "mulligan": ["ジェリー・マリガン"], "konitz": ["リー・コニッツ"], "pepper": ["アート・ペッパー"], "ayler": ["アルバート・アイラー"], "doncherry": ["ドン・チェリー"], "shepp": ["アーチー・シェップ"], "haden": ["チャーリー・ヘイデン"], "carlabley": ["カーラ・ブレイ"], "braxton": ["アンソニー・ブラクストン"], "tonywilliams": ["トニー・ウィリアムス"], "mclaughlin": ["ジョン・マクラフリン"], "zawinul": ["ジョー・ザヴィヌル"], "jaco": ["ジャコ・パストリアス"], "frisell": ["ビル・フリゼール"], "scofield": ["ジョン・スコフィールド"], "mehldau": ["ブラッド・メルドー"], "glasper": ["ロバート・グラスパー"], "spalding": ["エスペランサ・スポルディング"], "nubya": ["ヌビア・ガルシア"], "makaya": ["マカヤ・マクレイヴン"], "vijay": ["ヴィジェイ・アイヤー"], "toshiko": ["秋吉敏子"], "sadao": ["渡辺貞夫"], "hino": ["日野皓正"], "yamashita": ["山下洋輔"]};
 const CONCERTS=[{"a": "krall", "name": "Diana Krall", "date": "2026-12-03", "venue": "Niterra日本特殊陶業市民会館 ビレッジホール", "city": "名古屋", "title": "DIANA KRALL 2026", "url": "https://www.udo.jp/shows/DianaKrall26"}, {"a": "krall", "name": "Diana Krall", "date": "2026-12-04", "venue": "グランキューブ大阪（大阪国際会議場）", "city": "大阪", "title": "DIANA KRALL 2026", "url": "https://www.udo.jp/shows/DianaKrall26"}, {"a": "krall", "name": "Diana Krall", "date": "2026-12-07", "venue": "Kanadevia Hall（東京ドームシティホール）", "city": "東京", "title": "DIANA KRALL 2026", "url": "https://www.udo.jp/shows/DianaKrall26"}, {"a": "krall", "name": "Diana Krall", "date": "2026-12-09", "venue": "Kanadevia Hall（東京ドームシティホール）", "city": "東京", "title": "DIANA KRALL 2026", "url": "https://www.udo.jp/shows/DianaKrall26"}, {"a": "krall", "name": "Diana Krall", "date": "2026-12-10", "venue": "Kanadevia Hall（東京ドームシティホール）", "city": "東京", "title": "DIANA KRALL 2026（追加公演）", "url": "https://www.udo.jp/shows/DianaKrall26"}, {"a": "metheny", "name": "Pat Metheny（ゲスト出演）", "date": "2027-03-06", "venue": "東京国際フォーラム ホールA", "city": "東京", "title": "矢野顕子 50th Anniversary Live 〜ピアノ弾き語り 2027〜", "url": "https://www.sma.co.jp/s/sma/news/detail/115466"}, {"a": "metheny", "name": "Pat Metheny（ゲスト出演）", "date": "2027-03-08", "venue": "大阪国際会議場（グランキューブ大阪）メインホール", "city": "大阪", "title": "矢野顕子 50th Anniversary Live 〜ピアノ弾き語り 2027〜", "url": "https://www.sma.co.jp/s/sma/news/detail/115466"}];
 function allArtists(){
-  const map=new Map(); ARTISTS.forEach(a=>map.set(a[0], a));
+  /* v3.29: the encyclopedia lists ONLY artists registered in data (Drive).
+     The built-in ARTISTS roster is intentionally no longer merged in, so
+     unregistered people never surface as content anywhere. */
+  const map=new Map();
   Object.values(data.artists||{}).forEach(x=>{ if(x && x.id && !x.del && x.name) map.set(x.id, [x.id, x.name, x.years||'', x.genres||[], x.bio||'', x.works||'', x.portrait||'']); });
   return [...map.values()];
 }
@@ -931,7 +939,7 @@ function openArtist(id){
   if(con.length) h+=con.map(x=>'<div class="grow2"><div style="flex:1;min-width:0"><div style="font-size:.92em">'+x.date+'　'+esc(x.venue)+'（'+esc(x.city)+'）</div><div class="ameta">'+esc(x.title)+'</div></div><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="'+x.url+'" target="_blank" rel="noopener">公式</a></div>').join('');
   else h+='<div class="note">現在、確認済みの日本の公演はありません。</div>';
   h+='<div class="btnrow"><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="https://www.songkick.com/search?query='+encodeURIComponent(a[1])+'" target="_blank" rel="noopener">Songkickで公演を探す</a></div>';
-  h+='<div class="btnrow" style="margin-top:14px"><button class="btn small" onclick="closeDetail();go(\'art\');setTimeout(()=>prefillRequest(\'info\',\''+esc(a[1]).replace(/'/g,"\\'")+'\'),80)">この人の情報をリクエスト</button></div>';
+  h+='<div class="btnrow" style="margin-top:14px"><button class="btn small" onclick="closeDetail();go(\'genre\');setTimeout(()=>prefillRequest(\'info\',\''+esc(a[1]).replace(/'/g,"\\'")+'\'),80)">この人の情報をリクエスト</button></div>';
   openSheet(h);
 }
 function openAlbum(id){
@@ -1054,6 +1062,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.29','2026-11-29','図鑑を登録した人だけの表示にした'],
  ['3.28','2026-11-29','コードと＋の間隔を少し開けた'],
  ['3.27','2026-11-29','相関図・年表を削除した'],
  ['3.26','2026-11-29','編集しても表示と位置が崩れないようにした'],
