@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.43">
+<meta name="app-version" content="3.46">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -260,6 +260,11 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
 .stitle-main .sartist{ color:var(--acc2); font-size:.8em; margin-left:7px; }
 .smeta{ font-size:.72em; color:var(--sub); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1 1 100%; order:3; }
 .smeta b{ color:var(--acc); }
+.diatrow{ flex:1 1 100%; order:4; display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-top:4px; }
+.dialbl{ font-size:.68em; color:var(--sub); flex:none; }
+.diachip{ display:inline-flex; align-items:baseline; gap:4px; border:1px solid var(--line); background:var(--panel); border-radius:999px; padding:2px 8px; font-size:.72em; }
+.diachip b{ color:var(--acc); font-weight:700; }
+.diachip .dianum{ color:var(--sub); font-size:.82em; }
 .pctl{ flex:none; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:6px 8px; touch-action:none; }
 .prow{ display:flex; align-items:center; gap:6px; flex-wrap:nowrap; margin-top:5px; overflow-x:auto; scrollbar-width:none; touch-action:pan-x; }
 .prow::-webkit-scrollbar{ display:none; }
@@ -415,6 +420,16 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
 .gflow{ display:flex; align-items:center; flex-wrap:wrap; gap:4px; margin-top:6px; }
 .gchord{ background:#2e2820; border:1px solid #574c3a; color:#d8a24a; font-weight:800; border-radius:8px; padding:3px 9px; font-size:.85em; line-height:1.3; }
 .garr{ color:var(--sub); font-size:.8em; }
+/* chord chart page (v3.44): all 12 roots × the engine's 22 types, diagrams from
+   the same pipeline as the song sheets so the chart can never disagree. */
+.chartchips{ display:flex; gap:7px; overflow-x:auto; padding:2px 2px 8px; margin-bottom:6px; -webkit-overflow-scrolling:touch; }
+.chartchip{ flex:none; }
+.chartgrid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.chartcard{ background:#2a241d; border:1px solid #453b2f; border-radius:12px; padding:10px 4px 9px; text-align:center; box-sizing:border-box; min-width:0; }
+.chartcard .drilldiag{ padding:7px 8px; border-radius:10px; }
+.chartcard svg{ max-width:100%; height:auto; }
+.chartname{ color:var(--acc); font-weight:800; font-size:1.02em; margin-top:8px; line-height:1.25; }
+.chartnotes{ color:var(--sub); font-size:.74em; margin-top:3px; line-height:1.5; }
 .strumstrip{ display:flex; align-items:center; gap:8px; background:#2e2820; border:1px solid #453b2f; color:#d9d0bf; border-radius:9px; padding:5px 11px; font-size:.8em; line-height:1.4; margin-bottom:8px; cursor:pointer; min-height:30px; box-sizing:border-box; }
 .strumstrip b{ color:var(--acc); flex:none; }
 .strumstrip .strum-txt{ flex:1; min-width:0; }
@@ -445,7 +460,7 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.43';
+const APP_VERSION='3.46';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -1092,6 +1107,9 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.46','2026-11-29','9／m9の押さえ方を修正し、曲画面にダイアトニックコードを追加'],
+ ['3.45','2026-11-29','コード表の全種に正しい押さえ方を用意した'],
+ ['3.44','2026-11-29','弾くにコード表（全12ルート×22種）を追加'],
  ['3.43','2026-11-29','指板のニアミス候補・自由な名前での追加と、コードのない行への追加に対応'],
  ['3.42','2026-11-29','更新があったら自動で再起動して元の場所に戻るようにした'],
  ['3.41','2026-11-29','横並びの行で歌詞が幅を占有して折り返す問題を修正'],
@@ -1281,7 +1299,15 @@ const OPEN_SHAPES={
  'E':[0,2,2,1,0,0],'E7':[0,2,0,1,0,0],'Emaj7':[0,2,1,1,0,0],'Em':[0,2,2,0,0,0],'Em7':[0,2,0,0,0,0],'EmMaj7':[0,2,1,0,0,0],
  'D':[-1,-1,0,2,3,2],'D7':[-1,-1,0,2,1,2],'Dmaj7':[-1,-1,0,2,2,2],'Dm':[-1,-1,0,2,3,1],'Dm7':[-1,-1,0,2,1,1],
  'F':[1,3,3,2,1,1],'Fmaj7':[-1,-1,3,2,1,0],'F7':[1,3,1,2,1,1],
- 'B7':[-1,2,1,2,0,2],'Bm7':[-1,2,0,2,0,2]
+ 'B7':[-1,2,1,2,0,2],'Bm7':[-1,2,0,2,0,2],
+ /* open E/A family shapes for the types BARRE_EXTRA covers (v3.45) — at
+    barre fret 0 these are exactly the BARRE_EXTRA offsets for that family */
+ 'E6':[0,2,2,1,2,0],'Em6':[0,2,2,0,2,0],'Esus4':[0,2,2,2,0,0],'Esus2':[0,2,4,4,0,0],'E7sus4':[0,2,0,2,0,0],
+ 'Edim':[0,1,2,0,-1,0],'Edim7':[0,1,2,0,2,0],'Eaug':[0,3,2,1,1,0],'Eaug7':[0,3,0,1,1,0],'E5':[0,2,2,-1,0,0],
+ 'Eadd9':[0,2,4,1,0,0],'Emadd9':[0,2,4,0,0,0],'Em7b5':[0,1,0,0,3,0],'E7b5':[0,1,0,1,3,0],
+ 'A6':[-1,0,2,2,2,2],'Am6':[-1,0,2,2,1,2],'Asus4':[-1,0,2,2,3,0],'Asus2':[-1,0,2,2,0,0],'A7sus4':[-1,0,2,0,3,0],
+ 'Adim':[-1,0,1,2,1,-1],'Adim7':[-1,0,1,2,1,2],'Aaug':[-1,0,3,2,2,1],'Aaug7':[-1,0,3,2,2,3],'A5':[-1,0,2,2,-1,0],
+ 'Aadd9':[-1,0,2,4,2,0],'Amadd9':[-1,0,2,4,1,0],'Am7b5':[-1,0,1,2,1,3],'A7b5':[-1,0,1,0,2,3]
 };
 const EASY_SHAPES={
  'F':[-1,-1,3,2,1,1],
@@ -1291,13 +1317,71 @@ const EASY_SHAPES={
  'C#m':[-1,-1,6,6,5,4],'Dbm':[-1,-1,6,6,5,4],
  'D#m':[-1,-1,8,8,7,6],'Ebm':[-1,-1,8,8,7,6]
 };
+/* Barre templates for the types the major/minor/7 family fallbacks in
+   barreFingering cannot express (v3.45). Offsets are relative to the barre
+   fret (E-shape: root on the 6th string; A-shape: root on the 5th string,
+   index 0 always -1), derived from the open E/A family shapes in
+   OPEN_SHAPES — at barre fret 0 the offsets ARE the open shape. Every
+   template sounds only chord tones and includes the type's defining tone:
+   the 6th for 6/m6, the 4th for sus4/7sus4, the 2nd for sus2/add9/madd9,
+   ♭5 for dim/dim7/m7b5/7b5, #5 for aug/aug7, root+5th only for '5'.
+   (7sus4 and 7b5 also land here: the fam7 fallback gave them a major 3rd /
+   a perfect 5th, both foreign to those chords.) */
+const BARRE_EXTRA={
+ '6':    {e:[0,2,2,1,2,0],  a:[-1,0,2,2,2,2]},
+ 'm6':   {e:[0,2,2,0,2,0],  a:[-1,0,2,2,1,2]},
+ 'sus4': {e:[0,2,2,2,0,0],  a:[-1,0,2,2,3,0]},
+ 'sus2': {e:[0,2,4,4,0,0],  a:[-1,0,2,2,0,0]},
+ '7sus4':{e:[0,2,0,2,0,0],  a:[-1,0,2,0,3,0]},
+ 'dim':  {e:[0,1,2,0,-1,0], a:[-1,0,1,2,1,-1]},
+ 'dim7': {e:[0,1,2,0,2,0],  a:[-1,0,1,2,1,2]},
+ 'aug':  {e:[0,3,2,1,1,0],  a:[-1,0,3,2,2,1]},
+ 'aug7': {e:[0,3,0,1,1,0],  a:[-1,0,3,2,2,3]},
+ '5':    {e:[0,2,2,-1,0,0], a:[-1,0,2,2,-1,0]},
+ 'add9': {e:[0,2,4,1,0,0],  a:[-1,0,2,4,2,0]},
+ 'madd9':{e:[0,2,4,0,0,0],  a:[-1,0,2,4,1,0]},
+ 'm7b5': {e:[0,1,0,0,3,0],  a:[-1,0,1,2,1,3]},
+ '7b5':  {e:[0,1,0,1,3,0],  a:[-1,0,1,0,2,3]}
+};
+/* 9 / m9 voicings (v3.46): the fam7 / famm7 fallbacks in barreFingering
+   dropped these suffixes into the plain 7 / m7 shapes, so the 9th never
+   sounded. Neither type transposes as a single barre template across all
+   roots in chords-db, so each root carries one chords-db position verbatim
+   (tombatossals/chords-db, guitar): the first position that is playable
+   (fret span <= 4, >= 4 strings sounding, root in the bass) and sounds the
+   root, 3rd (b3 for m9), b7 and 9th — and nothing outside the formula.
+   Keyed by normalized root + suffix; barreFingering consults this table
+   before every other branch, so no other type's fingering changes. */
+const CHORD_9M9={
+ 'C9':[8,7,8,7,8,8],'Cm9':[-1,3,1,3,3,3],
+ 'C#9':[9,8,9,8,-1,-1],'C#m9':[-1,4,2,4,4,4],
+ 'D9':[10,9,10,9,10,-1],'Dm9':[-1,5,3,5,5,5],
+ 'D#9':[-1,-1,1,0,2,1],'D#m9':[-1,6,4,6,6,6],
+ 'E9':[0,2,0,1,0,2],'Em9':[0,2,0,0,0,2],
+ 'F9':[1,3,1,2,1,3],'Fm9':[1,3,1,1,1,3],
+ 'F#9':[2,4,2,3,2,4],'F#m9':[2,0,2,1,2,0],
+ 'G9':[3,0,0,0,0,1],'Gm9':[3,0,0,3,3,1],
+ 'G#9':[4,3,4,3,4,-1],'G#m9':[4,1,1,1,0,2],
+ 'A9':[5,4,2,0,0,0],'Am9':[-1,0,2,4,1,3],
+ 'A#9':[-1,1,0,1,1,1],'A#m9':[6,4,-1,5,6,4],
+ 'B9':[-1,2,1,2,2,2],'Bm9':[-1,2,0,2,2,2]
+};
 function barreFingering(p){
   const suf=p.suffix||'';
+  if(suf==='9'||suf==='m9'){ const t=CHORD_9M9[p.root+suf]; if(t) return t.slice(); }
   const fam7=(suf==='7'||suf==='9'||suf.indexOf('7')===0);
   const famm7=(suf==='m7'||suf==='m9');
   const fammaj7=(suf==='maj7'||suf==='M7'||suf==='Maj7');
   const fammMaj7=(suf==='mMaj7'||suf==='mmaj7'||suf==='mM7');
   const minor=isMinorSuffix(suf);
+  const xt=BARRE_EXTRA[suf];
+  if(xt){
+    const fx=(p.idx-4+12)%12, fx5=(p.idx-9+12)%12;
+    if(fx===0){ const os=OPEN_SHAPES['E'+suf]; return os? os.slice() : xt.e.slice(); }
+    if(fx5===0){ const os=OPEN_SHAPES['A'+suf]; return os? os.slice() : xt.a.slice(); }
+    if(!(fx>=1 && fx<=fx5)) return xt.a.map(o=>o<0?-1:fx5+o);
+    return xt.e.map(o=>o<0?-1:fx+o);
+  }
   // E-shape (root on 6th string, open E idx 4)
   let f=(p.idx-4+12)%12;
   if(f===0){
@@ -1599,6 +1683,7 @@ function renderPlay(){
   if(playState.mode==='song' && playState.openId){ renderSong(); return; }
   if(playState.mode==='guide'){ renderGuide(); return; }
   if(playState.mode==='rev'){ renderRevChord(); return; }
+  if(playState.mode==='chart'){ renderChordChart(); return; }
   unlockSongOverlay();
   if(playState.mode==='edit'){ renderSongEditor(); return; }
   if(playState.mode==='drill'){ renderDrill(); return; }
@@ -1607,6 +1692,7 @@ function renderPlay(){
   let h='<div class="secttl">弾く</div>';
   h+='<div class="card songcard" onclick="openGuide()"><div class="atitle">コード進行の割り出し方</div><div class="gsub">AI・耳コピ・理論で、知らない曲の進行を出す</div></div>';
   h+='<div class="card songcard" onclick="openRevChord()"><div class="atitle">コード逆引き</div><div class="gsub">指板を押さえるとコード名が分かる</div></div>';
+  h+='<div class="card songcard" onclick="openChordChart()"><div class="atitle">コード表</div><div class="gsub">全12ルート×22種のコード図を一覧で</div></div>';
   const drillMeta=(data.songMeta||{})['__drill']; const drillTotal=drillMeta? (+drillMeta.plays||0):0;
   h+='<div class="btnrow" style="margin-bottom:12px"><button class="btn primary small" onclick="playNewSong()">＋ 曲を追加</button><button class="btn small" onclick="openDrill()">コード練習'+(drillTotal?'（通算'+drillTotal+'回）':'')+'</button><button class="btn small" onclick="openTuner()">チューナー</button></div>';
   const songs=allPlaySongs();
@@ -1741,6 +1827,53 @@ function renderRevResult(){
     +'</div>';
   if(scrollSnap) fbRestoreScroll(scrollSnap);
 }
+/* chord chart page (v3.44): every root × every type in the engine's formula
+   table (12 × 22 = 264). Diagrams come from diagramSVG/getFingering — the
+   exact pipeline the song sheets use — so the chart can never disagree with
+   a sheet. Only the selected root's 22 cards are rendered at a time. */
+let chartRoot=0;
+function openChordChart(){ stopPlayFx(); playState.mode='chart'; chartRoot=0; renderPlay(); window.scrollTo(0,0); }
+function layoutChartWrap(){
+  const wrap=$('chartWrap'); if(!wrap) return;
+  const vp=$('v-play'), head=document.querySelector('.songhead');
+  if(!vp || !head){ wrap.style.top='120px'; return; }
+  const vr=vp.getBoundingClientRect(), hr=head.getBoundingClientRect();
+  wrap.style.top=Math.round(hr.bottom - vr.top + 6)+'px';
+}
+function renderChordChart(){
+  const el=$('v-play'); if(!el) return;
+  lockSongOverlay();
+  let h='<div class="songroot">';
+  h+='<div class="songhead"><div class="stitle-row"><button class="ppill pback" onclick="backToPlayList()">← 一覧</button>'
+    +'<div class="stitle-main"><span class="stitle">コード表</span></div></div></div>';
+  h+='<div class="guidewrap" id="chartWrap">';
+  h+='<div class="chartchips" id="chartChips">'
+    +NOTES.map((n,i)=>'<button class="tagchip chartchip'+(i===chartRoot?' on':'')+'" onclick="chartSelRoot('+i+')">'+n+'</button>').join('')
+    +'</div>';
+  h+='<div class="chartgrid" id="chartGrid"></div>';
+  h+='</div></div>';
+  el.innerHTML=h;
+  renderChartGrid();
+  if(window.requestAnimationFrame) requestAnimationFrame(layoutChartWrap); else layoutChartWrap();
+}
+function chartSelRoot(i){
+  chartRoot=i;
+  const chips=$('chartChips'); if(!chips) return;
+  chips.querySelectorAll('.chartchip').forEach((c,j)=>c.classList.toggle('on', j===i));
+  renderChartGrid();
+}
+function renderChartGrid(){
+  const box=$('chartGrid'); if(!box) return;
+  const root=NOTES[chartRoot];
+  box.innerHTML=CHORD_FORMULAS.map(f=>{
+    const name=root+f[0];
+    const notes=chordNotesOf(name);
+    return '<div class="chartcard"><div class="drilldiag">'+diagramSVG(name,{scale:3})+'</div>'
+      +'<div class="chartname">'+esc(name)+'</div>'
+      +(notes.length? '<div class="chartnotes">構成音：'+notes.join('・')+'</div>' : '')
+      +'</div>';
+  }).join('');
+}
 function dispChord(orig){
   // annotated tokens (v3.18): transpose only the name part; the annotation is physical
   // (capo-relative frets) and is resolved separately at diagram render time.
@@ -1763,6 +1896,24 @@ function chordDiagram(tok, w){
 function soundingKey(song){
   if(!song.key) return '-';
   return transposeChord(song.key, playState.transpose);
+}
+/* Diatonic family of the song's SOUNDING key (v3.46), shown as a chip row
+   under the .smeta line in the song header. Major keys use the major-scale
+   family; a key whose suffix is 'm' uses the natural-minor family. Display
+   only — the chips carry no tap action. Follows soundingKey(), so it tracks
+   playState.transpose; capo does not change the sounding key and leaves the
+   row unchanged. Returns '' when the key is missing or unparseable. */
+function diatonicRowHtml(song){
+  const p=parseChord(soundingKey(song)); if(!p) return '';
+  const minor=(p.suffix==='m');
+  const steps=minor? [0,2,3,5,7,8,10] : [0,2,4,5,7,9,11];
+  const sufs=minor? ['m','dim','','m','m','',''] : ['','m','m','','','m','dim'];
+  const nums=minor? ['i','ii°','III','iv','v','VI','VII'] : ['I','ii','iii','IV','V','vi','vii°'];
+  let chips='';
+  for(let i=0;i<7;i++){
+    chips+='<span class="diachip"><b>'+esc(NOTES[(p.idx+steps[i])%12]+sufs[i])+'</b><span class="dianum">'+nums[i]+'</span></span>';
+  }
+  return '<div class="diatrow"><span class="dialbl">ダイアトニック</span>'+chips+'</div>';
 }
 function builtinLyrics(song){
   const m=(data.songMeta||{})[song.id];
@@ -1871,7 +2022,9 @@ function renderSong(){
   let h='<div class="songroot">';
   h+='<div class="songhead"><div class="stitle-row"><button class="ppill pback" onclick="backToPlayList()">← 一覧</button>'
     +'<div class="stitle-main"><span class="stitle">'+esc(song.title||'無題')+'</span>'+(song.artist? '<span class="sartist">'+esc(song.artist)+'</span>':'')+'</div>'
-    +'<div class="smeta">原曲キー '+esc(song.key||'-')+' ・ BPM <span id="bpmLbl">'+playState.bpm+'</span> ・ 実効 <span id="effBpmLbl">'+effectiveBpm()+'</span> ・ 実音キー <b>'+esc(soundingKey(song))+'</b> ・ カポ '+playState.capo+'</div></div>';
+    +'<div class="smeta">原曲キー '+esc(song.key||'-')+' ・ BPM <span id="bpmLbl">'+playState.bpm+'</span> ・ 実効 <span id="effBpmLbl">'+effectiveBpm()+'</span> ・ 実音キー <b>'+esc(soundingKey(song))+'</b> ・ カポ '+playState.capo+'</div>'
+    +diatonicRowHtml(song)
+    +'</div>';
   h+='<div class="sheetwrap'+(playState.chordEdit?' editing':'')+'" id="sheetWrap" onclick="sheetTap(event)" onscroll="onSheetScroll()"><div class="sheet" id="playSheet" style="font-size:'+(playState.font*16)+'px">';
   h+='<div class="prow sheetctl" id="sheetCtl">'
     +'<div class="pstep"><span>カポ</span><button onclick="playAdjCapo(-1)">−</button><span class="pv"><b>'+playState.capo+'</b></span><button onclick="playAdjCapo(1)">＋</button></div>'
