@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.27">
+<meta name="app-version" content="3.28">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -315,6 +315,9 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
 .sheetwrap.editing .ced .dgchip{ outline:1px dashed rgba(216,162,74,.7); outline-offset:1px; }
 /* chord insert + fretboard input + reverse lookup (v3.18) */
 .insbtn{ appearance:none; border:1px dashed rgba(216,162,74,.65); background:rgba(216,162,74,.13); color:#d8a24a; border-radius:50%; width:20px; height:20px; font-size:13px; line-height:1; cursor:pointer; padding:0; margin:0 1px; vertical-align:bottom; font-family:inherit; flex:none; align-self:center; }
+/* v3.28: breathing room between the diagram chip and its ＋ (segment row and
+   bar-format cells only; the section-start ＋ in .sec-bar-left is untouched) */
+.seg-row .insbtn, .bar-row>.insbtn{ margin-left:10px; }
 /* insmark (v3.25): temporary insertion marker shown in the sheet while the
    add-chord panel is open — a dashed gold slot at the exact landing spot. */
 .insmark{ display:inline-block; width:24px; min-height:46px; align-self:center; flex:none; border:2px dashed #d8a24a; border-radius:8px; background:rgba(216,162,74,.13); margin:0 2px; vertical-align:bottom; }
@@ -412,7 +415,7 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.27';
+const APP_VERSION='3.28';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -1051,6 +1054,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.28','2026-11-29','コードと＋の間隔を少し開けた'],
  ['3.27','2026-11-29','相関図・年表を削除した'],
  ['3.26','2026-11-29','編集しても表示と位置が崩れないようにした'],
  ['3.25','2026-11-28','設定を右側のポップアップで開くようにした'],
