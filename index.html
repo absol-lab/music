@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.41">
+<meta name="app-version" content="3.42">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -444,7 +444,7 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.41';
+const APP_VERSION='3.42';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -1091,6 +1091,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.42','2026-11-29','更新があったら自動で再起動して元の場所に戻るようにした'],
  ['3.41','2026-11-29','横並びの行で歌詞が幅を占有して折り返す問題を修正'],
  ['3.40','2026-11-29','図鑑とマイ記録を統合した'],
  ['3.39','2026-11-29','コードを横並びに表示し、追加ボタンを空枠にした'],
@@ -3016,14 +3017,41 @@ function initSheetSwipe(){
   sh.addEventListener('pointercancel', end);
 }
 /* ================= boot ================= */
-function updOverlayOpen(){
+/* v3.42: updates apply automatically even while the app sits open in the
+   background. The reload is NEVER suppressed — the v3.23 overlay suppression
+   meant a user parked in a song (the song screen is an overlay) never
+   received updates at all. Before reloading we stash the current place; on
+   the next boot a fresh stash is restored (tab + open song) whether or not
+   the version actually advanced (a stale CDN is not the user's fault), and
+   the musicUpdTo guard keeps any single target version from causing more
+   than one reload per session. */
+const UPD_PLACE_KEY='musicUpdPlace';
+function stashPlaceBeforeReload(target){
   try{
-    const sh=$('dsheet'); if(sh && sh.classList.contains('on')) return true;
-    const lb=$('lbox'); if(lb && lb.classList.contains('on')) return true;
-    const vp=$('v-play'); if(vp && vp.classList.contains('songmode')) return true;
-    if(typeof playState!=='undefined' && playState && playState.mode && playState.mode!=='list') return true;
+    const songId=(typeof playState!=='undefined' && playState && playState.mode==='song')? (playState.openId||null) : null;
+    sessionStorage.setItem(UPD_PLACE_KEY, JSON.stringify({view:curView, songId:songId, from:APP_VERSION, to:target, at:Date.now()}));
   }catch(e){}
-  return false;
+}
+function reopenSongForRestore(id){
+  /* openPlaySong without the play-count bump: an automatic restore is not a
+     fresh listen, so the plays counter must not move. */
+  const s=playSongById(id); if(!s) return;
+  stopPlayFx();
+  playState.openId=id; playState.mode='song'; playState.transpose=0; playState.capo=(+s.capo||0); playState.easy=false; playState.font=1; playState.bpm=(+s.bpm||120); playState.scrollSpeed=36; playState.speedPct=100; playState.loopSec=-1; playState.strumOpen=false; playState.chordEdit=false; ctlPopOpen=false;
+  renderSong(); window.scrollTo(0,0);
+}
+function restorePlaceAfterUpdate(){
+  let raw=null;
+  try{ raw=sessionStorage.getItem(UPD_PLACE_KEY); if(raw) sessionStorage.removeItem(UPD_PLACE_KEY); }catch(e){}
+  if(!raw) return;
+  let st=null;
+  try{ st=JSON.parse(raw); }catch(e){}
+  if(!st || !st.at || (Date.now()-st.at)>30*60*1000) return;
+  if(st.view && st.view!==curView) go(st.view, true);
+  if(st.songId){
+    if(curView!=='play') go('play', true);
+    reopenSongForRestore(st.songId);
+  }
 }
 function selfUpdate(fromFg){
   try{
@@ -3036,8 +3064,8 @@ function selfUpdate(fromFg){
       let guarded=null;
       try{ guarded=sessionStorage.getItem('musicUpdTo'); }catch(e){}
       if(guarded===fetched) return;
-      if(fromFg && updOverlayOpen()) return;
       try{ sessionStorage.setItem('musicUpdTo', fetched); }catch(e){}
+      stashPlaceBeforeReload(fetched);
       location.reload();
     }).catch(()=>{});
   }catch(e){}
@@ -3048,6 +3076,7 @@ function boot(){
   renderRec(); renderLib(); renderSet(); renderArtists(); renderSyncStatus(); try{ renderPlay(); }catch(e){}
   const veil=$('veil'); if(veil){ veil.style.opacity='0'; setTimeout(()=>veil.remove(), 700); }
   if(relayReady()) syncNow('startup');
+  restorePlaceAfterUpdate();
   selfUpdate();
 }
 document.addEventListener('click', e=>{ if(e.target && e.target.closest && e.target.closest('button, a.btn, .tagchip, .atile, .ptile, .gchip')) playTap(); });
@@ -3063,6 +3092,7 @@ document.addEventListener('click', e=>{
 }, true);
 document.addEventListener('DOMContentLoaded', boot);
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' || !document.hidden) selfUpdate(true); });
+window.addEventListener('pageshow', ()=>{ selfUpdate(true); });
 
 </script>
 </body>
