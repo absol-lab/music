@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.48">
+<meta name="app-version" content="3.49">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -502,7 +502,7 @@ body.subpage header{ display:none !important; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.48';
+const APP_VERSION='3.49';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -667,7 +667,27 @@ function mergeData(a,b){
     out.songMeta[id]=merged;
   });
   const aids=new Set([...Object.keys(a.artists||{}),...Object.keys(b.artists||{})]);
-  aids.forEach(id=>{ const x=a.artists[id], y=b.artists[id]; out.artists[id]=(!y)?x:(!x)?y:((+y.u||0)>(+x.u||0)?y:x); });
+  aids.forEach(id=>{ const x=a.artists[id], y=b.artists[id];
+    if(!y){ out.artists[id]=x; return; }
+    if(!x){ out.artists[id]=y; return; }
+    const win=(+y.u||0)>(+x.u||0)? y : x;
+    const lose=(win===y)? x : y;
+    // v3.49 passthrough (the same Object.assign hardening as songs/songMeta):
+    // artist records carry fields only the data writer sets — members,
+    // similar, works_list essential flags, portrait. Overlaying the loser
+    // under the winner keeps those fields even if the winning copy of the
+    // record predates them, instead of dropping them wholesale.
+    const merged=Object.assign({}, lose, win);
+    if(!win.del) delete merged.del;
+    // essential flags are additive metadata on works_list entries: if the
+    // loser flags a title that the winner lists without the flag, the flag
+    // survives (matched by title; nothing is added or removed).
+    if(Array.isArray(merged.works_list) && Array.isArray(lose.works_list)){
+      const essTitles=new Set(lose.works_list.filter(w=>w && w.essential && w.title).map(w=>w.title));
+      if(essTitles.size) merged.works_list=merged.works_list.map(w=>(w && !w.essential && essTitles.has(w.title))? Object.assign({}, w, {essential:true}) : w);
+    }
+    out.artists[id]=merged;
+  });
   { const nmap=new Map(); (a.world.nodes||[]).forEach(n=>nmap.set(n[0],n)); (b.world.nodes||[]).forEach(n=>{ if(!nmap.has(n[0])) nmap.set(n[0],n); }); out.world.nodes=[...nmap.values()];
     const ekey=e=>e[0]+'|'+e[1]+'|'+e[2]; const emap=new Map(); (a.world.edges||[]).forEach(e=>emap.set(ekey(e),e)); (b.world.edges||[]).forEach(e=>{ if(!emap.has(ekey(e))) emap.set(ekey(e),e); }); out.world.edges=[...emap.values()]; }
   { const nmap=new Map(); (a.jazz.nodes||[]).forEach(n=>nmap.set(n[0],n)); (b.jazz.nodes||[]).forEach(n=>{ if(!nmap.has(n[0])) nmap.set(n[0],n); }); out.jazz.nodes=[...nmap.values()];
@@ -999,11 +1019,42 @@ function artistSearchText(a){ return a[1]+' '+((ALIASES[a[0]]||[]).join(' '))+' 
 function findArtistByName(name){ return allArtists().find(a=>a[1]===name) || null; }
 function closeDetail(){ const s=$('dsheet'); if(s){ s.classList.remove('on'); s.style.background=''; } document.body.style.overflow=''; const c=$('dcard'); if(c){ c.style.transform=''; c.style.transition=''; c.classList.remove('fbstable'); } if(typeof insMarkCtx!=='undefined' && insMarkCtx){ insMarkCtx=null; hideInsMark(); } if(typeof chordEditCtx!=='undefined') chordEditCtx=null; }
 function openSheet(h){ if(typeof closeCtlPop==='function') closeCtlPop(); $('dcard').innerHTML=h; $('dsheet').classList.add('on'); document.body.style.overflow='hidden'; $('dcard').scrollTop=0; }
+/* v3.49: similar-artist lookup — match a free-form name against registered
+   artists by display name or latin name, case-insensitively (trimmed). */
+function findArtistIdByAnyName(name){
+  const k=String(name||'').trim().toLowerCase(); if(!k) return null;
+  const rec=Object.values(data.artists||{}).find(x=>x && !x.del && x.name && (String(x.name).trim().toLowerCase()===k || String(x.name_latin||'').trim().toLowerCase()===k));
+  return rec? rec.id : null;
+}
+/* v3.49: one similar-artist chip. Registered -> tap switches the sheet to
+   that artist. Unregistered -> tap files an 'add' request; an already
+   pending name renders in the waiting state from the start. */
+function similarChipHtml(name){
+  const nm=String(name||'');
+  const hit=findArtistIdByAnyName(nm);
+  if(hit) return '<button class="tagchip" onclick="openArtist(\''+esc(hit)+'\')">'+esc(nm)+'</button>';
+  if(reqPendingFor(nm)) return '<button class="tagchip" disabled>'+esc(nm)+'（順番待ち）</button>';
+  return '<button class="tagchip" onclick="sendSimilarRequest(this,\''+esc(nm).replace(/'/g,"\\'")+'\')">'+esc(nm)+'</button>';
+}
+/* v3.49: send the 'add' request for an unregistered similar artist through
+   the same single submit path as the search panel. The button is disabled
+   synchronously, so a double-tap cannot double-send; reqPendingFor (which
+   submitRequestEntry refreshes) is the second guard. */
+async function sendSimilarRequest(btn, name){
+  if(btn && btn.disabled) return;
+  if(reqPendingFor(name)){ if(btn){ btn.disabled=true; btn.textContent=name+'（順番待ち）'; } return; }
+  if(btn){ btn.disabled=true; btn.textContent='送信中…'; }
+  const r=await submitRequestEntry('add', name, '');
+  if(r.ok){ if(btn){ btn.disabled=true; btn.textContent=name+'（順番待ち）'; } renderReqHist(); }
+  else if(btn){ btn.disabled=false; btn.textContent=name; }
+}
 function openArtist(id){
   const a=allArtists().find(x=>x[0]===id); if(!a) return;
+  const rec=Object.values(data.artists||{}).find(x=>x && x.id===id) || {};
   const p=artistPortrait(a);
-  let h='<div style="display:flex;gap:14px;align-items:flex-start">'
-    +(p? '<img src="'+p+'" alt="" style="width:104px;height:104px;object-fit:cover;border-radius:14px;border:1px solid var(--line)">':'')
+  /* v3.49: the portrait leads the sheet, above the name. */
+  let h=(p? '<img src="'+p+'" alt="" style="width:100%;height:200px;object-fit:cover;border-radius:14px;border:1px solid var(--line);margin-bottom:12px" onerror="this.style.display=\'none\'">':'')
+    +'<div style="display:flex;gap:14px;align-items:flex-start">'
     +'<div style="flex:1;min-width:0"><div class="atitle" style="font-size:1.15em">'+esc(a[1])+'</div><div class="ameta">'+esc(a[2])+'</div>'
     +'<div class="chiprow">'+a[3].map(g=>'<span class="tagchip">'+esc(g)+'</span>').join('')+'</div></div>'
     +'<button class="btn small" onclick="closeDetail()">✕</button></div>';
@@ -1011,11 +1062,19 @@ function openArtist(id){
   if(a[5]) h+='<div class="ameta" style="margin-top:6px">代表作：'+esc(a[5])+'</div>';
   const alb=CATALOG.filter(c=>c[2]===a[1]);
   if(alb.length) h+='<div class="gseclbl">収録アルバム</div>'+albumRows(alb);
+  /* v3.49: members + essential albums, after the intro/works, before concerts */
+  const mem=(Array.isArray(rec.members)? rec.members : []).filter(m=>m && m.name);
+  if(mem.length) h+='<div class="gseclbl">メンバー</div>'+mem.map(m=>'<div class="grow2"><span style="flex:1;min-width:0">'+esc(m.name)+'</span>'+(m.role? '<span class="ameta" style="margin-top:0">'+esc(m.role)+'</span>':'')+'</div>').join('');
+  const ess=(Array.isArray(rec.works_list)? rec.works_list : []).filter(w=>w && w.essential && w.title);
+  if(ess.length) h+='<div class="gseclbl">必聴アルバム</div>'+ess.map(w=>'<div class="grow2"><span style="flex:1;min-width:0;font-size:.95em">'+esc(w.title)+'</span>'+(w.year? '<span class="ameta" style="margin-top:0">'+esc(String(w.year))+'</span>':'')+'</div>').join('');
   const con=CONCERTS.filter(x=>x.a===id);
   h+='<div class="gseclbl">公演</div>';
   if(con.length) h+=con.map(x=>'<div class="grow2"><div style="flex:1;min-width:0"><div style="font-size:.92em">'+x.date+'　'+esc(x.venue)+'（'+esc(x.city)+'）</div><div class="ameta">'+esc(x.title)+'</div></div><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="'+x.url+'" target="_blank" rel="noopener">公式</a></div>').join('');
   else h+='<div class="note">現在、確認済みの日本の公演はありません。</div>';
   h+='<div class="btnrow"><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="https://www.songkick.com/search?query='+encodeURIComponent(a[1])+'" target="_blank" rel="noopener">Songkickで公演を探す</a></div>';
+  /* v3.49: similar artists close the sheet — dig onward without leaving the app */
+  const sim=(Array.isArray(rec.similar)? rec.similar : []).filter(s=>s && s.name);
+  if(sim.length) h+='<div class="gseclbl">類似アーティスト</div><div class="chiprow">'+sim.map(s=>similarChipHtml(s.name)).join('')+'</div>';
   if(reqPendingFor(a[1])) h+='<div class="btnrow" style="margin-top:14px"><button class="btn small" disabled>リクエスト済み</button></div>';
   else h+='<div class="btnrow" style="margin-top:14px"><button class="btn small" onclick="sendArtistRequest(this,\''+esc(a[1]).replace(/'/g,"\\'")+'\')">この人の情報をリクエスト</button><span class="note" id="artistreqmsg"></span></div>';
   openSheet(h);
@@ -1156,6 +1215,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.49','2026-11-29','アーティスト詳細を拡張：写真を大きく表示、メンバー、必聴アルバム、類似アーティストを追加。類似アーティストは登録済みならその人の詳細へ、未登録ならそのまま登録リクエストでき、このアプリだけでdigれるように'],
  ['3.48','2026-11-29','サブページ上部の不具合を修正：アプリのヘッダーが重なって題名がぼやける／戻るボタンが消える問題、譜面の先頭が枠に切れる問題、コードのない行の余白が広すぎる問題。標準名のない変形コードに理論名を自動提案。コード表のカードからも直接鳴らせる。タブバーの位置ずれ対策（バウンス抑制とレイヤー分離）'],
  ['3.47','2026-11-29','タブバーを均等幅にして位置がずれないように。コードのない歌詞行の追加スロットを歌詞の真上に移動。ベルのお知らせにリクエストの完了も表示（図鑑アプリと同じ形式）。コード表を3列表示に。コード表で別の押さえ方を表示。押さえ方タップでコードを鳴らせる。各コードに響き・コツ・行き先のコメントと必須マーク'],
  ['3.46','2026-11-29','9／m9の押さえ方を修正し、曲画面にダイアトニックコードを追加'],
