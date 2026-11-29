@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.99">
+<meta name="app-version" content="3.100">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -13,14 +13,22 @@
 :root{ --bg:#141210; --panel:#1e1a17; --panel2:#262019; --line:#3a332a; --tx:#ece5d8; --sub:#a99e8c; --acc:#d8a24a; --acc2:#7fb0a5; --red:#e5484d; --green:#46a758; }
 *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 html,body{ margin:0; padding:0; background:var(--bg); color:var(--tx); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; touch-action:manipulation; overscroll-behavior:none; }
-body{ padding-bottom:96px; }
+html{ height:100%; }
+/* v3.100: app shell — the page no longer scrolls as a document. body is a
+   fixed-height flex column (header / main / #nav) and main is the only
+   scroller, so the bottom nav is an in-flow row that can never float,
+   jump or cover content (see the #nav note for the root cause). */
+body{ height:100vh; height:100dvh; display:flex; flex-direction:column; overflow:hidden; }
 #veil{ position:fixed; inset:0; background:#000; z-index:99; transition:opacity .6s ease; }
-header{ position:sticky; top:0; z-index:20; background:rgba(20,18,16,.92); backdrop-filter:blur(8px); padding:calc(env(safe-area-inset-top, 0px) + 16px) 14px 8px; border-bottom:1px solid var(--line); }
+header{ flex:none; position:sticky; top:0; z-index:20; background:rgba(20,18,16,.92); backdrop-filter:blur(8px); padding:calc(env(safe-area-inset-top, 0px) + 16px) 14px 8px; border-bottom:1px solid var(--line); }
 h1{ font-size:1.06em; margin:0; letter-spacing:.14em; font-weight:700; }
 h1 .en{ color:var(--acc); font-size:.72em; letter-spacing:.22em; margin-left:8px; }
 /* sync dot in title line: 9px visual, ~29px hit area via padding + background-clip */
 #syncdot{ display:inline-block; width:8px; height:8px; border-radius:50%; margin-left:3px; background:#e5484d; vertical-align:2px; flex:none; cursor:pointer; }
-main{ padding:12px 14px 96px; max-width:640px; margin:0 auto; }
+/* v3.100: main is the app shell's scroller (see the body note). Its
+   bottom padding no longer has to clear a floating nav — the nav is
+   in flow below it — so 24px of breathing room is enough. */
+main{ flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; width:100%; padding:12px 14px 24px; max-width:640px; margin:0 auto; }
 .view{ display:none; touch-action:pan-y; }
 .view.on{ display:block; }
 .view.on.fwd{ animation:vinR .28s ease; }
@@ -30,11 +38,12 @@ main{ padding:12px 14px 96px; max-width:640px; margin:0 auto; }
 .secttl{ font-size:1em; margin:16px 2px 8px; letter-spacing:.06em; }
 /* v3.78: the おすすめ head (title + pill tabs) sticks under the app
    header — the pills used to ride the window scroll and land at a
-   different height on every visit. The sticky top is the header's
-   own height: safe-area + 16 top pad + 42 hrow + 8 bottom pad + 1
-   border = safe-area + 67. The opaque bg keeps content from showing
-   through while it passes underneath. */
-.rechead{ position:sticky; top:calc(env(safe-area-inset-top, 0px) + 67px); z-index:15; background:var(--bg); padding:8px 0 6px; margin:-4px 0 4px; }
+   different height on every visit. The opaque bg keeps content from
+   showing through while it passes underneath.
+   v3.100: the header is now a row of the app shell, outside this
+   scroller, so the head sticks to the scroller's own top (top:0)
+   instead of clearing the header's height. */
+.rechead{ position:sticky; top:0; z-index:15; background:var(--bg); padding:8px 0 6px; margin:-4px 0 4px; }
 .note{ color:var(--sub); font-size:.83em; line-height:1.65; }
 .card{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px; margin-bottom:10px; }
 .recrow{ display:flex; gap:12px; align-items:flex-start; }
@@ -235,7 +244,23 @@ svg .node.sel text{ fill:#141210; font-weight:700; }
    every tab box is the same width no matter which tab is active and nothing
    shifts when switching (zukan behaviour). The .on rule changes only paint
    (color / background / shadow) — never geometry or text metrics. */
-#nav{ position:fixed; left:50%; transform:translateX(-50%) translateZ(0); bottom:15px; width:calc(100vw - 24px); max-width:560px; height:56px; background:rgba(30,26,23,.9); backdrop-filter:blur(10px); border:1px solid var(--line); border-radius:999px; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px; padding:4px; box-sizing:border-box; z-index:30; overflow:hidden; }
+/* v3.100: ROOT CAUSE of the recurring "pill position" reports. The
+   highlight geometry was never wrong — pixel-measuring the user's own
+   screenshots, the selected pill is exactly one grid cell on both
+   pages. What moved was the BAR: as a position:fixed float anchored
+   to the layout viewport's bottom edge, its distance from the screen
+   bottom changed with the browser shell's toolbar state (~59px
+   between the user's two screenshots: floating high with a dead gap
+   under it on the non-scrolling 図鑑 page, dropped lower onto the
+   content on the scrolled おすすめ page), and bottom:15px ignored
+   the home-indicator safe area entirely. No grid tweak can fix a
+   floating bar's anchor, so the bar is now the last row of the app
+   shell: in flow (position:relative only so it still paints above
+   the z-25 fixed sub-pages it used to overlay), with its bottom
+   margin riding env(safe-area-inset-bottom). Its position is now a
+   layout fact, not a viewport accident, and view content can never
+   slide under it — main is a separate scroller above it. */
+#nav{ position:relative; z-index:30; flex:none; align-self:center; margin:2px auto calc(env(safe-area-inset-bottom, 0px) + 10px); width:calc(100vw - 24px); max-width:560px; height:56px; background:rgba(30,26,23,.9); backdrop-filter:blur(10px); border:1px solid var(--line); border-radius:999px; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px; padding:4px; box-sizing:border-box; overflow:hidden; }
 #nav button{ min-width:0; background:none; border:none; border-radius:999px; color:var(--sub); height:100%; cursor:pointer; white-space:nowrap; padding:0 1px; font-size:10px; line-height:1.15; transition:background .25s; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; }
 #nav button svg{ width:21px; height:21px; flex:none; }
 #nav button.on{ color:var(--tx); background:rgba(216,162,74,.22); box-shadow:inset 0 0 0 1px rgba(216,162,74,.55); }
@@ -330,8 +355,12 @@ select.textin{ appearance:none; }
 
 /* play v3.4: song = fixed overlay (only sheet scrolls), compact 2-row toolbar */
 .songroot{ position:absolute; inset:0; display:block; padding:calc(8px + env(safe-area-inset-top)) 14px 0; box-sizing:border-box; }
-/* song overlay covers the whole screen incl. app header (top:0); padding-bottom: #nav height 56 + bottom offset 15 = 71px footprint, +6px clearance = 77px (was 84px) */
-#v-play.songmode{ position:fixed; left:0; right:0; top:0; bottom:0; z-index:25; background:var(--bg); display:block; padding:calc(8px + env(safe-area-inset-top)) 14px 77px; box-sizing:border-box; touch-action:pan-y; overflow:hidden; }
+/* song overlay covers the whole screen incl. app header (top:0), and the
+   shell nav (z-30) still paints above it, so the overlay's content must
+   clear the nav's strip at the screen bottom: safe-area + 10 margin +
+   56 height = safe-area + 66 footprint, +6px clearance = safe-area + 72
+   (v3.100; was a flat 77px against the old floating nav's 71px). */
+#v-play.songmode{ position:fixed; left:0; right:0; top:0; bottom:0; z-index:25; background:var(--bg); display:block; padding:calc(8px + env(safe-area-inset-top)) 14px calc(72px + env(safe-area-inset-bottom, 0px)); box-sizing:border-box; touch-action:pan-y; overflow:hidden; }
 html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:none; }
 /* v3.48: while any play sub-page is open the app header is REMOVED from the
    rendering (display:none) — its sticky translucent backdrop-filter layer
@@ -885,8 +914,13 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.99';
+const APP_VERSION='3.100';
 const $=id=>document.getElementById(id);
+/* v3.100: <main> is the app shell's only scroller (see the CSS body
+   note), so view-level scroll reads/writes go through these helpers
+   instead of the window's scroll APIs. */
+function viewScrollTop(){ const m=document.querySelector('main'); return m? (m.scrollTop||0) : 0; }
+function viewScrollTo(y){ const m=document.querySelector('main'); if(m) m.scrollTop=(y||0); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 /* v3.80: toast, transplanted from the zukan app — same mechanism:
    set the message, show the pill, auto-hide after ms || 2600. */
@@ -1147,7 +1181,7 @@ function go(v, isBack){
   el.classList.add('on');
   el.classList.add((isBack || VIEW_ORDER.indexOf(v)<VIEW_ORDER.indexOf(prev))? 'bwd':'fwd');
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
-  window.scrollTo(0,0);
+  viewScrollTo(0);
   if(v==='art') loadRequests();
   if(v==='rec') loadFeed();
 }
@@ -1364,9 +1398,9 @@ function jumpArtist(id){ openArtist(id); }
 function refreshArtResults(){ const g=$('artgrid'), s=$('artsugg'), al=$('artalbums'), lb=$('artlbl'); if(lb) lb.innerHTML=normText(artQuery)? '<div class="gseclbl" style="margin:2px 0 6px">検索結果</div>' : ''; if(g) g.innerHTML=artGridHtml(); if(s) s.innerHTML=artSuggestHtml(); if(al) al.innerHTML=artAlbumHtml(); }
 /* v3.38: query changes (typing or clear) refresh results, toggle the
    in-field clear button, and bring the list back to the top. */
-function onArtQueryInput(el){ artQuery=el.value; refreshArtResults(); syncArtClear(); window.scrollTo(0,0); }
+function onArtQueryInput(el){ artQuery=el.value; refreshArtResults(); syncArtClear(); viewScrollTo(0); }
 function syncArtClear(){ const b=$('artqx'); if(!b) return; if(artQuery){ b.hidden=false; b.removeAttribute('hidden'); } else { b.hidden=true; b.setAttribute('hidden',''); } }
-function clearArtQuery(){ const inp=$('artq'); artQuery=''; if(inp) inp.value=''; refreshArtResults(); syncArtClear(); window.scrollTo(0,0); if(inp) inp.focus({preventScroll:true}); }
+function clearArtQuery(){ const inp=$('artq'); artQuery=''; if(inp) inp.value=''; refreshArtResults(); syncArtClear(); viewScrollTo(0); if(inp) inp.focus({preventScroll:true}); }
 function artGridHtml(){ const q=normText(artQuery); const all=allArtists(); const list=all.filter(a=>!q || normText(artistSearchText(a)).includes(q)); if(!list.length){ if(!all.length && !q) return '<div class="note">まだ誰も登録されていません。追加したい人は、上の検索欄に名前を入れるとそのままリクエストできます。</div>'; return ''; } return artistTiles(list); }
 function artAlbumHtml(){ const q=normText(artQuery); if(!q) return ''; const list=CATALOG.filter(c=>normText(c[1]+' '+c[2]).includes(q)); if(!list.length) return ''; return '<div class="gseclbl">アルバム</div>'+albumRows(list); }
 function artSuggestHtml(){
@@ -1680,7 +1714,7 @@ function closeArtistPage(leaving){
   if(document.body) document.body.classList.remove('artlock');
   setAppHeaderHidden(false);
   renderArtists();
-  if(!leaving) window.scrollTo(0, artSavedScroll);
+  if(!leaving) viewScrollTo(artSavedScroll);
 }
 /* v3.53: the artist page in the writer-zukan's format, ported
    from its source (see the CSS block note): .detailhead with the
@@ -1973,7 +2007,7 @@ function openArtist(id){
   /* opened from the album sheet: close it before the page takes over */
   const ds = $('dsheet'); if(ds && ds.classList.contains('on')) closeDetail();
   if(curView !== 'art') go('art');
-  if(!artPageId) artSavedScroll = window.scrollY || 0;
+  if(!artPageId) artSavedScroll = viewScrollTop();
   artPageId = id;
   const va = $('v-art'); if(va) va.classList.add('artmode');
   document.documentElement.classList.add('artlock');
@@ -2266,7 +2300,7 @@ function scheduleFeedLayout(){
 }
 function openFeedDetail(i){
   const it=feedList[i]; if(!it) return;
-  feedPageIdx=i; feedSavedScroll=window.scrollY||0;
+  feedPageIdx=i; feedSavedScroll=viewScrollTop();
   const fp=$('feedpage'); if(!fp) return;
   fp.innerHTML='<div class="aroot"><div class="ahead"><div class="dhbar"><button class="backbtn" onclick="closeFeedPage()">‹ 一覧へ戻る</button></div></div><div class="ascroll" id="feedScroll">'+feedDetailHtml(it)+'</div></div>';
   fp.classList.add('on');
@@ -2280,7 +2314,7 @@ function closeFeedPage(){
   const fp=$('feedpage'); if(fp) fp.classList.remove('on');
   document.body.style.overflow='';
   setAppHeaderHidden(false);
-  window.scrollTo(0, feedSavedScroll);
+  viewScrollTo(feedSavedScroll);
 }
 function feedAlbumHtml(it, idx){
   let h='<div class="card feedcard" onclick="feedTap(event,'+idx+')">';
@@ -2432,6 +2466,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.100','2026-11-30','下部ナビの位置がページによって違って見える問題を直した。ピルの幅は最初から4等分で合っていて、ズレていたのはナビ全体の縦位置だった（浮いていたナビがブラウザの表示状態で約59px上下して、図鑑では下に隙間が空き、おすすめではコンテンツに被っていた）。アプリ全体を「ヘッダー／本文／ナビ」の3段構造に変え、本文だけがスクロールして、ナビは一番下の段に固定される形にした。ナビが浮かなくなったので、位置が動くことも、コンテンツに被ることも構造的に起きない。本文のスクロールもこの構造に合わせて移した'],
  ['3.99','2026-11-30','アルペジオと「順番」のリズムを作り直した。全ての再生をオーディオ時計基準の先読みスケジュールに統一して、スマホで音の間隔が揺れないようにした。間隔は8分音符のグリッドに60:40のスウィングを付け、全体を15msだけ後ろに置いた D\'Angelo 的なポケット。ベース側の音は丸く強め、内側の弦は控えめにして、機械的な均一さも無くした。ループ時はパターンを8音の小節に揃えて、頭の位置が毎回同じになるようにした。ストロークループの真っ直ぐな刻みはそのまま。あわせて逆引きの指板でも、弦を押さえたら編集の指板と同じくその弦の音が鳴るようにした'],
  ['3.98','2026-11-30','コード追加・編集のパネルと逆引きを、1画面に収まるよう余白を詰めた。候補のチップと「（○が加わります）」の注釈を小さくし、候補の枠も106pxから86pxに縮めた（主候補が全部見える高さは維持し、はみ出す分は今までどおり枠の中でスクロール）。クリアは再生ボタンの行に同居させ、ボタンも小さくした。パネル全体が画面に収まる時は、シートが無駄にスクロールしないようロックする（収まらない時は今までどおりスクロールできる）'],
  ['3.97','2026-11-30','指板の再生にループを付けた。ループを入れて全弦を押すと、Smells Like Teen Spirit みたいな刻み（アクセントのあるコードストロークの間に、ミュートした弦の空振り「チャッ」を挟む。16分音符・BPM116）が1小節ずっと回る。アルペジオもループでパターンがそのまま繰り返す。鳴らしながら指板をいじっても止まらず、押さえ方を変えると次の周から音が変わるので、聞きながら運指を試せる。止まるのはループを切った時・別の再生ボタンを押した時・パネルを閉じた時だけ。逆引きの指板にも同じ再生ボタン（全弦／順番／アルペジオ＋パターン選択）とループを付けた（今まで逆引きは無音だった）'],
@@ -3481,7 +3516,7 @@ function openPlaySong(id){
   const s=playSongById(id); if(!s) return;
   stopPlayFx();
   playState.openId=id; playState.mode='song'; playState.transpose=0; playState.capo=(+s.capo||0); playState.easy=false; playState.font=1; playState.bpm=(+s.bpm||120); playState.scrollSpeed=36; playState.speedPct=100; playState.loopSec=-1; playState.strumOpen=false; playState.chordEdit=false; ctlPopOpen=false;
-  renderSong(); window.scrollTo(0,0);
+  renderSong(); viewScrollTo(0);
 }
 function backToPlayList(){ stopPlayFx(); if(typeof fbStopPlayback==='function') fbStopPlayback(); playState.mode='list'; playState.openId=null; playState.chordEdit=false; chordEditCtx=null; ctlPopOpen=false; renderPlay(); }
 /* ================= コード page (v3.57) =================
@@ -3500,14 +3535,14 @@ function openCode(tab){
   codeTab=CODE_TABS.some(t=>t[0]===tab)? tab : 'chart';
   playState.mode='code';
   if(codeTab==='rev') fbSessions.rc=fbNewSession(true);
-  renderPlay(); window.scrollTo(0,0);
+  renderPlay(); viewScrollTo(0);
 }
 function codeSetTab(tab){
   if(!CODE_TABS.some(t=>t[0]===tab) || tab===codeTab) return;
   if(codeTab==='drill') stopDrillAuto();
   codeTab=tab;
   renderCodePage();
-  window.scrollTo(0,0);
+  viewScrollTo(0);
 }
 function layoutCodeWrap(){
   const wrap=$('codeWrap'); if(!wrap) return;
@@ -6362,8 +6397,8 @@ function stopScroll(){ playState.scrolling=false; scrollPos=null; scrollLastWrit
 function toggleScroll(){ if(playState.scrolling) stopScroll(); else startScroll(); }
 function stopPlayFx(){ try{ stopMetro(); }catch(e){} try{ stopScroll(); }catch(e){} try{ stopDrillAuto(); }catch(e){} try{ unlockSongOverlay(); }catch(e){} }
 /* editor */
-function playNewSong(){ stopPlayFx(); playState.mode='edit'; playState.editingId=null; renderSongEditor(); window.scrollTo(0,0); }
-function playEditSong(id){ stopPlayFx(); playState.mode='edit'; playState.editingId=id; renderSongEditor(); window.scrollTo(0,0); }
+function playNewSong(){ stopPlayFx(); playState.mode='edit'; playState.editingId=null; renderSongEditor(); viewScrollTo(0); }
+function playEditSong(id){ stopPlayFx(); playState.mode='edit'; playState.editingId=id; renderSongEditor(); viewScrollTo(0); }
 /* v3.52: songs arrive by request, not through a self-service form
    (playNewSong above is no longer linked from the UI; the editor stays
    for fixing up songs that already exist). The request form collects
@@ -6373,7 +6408,7 @@ function playEditSong(id){ stopPlayFx(); playState.mode='edit'; playState.editin
    delivers it into data.songs; completion surfaces in the bell
    notifications like any other request. */
 let songReqState={phase:'form', msg:'', title:'', artist:'', memo:'', songId:''};
-function openSongRequest(){ stopPlayFx(); playState.mode='songreq'; songReqState={phase:'form', msg:'', title:'', artist:'', memo:'', songId:''}; renderPlay(); window.scrollTo(0,0); }
+function openSongRequest(){ stopPlayFx(); playState.mode='songreq'; songReqState={phase:'form', msg:'', title:'', artist:'', memo:'', songId:''}; renderPlay(); viewScrollTo(0); }
 function renderSongRequest(){
   const el=$('v-play'); if(!el) return;
   let h='<div style="margin-bottom:10px"><button class="btn small" onclick="backToPlayList()">← 曲一覧</button></div>';
@@ -6741,7 +6776,7 @@ function reopenSongForRestore(id){
   const s=playSongById(id); if(!s) return;
   stopPlayFx();
   playState.openId=id; playState.mode='song'; playState.transpose=0; playState.capo=(+s.capo||0); playState.easy=false; playState.font=1; playState.bpm=(+s.bpm||120); playState.scrollSpeed=36; playState.speedPct=100; playState.loopSec=-1; playState.strumOpen=false; playState.chordEdit=false; ctlPopOpen=false;
-  renderSong(); window.scrollTo(0,0);
+  renderSong(); viewScrollTo(0);
 }
 function restorePlaceAfterUpdate(){
   let raw=null;
