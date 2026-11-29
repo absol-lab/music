@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.50">
+<meta name="app-version" content="3.51">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -102,6 +102,46 @@ input.artq{ border-radius:999px; min-height:48px; padding:11px 50px 11px 16px; b
 /* v3.47: notification chip in the bell panel (zukan format) */
 .ntchip{ flex:none; font-size:.7em; border-radius:6px; padding:2px 8px; border:1px solid var(--acc); color:var(--acc); height:fit-content; margin-top:2px; }
 .ntchip.dec{ border-color:var(--line); color:var(--sub); }
+/* v3.51: the bell opens a full-screen notification page in the writer-zukan
+   format (title 通知 + back pill, pill tabs 通知/更新履歴, thumbnail cards,
+   per-version 確認した). Hosted in #bellpage with the sub-page pattern
+   (fixed layer + inner scroller + app header hidden). Layout rule carried
+   over from the zukan bug: dates and buttons never sit in a squeezable
+   column — the date gets its own line under the version, and every button /
+   badge is flex:none with white-space:nowrap. */
+#bellpage{ display:none; }
+#bellpage.on{ display:block; position:fixed; inset:0; z-index:26; background:var(--bg); overflow:hidden; touch-action:pan-y; }
+.nt-head{ position:relative; display:flex; align-items:center; min-height:32px; }
+.nt-title{ position:absolute; left:0; right:0; text-align:center; font-weight:700; font-size:1.12em; pointer-events:none; }
+.nttabs{ display:flex; gap:8px; margin:6px 0 14px; }
+.ntpill{ appearance:none; display:inline-flex; align-items:center; gap:7px; border:1px solid var(--line); background:var(--panel); color:var(--tx); border-radius:999px; padding:9px 16px; font-size:.92em; cursor:pointer; font-family:inherit; }
+.ntpill.on{ background:var(--acc); border-color:var(--acc); color:#1c1508; font-weight:700; }
+.ntbdg{ flex:none; background:var(--acc); color:#1c1508; border-radius:999px; min-width:21px; height:21px; display:inline-flex; align-items:center; justify-content:center; font-size:.78em; font-weight:800; padding:0 6px; box-sizing:border-box; }
+.ntpill.on .ntbdg{ background:#1c1508; color:var(--acc); }
+.newbdg{ flex:none; background:var(--acc); color:#1c1508; font-weight:800; font-size:.68em; border-radius:6px; padding:3px 8px; letter-spacing:.04em; white-space:nowrap; }
+.ntcard{ display:flex; gap:12px; align-items:center; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px; margin-bottom:10px; }
+.ntcard.tap{ cursor:pointer; }
+.ntthumb{ width:56px; height:56px; border-radius:10px; object-fit:cover; flex:none; border:1px solid var(--line); background:var(--panel2); display:block; }
+.ntph{ display:flex; align-items:center; justify-content:center; font-size:22px; color:var(--acc); font-weight:700; }
+.ntmain{ flex:1; min-width:0; }
+.ntline1{ display:flex; align-items:center; gap:8px; }
+.ntname{ font-weight:700; font-size:1em; line-height:1.35; min-width:0; }
+.ntcard .ntchip{ margin-top:0; }
+.ntreply{ color:var(--sub); font-size:.85em; line-height:1.55; margin-top:3px; }
+.ntdate{ color:var(--sub); font-size:.78em; margin-top:4px; white-space:nowrap; }
+.ntchev{ flex:none; color:var(--sub); font-size:1.2em; }
+.hvwrap{ background:var(--panel); border:1px solid var(--line); border-radius:14px; margin-bottom:10px; overflow:hidden; }
+.hvrow{ display:flex; align-items:center; gap:10px; flex-wrap:nowrap; padding:12px; }
+.hvmain{ flex:1; min-width:0; }
+.hvline1{ display:flex; align-items:center; gap:8px; flex-wrap:nowrap; }
+.hvver{ font-weight:800; font-size:1.02em; white-space:nowrap; }
+.hvcur{ color:var(--sub); font-size:.8em; white-space:nowrap; }
+.hvdate{ color:var(--sub); font-size:.8em; margin-top:3px; white-space:nowrap; }
+.hvack{ appearance:none; flex:none; white-space:nowrap; border:1px solid var(--acc); background:none; color:var(--acc); border-radius:999px; padding:8px 14px; font-size:.82em; font-weight:700; cursor:pointer; font-family:inherit; }
+.hvacked{ flex:none; white-space:nowrap; color:var(--sub); font-size:.82em; border:1px solid var(--line); border-radius:999px; padding:8px 14px; }
+.hvchev{ appearance:none; flex:none; width:30px; height:30px; border-radius:50%; border:none; background:none; color:var(--sub); font-size:1.15em; cursor:pointer; font-family:inherit; transition:transform .2s; padding:0; }
+.hvchev.open{ transform:rotate(90deg); }
+.hvbody{ padding:2px 12px 13px; font-size:.86em; line-height:1.65; }
 .reqst{ display:inline-block; font-size:.7em; border-radius:6px; padding:2px 8px; border:1px solid var(--line); color:var(--sub); }
 .reqst.done{ color:var(--green); border-color:var(--green); }
 .reqst.working{ color:var(--acc); border-color:var(--acc); }
@@ -507,7 +547,7 @@ html.artlock, body.artlock{ overflow:hidden !important; overscroll-behavior:none
 <body>
 <div id="veil"></div>
 <header>
-  <div class="hrow"><h1>Musilabo<span id="syncdot" onclick="syncBarTap()" title="同期"></span><span class="en">MUSIC ATLAS</span></h1><button id="bell" onclick="openHistory()" aria-label="更新履歴"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span id="bellbdg"></span></button></div>
+  <div class="hrow"><h1>Musilabo<span id="syncdot" onclick="syncBarTap()" title="同期"></span><span class="en">MUSIC ATLAS</span></h1><button id="bell" onclick="openHistory()" aria-label="通知"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span id="bellbdg"></span></button></div>
 </header>
 <main>
   <section class="view on" id="v-rec"></section>
@@ -516,6 +556,7 @@ html.artlock, body.artlock{ overflow:hidden !important; overscroll-behavior:none
   <section class="view" id="v-set"></section>
 </main>
 <div id="dsheet" onclick="if(event.target===this) closeDetail()"><div id="dcard"></div></div>
+<div id="bellpage"></div>
 <div id="lbox" onclick="closeLbox()"><img id="lboximg" alt=""><div style="margin-top:16px;text-align:center"><div id="lboxt" style="font-weight:700;font-size:1.05em"></div><div id="lboxa" style="color:var(--sub);font-size:.88em;margin-top:3px"></div><div style="color:var(--sub);font-size:.76em;margin-top:12px">タップで閉じる</div></div></div>
 <nav id="nav">
   <button data-v="rec" class="on" onclick="go('rec')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg><span>おすすめ</span></button>
@@ -526,7 +567,7 @@ html.artlock, body.artlock{ overflow:hidden !important; overscroll-behavior:none
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.50';
+const APP_VERSION='3.51';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -764,6 +805,8 @@ const VIEW_ORDER=['rec','art','play','set'];
 let tabHist=[];
 function go(v, isBack){
   if(v==='lib') v='art'; /* v3.40: マイ記録 merged into 図鑑 — stale state/callers land on art */
+  /* v3.51: an open notification page closes first, whatever the target */
+  if(typeof bellPageOpen!=='undefined' && bellPageOpen) closeBellPage();
   /* v3.50: an open artist page closes first — back to 図鑑 restores the
      grid and its scroll position; leaving for another tab just cleans up
      (this go() call then proceeds as usual). */
@@ -1337,6 +1380,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.51','2026-11-29','ベルのお知らせを作家図鑑の通知ページ形式に作り替え：全画面の「通知」ページに、通知／更新履歴の2つのタブを用意。通知はサムネイルつきのカードで並び、タップでそのアーティストの詳細へ。更新履歴は版ごとに「確認した」で既読にでき、›で変更内容を開いて読める'],
  ['3.50','2026-11-29','アーティスト詳細を作家図鑑のフォーマットに：全画面ページで、明朝の大きな名前とプロフィールカード（肖像＋生年・出身・ジャンルなどの表）を表示。必聴アルバムにジャケットを追加。コード図の黒丸に指番号を表示。コード表は図の白枠タップで再生、名前タップで詳細に。逆引きページに「耳でコードを探る方法」のガイドを追加。「設定」タブを「その他」に改名し、更新履歴はベルのお知らせに一本化'],
  ['3.49','2026-11-29','アーティスト詳細を拡張：写真を大きく表示、メンバー、必聴アルバム、類似アーティストを追加。類似アーティストは登録済みならその人の詳細へ、未登録ならそのまま登録リクエストでき、このアプリだけでdigれるように'],
  ['3.48','2026-11-29','サブページ上部の不具合を修正：アプリのヘッダーが重なって題名がぼやける／戻るボタンが消える問題、譜面の先頭が枠に切れる問題、コードのない行の余白が広すぎる問題。標準名のない変形コードに理論名を自動提案。コード表のカードからも直接鳴らせる。タブバーの位置ずれ対策（バウンス抑制とレイヤー分離）'],
@@ -1414,25 +1458,122 @@ function bellUnread(){
 }
 function renderBell(){ const b=$('bellbdg'); if(!b) return; const n=bellUnread(); b.textContent=n>0? n:''; b.classList.toggle('on', n>0); }
 function fmtReqDate(ms){ const d=new Date(ms||0); const p=n=>String(n).padStart(2,'0'); return (d.getMonth()+1)+'月'+d.getDate()+'日 '+p(d.getHours())+':'+p(d.getMinutes()); }
-function openHistory(){
-  const done=reqDoneList().slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
-  storeSet(LS_BELL, APP_VERSION);
-  storeSet(LS_BELL_REQ, String(done.length? Math.max.apply(null, done.map(r=>r.updatedAt||0)) : Date.now()));
-  renderBell();
-  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.1em;flex:1">更新履歴</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
-  if(done.length){
-    h+='<div class="gseclbl" style="margin-top:2px">お知らせ</div>';
-    h+=done.map(r=>{
-      const dec=r.status==='declined';
-      const chip=dec? '見送り' : (r.type==='add'? '追加' : '完了');
-      return '<div class="histrow"><span class="ntchip'+(dec?' dec':'')+'">'+chip+'</span><div style="flex:1;min-width:0"><div class="histb"><b>'+esc(r.name||'')+'</b></div>'
-        +(r.reply? '<div class="histb">'+esc(r.reply)+'</div>':'')
-        +'<div class="histd">'+fmtReqDate(r.updatedAt)+'</div></div></div>';
-    }).join('');
-    h+='<div class="gseclbl">アプリの更新</div>';
+/* v3.51: the bell page — a full-screen 通知 page in the writer-zukan format.
+   Two pill tabs: 通知 (completed requests as thumbnail cards; tapping a card
+   whose name matches a registered artist opens that artist) and 更新履歴
+   (one row per version; NEW + 確認した until acked, › expands the entry).
+   Request unread state is snapshotted BEFORE the seen marker advances, so
+   NEW badges show for this visit while the bell badge still clears; version
+   unread state is NOT auto-cleared — each version is acked explicitly via
+   ackVersion(), which advances the same LS_BELL watermark bellUnread()
+   counts from. */
+let bellPageOpen=false, bellTab='nt', bellReqSeenSnap=0;
+const bellHistOpen={};
+function fmtNtDate(ms){ const d=new Date(ms||0); const p=n=>String(n).padStart(2,'0'); return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+p(d.getHours())+':'+p(d.getMinutes()); }
+function fmtHistDate(s){ const m=String(s||'').match(/(\d{4})-(\d{1,2})-(\d{1,2})/); return m? m[1]+'年'+(+m[2])+'月'+(+m[3])+'日' : String(s||''); }
+function ntThumbErr(el){ const d=document.createElement('div'); d.className='ntthumb ntph'; d.textContent=el.getAttribute('data-init')||''; if(el.parentNode) el.parentNode.replaceChild(d, el); }
+function ntCardHtml(r){
+  const dec=r.status==='declined';
+  const chip=dec? '見送り' : (r.type==='add'? '追加' : '完了');
+  const aid=findArtistIdByAnyName(r.name||'');
+  const init=esc(String(r.name||'?').slice(0,1));
+  let thumb='';
+  if(aid){
+    const a=allArtists().find(x=>x[0]===aid);
+    const p=a? artistPortrait(a) : '';
+    if(p) thumb='<img class="ntthumb" src="'+esc(p)+'" alt="" loading="lazy" data-init="'+init+'" onerror="ntThumbErr(this)">';
   }
-  h+=HISTORY.map(x=>'<div class="histrow"><div class="histv">v'+x[0]+'</div><div style="flex:1;min-width:0"><div class="histb">'+esc(x[2])+'</div><div class="histd">'+x[1]+'</div></div></div>').join('');
-  openSheet(h);
+  if(!thumb) thumb='<div class="ntthumb ntph">'+init+'</div>';
+  const isNew=(r.updatedAt||0)>bellReqSeenSnap;
+  return '<div class="ntcard'+(aid?' tap':'')+'"'+(aid? ' onclick="bellOpenArtist(\''+esc(aid)+'\')"':'')+'>'
+    +thumb
+    +'<div class="ntmain"><div class="ntline1"><span class="ntname">'+esc(r.name||'')+'</span><span class="ntchip'+(dec?' dec':'')+'">'+chip+'</span>'
+    +(isNew? '<span class="newbdg" style="margin-left:auto">NEW</span>':'')
+    +'</div>'
+    +(r.reply? '<div class="ntreply">'+esc(r.reply)+'</div>':'')
+    +'<div class="ntdate">'+fmtNtDate(r.updatedAt)+'</div></div>'
+    +'<span class="ntchev">›</span></div>';
+}
+function hvRowHtml(x){
+  const seen=storeGet(LS_BELL)||'0';
+  const unread=verCmp(x[0], seen)>0;
+  const key=x[0].replace(/\./g,'');
+  const open=!!bellHistOpen[x[0]];
+  return '<div class="hvwrap"><div class="hvrow"><div class="hvmain"><div class="hvline1"><span class="hvver">v'+x[0]+'</span>'
+    +(x[0]===APP_VERSION? '<span class="hvcur">（いまの版）</span>':'')
+    +(unread? '<span class="newbdg">NEW</span>':'')
+    +'</div><div class="hvdate">'+fmtHistDate(x[1])+'</div></div>'
+    +(unread? '<button class="hvack" onclick="ackVersion(\''+x[0]+'\')">確認した</button>' : '<span class="hvacked">確認済み</span>')
+    +'<button class="hvchev'+(open?' open':'')+'" id="hvchev-'+key+'" onclick="bellHistToggle(\''+x[0]+'\')" aria-label="変更内容を開く">›</button></div>'
+    +'<div class="hvbody" id="hvbody-'+key+'" style="display:'+(open?'block':'none')+'">'+esc(x[2])+'</div></div>';
+}
+function renderBellPage(){
+  const bp=$('bellpage'); if(!bp) return;
+  const prevSc=$('bellScroll');
+  const st=prevSc? (prevSc.scrollTop||0) : 0;
+  const done=reqDoneList().slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  const seenV=storeGet(LS_BELL)||'0';
+  const vUnread=HISTORY.filter(h=>verCmp(h[0], seenV)>0).length;
+  let h='<div class="aroot"><div class="ahead nt-head"><button class="ppill pback" onclick="closeBellPage()">‹ 戻る</button><div class="nt-title">通知</div></div>'
+    +'<div class="ascroll" id="bellScroll">'
+    +'<div class="nttabs">'
+    +'<button class="ntpill'+(bellTab==='nt'?' on':'')+'" onclick="bellSetTab(\'nt\')">通知'+(done.length? '<span class="ntbdg">'+done.length+'</span>':'')+'</button>'
+    +'<button class="ntpill'+(bellTab==='hist'?' on':'')+'" onclick="bellSetTab(\'hist\')">更新履歴'+(vUnread? '<span class="ntbdg">'+vUnread+'</span>':'')+'</button>'
+    +'</div><div id="bellBody">';
+  if(bellTab==='nt') h+=done.length? done.map(ntCardHtml).join('') : '<div class="libempty">お知らせはまだありません。</div>';
+  else h+=HISTORY.map(hvRowHtml).join('');
+  h+='</div></div></div>';
+  bp.innerHTML=h;
+  const sc=$('bellScroll'); if(sc && st) sc.scrollTop=st;
+}
+function layoutBellPage(){
+  const sc=$('bellScroll'); if(!sc) return;
+  const root=sc.parentElement, head=root? root.querySelector('.ahead') : null;
+  if(!root || !head){ sc.style.top='64px'; return; }
+  const rr=root.getBoundingClientRect(), hr=head.getBoundingClientRect();
+  sc.style.top=Math.max(Math.round(hr.bottom - rr.top + 6), (head.offsetTop||0) + (head.offsetHeight||0) + 6)+'px';
+}
+function scheduleBellLayout(){
+  layoutBellPage();
+  if(window.requestAnimationFrame) requestAnimationFrame(layoutBellPage);
+  setTimeout(layoutBellPage, 350);
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>layoutBellPage());
+}
+function bellSetTab(tab){ bellTab=tab; renderBellPage(); scheduleBellLayout(); }
+function bellHistToggle(v){
+  bellHistOpen[v]=!bellHistOpen[v];
+  const key=v.replace(/\./g,'');
+  const b=$('hvbody-'+key), c=$('hvchev-'+key);
+  if(b) b.style.display=bellHistOpen[v]? 'block':'none';
+  if(c) c.classList.toggle('open', !!bellHistOpen[v]);
+}
+function ackVersion(v){
+  const seen=storeGet(LS_BELL)||'0';
+  if(verCmp(v, seen)>0) storeSet(LS_BELL, v);
+  renderBellPage();
+  renderBell();
+}
+function bellOpenArtist(id){ closeBellPage(); openArtist(id); }
+function openHistory(){
+  bellReqSeenSnap=Number(storeGet(LS_BELL_REQ)||0)||0;
+  const done=reqDoneList();
+  storeSet(LS_BELL_REQ, String(done.length? Math.max.apply(null, done.map(r=>r.updatedAt||0)) : Date.now()));
+  bellTab='nt';
+  bellPageOpen=true;
+  const bp=$('bellpage'); if(bp) bp.classList.add('on');
+  document.body.style.overflow='hidden';
+  setAppHeaderHidden(true);
+  renderBellPage();
+  renderBell();
+  scheduleBellLayout();
+}
+function closeBellPage(){
+  if(!bellPageOpen) return;
+  bellPageOpen=false;
+  const bp=$('bellpage'); if(bp) bp.classList.remove('on');
+  document.body.style.overflow='';
+  setAppHeaderHidden(false);
+  renderBell();
 }
 /* ================= settings ================= */
 let relayDraft=null;
