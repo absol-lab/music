@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.94">
+<meta name="app-version" content="3.96">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -48,7 +48,7 @@ main{ padding:12px 14px 96px; max-width:640px; margin:0 auto; }
 .axchips{ display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
 .axchip{ font-size:.68em; color:var(--sub); border:1px solid var(--line); border-radius:999px; padding:3px 8px; }
 .axchip b{ color:var(--acc); font-weight:700; }
-.btnrow{ display:flex; gap:8px; flex-wrap:wrap; margin-top:9px; }
+.btnrow{ display:flex; gap:8px; flex-wrap:wrap; margin-top:7px; }
 .recfoot{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; border-top:1px solid var(--line); padding-top:10px; }
 .recfoot .btnrow{ margin-top:0; margin-left:auto; }
 .btn{ appearance:none; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:999px; padding:11px 18px; min-height:48px; font-size:.85em; cursor:pointer; }
@@ -101,7 +101,7 @@ input.artq{ border-radius:999px; min-height:48px; padding:11px 50px 11px 16px; b
 #lbox.on{ display:flex; }
 #lbox img{ max-width:min(88vw,560px); max-height:74vh; border-radius:10px; box-shadow:0 14px 48px rgba(0,0,0,.65); }
 #dsheet.on{ display:block; }
-#dcard{ position:absolute; left:0; right:0; bottom:0; max-height:88vh; overflow-y:auto; background:var(--panel); border-top:1px solid var(--line); border-radius:18px 18px 0 0; padding:16px 16px 34px; touch-action:pan-y; }
+#dcard{ position:absolute; left:0; right:0; bottom:0; max-height:88vh; overflow-y:auto; background:var(--panel); border-top:1px solid var(--line); border-radius:18px 18px 0 0; padding:12px 16px 28px; touch-action:pan-y; }
 .agrid{ display:grid; grid-template-columns:repeat(3,1fr); gap:14px 10px; }
 .atile{ appearance:none; background:none; border:none; padding:0; cursor:pointer; text-align:center; }
 .atile img, .atile .aph{ width:100%; aspect-ratio:1/1; object-fit:cover; border-radius:12px; display:block; background:var(--panel2); border:1px solid var(--line); }
@@ -315,7 +315,7 @@ select.textin{ appearance:none; }
 .stepper .sv{ min-width:64px; text-align:center; font-size:.82em; }
 .stepper .sv b{ color:var(--acc); font-size:1.05em; }
 .songcard{ cursor:pointer; }
-.playform label{ display:block; font-size:.8em; color:var(--sub); margin:12px 0 5px; }
+.playform label{ display:block; font-size:.8em; color:var(--sub); margin:9px 0 4px; }
 .sec-bar{ display:flex; align-items:center; justify-content:space-between; gap:8px; background:#2e2820; border:1px solid #453b2f; border-radius:9px; padding:6px 8px 6px 12px; margin-bottom:8px; }
 .sec-bar-name{ color:#ece5d8; font-weight:800; font-size:.88em; letter-spacing:.06em; }
 .loopbtn{ appearance:none; border:1px solid #574c3a; background:#1e1a17; color:#a99e8c; border-radius:999px; padding:6px 13px; font-size:.75em; min-height:32px; cursor:pointer; font-weight:700; flex:none; }
@@ -651,10 +651,10 @@ h3.subhead:first-child{ margin-top:8px; }
 /* insmark (v3.25): temporary insertion marker shown in the sheet while the
    add-chord panel is open — a dashed gold slot at the exact landing spot. */
 .insmark{ display:inline-block; width:24px; min-height:46px; align-self:center; flex:none; border:2px dashed #d8a24a; border-radius:8px; background:rgba(216,162,74,.13); margin:0 2px; vertical-align:bottom; }
-.cetabs{ display:flex; gap:6px; margin:12px 0 4px; }
+.cetabs{ display:flex; gap:6px; margin:8px 0 2px; }
 .cetab{ appearance:none; flex:1 1 0; min-width:0; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:999px; padding:7px 10px; min-height:36px; font-size:.85em; cursor:pointer; font-family:inherit; font-weight:700; }
 .cetab.on{ background:#d8a24a; border-color:#d8a24a; color:#1c1508; }
-.fretboard{ margin-top:8px; overflow-x:auto; overflow-y:hidden; padding-bottom:2px; scrollbar-gutter:stable; }
+.fretboard{ margin-top:6px; overflow-x:auto; overflow-y:hidden; padding-bottom:2px; scrollbar-gutter:stable; }
 /* fretboard input stability (v3.21): the areas whose contents change on every tap
    keep one declared height, so the board above them never reflows under a finger. */
 #ceTabBoard, #ceTabBoard *, #codeWrap .fretboard, #codeWrap .fbnotes, #codeWrap .fbcands{ transition:none !important; animation:none !important; }
@@ -667,27 +667,42 @@ h3.subhead:first-child{ margin-top:8px; }
 .fbmark.set{ border-color:#d8a24a; color:#d8a24a; }
 .fbcell{ appearance:none; flex:1; height:26px; background:#241e18; border:1px solid #3a332a; border-radius:4px; position:relative; cursor:pointer; padding:0; font-family:inherit; }
 .fbcell .fbdot{ position:absolute; left:50%; top:50%; width:17px; height:17px; margin:-8.5px 0 0 -8.5px; border-radius:50%; background:#d8a24a; box-shadow:0 0 0 2px rgba(216,162,74,.25); }
-.fbnotes{ font-size:.85em; color:var(--sub); margin-top:9px; height:21px; line-height:21px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.fbnotes{ font-size:.85em; color:var(--sub); margin-top:6px; height:21px; line-height:21px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .fbnotes b{ color:var(--tx); }
-/* v3.71: the candidates strip is a fixed-height frame — tall enough
-   (148px) and internally scrollable, unlike the 74px cap v3.63 removed
-   for burying chips below its fold. The reason is the bottom sheet:
-   #dcard is bottom-anchored and sized by its content, so while the
-   user taps the fretboard, every change in candidate count re-heighted
-   the sheet and the board jumped under the finger (the user's video).
-   Inside the frame the chips are compact; overflow scrolls within the
-   frame instead of moving anything outside it. .fbnotes (21px) and
-   .fbsel (22px) already reserve fixed heights, so with this frame no
-   element between the board and the buttons can change height while
-   inputting — and the empty state is just the quiet frame, not a
-   growing void. */
-.fbcands{ display:flex; flex-wrap:wrap; align-content:flex-start; gap:5px; margin-top:7px; box-sizing:border-box; height:148px; overflow-y:auto; -webkit-overflow-scrolling:touch; scrollbar-width:thin; border:1px solid var(--line); border-radius:10px; padding:6px; }
+/* v3.71: the candidates strip is a fixed-height frame and internally
+   scrollable, unlike the 74px cap v3.63 removed for burying chips
+   below its fold. The reason is the bottom sheet: #dcard is
+   bottom-anchored and sized by its content, so while the user taps
+   the fretboard, every change in candidate count re-heighted the
+   sheet and the board jumped under the finger (the user's video).
+   Inside the frame the chips are compact; overflow scrolls within
+   the frame instead of moving anything outside it. .fbnotes (21px)
+   and .fbsel (22px) already reserve fixed heights, so with this frame
+   no element between the board and the buttons can change height
+   while inputting — and the empty state is just the quiet frame, not
+   a growing void.
+   v3.95: the frame shrinks 148px -> 106px, measured against the real
+   candidate engine over the 264 chart fingerings + the app's own
+   voicings: the primary picks (main candidates + coined names) need
+   at most 2 chip rows + 1 section label = 99px of content in EVERY
+   case measured (median: a single 44px row), so 106px shows them in
+   full with slack, while the near-miss tail — long chips that
+   already overflowed 148px at the median (~204px of content) —
+   keeps scrolling inside the frame exactly as before. The fixed
+   height itself (and therefore the no-reflow guarantee for the
+   board, inputs and buttons below) is unchanged. */
+.fbcands{ display:flex; flex-wrap:wrap; align-content:flex-start; gap:5px; margin-top:5px; box-sizing:border-box; height:106px; overflow-y:auto; -webkit-overflow-scrolling:touch; scrollbar-width:thin; border:1px solid var(--line); border-radius:10px; padding:5px; }
 .candchip{ appearance:none; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:999px; padding:4px 10px; min-height:30px; font-size:.84em; cursor:pointer; font-family:inherit; font-weight:700; }
 .candchip .fit{ color:var(--sub); font-size:.8em; font-weight:400; margin-left:4px; }
 .candchip.sel{ background:#d8a24a; border-color:#d8a24a; color:#1c1508; }
 .nearlbl{ flex-basis:100%; font-size:.78em; color:var(--sub); margin-top:2px; line-height:15px; }
 .candchip.sel .fit{ color:#5a4512; }
-.fbsel{ font-size:.9em; margin-top:9px; color:var(--sub); height:22px; line-height:22px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.fbsel{ font-size:.9em; margin-top:6px; color:var(--sub); height:22px; line-height:22px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+/* v3.96: the arpeggio pattern picker — a select box sitting beside
+   the アルペジオ button, styled to the same pill row (.btn.small is
+   min-height 44px). It shows the current pattern and picks directly
+   from the list; the press-to-cycle behaviour is gone. */
+.arpsel{ appearance:none; -webkit-appearance:none; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:999px; padding:8px 12px; min-height:44px; font-size:.8em; font-weight:700; font-family:inherit; cursor:pointer; }
 .fbsel b{ color:#d8a24a; font-size:1.05em; }
 .secchips{ flex:none; display:flex; gap:6px; overflow-x:auto; flex-wrap:nowrap; padding:2px 0; margin:2px 0 8px; scrollbar-width:none; touch-action:pan-x; }
 .secchips::-webkit-scrollbar{ display:none; }
@@ -847,7 +862,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.94';
+const APP_VERSION='3.96';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 /* v3.80: toast, transplanted from the zukan app — same mechanism:
@@ -2394,6 +2409,8 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.96','2026-11-29','アルペジオを作り直した。前の上行・下行・往復は「順番」と速度が違うだけだったので外し、弦を飛ぶフィンガースタイル系のパターン（ベース跳び／トラヴィス風／内から外／ランダム）に変えた。パターンはアルペジオの隣のボックスで直接選ぶ（押すたびに順送りする方式はやめた）。ミュートした弦は、その順番の音だけ飛ばして弾く'],
+ ['3.95','2026-11-29','コード追加・編集のパネルの余白を詰めた。候補の枠は148pxから106pxに縮めた（主候補と変形コードは全部収まる高さで、空の時に大きな空箱にならない。候補が多い時は今までどおり枠の中でスクロールする）。指板・入力欄・ボタンの位置が候補の出入りで動かない作りはそのまま。タブや各段の間隔も少しずつ詰めた'],
  ['3.94','2026-11-29','コード入力の指板に再生ボタンを3つ足した。「全弦」は鳴る弦全部を一気に、「順番」は6弦から1弦まで単音を順番に、「アルペジオ」はパターンに沿って単音を流す（押すたびに上行→下行→往復→ランダムと切り替わり、パターン名が出る）。別のボタンを押すと前の再生は止まって新しい再生が始まる'],
  ['3.93','2026-11-29','歌詞も編集できるようにした。編集モードで歌詞を押すと、その行の歌詞だけを直せる画面が開く（コードの記号は出ない）。途中で改行して完了すると、改行した場所で別の行に分かれる。コードは元の歌詞の中の位置をもとに自動で移り、行の繰り返し（×N）は分かれた先頭の行に残る'],
  ['3.92','2026-11-29','ドラッグの影（ゴースト）を直した：持ち上げたコードについてくるのはコード図とコード名だけにして、＋スロットの空ボックスが付いてこないようにした（スロットは元の場所にだけ残る）。あわせて、譜面を長押しした時に iOS のコピー／選択が出ないようにした。長押しはドラッグと小メニューだけに効く（入力欄の文字選択は今までどおりできる）'],
@@ -4944,9 +4961,10 @@ function fbPlayString(strIdx, fret){
    over the 'ce' board's CURRENT state. 全弦 is the ordinary chart
    strum of the board's fingering; 順番 plucks the sounding
    strings one by one from the 6th string up at a steady 200ms;
-   アルペジオ walks a pattern at 150ms, cycling 上行 → 下行 →
-   往復 → ランダム on every press (the pattern name shows beside
-   the buttons). Muted / unset strings never sound. Starting any
+   アルペジオ walks a pattern at 150ms (v3.96: string-skipping
+   fingerstyle patterns chosen in the select box beside the
+   button — see FB_ARP_PATTERNS below). Muted / unset strings
+   never sound. Starting any
    playback stops the previous one: fbPlayNotes clears the pending
    step timer and stops live sources, and playChartFingering
    stops sources itself — fbPlayAll clears the timer first so a
@@ -4989,17 +5007,31 @@ function fbPlayOrder(){
   for(let i=0;i<6;i++) if(frets[i]>=0) midis.push(CHART_OPEN_MIDI[i]+capo+frets[i]);
   fbPlayNotes(midis, 200);
 }
+/* v3.96: the arpeggio patterns are fingerstyle shapes that SKIP
+   strings, defined by string number (6 = lowest) and stored as
+   board indices (index 0 = 6th string, so string n is index 6-n).
+   A hit on a muted / unset string is skipped, so the shape
+   survives partial voicings. The linear 上行 / 下行 / 往復 walks
+   are gone — they duplicated the 順番 button, differing only in
+   speed. The pattern no longer cycles per press: it is chosen in
+   the select box beside the button (fbArpSelect), fbArpPat keeps
+   the choice across panel opens, and アルペジオ just plays the
+   selected pattern. ランダム shuffles the sounding strings on
+   every press, skips included. */
 const FB_ARP_PATTERNS=[
-  {name:'上行', seq:[0,1,2,3,4,5]},
-  {name:'下行', seq:[5,4,3,2,1,0]},
-  {name:'往復', seq:[0,1,2,3,4,5,4,3,2,1]},
+  {name:'ベース跳び', seq:[0,4,3,5,3,4]},          /* strings 6→2→3→1→3→2 */
+  {name:'トラヴィス風', seq:[0,2,1,3,0,2,1,3]},    /* strings 6→4→5→3→6→4→5→3 */
+  {name:'内から外', seq:[2,3,1,4,0,5]},            /* strings 4→3→5→2→6→1 */
   {name:'ランダム', seq:null}
 ];
-let fbArpIdx=0;
+let fbArpPat='ベース跳び';
+function fbArpSelect(name){
+  if(FB_ARP_PATTERNS.some(p=>p.name===name)) fbArpPat=name;
+}
 function fbPlayArp(){
   const sess=fbSessions.ce; if(!sess) return;
-  const pat=FB_ARP_PATTERNS[fbArpIdx%FB_ARP_PATTERNS.length]; fbArpIdx++;
-  const lbl=$('ceArpName'); if(lbl) lbl.textContent=pat.name;
+  const sel=$('ceArpSel'); if(sel && sel.value) fbArpPat=sel.value;
+  const pat=FB_ARP_PATTERNS.find(p=>p.name===fbArpPat) || FB_ARP_PATTERNS[0];
   const frets=fbBoardFrets(sess), capo=(typeof playState!=='undefined' && playState)? (playState.capo||0) : 0;
   let order;
   if(pat.seq){
@@ -5121,9 +5153,10 @@ function openChordEditor(ctx){
   // fretboard session (shared component, % OFF in the editor): when editing, start from
   // the current voicing (its annotation if it has one, else the generated fingering).
   const sess=fbNewSession(false); fbSessions.ce=sess;
-  /* v3.94: a fresh board session restarts the arpeggio cycle and
-     silences any sequence left over from the previous panel. */
-  fbArpIdx=0; fbStopPlayback();
+  /* v3.94: a fresh board session silences any sequence left over
+     from the previous panel. (v3.96: the arpeggio pattern choice
+     is NOT reset — it persists in fbArpPat.) */
+  fbStopPlayback();
   if(!isAdd){
     const sp=splitChordToken(cur);
     let fr=sp.ann? annotationFrets(sp.ann, playState.capo) : null;
@@ -5132,26 +5165,26 @@ function openChordEditor(ctx){
     sess.sel=disp;
   }
   let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">'+(isAdd? addTitle : 'コードを変更')+'</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
-  if(!isAdd) h+='<div class="note" style="margin:6px 0 2px">いまのコード：<b>'+esc(disp)+'</b></div>';
+  if(!isAdd) h+='<div class="note" style="margin:4px 0 0">いまのコード：<b>'+esc(disp)+'</b></div>';
   h+='<div class="cetabs"><button class="cetab on" id="ceTabBtnName" onclick="chordEditTab(\'name\')">名前</button><button class="cetab" id="ceTabBtnBoard" onclick="chordEditTab(\'board\')">指板</button></div>';
   /* name tab */
   h+='<div id="ceTabName">';
-  h+='<div style="display:flex;align-items:center;gap:12px;margin:10px 0 4px"><span class="dgchip" id="cePrev">'+(isAdd? '' : diagramSVG(disp,{easy:playState.easy, w:48}))+'</span><span id="cePrevName" style="font-weight:800;color:#d8a24a;font-size:1.1em">'+esc(disp)+'</span></div>';
+  h+='<div style="display:flex;align-items:center;gap:12px;margin:6px 0 2px"><span class="dgchip" id="cePrev">'+(isAdd? '' : diagramSVG(disp,{easy:playState.easy, w:48}))+'</span><span id="cePrevName" style="font-weight:800;color:#d8a24a;font-size:1.1em">'+esc(disp)+'</span></div>';
   h+='<div class="playform"><label>'+(isAdd? '追加するコード名':'新しいコード名')+'</label><input class="textin" id="ceInput" value="'+escA(disp)+'" oninput="chordEditPreview()" autocomplete="off" autocapitalize="off"></div>';
   h+='<div class="note" id="ceErr" style="color:#e5484d;display:none;margin-top:4px">コード名として読み取れません（例：Am、F#m7、G/B）</div>';
-  if(seen.length) h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px">'+seen.map(c=>'<button class="ppill" onclick="chordEditPick(\''+c+'\')">'+esc(c)+'</button>').join('')+'</div>';
+  if(seen.length) h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0">'+seen.map(c=>'<button class="ppill" onclick="chordEditPick(\''+c+'\')">'+esc(c)+'</button>').join('')+'</div>';
   h+='</div>';
   /* fretboard tab */
   h+='<div id="ceTabBoard" style="display:none">'
     +'<div id="ceBoard"></div><div class="fbnotes" id="ceNotes"></div><div class="fbcands" id="ceCands"></div>'
     +'<div class="fbsel" id="ceSel"></div>'
-    +'<div class="note" id="ceBoardErr" style="color:#e5484d;visibility:hidden;margin-top:4px;height:18px;line-height:18px;overflow:hidden">候補からコードを選ぶか、下の欄に名前を付けてください</div>'
-    +'<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="btn small" onclick="fbPlayAll()">全弦</button><button class="btn small" onclick="fbPlayOrder()">順番</button><button class="btn small" onclick="fbPlayArp()">アルペジオ</button><span class="note" id="ceArpName"></span><button class="btn small" onclick="fbClear(\'ce\')">クリア</button></div>'
-    +'<div class="playform" style="margin-top:10px"><label>名前を付けて追加</label><input class="textin" id="ceFreeName" value="" oninput="ceFreeNameInput()" autocomplete="off" autocapitalize="off" placeholder="候補にない名前を付けたい時"></div>'
+    +'<div class="note" id="ceBoardErr" style="color:#e5484d;visibility:hidden;margin-top:2px;height:18px;line-height:18px;overflow:hidden">候補からコードを選ぶか、下の欄に名前を付けてください</div>'
+    +'<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="btn small" onclick="fbPlayAll()">全弦</button><button class="btn small" onclick="fbPlayOrder()">順番</button><button class="btn small" onclick="fbPlayArp()">アルペジオ</button><select class="arpsel" id="ceArpSel" onchange="fbArpSelect(this.value)" aria-label="アルペジオのパターン">'+FB_ARP_PATTERNS.map(p=>'<option value="'+esc(p.name)+'"'+(p.name===fbArpPat? ' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select><button class="btn small" onclick="fbClear(\'ce\')">クリア</button></div>'
+    +'<div class="playform" style="margin-top:6px"><label>名前を付けて追加</label><input class="textin" id="ceFreeName" value="" oninput="ceFreeNameInput()" autocomplete="off" autocapitalize="off" placeholder="候補にない名前を付けたい時"></div>'
     +'</div>';
   h+='<div class="btnrow"><button class="btn primary" id="ceApplyBtn" onclick="playApplyChordEdit()">'+(isAdd? '追加':'変更')+'</button><button class="btn" onclick="closeDetail()">キャンセル</button></div>';
   if(!isAdd){
-    h+='<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><button class="btn small" id="ceDelBtn" onclick="playDeleteChord()">このコードを削除</button></div>';
+    h+='<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><button class="btn small" id="ceDelBtn" onclick="playDeleteChord()">このコードを削除</button></div>';
   }
   /* v3.84: split this line at the tapped chord / join this line onto
      the previous one. Split is offered wherever something precedes the
@@ -5175,11 +5208,11 @@ function openChordEditor(ctx){
       let ops='';
       if(splitOk) ops+='<button class="btn small" onclick="playSplitLine()">ここから改行</button>';
       if(joinOk) ops+='<button class="btn small" onclick="playJoinLine()">前の行とつなぐ</button>';
-      h+='<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><div style="display:flex;gap:8px;flex-wrap:wrap">'+ops+'</div></div>';
+      h+='<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><div style="display:flex;gap:8px;flex-wrap:wrap">'+ops+'</div></div>';
     }
   }
   if(song.builtin && songHasOverride(song.id)){
-    h+='<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><button class="btn small" onclick="playResetSongEdits()">この曲の編集をリセット</button></div>';
+    h+='<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><button class="btn small" onclick="playResetSongEdits()">この曲の編集をリセット</button></div>';
   }
   chordEditCtx=ctx;
   openSheet(h);
