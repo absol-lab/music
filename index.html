@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.62">
+<meta name="app-version" content="3.63">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -575,7 +575,11 @@ h3.subhead:first-child{ margin-top:8px; }
 .fbcell .fbdot{ position:absolute; left:50%; top:50%; width:17px; height:17px; margin:-8.5px 0 0 -8.5px; border-radius:50%; background:#d8a24a; box-shadow:0 0 0 2px rgba(216,162,74,.25); }
 .fbnotes{ font-size:.85em; color:var(--sub); margin-top:9px; height:21px; line-height:21px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .fbnotes b{ color:var(--tx); }
-.fbcands{ display:flex; flex-wrap:wrap; align-content:flex-start; gap:6px; margin-top:7px; height:74px; min-height:74px; max-height:74px; overflow-x:hidden; overflow-y:auto; box-sizing:border-box; scrollbar-gutter:stable; }
+/* v3.63: no fixed height — until v3.62 this strip was capped at 74px with
+   overflow-y:auto, which buried every candidate past the first row (the
+   coined Badd11 chip for x22442 sat below the fold, invisible). The list
+   now grows with its content; the surrounding card/page scrolls instead. */
+.fbcands{ display:flex; flex-wrap:wrap; align-content:flex-start; gap:6px; margin-top:7px; box-sizing:border-box; }
 .candchip{ appearance:none; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:999px; padding:6px 12px; min-height:34px; font-size:.88em; cursor:pointer; font-family:inherit; font-weight:700; }
 .candchip .fit{ color:var(--sub); font-size:.8em; font-weight:400; margin-left:4px; }
 .candchip.sel{ background:#d8a24a; border-color:#d8a24a; color:#1c1508; }
@@ -692,7 +696,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.62';
+const APP_VERSION='3.63';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -1959,6 +1963,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.63','2026-11-29','指板で作った変形コードの理論名（造名）が候補にちゃんと出るようにした：候補欄の高さ固定（74px）をやめて候補が全部見えるようにし、理論名は「変形コード（理論名）」の専用セクションで近い候補より前に表示するようにした。例えば B の三和音に E が加わった押さえ方は、素の B でなく Badd11 として選んで保存できる'],
  ['3.62','2026-11-29','弾くタブの譜面で、コード図をタップするとそのコードの音が鳴るようにした（表示されている押さえ方のまま、カポ・移調・かんたん変換も反映して再生）。コード図以外の場所のタップは従来どおり自動スクロールの開始／停止。逆引きの大きなコード図もタップで音が鳴る'],
  ['3.61','2026-11-29','弾くタブの編集モードで、行頭の空スロットの上下の空白のバランスを揃えた：上の歌詞との間は前の行の余白も合わさって広く、下は詰まって見えていたので、スロット周りの余白を配分し直して上下とも同じくらいに見えるようにした。スロットの大きさや全体の開き具合は従来どおり'],
  ['3.60','2026-11-29','画面の使い方を説明する文章を取り除いた：逆引きページ冒頭の説明文と、指板の下に出ていたヒント文、コード編集パネルの操作説明を削除。指板・候補・編集の動きは従来どおり'],
@@ -3865,17 +3870,20 @@ function fbRender(id){
          annotation, exactly like an exact candidate. The 逆引き page ('rc')
          stays exact-only. */
       if(id==='ce'){
+        /* v3.63: coined theory names are a first-class section of their
+           own, ahead of the near-miss list (mirrors the 'rc' layout).
+           Until v3.62 they trailed the near chips inside the fixed-height
+           .fbcands strip, so a voicing like x22442 (B triad + E) appeared
+           to offer only plain 'B' — the Badd11 chip was below the strip's
+           fold. Selecting one saves through the exact same path as a
+           near-miss (name + board annotation). */
+        const coined=coinChordNames(info.pcs, info.bass);
+        if(coined.length){
+          ch+='<span class="nearlbl">変形コード（理論名）</span>'+coined.map(nm=>'<button class="candchip'+(sess.sel===nm?' sel':'')+'" onclick="fbSelect(\''+id+'\',\''+nm+'\')">'+esc(nm)+'<span class="fit">変形</span></button>').join('');
+        }
         const near=identifyChordNear(info.pcs, info.bass);
         if(near.length){
           ch+='<span class="nearlbl">近い候補</span>'+near.map(cd=>'<button class="candchip'+(sess.sel===cd.name?' sel':'')+'" onclick="fbSelect(\''+id+'\',\''+cd.name+'\')">'+esc(cd.name)+'（'+esc(cd.diffNote)+(cd.near==='lack'? 'は構成音に含まれません' : 'が加わります')+'）</button>').join('');
-        }
-        /* v3.48: coined theory names for triad+1 deformed voicings, in the
-           same near-miss section, marked 変形. Selecting one saves through
-           the exact same path as a near-miss (name + board annotation). */
-        const coined=coinChordNames(info.pcs, info.bass);
-        if(coined.length){
-          if(!near.length) ch+='<span class="nearlbl">近い候補</span>';
-          ch+=coined.map(nm=>'<button class="candchip'+(sess.sel===nm?' sel':'')+'" onclick="fbSelect(\''+id+'\',\''+nm+'\')">'+esc(nm)+'<span class="fit">変形</span></button>').join('');
         }
       }
       if(id==='rc'){
