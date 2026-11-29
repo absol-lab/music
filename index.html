@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.57">
+<meta name="app-version" content="3.58">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -503,8 +503,12 @@ h3.subhead:first-child{ margin-top:8px; }
    (+5px above / +1px below) so the dashed slot does not crowd the
    previous line's lyric. Padding, not margin, so it cannot collapse
    through the .lyr-line. Scoped to .editing: the slot exists only
-   there, and view-mode line rhythm is untouched. */
-#sheetWrap.editing .lyr-line.has-linehead .linehead-row{ padding-top:5px; padding-bottom:1px; }
+   there, and view-mode line rhythm is untouched.
+   v3.58: still looked cramped on the phone — widened by ~6px on both
+   sides (top 5->11, bottom 1->7). The slot box itself is unchanged,
+   and only the line-head row is affected: in-line +slots and the
+   view-mode rhythm stay exactly as they were. */
+#sheetWrap.editing .lyr-line.has-linehead .linehead-row{ padding-top:11px; padding-bottom:7px; }
 .insbtn.insslot.sm{ width:48px; height:45px; }
 /* insmark (v3.25): temporary insertion marker shown in the sheet while the
    add-chord panel is open — a dashed gold slot at the exact landing spot. */
@@ -637,7 +641,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.57';
+const APP_VERSION='3.58';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -1872,6 +1876,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.58','2026-11-29','弾くタブの編集モードで、コードのない歌詞行の行頭に出る空スロット（点線の＋枠）の上下の余白を少し広げた。前の行の歌詞や、その行の歌詞と詰まって見えないように。スロット自体の大きさや、通常表示の行間は変更なし'],
  ['3.57','2026-11-29','ピルタブの位置ずれを全箇所で解消：選択時に太字になって幅が変わるのをやめ、通知ページのタブは均等幅＋件数バッジを右端に固定。コード図のセーハは、丸く膨らまない真っ直ぐな棒だけに。コード系を1ページに統合：弾くタブの入口は「コード」1つにし、コード表／逆引き／コードの見つけ方／コード練習をピルで切り替える（最初はコード表）。チューナーとマイ記録（星評価・聞いた／気になる・カタログ外の盤の追加）は削除。おすすめの「今日の必聴アルバム」はジャケットを小さくしてカード全体をコンパクトにした'],
  ['3.56','2026-11-29','リクエストの表示場所を図鑑からベルの通知ページへ移動。図鑑はアーティストのカードだけにして、通知ページでは順番待ち・処理中も含めた全リクエストを、種別と状態つきで表示するようにした'],
  ['3.55','2026-11-29','アーティスト詳細に「写真」タブを追加（写真プールがある時だけ）。写真をタップで大きく見て、そのままサムネ写真に差し替えられる（今のサムネには「いまのサムネ」表示）。メンバータブでは個人写真があるメンバーに写真を表示。弾くタブの曲は、設定ポップアップから原曲キーを変更できるように（譜面のコードは移調されない）'],
