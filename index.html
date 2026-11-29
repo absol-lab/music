@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.56">
+<meta name="app-version" content="3.57">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -43,16 +43,16 @@ main{ padding:12px 14px 0; max-width:640px; margin:0 auto; }
 .axchip b{ color:var(--acc); font-weight:700; }
 .btnrow{ display:flex; gap:8px; flex-wrap:wrap; margin-top:9px; }
 .recfoot{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; border-top:1px solid var(--line); padding-top:10px; }
-.recfoot .stars{ margin-top:0; }
 .recfoot .btnrow{ margin-top:0; margin-left:auto; }
 .btn{ appearance:none; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:999px; padding:11px 18px; min-height:48px; font-size:.85em; cursor:pointer; }
 .btn.danger{ border-color:#e5484d; color:#e5484d; background:rgba(229,72,77,.10); font-weight:700; }
 .btn.primary{ background:var(--acc); border-color:var(--acc); color:#1c1508; font-weight:700; }
 .btn.small{ min-height:44px; padding:8px 14px; font-size:.8em; }
-.btn.on{ background:var(--acc); color:#1c1508; border-color:var(--acc); font-weight:700; }
-.stars{ display:flex; gap:4px; margin-top:8px; }
-.stars button{ appearance:none; background:none; border:none; font-size:22px; color:#574c3a; padding:4px; cursor:pointer; min-width:40px; min-height:40px; }
-.stars button.lit{ color:var(--acc); }
+/* v3.57: selection states NEVER change font-weight / padding / border-width
+   on any pill or chip — a bolder label is wider, so the pill grows and its
+   neighbours shift. Selected = colour only, everywhere below. */
+.btn.on{ background:var(--acc); color:#1c1508; border-color:var(--acc); }
+
 textarea,input.textin,select.textin{ width:100%; background:#17140f; border:1px solid var(--line); border-radius:10px; color:var(--tx); padding:11px 12px; font-size:16px; }
 textarea{ min-height:56px; resize:vertical; }
 /* v3.29: iOS input-focus auto-zoom guard — every text field stays >=16px */
@@ -66,7 +66,7 @@ input.artq{ border-radius:999px; min-height:48px; padding:11px 50px 11px 16px; b
 .reqbtn{ width:100%; min-height:56px; margin-top:10px; font-size:.95em; }
 .chiprow{ display:flex; gap:7px; flex-wrap:wrap; margin:8px 0 4px; }
 .tagchip{ border:1px solid var(--line); background:var(--panel); color:var(--sub); border-radius:999px; padding:7px 13px; font-size:.8em; min-height:44px; cursor:pointer; }
-.tagchip.on{ background:var(--acc); color:#1c1508; border-color:var(--acc); font-weight:700; }
+.tagchip.on{ background:var(--acc); color:#1c1508; border-color:var(--acc); }
 /* timeline */
 .tl{ position:relative; margin:6px 0 0 6px; padding-left:26px; }
 .tl::before{ content:""; position:absolute; left:8px; top:0; bottom:0; width:3px; border-radius:2px; background:linear-gradient(to bottom,#8a6d3b,#b08968 18%,#7fb0a5 38%,#a26769 55%,#5e548e 72%,#d8a24a 88%,#ece5d8); }
@@ -81,7 +81,8 @@ input.artq{ border-radius:999px; min-height:48px; padding:11px 50px 11px 16px; b
 
 
 #dsheet{ position:fixed; inset:0; background:rgba(8,6,4,.62); z-index:60; display:none; }
-.herocov{ width:min(74vw,300px); height:auto; aspect-ratio:1/1; object-fit:cover; border-radius:14px; display:block; margin:0 auto; box-shadow:0 10px 34px rgba(0,0,0,.5); }
+/* v3.57: hero cover at ~70% of the old size (300px -> 210px, 74vw -> 52vw) */
+.herocov{ width:min(52vw,210px); height:auto; aspect-ratio:1/1; object-fit:cover; border-radius:14px; display:block; margin:0 auto; box-shadow:0 10px 34px rgba(0,0,0,.5); }
 #lbox{ position:fixed; inset:0; background:rgba(5,4,3,.94); z-index:90; display:none; align-items:center; justify-content:center; flex-direction:column; padding:24px; box-sizing:border-box; }
 #lbox.on{ display:flex; }
 #lbox img{ max-width:min(88vw,560px); max-height:74vh; border-radius:10px; box-shadow:0 14px 48px rgba(0,0,0,.65); }
@@ -114,9 +115,13 @@ input.artq{ border-radius:999px; min-height:48px; padding:11px 50px 11px 16px; b
 .nt-head{ position:relative; display:flex; align-items:center; min-height:32px; }
 .nt-title{ position:absolute; left:0; right:0; text-align:center; font-weight:700; font-size:1.12em; pointer-events:none; }
 .nttabs{ display:flex; gap:8px; margin:6px 0 14px; }
-.ntpill{ appearance:none; display:inline-flex; align-items:center; gap:7px; border:1px solid var(--line); background:var(--panel); color:var(--tx); border-radius:999px; padding:9px 16px; font-size:.92em; cursor:pointer; font-family:inherit; }
-.ntpill.on{ background:var(--acc); border-color:var(--acc); color:#1c1508; font-weight:700; }
-.ntbdg{ flex:none; background:var(--acc); color:#1c1508; border-radius:999px; min-width:21px; height:21px; display:inline-flex; align-items:center; justify-content:center; font-size:.78em; font-weight:800; padding:0 6px; box-sizing:border-box; }
+/* v3.57: the two pills split the row equally (flex:1 1 0, centred label)
+   and the count badge is absolutely positioned at the right end — so
+   neither selecting a pill nor a badge appearing / changing its count can
+   move anything. */
+.ntpill{ appearance:none; position:relative; flex:1 1 0; min-width:0; display:inline-flex; align-items:center; justify-content:center; gap:7px; border:1px solid var(--line); background:var(--panel); color:var(--tx); border-radius:999px; padding:9px 16px; font-size:.92em; cursor:pointer; font-family:inherit; }
+.ntpill.on{ background:var(--acc); border-color:var(--acc); color:#1c1508; }
+.ntbdg{ position:absolute; right:10px; top:50%; transform:translateY(-50%); background:var(--acc); color:#1c1508; border-radius:999px; min-width:21px; height:21px; display:inline-flex; align-items:center; justify-content:center; font-size:.78em; font-weight:800; padding:0 6px; box-sizing:border-box; }
 .ntpill.on .ntbdg{ background:#1c1508; color:var(--acc); }
 .newbdg{ flex:none; background:var(--acc); color:#1c1508; font-weight:800; font-size:.68em; border-radius:6px; padding:3px 8px; letter-spacing:.04em; white-space:nowrap; }
 .ntcard{ display:flex; gap:12px; align-items:center; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px; margin-bottom:10px; }
@@ -255,44 +260,11 @@ select.textin{ appearance:none; }
 .sec-bar-name{ color:#ece5d8; font-weight:800; font-size:.88em; letter-spacing:.06em; }
 .loopbtn{ appearance:none; border:1px solid #574c3a; background:#1e1a17; color:#a99e8c; border-radius:999px; padding:6px 13px; font-size:.75em; min-height:32px; cursor:pointer; font-weight:700; flex:none; }
 .loopbtn.on{ background:#d8a24a; border-color:#d8a24a; color:#1c1508; }
-.speedchip.on{ background:#d8a24a; color:#1c1508; border-color:#d8a24a; font-weight:700; }
+.speedchip.on{ background:#d8a24a; color:#1c1508; border-color:#d8a24a; }
 .drillbig{ display:flex; flex-direction:column; align-items:center; padding:8px 0 4px; }
 .drilldiag{ background:#ffffff; border-radius:16px; padding:16px 18px; display:inline-block; }
 .drillname{ font-size:2.3em; font-weight:800; color:var(--acc); margin-top:14px; line-height:1.1; }
-/* tuner v3.9: GuitarTuna style */
-.tgt-head{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }
-.tgt-autolbl{ margin-left:auto; display:flex; align-items:center; gap:7px; font-size:.85em; color:var(--sub); }
-.tgt-switch{ position:relative; display:inline-block; width:46px; height:27px; flex:none; }
-.tgt-switch input{ position:absolute; opacity:0; left:0; top:0; width:100%; height:100%; margin:0; cursor:pointer; z-index:2; }
-.tgt-track{ position:absolute; inset:0; background:#3a332a; border-radius:999px; transition:background .15s; pointer-events:none; }
-.tgt-knob{ position:absolute; top:3px; left:3px; width:21px; height:21px; border-radius:50%; background:#ece5d8; transition:left .15s; }
-.tgt-switch input:checked + .tgt-track{ background:var(--green); }
-.tgt-switch input:checked + .tgt-track .tgt-knob{ left:22px; }
-.tgt-stage{ position:relative; height:300px; border-radius:16px; overflow:hidden; background-color:#14100c; background-image:repeating-linear-gradient(0deg, rgba(236,229,216,.05) 0 1px, transparent 1px 30px), repeating-linear-gradient(90deg, rgba(236,229,216,.05) 0 1px, transparent 1px 30px); border:1px solid var(--line); }
-.tgt-flat{ position:absolute; top:10px; left:14px; color:var(--sub); font-size:1.25em; }
-.tgt-sharp{ position:absolute; top:10px; right:14px; color:var(--sub); font-size:1.25em; }
-.tgt-center{ position:absolute; top:0; bottom:0; left:50%; width:2px; margin-left:-1px; background:#574c3a; }
-.tgt-center.hit{ background:var(--green); box-shadow:0 0 10px 2px rgba(70,167,88,.75); }
-#tunerTrace{ position:absolute; top:6px; left:0; width:100%; height:90px; pointer-events:none; }
-.tgt-bubble{ position:absolute; top:24px; left:50%; width:46px; height:46px; margin-left:-23px; border-radius:50%; background:#1e1a17; border:2px solid #ece5d8; color:#ece5d8; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:.92em; transition:left .12s ease-out, background .12s, border-color .12s; z-index:3; }
-.tgt-bubble.far{ border-color:var(--red); color:var(--red); }
-.tgt-bubble.near{ border-color:var(--acc); color:var(--acc); }
-.tgt-bubble.hit{ background:var(--green); border-color:var(--green); color:#fff; }
-.tgt-msg{ position:absolute; top:86px; left:0; right:0; text-align:center; font-size:1.02em; font-weight:700; color:var(--tx); }
-.tgt-msg.low,.tgt-msg.high{ color:var(--red); }
-.tgt-msg.hit{ color:var(--green); }
-.tgt-notepill{ position:absolute; top:118px; left:50%; transform:translateX(-50%); background:#262019; border:1px solid var(--line); color:var(--tx); border-radius:999px; padding:3px 12px; font-size:.82em; font-weight:700; white-space:nowrap; }
-.tgt-headrow{ display:flex; justify-content:center; align-items:stretch; gap:8px; margin-top:14px; }
-.tgt-col{ display:flex; flex-direction:column; justify-content:space-around; padding:6px 0; }
-.tgt-headsvg{ flex:none; display:flex; align-items:flex-start; }
-.tgt-sbtn{ position:relative; appearance:none; width:58px; height:58px; border-radius:50%; border:2px solid var(--line); background:var(--panel2); color:var(--tx); cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.05; font-family:inherit; padding:0; }
-.tgt-sbtn .tgt-letter{ font-size:1.25em; font-weight:800; }
-.tgt-sbtn .tgt-slabel{ font-size:.62em; color:var(--sub); margin-top:2px; }
-.tgt-sbtn.sel{ border-color:var(--acc); background:#3a2c14; box-shadow:0 0 0 2px rgba(216,162,74,.35); }
-.tgt-sbtn.done{ border-color:var(--green); }
-.tgt-sbtn .tgt-check{ display:none; position:absolute; top:-5px; right:-5px; width:19px; height:19px; border-radius:50%; background:var(--green); color:#fff; font-size:.68em; align-items:center; justify-content:center; font-weight:800; }
-.tgt-sbtn.done .tgt-check{ display:flex; }
-.tgt-redo{ appearance:none; border:none; background:var(--green); color:#fff; font-weight:800; border-radius:999px; padding:11px 22px; font-size:.92em; cursor:pointer; min-height:48px; font-family:inherit; }
+/* v3.57: the tuner and its styles are removed. */
 
 /* play v3.4: song = fixed overlay (only sheet scrolls), compact 2-row toolbar */
 .songroot{ position:absolute; inset:0; display:block; padding:calc(8px + env(safe-area-inset-top)) 14px 0; box-sizing:border-box; }
@@ -368,7 +340,15 @@ button.backbtn{ background:var(--bg); border:1.5px solid var(--line); border-rad
 .dtabs::-webkit-scrollbar{ display:none; }
 .dtabs.more{ mask-image:linear-gradient(to right, #000 84%, rgba(0,0,0,.3) 93%, transparent 99%); -webkit-mask-image:linear-gradient(to right, #000 84%, rgba(0,0,0,.3) 93%, transparent 99%); }
 .dtabs button{ flex:none; white-space:nowrap; background:var(--panel2); border:1px solid var(--line); color:var(--tx); border-radius:999px; font-family:inherit; font-size:12.5px; letter-spacing:.06em; padding:5px 12px; min-height:32px; cursor:pointer; }
-.dtabs button.on{ background:var(--acc); border-color:var(--acc); color:var(--bg); font-weight:600; }
+.dtabs button.on{ background:var(--acc); border-color:var(--acc); color:var(--bg); }
+/* v3.57: the コード page pill tabs — four equal columns (flex:1 1 0), the
+   label weight is 700 in BOTH states and .on changes colour only, so a
+   pill's box and centre can never move when the selection changes. The
+   10px label size (same as the bottom nav) is what lets the longest
+   label, コードの見つけ方, fit its quarter at phone width. */
+.codetabs{ display:flex; gap:5px; margin-top:8px; }
+.codetabs button{ flex:1 1 0; min-width:0; appearance:none; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:999px; padding:8px 2px; min-height:36px; font-size:10px; letter-spacing:-.02em; font-weight:700; white-space:nowrap; cursor:pointer; font-family:inherit; }
+.codetabs button.on{ background:var(--acc); border-color:var(--acc); color:#1c1508; }
 .dpager{ display:flex; overflow-x:hidden; overflow-y:hidden; align-items:flex-start; scrollbar-width:none; overscroll-behavior-x:contain; margin-top:2px; }
 .dpager::-webkit-scrollbar{ display:none; }
 .dpage{ flex:0 0 100%; width:100%; min-width:0; overflow:hidden; }
@@ -385,7 +365,7 @@ button.backbtn{ background:var(--bg); border:1.5px solid var(--line); border-rad
 .aroot .worksreq .seg{ display:inline-flex; flex-direction:row; align-items:center; margin:0; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; gap:6px; }
 .aroot .worksreq .seg::-webkit-scrollbar{ display:none; }
 .aroot .worksreq .seg button{ flex:none; white-space:nowrap; background:var(--panel2); border:1px solid var(--line); color:var(--tx); letter-spacing:.06em; border-radius:999px; font-family:inherit; min-height:32px; padding:5px 11px; font-size:12.5px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
-.aroot .worksreq .seg button.on{ background:var(--acc); color:var(--bg); border-color:var(--acc); font-weight:600; }
+.aroot .worksreq .seg button.on{ background:var(--acc); color:var(--bg); border-color:var(--acc); }
 .aroot .worksreq .seg button svg{ width:17px; height:17px; display:block; }
 .aroot .worksreq .wcount{ flex:none; white-space:nowrap; font-size:11px; color:var(--sub); }
 figure.work{ margin:0; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:6px; cursor:pointer; overflow:hidden; }
@@ -431,7 +411,7 @@ h3.subhead:first-child{ margin-top:8px; }
 .pstep .pv{ min-width:24px; text-align:center; font-size:.9em; }
 .pstep .pv b{ color:var(--acc); }
 .ppill{ appearance:none; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:999px; padding:5px 11px; min-height:32px; font-size:.78em; cursor:pointer; font-family:inherit; flex:none; }
-.ppill.on{ background:var(--acc); color:#1c1508; border-color:var(--acc); font-weight:700; }
+.ppill.on{ background:var(--acc); color:#1c1508; border-color:var(--acc); }
 .ppill.pspd{ padding:4px 9px; min-height:28px; font-size:.75em; }
 .ambtn{ text-decoration:none; font-size:1.05em; line-height:1; padding:5px 13px; }
 .sheetctl .ambtn{ margin-left:auto; }
@@ -535,9 +515,9 @@ h3.subhead:first-child{ margin-top:8px; }
 .fretboard{ margin-top:8px; overflow-x:auto; overflow-y:hidden; padding-bottom:2px; scrollbar-gutter:stable; }
 /* fretboard input stability (v3.21): the areas whose contents change on every tap
    keep one declared height, so the board above them never reflows under a finger. */
-#ceTabBoard, #ceTabBoard *, #revWrap .fretboard, #revWrap .fbnotes, #revWrap .fbcands{ transition:none !important; animation:none !important; }
+#ceTabBoard, #ceTabBoard *, #codeWrap .fretboard, #codeWrap .fbnotes, #codeWrap .fbcands{ transition:none !important; animation:none !important; }
 #dcard.fbstable{ overflow-anchor:none; }
-#revWrap.fbstable-wrap{ overflow-anchor:none; }
+#codeWrap.fbstable-wrap{ overflow-anchor:none; }
 .fbhead,.fbrow{ display:flex; align-items:stretch; gap:2px; margin-bottom:2px; min-width:318px; }
 .fbhead span{ flex:1; text-align:center; font-size:.6em; color:var(--sub); line-height:1.4; }
 .fbhead .fbmark{ font-size:.6em; color:var(--sub); display:flex; align-items:center; justify-content:center; }
@@ -657,7 +637,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.56';
+const APP_VERSION='3.57';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -864,32 +844,17 @@ function mergeData(a,b){
   return out;
 }
 /* ================= recommendation ================= */
-function highProfile(){
-  const acc={}; let n=0;
-  AXES.forEach(([k])=>acc[k]=0);
-  CATALOG.forEach(c=>{ const r=data.ratings[c[0]]; if(r && !r.del && (r.stars||0)>=4){ AXES.forEach(([k],i)=>{ acc[k]+=c[5][i]; }); n++; } });
-  if(!n) return null;
-  AXES.forEach(([k])=>acc[k]=acc[k]/n);
-  return acc;
-}
 function targetProfile(){
-  const base=data.criteria? Object.assign({}, data.criteria) : Object.assign({}, FALLBACK_PROFILE);
-  const hp=highProfile();
-  if(!hp) return base;
-  const t={}; AXES.forEach(([k])=>{ t[k]=(base[k]+hp[k])/2; });
-  return t;
+  /* v3.57: マイ記録 (the user's own ratings) is removed, so MATCH is
+     scored against the 好みの軸 criteria (or the fallback profile) alone;
+     the ratings-derived blend went with the feature. data.ratings is
+     still carried untouched by normalize/merge — just never read. */
+  return data.criteria? Object.assign({}, data.criteria) : Object.assign({}, FALLBACK_PROFILE);
 }
 function scoreOf(c, t){
   let s=0; AXES.forEach(([k],i)=>{ s+=1-Math.abs(c[5][i]-t[k])/5; });
   return Math.round(s/AXES.length*100);
 }
-function ratingOf(id){ const r=data.ratings[id]; return (r && !r.del)? r : null; }
-function setRating(id, patch){
-  const cur=ratingOf(id)||{s:'',stars:0,memo:''};
-  const next=Object.assign({}, cur, patch, {u:Date.now(), del:false});
-  data.ratings[id]=next; saveLocal(); renderRec(); renderLib(); renderSyncStatus();
-}
-function clearRating(id){ data.ratings[id]={s:'',stars:0,memo:'',u:Date.now(),del:true}; saveLocal(); renderRec(); renderLib(); renderSyncStatus(); }
 /* ================= views ================= */
 const VIEW_ORDER=['rec','art','play','set'];
 let tabHist=[];
@@ -910,8 +875,9 @@ function go(v, isBack){
     /* v3.48: stopPlayFx() above unlocked the overlay; restore it for EVERY
        overlay sub-page (chart/rev used to come back unlocked, in flow under
        the frosted app header — blurred head, back button scrolled away).
-       Non-overlay sub-pages (edit/drill/tuner) still hide the header. */
-    if(playState.mode==='guide' || playState.mode==='rev' || playState.mode==='chart' || (playState.mode==='song' && playState.openId)){ lockSongOverlay(); if(typeof scheduleOverlayLayout==='function') scheduleOverlayLayout(); }
+       Non-overlay sub-pages (edit/songreq) still hide the header.
+       (v3.57: chart/rev/guide/drill are the コード page now, mode 'code'.) */
+    if(playState.mode==='code' || (playState.mode==='song' && playState.openId)){ lockSongOverlay(); if(typeof scheduleOverlayLayout==='function') scheduleOverlayLayout(); }
     else if(typeof setAppHeaderHidden==='function') setAppHeaderHidden(true);
   }
   const prev=curView;
@@ -989,11 +955,6 @@ function setLboxAction(label, fn){
 }
 function lboxAction(){ if(lboxActFn) lboxActFn(); }
 function closeLbox(){ const b=$('lbox'); if(b) b.classList.remove('on'); setLboxAction(null); }
-function starsHtml(id, cur){
-  let h='<div class="stars" data-stars="'+id+'">';
-  for(let i=1;i<=5;i++) h+='<button class="'+(cur>=i?'lit':'')+'" onclick="setRating(\''+id+'\',{stars:'+i+',s:\'heard\'})" aria-label="'+i+'つ星">★</button>';
-  return h+'</div>';
-}
 function axesChips(c){
   const pairs=AXES.map(([k,l],i)=>[l,c[5][i]]).filter(p=>p[1]>=4).sort((a,b)=>b[1]-a[1]).slice(0,3);
   return '<div class="axchips">'+pairs.map(p=>'<span class="axchip">'+p[0]+' <b>'+p[1]+'</b></span>').join('')+'</div>';
@@ -1002,7 +963,7 @@ let recMode='match', recGenreF='all', recAxis='sen', recSeed=1, recShowCrit=fals
 function buzzKey(c){ const sc=SCORES[c[0]]; if(!sc) return -1; let v=0; if(sc.pf) v+=parseFloat(sc.pf)*10; if(sc.rs) v+=(500-(+sc.rs))/10; return v; }
 function renderRec(){
   const t=targetProfile();
-  let items=CATALOG.map(c=>({c, s:scoreOf(c,t)})).filter(x=>{ const r=ratingOf(x.c[0]); return !(r && r.s==='heard'); });
+  let items=CATALOG.map(c=>({c, s:scoreOf(c,t)}));
   if(recGenreF!=='all') items=items.filter(x=>x.c[4]===recGenreF);
   const axI=AXES.findIndex(a=>a[0]===recAxis);
   if(recMode==='buzz') items.sort((a,b)=> buzzKey(b.c)-buzzKey(a.c) || b.s-a.s);
@@ -1012,7 +973,7 @@ function renderRec(){
   else if(recMode==='shuffle'){ let seed=(recSeed*7919)%2147483647; if(seed<=0) seed+=2147483646; const rnd=()=>{ seed=(seed*1103515245+12345)%2147483647; return seed/2147483647; }; for(let i=items.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); const tmp=items[i]; items[i]=items[j]; items[j]=tmp; } }
   else items.sort((a,b)=> b.s-a.s);
   const modes=[['match','おすすめ順'],['buzz','世論'],['new','新しい順'],['old','古い順'],['mood','気分'],['shuffle','シャッフル']];
-  const pool=CATALOG.map(c=>({c, s:scoreOf(c,t)})).filter(x=>{ const r=ratingOf(x.c[0]); return !(r && r.s==='heard'); }).sort((a,b)=> b.s-a.s);
+  const pool=CATALOG.map(c=>({c, s:scoreOf(c,t)})).sort((a,b)=> b.s-a.s);
   const heroSrc=pool.length? pool : CATALOG.map(c=>({c, s:scoreOf(c,t)})).sort((a,b)=> b.s-a.s);
   const topN=heroSrc.slice(0, Math.min(10, heroSrc.length));
   const nowD=new Date(); const dstr=nowD.getFullYear()+'-'+(nowD.getMonth()+1)+'-'+nowD.getDate();
@@ -1020,18 +981,20 @@ function renderRec(){
   const hero=topN.length? topN[hsh%topN.length] : null;
   if(hero) items=items.filter(x=>x.c[0]!==hero.c[0]);
   let h='<div class="secttl">おすすめ</div>';
-  if(hero){ const c=hero.c, r=ratingOf(c[0]);
-    h+='<div class="card" style="padding:18px 14px 14px;margin-bottom:14px"><div style="text-align:center;font-size:.82em;letter-spacing:.16em;color:var(--acc);font-weight:700">今日の必聴アルバム</div>'
-      +'<div style="text-align:center;color:var(--sub);font-size:.78em;margin:4px 0 14px">'+(nowD.getMonth()+1)+'月'+nowD.getDate()+'日 ・ MATCH '+hero.s+'</div>'
+  if(hero){ const c=hero.c;
+    /* v3.57: compact hero — same information, tighter spacing throughout
+       (the cover itself shrank via .herocov), and no star row / 気になる
+       button: マイ記録 is gone, which also ends the star row sitting on
+       top of the bottom nav. */
+    h+='<div class="card" style="padding:13px 12px 11px;margin-bottom:12px"><div style="text-align:center;font-size:.8em;letter-spacing:.16em;color:var(--acc);font-weight:700">今日の必聴アルバム</div>'
+      +'<div style="text-align:center;color:var(--sub);font-size:.76em;margin:3px 0 9px">'+(nowD.getMonth()+1)+'月'+nowD.getDate()+'日 ・ MATCH '+hero.s+'</div>'
       +coverHtml(c,'herocov')
-      +'<div style="text-align:center;margin-top:14px"><div style="font-weight:800;font-size:1.24em;line-height:1.35">'+esc(c[1])+'</div><div class="aartist" style="margin-top:3px;font-size:1em">'+esc(c[2])+'</div>'
-      +'<div class="ameta" style="margin-top:2px">'+c[3]+' ・ '+esc(c[4])+'</div></div>'
-      +'<div style="display:flex;justify-content:center;margin-top:6px">'+scoresHtml(c)+'</div>'
+      +'<div style="text-align:center;margin-top:9px"><div style="font-weight:800;font-size:1.13em;line-height:1.3">'+esc(c[1])+'</div><div class="aartist" style="margin-top:2px;font-size:.95em">'+esc(c[2])+'</div>'
+      +'<div class="ameta" style="margin-top:1px">'+c[3]+' ・ '+esc(c[4])+'</div></div>'
+      +'<div style="display:flex;justify-content:center;margin-top:4px">'+scoresHtml(c)+'</div>'
       +'<div style="display:flex;justify-content:center">'+axesChips(c)+'</div>'
-      +'<div class="areason" style="margin-top:9px">'+esc(c[6])+'</div>'
-      +'<div class="recfoot">'+starsHtml(c[0], r? (r.stars||0):0)
-      +'<div class="btnrow"><button class="btn small'+(r&&r.s==='want'?' on':'')+'" onclick="setRating(\''+c[0]+'\',{s:\'want\'})">気になる</button>'
-      +'<a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="'+amLink(c)+'" target="_blank" rel="noopener">Apple Musicで開く</a></div>'
+      +'<div class="areason" style="margin-top:6px">'+esc(c[6])+'</div>'
+      +'<div class="recfoot"><div class="btnrow"><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="'+amLink(c)+'" target="_blank" rel="noopener">Apple Musicで開く</a></div>'
       +'</div></div>';
   }
   h+='<div class="chiprow">'+modes.map(m=>'<button class="tagchip'+(recMode===m[0]?' on':'')+'" onclick="recMode=\''+m[0]+'\';if(recMode===\'shuffle\')recSeed++;renderRec()">'+m[1]+'</button>').join('')+'<button class="tagchip'+(recShowCrit?' on':'')+'" onclick="recShowCrit=!recShowCrit;renderRec()">好みの軸</button></div>';
@@ -1040,14 +1003,13 @@ function renderRec(){
   h+='<div class="chiprow">'+genres.map(g=>'<button class="tagchip'+(recGenreF===g?' on':'')+'" onclick="recGenreF=\''+g+'\';renderRec()">'+(g==='all'?'全ジャンル':esc(g))+'</button>').join('')+'</div>';
   if(recShowCrit) h+=criteriaHtml();
   items.forEach((x,i)=>{
-    const c=x.c, r=ratingOf(c[0]);
+    const c=x.c;
     h+='<div class="card"><div class="recrow" style="gap:14px"><div class="covwrap">'+coverHtml(c,'')+'<div class="scorebox"><div class="num">'+x.s+'</div><div class="lbl">MATCH</div></div></div><div style="flex:1;min-width:0">'
       +'<div class="atitle">'+(i+1)+'. '+esc(c[1])+'</div><div class="aartist">'+esc(c[2])+'</div>'
       +'<div class="ameta">'+c[3]+' ・ '+esc(c[4])+'</div>'+scoresHtml(c)+axesChips(c)
       +'<div class="areason">'+esc(c[6])+'</div>'
-      +'</div></div><div class="recfoot">'+starsHtml(c[0], r? (r.stars||0):0)
-      +'<div class="btnrow"><button class="btn small'+(r&&r.s==='want'?' on':'')+'" onclick="setRating(\''+c[0]+'\',{s:\'want\'})">気になる</button>'
-      +'<a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="'+amLink(c)+'" target="_blank" rel="noopener">Apple Musicで開く</a></div>'
+      +'</div></div><div class="recfoot">'
+      +'<div class="btnrow"><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="'+amLink(c)+'" target="_blank" rel="noopener">Apple Musicで開く</a></div>'
       +'</div></div>';
   });
   if(!items.length) h+='<div class="note">この条件のアルバムはありません。</div>';
@@ -1171,9 +1133,8 @@ function renderArtists(){
   $('v-art').innerHTML='<div class="secttl">アーティスト図鑑</div>'
    +'<div class="artqwrap"><input id="artq" class="textin artq" type="text" placeholder="名前・別名・ジャンルで検索" value="'+esc(artQuery)+'" oninput="onArtQueryInput(this)">'
    +'<button id="artqx" class="artqx" type="button" aria-label="検索をクリア" onclick="clearArtQuery()"'+(artQuery?'':' hidden')+'>✕</button></div>'
-   +'<div id="artlbl"></div><div id="artsugg"></div><div id="artgrid"></div><div id="artalbums"></div>'
-   +'<div id="libsec"></div>';
-  refreshArtResults(); renderLib();
+   +'<div id="artlbl"></div><div id="artsugg"></div><div id="artgrid"></div><div id="artalbums"></div>';
+  refreshArtResults();
   /* v3.50: a re-render (sync completion etc.) must not wipe an open
      artist page — reopen it on the fresh data. */
   if(typeof artPageId!=='undefined' && artPageId) openArtist(artPageId);
@@ -1565,7 +1526,7 @@ function openPhotoLbox(i){
   $('lbox').classList.add('on');
 }
 /* Promote a pooled photo to the artist's thumbnail. Same write path
-   as every other device-side edit (setRating and friends): mutate the
+   as every other device-side edit: mutate the
    record in data.artists, bump its u so the item merge picks this
    copy as the winner, saveLocal() — which schedules the Drive sync.
    The detail page re-renders in place (same-artist open keeps the
@@ -1774,7 +1735,7 @@ function openArtist(id){
 
 function openAlbum(id){
   const c=catById(id); if(!c) return;
-  const r=ratingOf(id); const t=targetProfile(); const sc=scoreOf(c,t);
+  const t=targetProfile(); const sc=scoreOf(c,t);
   const art=findArtistByName(c[2]);
   let h='<div style="display:flex;gap:14px;align-items:flex-start">'
     +(c[7]? '<img src="'+c[7]+'" alt="" style="width:118px;height:118px;object-fit:cover;border-radius:12px;border:1px solid var(--line);cursor:zoom-in" onclick="event.stopPropagation();openLbox(\''+id+'\')">':'')
@@ -1784,10 +1745,7 @@ function openAlbum(id){
     +'<button class="btn small" onclick="closeDetail()">✕</button></div>';
   h+='<div style="margin-top:12px">'+AXES.map(([k,l],i)=>'<div class="axisrow"><span style="width:64px;color:var(--sub)">'+l+'</span><div class="axisbar"><i style="width:'+(c[5][i]/5*100)+'%"></i></div><span style="width:16px;text-align:right">'+c[5][i]+'</span></div>').join('')+'</div>';
   if(c[6]) h+='<div class="areason" style="margin-top:10px">'+esc(c[6])+'</div>';
-  h+='<div style="display:flex;gap:4px;margin-top:12px">'+[1,2,3,4,5].map(i=>'<button class="btn small" style="min-width:44px;'+(r&&(r.stars||0)>=i?'background:var(--acc);color:#1c1508;border-color:var(--acc);font-weight:700':'')+'" onclick="setRating(\''+id+'\',{stars:'+i+',s:\'heard\'});openAlbum(\''+id+'\')">★</button>').join('')+'</div>';
-  h+='<div class="btnrow"><button class="btn small'+(r&&r.s==='want'?' on':'')+'" onclick="setRating(\''+id+'\',{s:\'want\'});openAlbum(\''+id+'\')">気になる</button>'
-    +'<button class="btn small'+(r&&r.s==='heard'?' on':'')+'" onclick="setRating(\''+id+'\',{s:\'heard\'});openAlbum(\''+id+'\')">聞いた</button>'
-    +'<a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="'+amLink(c)+'" target="_blank" rel="noopener">Apple Musicで開く</a></div>';
+  h+='<div class="btnrow"><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="'+amLink(c)+'" target="_blank" rel="noopener">Apple Musicで開く</a></div>';
   openSheet(h);
 }
 const REQ_FILE='music-requests.json'; const LS_REQ='music.requests.cache.v1';
@@ -1877,44 +1835,14 @@ function artistTiles(list){
 
 
 
-/* v3.40: マイ記録 is a section inside the 図鑑 view (#libsec). renderLib
-   refreshes only that container, so the artist search query, the artist
-   results and the page scroll are left untouched. */
-function libSectionHtml(){
-  const heard=[], want=[];
-  Object.keys(data.ratings).forEach(id=>{ const r=ratingOf(id); if(!r) return; const c=catById(id); if(!c) return; (r.s==='heard'? heard: want).push({c, r}); });
-  heard.sort((a,b)=>(b.r.stars||0)-(a.r.stars||0));
-  let h='<div class="secttl">マイ記録</div>';
-  h+='<div class="note">聞いた '+(heard.length)+' 件 ／ 気になる '+want.length+' 件</div>';
-  function row(x){
-    const c=x.c, r=x.r;
-    return '<div class="card"><div style="display:flex;gap:10px;align-items:flex-start">'+coverHtml(c,'covs')+'<div style="flex:1;min-width:0"><div class="atitle">'+esc(c[1])+'</div><div class="aartist">'+esc(c[2])+'</div><div class="ameta">'+(c[3]||'')+' ・ '+esc(c[4]||'')+'</div>'+scoresHtml(c)+'</div></div>'
-      + starsHtml(c[0], r.stars||0)
-      + '<textarea placeholder="メモ（任意）" onchange="setRating(\''+c[0]+'\',{memo:this.value})">'+esc(r.memo||'')+'</textarea>'
-      + '<div class="btnrow">'
-      + (r.s==='heard'? '<button class="btn small" onclick="setRating(\''+c[0]+'\',{s:\'want\'})">気になるへ移す</button>' : '<button class="btn small" onclick="setRating(\''+c[0]+'\',{s:\'heard\'})">聞いたにする</button>')
-      + '<button class="btn small" onclick="clearRating(\''+c[0]+'\')">記録を消す</button></div></div>';
-  }
-  h+='<div class="secttl" style="font-size:.92em">聞いた</div>'+(heard.length? heard.map(row).join('') : '<div class="libempty">まだありません。おすすめで★を付けると、ここに貯まります。</div>');
-  h+='<div class="secttl" style="font-size:.92em">気になる</div>'+(want.length? want.map(row).join('') : '<div class="libempty">まだありません。</div>');
-  h+='<div class="card"><div style="font-weight:700;font-size:.92em">カタログ外の盤を記録</div>'
-    +'<div style="margin-top:8px"><input class="textin" id="cu-title" placeholder="アルバム名"></div>'
-    +'<div style="margin-top:8px"><input class="textin" id="cu-artist" placeholder="アーティスト名"></div>'
-    +'<div class="btnrow"><button class="btn small primary" onclick="addCustom()">聞いた盤として追加</button></div></div>';
-  return h;
-}
-function renderLib(){
-  const el=$('libsec'); if(!el) return;
-  el.innerHTML=libSectionHtml();
-}
-function addCustom(){
-  const t=($('cu-title').value||'').trim(), a=($('cu-artist').value||'').trim();
-  if(!t||!a) return;
-  const id='cu-'+Date.now().toString(36);
-  data.custom[id]={title:t, artist:a, u:Date.now()};
-  data.ratings[id]={s:'heard', stars:0, memo:'', u:Date.now(), del:false};
-  saveLocal(); renderLib();
-}
+/* v3.57: マイ記録 is removed entirely — the 図鑑 section, the star /
+   聞いた・気になる inputs on cards and the album detail, and the
+   カタログ外の盤を記録 form + addCustom with it. data.ratings and
+   data.custom are still carried by normalize/merge and catById still
+   resolves custom ids, so existing data (all ratings are tombstones;
+   any custom entries) passes through harmlessly — it is just never
+   shown or edited any more. */
+
 /* ================= ui prefs (font size / line height / sound) ================= */
 const LS_UI='music.ui.v1';
 let uiSet={fs:'m', lh:'std', sndOn:true, sndVol:20};
@@ -1944,6 +1872,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.57','2026-11-29','ピルタブの位置ずれを全箇所で解消：選択時に太字になって幅が変わるのをやめ、通知ページのタブは均等幅＋件数バッジを右端に固定。コード図のセーハは、丸く膨らまない真っ直ぐな棒だけに。コード系を1ページに統合：弾くタブの入口は「コード」1つにし、コード表／逆引き／コードの見つけ方／コード練習をピルで切り替える（最初はコード表）。チューナーとマイ記録（星評価・聞いた／気になる・カタログ外の盤の追加）は削除。おすすめの「今日の必聴アルバム」はジャケットを小さくしてカード全体をコンパクトにした'],
  ['3.56','2026-11-29','リクエストの表示場所を図鑑からベルの通知ページへ移動。図鑑はアーティストのカードだけにして、通知ページでは順番待ち・処理中も含めた全リクエストを、種別と状態つきで表示するようにした'],
  ['3.55','2026-11-29','アーティスト詳細に「写真」タブを追加（写真プールがある時だけ）。写真をタップで大きく見て、そのままサムネ写真に差し替えられる（今のサムネには「いまのサムネ」表示）。メンバータブでは個人写真があるメンバーに写真を表示。弾くタブの曲は、設定ポップアップから原曲キーを変更できるように（譜面のコードは移調されない）'],
  ['3.54','2026-11-29','アーティスト詳細「アルバム」タブの棚（並び順・大きさ切替・件数）が縦積みに崩れる問題を修正。詳細ページは開くたび先頭から表示。弾くタブの編集モードで、行頭の空コードスロットの周りに少し余白を追加。コード図のセーハのバーを細くし、フレット線が見えるように'],
@@ -2245,7 +2174,7 @@ function exportData(){
 }
 function importData(inp){
   const f=inp.files && inp.files[0]; if(!f) return;
-  f.text().then(tx=>{ try{ data=normalizeData(JSON.parse(tx)); saveLocal(); renderRec(); renderLib(); alert('取り込みました'); }catch(e){ alert('読み込めませんでした：'+e.message); } });
+  f.text().then(tx=>{ try{ data=normalizeData(JSON.parse(tx)); saveLocal(); renderRec(); alert('取り込みました'); }catch(e){ alert('読み込めませんでした：'+e.message); } });
 }
 /* ================= play: chord scores (U-FRET superior) ================= */
 const BUILTIN_SONGS=[{id:'sekai-wa-hiroiyo', title:'世界は広いよ', artist:'betcover!!', bpm:136, key:'B', capo:0, amlink:'https://music.apple.com/jp/album/1469032628?i=1469032634', strum:'8ビートで前のめりに刻む。サビは開いて強く、Aメロはミュート気味に。B→Bmの切り替わりが一番効く所。', sections:[
@@ -2468,8 +2397,13 @@ function diagramSVG(chordName, opts){
       /* v3.54: the bar is 3.6 wide (was 6) — at 6 it nearly spanned the
          whole 6.2 fret cell and visually swallowed the 0.7 fret lines at
          its edges; at 3.6 the fret lines stay visible on both sides and
-         the white "1" (2.8px) still fits inside the bar's low end. */
-      s+='<rect x="'+(x-1.8)+'" y="'+(ya-3)+'" width="3.6" height="'+(yb-ya+6)+'" rx="1.8" fill="'+ink+'"/>';
+         the white "1" (2.8px) still fits inside the bar's low end.
+         v3.57: the bar is a plain stick — rx drops from 1.8 (which made
+         both ends full semicircles, i.e. round knobs) to 0.5, a hair of
+         rounding only, and the strings it covers get NO finger dot (see
+         the dot loop below): at r=2.6 a dot is wider than the 3.6 bar,
+         so one dot per string stacked into a caterpillar of bumps. */
+      s+='<rect x="'+(x-1.8)+'" y="'+(ya-3)+'" width="3.6" height="'+(yb-ya+6)+'" rx="0.5" fill="'+ink+'"/>';
       barMn=mn; barIdx=barreIdx; barYb=yb;
     }
   }
@@ -2486,13 +2420,17 @@ function diagramSVG(chordName, opts){
     const y=rowY(i);
     if(f===-1){ s+='<text x="2.9" y="'+(y+2.3)+'" style="fill:'+ink+';font-size:6.5px" font-family="sans-serif">×</text>'; }
     else if(f===0){ s+='<circle cx="'+mx+'" cy="'+y+'" r="1.9" fill="none" stroke="'+ink+'" stroke-width="0.9"/>'; }
+    else if(barMn>0 && f===barMn){
+      /* v3.57: this string is pressed by the barre stick — draw neither a
+         dot (it would bulge out of the 3.6-wide bar as a bump) nor a
+         number (the bar carries the index finger's "1" at its low-string
+         end, drawn below). */
+    }
     else{
       const cx=(f>=base && f<base+5)? colX(f) : (lx+4*fw+fw/2);
       s+='<circle cx="'+cx+'" cy="'+y+'" r="'+dotR+'" fill="'+ink+'"/>';
       if(fingers){ const fg=fingers[i];
-        /* strings the drawn barre presses with the index finger are
-           numbered once, inside the bar's low-string end (below). */
-        if(fg>0 && !(barMn>0 && f===barMn && fg===1))
+        if(fg>0)
           s+='<text class="fnum" x="'+cx+'" y="'+(y+1.25)+'" text-anchor="middle" style="fill:#fff;font-size:3.4px;font-weight:bold" font-family="sans-serif">'+fg+'</text>';
       }
     }
@@ -2744,7 +2682,6 @@ function builtinBody(song){
 }
 let playState={openId:null, mode:'list', editingId:null, transpose:0, capo:0, easy:false, font:1, bpm:136, scrollSpeed:36, scrolling:false, speedPct:100, loopSec:-1, showCtl:false, strumOpen:false, chordEdit:false};
 let drillState={idx:0, shown:1, ok:0, ng:0, easy:false, auto:false, autoSec:8, timer:null};
-let tunerState={stream:null, src:null, raf:null, ctx:null, analyser:null, running:false, lastUpd:0, refCtx:null, auto:true, target:0, done:{}, trace:[], holdMs:0, lastFrameTs:0, manualUntil:0, denied:false, lastInTune:false, gen:0, starting:false, freqHist:[], smoothCents:null, _smTarget:-1};
 function effectiveBpm(){ return Math.max(1, Math.round(playState.bpm*(playState.speedPct||100)/100)); }
 function effectiveScrollSpeed(){ return playState.scrollSpeed*(playState.speedPct||100)/100; }
 let metroTimer=null, metroBeat=0, metroCtx=null, scrollRaf=null, scrollLast=0, scrollPos=null, scrollLastWritten=null;
@@ -2794,24 +2731,18 @@ function bumpPlays(id){
 function renderPlay(){
   const el=$('v-play'); if(!el) return;
   if(playState.mode==='song' && playState.openId){ renderSong(); return; }
-  if(playState.mode==='guide'){ renderGuide(); return; }
-  if(playState.mode==='rev'){ renderRevChord(); return; }
-  if(playState.mode==='chart'){ renderChordChart(); return; }
+  if(playState.mode==='code'){ renderCodePage(); return; }
   unlockSongOverlay();
-  /* v3.48: edit/drill/tuner render in flow (no fixed overlay), but the
-     frosted app header must not sit over them either. */
-  if(playState.mode==='edit' || playState.mode==='drill' || playState.mode==='tuner' || playState.mode==='songreq') setAppHeaderHidden(true);
+  /* v3.48: edit/songreq render in flow (no fixed overlay), but the
+     frosted app header must not sit over them either. (v3.57: drill moved
+     into the コード page; the tuner is gone.) */
+  if(playState.mode==='edit' || playState.mode==='songreq') setAppHeaderHidden(true);
   if(playState.mode==='edit'){ renderSongEditor(); return; }
   if(playState.mode==='songreq'){ renderSongRequest(); return; }
-  if(playState.mode==='drill'){ renderDrill(); return; }
-  if(playState.mode==='tuner'){ renderTuner(); return; }
   playState.mode='list';
   let h='<div class="secttl">弾く</div>';
-  h+='<div class="card songcard" onclick="openGuide()"><div class="atitle">コード進行の割り出し方</div><div class="gsub">AI・耳コピ・理論で、知らない曲の進行を出す</div></div>';
-  h+='<div class="card songcard" onclick="openRevChord()"><div class="atitle">コード逆引き</div><div class="gsub">指板を押さえるとコード名が分かる</div></div>';
-  h+='<div class="card songcard" onclick="openChordChart()"><div class="atitle">コード表</div><div class="gsub">全12ルート×22種のコード図を一覧で</div></div>';
-  const drillMeta=(data.songMeta||{})['__drill']; const drillTotal=drillMeta? (+drillMeta.plays||0):0;
-  h+='<div class="btnrow" style="margin-bottom:12px"><button class="btn primary small" onclick="openSongRequest()">＋ 曲をリクエスト</button><button class="btn small" onclick="openDrill()">コード練習'+(drillTotal?'（通算'+drillTotal+'回）':'')+'</button><button class="btn small" onclick="openTuner()">チューナー</button></div>';
+  h+='<div class="card songcard" onclick="openCode()"><div class="atitle">コード</div><div class="gsub">コード表 ・ 逆引き ・ コードの見つけ方 ・ コード練習</div></div>';
+  h+='<div class="btnrow" style="margin-bottom:12px"><button class="btn primary small" onclick="openSongRequest()">＋ 曲をリクエスト</button></div>';
   const songs=allPlaySongs();
   if(!songs.length) h+='<div class="libempty">まだ曲がありません。</div>';
   songs.forEach(s=>{
@@ -2834,23 +2765,84 @@ function openPlaySong(id){
   renderSong(); window.scrollTo(0,0);
 }
 function backToPlayList(){ stopPlayFx(); playState.mode='list'; playState.openId=null; playState.chordEdit=false; chordEditCtx=null; ctlPopOpen=false; renderPlay(); }
-/* guide: コード進行の割り出し方 (v3.16) — same fixed-overlay pattern as the song view */
-function openGuide(){ stopPlayFx(); playState.mode='guide'; renderPlay(); window.scrollTo(0,0); }
-function layoutGuideWrap(){
-  const wrap=$('guideWrap'); if(!wrap) return;
+/* ================= コード page (v3.57) =================
+   The chord tools that used to be four separate pages / entries (コード表,
+   コード逆引き, コード進行の割り出し方 + the by-ear guide inside the old
+   reverse-lookup page, コード練習) now live on ONE page, mode 'code',
+   switched by the .codetabs pills at the top. The first pill (コード表)
+   is the initial view. Each pill's content is the old page's body, moved
+   verbatim — the by-ear guide (耳でコードを探る方法) moved out of the
+   reverse-lookup body into the コードの見つけ方 tab, next to the
+   割り出し方 sections. */
+let codeTab='chart';
+const CODE_TABS=[['chart','コード表'],['rev','逆引き'],['howto','コードの見つけ方'],['drill','コード練習']];
+function openCode(tab){
+  stopPlayFx();
+  codeTab=CODE_TABS.some(t=>t[0]===tab)? tab : 'chart';
+  playState.mode='code';
+  if(codeTab==='rev') fbSessions.rc=fbNewSession(true);
+  renderPlay(); window.scrollTo(0,0);
+}
+function codeSetTab(tab){
+  if(!CODE_TABS.some(t=>t[0]===tab) || tab===codeTab) return;
+  if(codeTab==='drill') stopDrillAuto();
+  codeTab=tab;
+  renderCodePage();
+  window.scrollTo(0,0);
+}
+function layoutCodeWrap(){
+  const wrap=$('codeWrap'); if(!wrap) return;
   const vp=$('v-play'), head=document.querySelector('.songhead');
   if(!vp || !head){ wrap.style.top='120px'; return; }
   const vr=vp.getBoundingClientRect(), hr=head.getBoundingClientRect();
-  /* v3.48: clamp as in layoutSheetWrap — never above head height + 6px. */
+  /* clamp as in layoutSheetWrap — never above head height + 6px. */
   wrap.style.top=Math.max(Math.round(hr.bottom - vr.top + 6), (head.offsetTop||0) + (head.offsetHeight||0) + 6)+'px';
 }
-function renderGuide(){
+function renderCodePage(){
   const el=$('v-play'); if(!el) return;
   lockSongOverlay();
+  if(codeTab==='rev' && !fbSessions.rc) fbSessions.rc=fbNewSession(true);
   let h='<div class="songroot">';
   h+='<div class="songhead"><div class="stitle-row"><button class="ppill pback" onclick="backToPlayList()">← 一覧</button>'
-    +'<div class="stitle-main"><span class="stitle">コード進行の割り出し方</span></div></div></div>';
-  h+='<div class="guidewrap" id="guideWrap">';
+    +'<div class="stitle-main"><span class="stitle">コード</span></div></div>'
+    +'<div class="codetabs" role="tablist">'+CODE_TABS.map(t=>'<button role="tab" class="'+(codeTab===t[0]? 'on' : '')+'" onclick="codeSetTab(\''+t[0]+'\')">'+t[1]+'</button>').join('')+'</div></div>';
+  h+='<div class="guidewrap'+(codeTab==='rev'? ' fbstable-wrap' : '')+'" id="codeWrap">';
+  if(codeTab==='chart') h+=chartPanelHTML();
+  else if(codeTab==='rev') h+=revPanelHTML();
+  else if(codeTab==='howto') h+=howtoPanelHTML();
+  else if(codeTab==='drill') h+=drillPanelHTML();
+  h+='</div></div>';
+  el.innerHTML=h;
+  if(codeTab==='chart') renderChartGrid();
+  else if(codeTab==='rev'){ fbRender('rc'); renderRevResult(); }
+  if(window.requestAnimationFrame) requestAnimationFrame(layoutCodeWrap); else layoutCodeWrap();
+  scheduleOverlayLayout();
+}
+/* コード表 tab: the old chart page body (root chips + legend + grid). */
+function chartPanelHTML(){
+  let h='';
+  h+='<div class="chartchips" id="chartChips">'
+    +NOTES.map((n,i)=>'<button class="tagchip chartchip'+(i===chartRoot?' on':'')+'" onclick="chartSelRoot('+i+')">'+n+'</button>').join('')
+    +'</div>';
+  h+='<div class="chartlegend">図は横向き：左端がナット、数字はフレット。○は開放弦、×はミュート</div>';
+  h+='<div class="chartgrid" id="chartGrid"></div>';  return h;
+}
+/* 逆引き tab: the old reverse-lookup body, minus the by-ear guide (it
+   moved to the コードの見つけ方 tab). */
+function revPanelHTML(){
+  let h='';
+  h+='<div class="gnote">指板をタップして押さえ方を作ると、コード名の候補が適合度順に出ます。左端のボタンで開放（○）とミュート（×）を切り替えます。分かる弦だけでも大丈夫です。候補をタップすると大きな図で確認できます。</div>';
+  /* v3.50 Item H: how to hunt a chord by ear — read it as the difference
+     from the plain triad (the B case is the worked example). */
+  h+='<div id="rcBoard"></div><div class="fbnotes" id="rcNotes"></div><div class="fbcands" id="rcCands"></div>';
+  h+='<div style="margin-top:10px"><button class="btn small" onclick="fbClear(\'rc\')">クリア</button></div>';
+  h+='<div id="rcResult"></div>';  return h;
+}
+/* コードの見つけ方 tab: the old コード進行の割り出し方 page body, plus the
+   by-ear guide that used to sit inside the reverse-lookup page. Both
+   texts are moved verbatim. */
+function howtoPanelHTML(){
+  let h='';
   /* 1. AI */
   h+='<div class="gsec"><div class="sheet-secname">1. AIに割り出させる（最速の下書き）</div>'
     +'<div class="gtool"><a href="https://chordify.net/" target="_blank" rel="noopener">Chordify</a><div class="gnote">YouTubeのURLを貼ると自動でコード譜に。無料でも使える。ただし自動解析なので間違いが混ざる前提で使う。</div></div>'
@@ -2899,35 +2891,7 @@ function renderGuide(){
     +'<div class="gtool"><a href="https://www.ufret.jp/" target="_blank" rel="noopener">U-FRET</a><div class="gnote">公開コード譜の大手。キー変更やカポ表示もできる。</div></div>'
     +'<div class="gtool"><a href="https://ja.chordwiki.org/" target="_blank" rel="noopener">ChordWiki</a><div class="gnote">みんなで直し合うコード譜のwiki。</div></div>'
     +'<div class="gtool"><a href="https://music.j-total.net/" target="_blank" rel="noopener">J-Total</a><div class="gnote">歌詞＋コードの老舗データベース。</div></div>'
-    +'<div class="gcaution">2つ以上の材料が一致したら確定。<b>最後は自分の耳。</b></div></div>';
-  h+='</div></div>';
-  el.innerHTML=h;
-  if(window.requestAnimationFrame) requestAnimationFrame(layoutGuideWrap); else layoutGuideWrap();
-  scheduleOverlayLayout();
-}
-/* reverse chord lookup page (v3.18): the shared fretboard component as a standalone
-   reference tool — no insert/apply; tapping a candidate shows its big diagram. */
-function openRevChord(){ stopPlayFx(); playState.mode='rev'; fbSessions.rc=fbNewSession(true); renderPlay(); window.scrollTo(0,0); }
-function layoutRevWrap(){
-  const wrap=$('revWrap'); if(!wrap) return;
-  const vp=$('v-play'), head=document.querySelector('.songhead');
-  if(!vp || !head){ wrap.style.top='120px'; return; }
-  const vr=vp.getBoundingClientRect(), hr=head.getBoundingClientRect();
-  /* v3.48: clamp as in layoutSheetWrap — never above head height + 6px. */
-  wrap.style.top=Math.max(Math.round(hr.bottom - vr.top + 6), (head.offsetTop||0) + (head.offsetHeight||0) + 6)+'px';
-}
-function renderRevChord(){
-  const el=$('v-play'); if(!el) return;
-  lockSongOverlay();
-  if(!fbSessions.rc) fbSessions.rc=fbNewSession(true);
-  let h='<div class="songroot">';
-  h+='<div class="songhead"><div class="stitle-row"><button class="ppill pback" onclick="backToPlayList()">← 一覧</button>'
-    +'<div class="stitle-main"><span class="stitle">コード逆引き</span></div></div></div>';
-  h+='<div class="guidewrap fbstable-wrap" id="revWrap">';
-  h+='<div class="gnote">指板をタップして押さえ方を作ると、コード名の候補が適合度順に出ます。左端のボタンで開放（○）とミュート（×）を切り替えます。分かる弦だけでも大丈夫です。候補をタップすると大きな図で確認できます。</div>';
-  /* v3.50 Item H: how to hunt a chord by ear — read it as the difference
-     from the plain triad (the B case is the worked example). */
-  h+='<div class="gseclbl" style="margin-top:14px">耳でコードを探る方法</div>'
+    +'<div class="gcaution">2つ以上の材料が一致したら確定。<b>最後は自分の耳。</b></div></div>';  h+='<div class="gseclbl" style="margin-top:14px">耳でコードを探る方法</div>'
     +'<div class="grow2"><span style="flex:none;font-weight:700;color:var(--acc)">1</span><div style="flex:1;min-width:0">ベース音を先に聞く。ベースがルートでない時点で別物（転回形か、別のコード）。</div></div>'
     +'<div class="grow2"><span style="flex:none;font-weight:700;color:var(--acc)">2</span><div style="flex:1;min-width:0">基準の三和音と違う音は、だいたい1つだけ。その音で正体が決まる。B の三和音（B・D#・F#）が基準なら：</div></div>'
     +'<div class="grow2"><span style="flex:1;min-width:0">長7度（A#）が混ざる</span><span style="font-weight:700">maj7</span></div>'
@@ -2937,15 +2901,7 @@ function renderRevChord(){
     +'<div class="grow2"><span style="flex:none;font-weight:700;color:var(--acc)">3</span><div style="flex:1;min-width:0">候補を実際に弾いて音源と重ね、合うものを耳で選ぶ。</div></div>'
     +'<div class="grow2"><span style="flex:none;font-weight:700;color:var(--acc)">4</span><div style="flex:1;min-width:0">2番など同じ構造の場所でも同じ色かを確認する（偶然と確定を分ける）。</div></div>'
     +'<div class="gnote" style="margin-top:8px">指板が分かっている時は下の指板入力で探せる。名前のない押さえ方には理論名が付く。</div>';
-  h+='<div id="rcBoard"></div><div class="fbnotes" id="rcNotes"></div><div class="fbcands" id="rcCands"></div>';
-  h+='<div style="margin-top:10px"><button class="btn small" onclick="fbClear(\'rc\')">クリア</button></div>';
-  h+='<div id="rcResult"></div>';
-  h+='</div></div>';
-  el.innerHTML=h;
-  fbRender('rc');
-  renderRevResult();
-  if(window.requestAnimationFrame) requestAnimationFrame(layoutRevWrap); else layoutRevWrap();
-  scheduleOverlayLayout();
+  return h;
 }
 function renderRevResult(){
   const box=$('rcResult'); if(!box) return;
@@ -2960,38 +2916,7 @@ function renderRevResult(){
     +'</div>';
   if(scrollSnap) fbRestoreScroll(scrollSnap);
 }
-/* chord chart page (v3.44): every root × every type in the engine's formula
-   table (12 × 22 = 264). Diagrams come from diagramSVG/getFingering — the
-   exact pipeline the song sheets use — so the chart can never disagree with
-   a sheet. Only the selected root's 22 cards are rendered at a time. */
 let chartRoot=0;
-function openChordChart(){ stopPlayFx(); playState.mode='chart'; chartRoot=0; renderPlay(); window.scrollTo(0,0); }
-function layoutChartWrap(){
-  const wrap=$('chartWrap'); if(!wrap) return;
-  const vp=$('v-play'), head=document.querySelector('.songhead');
-  if(!vp || !head){ wrap.style.top='120px'; return; }
-  const vr=vp.getBoundingClientRect(), hr=head.getBoundingClientRect();
-  /* v3.48: clamp as in layoutSheetWrap — never above head height + 6px. */
-  wrap.style.top=Math.max(Math.round(hr.bottom - vr.top + 6), (head.offsetTop||0) + (head.offsetHeight||0) + 6)+'px';
-}
-function renderChordChart(){
-  const el=$('v-play'); if(!el) return;
-  lockSongOverlay();
-  let h='<div class="songroot">';
-  h+='<div class="songhead"><div class="stitle-row"><button class="ppill pback" onclick="backToPlayList()">← 一覧</button>'
-    +'<div class="stitle-main"><span class="stitle">コード表</span></div></div></div>';
-  h+='<div class="guidewrap" id="chartWrap">';
-  h+='<div class="chartchips" id="chartChips">'
-    +NOTES.map((n,i)=>'<button class="tagchip chartchip'+(i===chartRoot?' on':'')+'" onclick="chartSelRoot('+i+')">'+n+'</button>').join('')
-    +'</div>';
-  h+='<div class="chartlegend">図は横向き：左端がナット、数字はフレット。○は開放弦、×はミュート</div>';
-  h+='<div class="chartgrid" id="chartGrid"></div>';
-  h+='</div></div>';
-  el.innerHTML=h;
-  renderChartGrid();
-  if(window.requestAnimationFrame) requestAnimationFrame(layoutChartWrap); else layoutChartWrap();
-  scheduleOverlayLayout();
-}
 function chartSelRoot(i){
   chartRoot=i;
   const chips=$('chartChips'); if(!chips) return;
@@ -3301,12 +3226,12 @@ function unlockSongOverlay(){
 /* v3.48: the app header (sticky, backdrop-filter) is display:none whenever
    any play sub-page is open — toggled here, in the same place that owns
    .songmode, so no translucent layer can ever sit over a sub-page. Modes
-   that do not take the fixed overlay (edit/drill/tuner) call this directly. */
+   that do not take the fixed overlay (edit/songreq) call this directly. */
 function setAppHeaderHidden(on){
   if(!document.body) return;
   document.body.classList.toggle('subpage', !!on);
 }
-function layoutSongOverlay(){ if(typeof playState==='undefined') return; if(playState.mode==='song' && playState.openId){ lockSongOverlay(); layoutSheetWrap(); } else if(playState.mode==='guide'){ lockSongOverlay(); layoutGuideWrap(); } else if(playState.mode==='rev'){ lockSongOverlay(); layoutRevWrap(); } else if(playState.mode==='chart'){ lockSongOverlay(); layoutChartWrap(); } }
+function layoutSongOverlay(){ if(typeof playState==='undefined') return; if(playState.mode==='song' && playState.openId){ lockSongOverlay(); layoutSheetWrap(); } else if(playState.mode==='code'){ lockSongOverlay(); layoutCodeWrap(); } }
 /* v3.48: sub-page scroller tops are measured from .songhead rects, which are
    stale mid-slide (the .view animation runs .28s) and before the head's flex
    rows settle. Re-measure immediately, on the next frame, when the view's
@@ -3423,7 +3348,7 @@ function renderSong(){
     const firstLn=sec.lines[0];
     if(firstLn && firstLn.type==='lyric') secStartIns='<button class="insbtn inscircle" onclick="playInsertChord(event,'+si+',0,0)" aria-label="先頭にコードを追加">＋</button>';
     else if(firstLn && firstLn.type==='bar') secStartIns=barInsHTML(si, 0, -1, 0, '先頭にコードを追加', true);
-    h+='<div class="sec-bar"><span class="sec-bar-left"><span class="sec-bar-name">'+(sec.name? esc(sec.name) : 'セクション '+(si+1))+'</span>'+secStartIns+'</span><button class="loopbtn'+(playState.loopSec===si?' on':'')+'" data-sec="'+si+'" onclick="playToggleLoop('+si+')">↻ ループ'+(playState.loopSec===si?' ON':'')+'</button></div>';
+    h+='<div class="sec-bar"><span class="sec-bar-left"><span class="sec-bar-name">'+(sec.name? esc(sec.name) : 'セクション '+(si+1))+'</span>'+secStartIns+'</span><button class="loopbtn'+(playState.loopSec===si?' on':'')+'" data-sec="'+si+'" onclick="playToggleLoop('+si+')">↻ ループ</button></div>';
     const lyrLines=(lyrMap[si]!=null? String(lyrMap[si]) : '').split('\n');
     let rowIdx=0;
     sec.lines.forEach((ln, li)=>{
@@ -3512,7 +3437,7 @@ function playToggleEasy(){ playState.easy=!playState.easy; renderSong(); }
 function playSetFont(v){ playState.font=+v; const sh=$('playSheet'); if(sh) sh.style.fontSize=(playState.font*16)+'px'; const l=$('fontLbl'); if(l) l.textContent=Math.round(playState.font*100)+'%'; }
 function playSetScrollSpeed(v){ playState.scrollSpeed=+v; const l=$('scrollSpdLbl'); if(l) l.textContent=v; }
 function updEffBpm(){ const e=effectiveBpm(); const a=$('effBpm'); if(a) a.textContent=e; const b=$('effBpmLbl'); if(b) b.textContent=e; }
-function playToggleLoop(i){ playState.loopSec=(playState.loopSec===i)? -1 : i; document.querySelectorAll('.loopbtn').forEach(b=>{ const on=+b.dataset.sec===playState.loopSec; b.classList.toggle('on', on); b.textContent='↻ ループ'+(on?' ON':''); }); }
+function playToggleLoop(i){ playState.loopSec=(playState.loopSec===i)? -1 : i; document.querySelectorAll('.loopbtn').forEach(b=>{ const on=+b.dataset.sec===playState.loopSec; b.classList.toggle('on', on); b.textContent='↻ ループ'; }); }
 /* ================= in-song chord editing (v3.17) =================
    The user edits what he sees: the panel works in DISPLAYED chord names (after capo/transpose);
    on apply the name is converted back to the stored (sounding) name before saving. */
@@ -3742,7 +3667,7 @@ function fbScrollSnapshot(){
   const card=$('dcard'); if(card) snap.card=card.scrollTop;
   /* v3.33: fingerboard interaction must never move the song sheet either */
   const sheet=$('sheetWrap'); if(sheet) snap.sheet=sheet.scrollTop;
-  const rev=$('revWrap'); if(rev) snap.rev=rev.scrollTop;
+  const rev=$('codeWrap'); if(rev) snap.rev=rev.scrollTop;
   if(document.documentElement) snap.doc=document.documentElement.scrollTop;
   if(document.body) snap.body=document.body.scrollTop;
   ['ce','rc'].forEach(id=>{
@@ -3760,7 +3685,7 @@ function fbRestoreScroll(snap){
     const board=box && box.querySelector? box.querySelector('.fretboard') : null;
     if(board) board.scrollLeft=snap.boards[id];
   });
-  const rev=$('revWrap'); if(rev && snap.rev!=null) rev.scrollTop=snap.rev;
+  const rev=$('codeWrap'); if(rev && snap.rev!=null) rev.scrollTop=snap.rev;
   const sheet=$('sheetWrap'); if(sheet && snap.sheet!=null) sheet.scrollTop=snap.sheet;
   const card=$('dcard'); if(card && snap.card!=null) card.scrollTop=snap.card;
   if(document.documentElement && snap.doc!=null) document.documentElement.scrollTop=snap.doc;
@@ -4159,7 +4084,7 @@ function scrollStep(ts){
 function startScroll(){ if(playState.scrolling) return; playState.scrolling=true; scrollLast=0; const wrap=$('sheetWrap'); scrollPos=wrap? wrap.scrollTop : 0; scrollLastWritten=scrollPos; scrollRaf=requestAnimationFrame(scrollStep); const bd=$('scrollBadge'); if(bd) bd.classList.remove('off'); }
 function stopScroll(){ playState.scrolling=false; scrollPos=null; scrollLastWritten=null; if(scrollRaf) cancelAnimationFrame(scrollRaf); scrollRaf=null; const bd=$('scrollBadge'); if(bd) bd.classList.add('off'); }
 function toggleScroll(){ if(playState.scrolling) stopScroll(); else startScroll(); }
-function stopPlayFx(){ try{ stopMetro(); }catch(e){} try{ stopScroll(); }catch(e){} try{ stopDrillAuto(); }catch(e){} try{ stopTuner(); }catch(e){} try{ unlockSongOverlay(); }catch(e){} }
+function stopPlayFx(){ try{ stopMetro(); }catch(e){} try{ stopScroll(); }catch(e){} try{ stopDrillAuto(); }catch(e){} try{ unlockSongOverlay(); }catch(e){} }
 /* editor */
 function playNewSong(){ stopPlayFx(); playState.mode='edit'; playState.editingId=null; renderSongEditor(); window.scrollTo(0,0); }
 function playEditSong(id){ stopPlayFx(); playState.mode='edit'; playState.editingId=id; renderSongEditor(); window.scrollTo(0,0); }
@@ -4262,7 +4187,9 @@ function playDeleteSong(id){
 
 /* ================= practice: chord drill ================= */
 const DRILL_POOL=['E','F#','B','Bm','D#m','C#m','A','D','G','C','Am','Em','F','Dm','G7','A7','D7','E7','Am7','Em7','Dm7','Cmaj7','Gmaj7','Fmaj7'];
-function openDrill(){ stopPlayFx(); playState.mode='drill'; drillState.idx=0; drillState.shown=1; drillState.ok=0; drillState.ng=0; renderPlay(); window.scrollTo(0,0); }
+/* v3.57: the drill is the コード練習 pill of the コード page (mode 'code',
+   codeTab 'drill') — there is no standalone drill page any more. */
+function inDrill(){ return playState.mode==='code' && codeTab==='drill'; }
 function drillChord(){ return DRILL_POOL[drillState.idx % DRILL_POOL.length]; }
 function bumpDrillTotal(){
   const cur=(data.songMeta||{})['__drill']||{plays:0, last:0, u:0};
@@ -4271,7 +4198,7 @@ function bumpDrillTotal(){
 }
 function drillAdvance(){
   drillState.idx=(drillState.idx+1)%DRILL_POOL.length; drillState.shown++;
-  if(playState.mode==='drill') renderDrill();
+  if(inDrill()) renderDrill();
 }
 function drillJudge(ok){
   if(ok) drillState.ok++; else drillState.ng++;
@@ -4284,19 +4211,18 @@ function drillSetAuto(sec){
   stopDrillAuto();
   if(sec>0){
     drillState.auto=true; drillState.autoSec=sec;
-    drillState.timer=setInterval(()=>{ if(playState.mode==='drill') drillAdvance(); else stopDrillAuto(); }, sec*1000);
+    drillState.timer=setInterval(()=>{ if(inDrill()) drillAdvance(); else stopDrillAuto(); }, sec*1000);
   }
   renderDrill();
 }
 function stopDrillAuto(){ if(drillState.timer){ clearInterval(drillState.timer); drillState.timer=null; } drillState.auto=false; }
-function renderDrill(){
-  const el=$('v-play'); if(!el) return;
+/* The drill body as a コード page panel (the page chrome — back pill,
+   title, pills — replaces the old standalone page's own header). */
+function drillPanelHTML(){
   const chord=drillChord();
   const total=drillState.ok+drillState.ng;
   const drillMeta=(data.songMeta||{})['__drill']; const drillTotal=drillMeta? (+drillMeta.plays||0):0;
-  let h='<div style="margin-bottom:10px"><button class="btn small" onclick="backToPlayList()">← 曲一覧</button></div>';
-  h+='<div class="secttl">コード練習</div>';
-  h+='<div class="card"><div class="drillbig">'
+  let h='<div class="card"><div class="drillbig">'
     +'<div style="font-size:.85em;color:var(--sub)">'+drillState.shown+' 個目 ／ 全 '+DRILL_POOL.length+' コードを循環</div>'
     +'<div class="drillname">'+esc(chord)+(drillState.easy && EASY_SHAPES[chord]?' <span style="font-size:.42em;color:#8a6d1a">簡易</span>':'')+'</div>'
     +'<div class="drilldiag" style="margin-top:12px">'+diagramSVG(chord,{easy:drillState.easy, scale:5})+'</div>'
@@ -4309,310 +4235,13 @@ function renderDrill(){
     +'<div style="font-size:.82em;color:var(--sub);margin-top:6px">自動で次へ</div>'
     +'<div class="chiprow"><button class="tagchip'+(!drillState.auto?' on':'')+'" onclick="drillSetAuto(0)">手動</button><button class="tagchip'+(drillState.auto&&drillState.autoSec===4?' on':'')+'" onclick="drillSetAuto(4)">4秒</button><button class="tagchip'+(drillState.auto&&drillState.autoSec===8?' on':'')+'" onclick="drillSetAuto(8)">8秒</button></div>'
     +'</div>';
-  el.innerHTML=h;
+  return h;
 }
-/* ================= tuner ================= */
-const TUNER_STRINGS=[
- {label:'6弦', note:'E2', freq:82.41},
- {label:'5弦', note:'A2', freq:110.00},
- {label:'4弦', note:'D3', freq:146.83},
- {label:'3弦', note:'G3', freq:196.00},
- {label:'2弦', note:'B3', freq:246.94},
- {label:'1弦', note:'E4', freq:329.63}
-];
-const NOTE_NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-function centsBetween(f, ref){ return 1200*Math.log2(f/ref); }
-function noteFromFreq(f){
-  if(!f || f<=0) return null;
-  const midiExact=69+12*Math.log2(f/440);
-  const midi=Math.round(midiExact);
-  const name=NOTE_NAMES[((midi%12)+12)%12]+(Math.floor(midi/12)-1);
-  const cents=Math.round((midiExact-midi)*1000)/10;
-  const targetFreq=440*Math.pow(2,(midi-69)/12);
-  return {name:name, midi:midi, cents:cents, targetFreq:targetFreq};
-}
-function closestString(f){
-  let best=null;
-  TUNER_STRINGS.forEach((st,i)=>{ const c=centsBetween(f, st.freq); if(!best || Math.abs(c)<Math.abs(best.cents)) best={index:i, label:st.label, note:st.note, freq:st.freq, cents:Math.round(c*10)/10}; });
-  return best;
-}
-function openTuner(){ stopPlayFx(); playState.mode='tuner'; renderPlay(); window.scrollTo(0,0); if(!tunerState.denied) startTunerMic(); }
-const TUNER_DENIED_MSG='マイクが使えない。設定で許可するか、弦ボタンで基準音を聞いて合わせられます。';
-function bubbleLeftPct(cents){
-  const c=Math.max(-50, Math.min(50, +cents||0));
-  return 50 + (c/50)*38;
-}
-function tunerStrBtn(i){
-  const st=TUNER_STRINGS[i];
-  const letter=st.note.replace(/[0-9]/g,'');
-  return '<button class="tgt-sbtn" id="tgtb-'+i+'" onclick="tunerTapString('+i+')"><span class="tgt-letter">'+letter+'</span><span class="tgt-slabel">'+esc(st.label)+'</span><span class="tgt-check">✓</span></button>';
-}
-function tunerHeadSVG(){
-  const nutX=[71,81,91,101,111,119];
-  const pegPos=[{x:34,y:146},{x:30,y:96},{x:34,y:46},{x:156,y:46},{x:160,y:96},{x:156,y:146}];
-  let s='<svg width="190" height="230" viewBox="0 0 190 230" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">';
-  s+='<defs><linearGradient id="tgtHg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b4226"/><stop offset="1" stop-color="#4a2c17"/></linearGradient></defs>';
-  s+='<path d="M48,14 L142,14 C140,80 132,128 124,168 L124,230 L66,230 L66,168 C58,128 50,80 48,14 Z" fill="url(#tgtHg)" stroke="#2e1c0e" stroke-width="2"/>';
-  pegPos.forEach(p=>{ s+='<circle cx="'+p.x+'" cy="'+p.y+'" r="9" fill="#2a251f" stroke="#574c3a" stroke-width="1.5"/><circle cx="'+p.x+'" cy="'+p.y+'" r="3.2" fill="#a99e8c"/>'; });
-  nutX.forEach((x,i)=>{ const p=pegPos[i]; s+='<line x1="'+x+'" y1="167" x2="'+p.x+'" y2="'+p.y+'" stroke="#b9ac93" stroke-width="'+(i<3?1.5:1)+'"/>'; });
-  s+='<rect x="66" y="163" width="58" height="6" rx="2" fill="#d8cfb8"/>';
-  nutX.forEach((x,i)=>{ s+='<line x1="'+x+'" y1="169" x2="'+x+'" y2="230" stroke="#b9ac93" stroke-width="'+(i<3?1.5:1)+'"/>'; });
-  s+='</svg>';
-  return s;
-}
-function tunerPaintButtons(){
-  TUNER_STRINGS.forEach((st,i)=>{
-    const b=$('tgtb-'+i); if(!b) return;
-    b.classList.toggle('sel', tunerState.target===i);
-    b.classList.toggle('done', !!tunerState.done[i]);
-  });
-  const all=TUNER_STRINGS.every((st,i)=>tunerState.done[i]);
-  const pill=$('tunerAllDone'); if(pill) pill.style.display=all? 'block':'none';
-}
-function tunerSetAuto(on){ tunerState.auto=!!on; tunerState.holdMs=0; }
-function tunerTapString(i){
-  tunerState.target=i; tunerState.holdMs=0;
-  tunerState.freqHist=[]; tunerState.smoothCents=null; tunerState._smTarget=-1;
-  tunerState.manualUntil=performance.now()+4000;
-  tunerPaintButtons();
-  playRefTone(TUNER_STRINGS[i].freq);
-}
-function tunerResetStrings(){ tunerState.done={}; tunerState.target=0; tunerState.holdMs=0; tunerState.freqHist=[]; tunerState.smoothCents=null; tunerState._smTarget=-1; tunerPaintButtons(); }
-function tunerMicBtnTap(){ tunerState.denied=false; startTunerMic(); }
-function tunerDrawTrace(){
-  const cv=$('tunerTrace'); if(!cv || !cv.getContext) return;
-  const ctx=cv.getContext('2d'); if(!ctx) return;
-  const W=cv.width, H=cv.height;
-  ctx.clearRect(0,0,W,H);
-  const tr=tunerState.trace; if(tr.length<2) return;
-  const off=60-tr.length;
-  ctx.beginPath();
-  let started=false;
-  tr.forEach((c,idx)=>{
-    if(c===null || c===undefined){ started=false; return; }
-    const x=(off+idx)/59*W;
-    const y=H/2 - (Math.max(-50,Math.min(50,c))/50)*(H/2-4);
-    if(!started){ ctx.moveTo(x,y); started=true; } else ctx.lineTo(x,y);
-  });
-  ctx.strokeStyle=tunerState.lastInTune? '#46a758' : '#d8a24a';
-  ctx.lineWidth=2; ctx.stroke();
-}
-function playRefTone(freq){
-  try{
-    const Ctx=window.AudioContext||window.webkitAudioContext; if(!Ctx) return;
-    tunerState.refCtx=tunerState.refCtx||new Ctx(); const ctx=tunerState.refCtx;
-    if(ctx.state==='suspended') ctx.resume();
-    const t=ctx.currentTime;
-    [['sine',0.22],['triangle',0.10]].forEach(pair=>{
-      const o=ctx.createOscillator(), g=ctx.createGain();
-      o.type=pair[0]; o.frequency.setValueAtTime(freq, t);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(pair[1], t+0.02); g.gain.exponentialRampToValueAtTime(0.0001, t+1.5);
-      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+1.55);
-    });
-  }catch(e){}
-}
-function renderTuner(){
-  const el=$('v-play'); if(!el) return;
-  const running=tunerState.running;
-  let h='<div class="tgt-head"><button class="btn small" onclick="backToPlayList()">← 一覧</button>'
-    +'<div class="secttl" style="margin:0">チューナー</div>'
-    +'<label class="tgt-autolbl">自動<span class="tgt-switch"><input type="checkbox" id="tunerAutoSw" '+(tunerState.auto?'checked':'')+' onchange="tunerSetAuto(this.checked)"><span class="tgt-track"><span class="tgt-knob"></span></span></span></label></div>';
-  h+='<div class="tgt-stage" id="tunerStage">'
-    +'<span class="tgt-flat">♭</span><span class="tgt-sharp">♯</span>'
-    +'<div class="tgt-center" id="tunerLine"></div>'
-    +'<canvas id="tunerTrace" width="600" height="90"></canvas>'
-    +'<div class="tgt-bubble" id="tunerBubble"><span id="tunerBubbleTxt"></span></div>'
-    +'<div class="tgt-msg" id="tunerMsg">'+(running? '弦を弾いて' : 'マイクを開始して弦を弾いて')+'</div>'
-    +'<div class="tgt-notepill" id="tunerNotePill" style="visibility:hidden">—</div>'
-    +'</div>';
-  h+='<div class="note" id="tunerStatus" style="margin-top:8px">'+(tunerState.denied? esc(TUNER_DENIED_MSG) : (running? '測定中… 弦を1本だけ弾いてください。' : 'マイクは自動で始まります。'))+'</div>'
-    +'<div class="btnrow" id="tunerMicRow" style="margin-top:6px;'+(running?'display:none':'')+'"><button class="btn small" id="tunerMicBtn" onclick="tunerMicBtnTap()">マイクを開始</button></div>';
-  h+='<div class="tgt-headrow"><div class="tgt-col">'
-    +tunerStrBtn(2)+tunerStrBtn(1)+tunerStrBtn(0)
-    +'</div><div class="tgt-headsvg">'+tunerHeadSVG()+'</div><div class="tgt-col">'
-    +tunerStrBtn(3)+tunerStrBtn(4)+tunerStrBtn(5)
-    +'</div></div>';
-  h+='<div id="tunerAllDone" style="display:none;text-align:center;margin-top:10px"><button class="tgt-redo" onclick="tunerResetStrings()">最初からやり直す</button></div>';
-  h+='<div class="note" style="margin-top:10px">弦ボタンをタップすると基準音が鳴ります。自動オンでは、弾いた弦を自動で選んで判定します。</div>';
-  el.innerHTML=h;
-  tunerPaintButtons();
-  tunerDrawTrace();
-}
-function autoCorrelate(buf, sampleRate){
-  let SIZE=buf.length, rms=0;
-  for(let i=0;i<SIZE;i++) rms+=buf[i]*buf[i];
-  rms=Math.sqrt(rms/SIZE);
-  if(rms<0.008) return -1;
-  let r1=0, r2=SIZE-1;
-  const th=0.2;
-  for(let i=0;i<SIZE/2;i++){ if(Math.abs(buf[i])<th){ r1=i; break; } }
-  for(let i=1;i<SIZE/2;i++){ if(Math.abs(buf[SIZE-i])<th){ r2=SIZE-i; break; } }
-  const b=buf.slice(r1, r2); const N=b.length; if(N<32) return -1;
-  const lagMin=Math.max(2, Math.floor(sampleRate/450));
-  const lagMax=Math.min(N-2, Math.ceil(sampleRate/60));
-  if(lagMax<=lagMin) return -1;
-  const corrN=Math.min(N, lagMax+2);
-  const corr=new Array(corrN).fill(0);
-  for(let lag=0; lag<corrN; lag++){ let sum=0; for(let i=0;i<N-lag;i++) sum+=b[i]*b[i+lag]; corr[lag]=sum; }
-  let d=0; while(d<corrN-1 && corr[d]>corr[d+1]) d++;
-  const start=Math.max(d, lagMin);
-  let maxVal=-1, maxPos=-1;
-  for(let i=start;i<=lagMax;i++){ if(corr[i]>maxVal){ maxVal=corr[i]; maxPos=i; } }
-  if(maxPos<=0) return -1;
-  /* octave guard: if half the lag correlates nearly as strongly, the true period is the shorter one */
-  for(let rep=0; rep<2; rep++){
-    const half=Math.round(maxPos/2);
-    if(half<lagMin) break;
-    const lo=Math.max(lagMin, Math.floor(half*0.97)), hi=Math.min(lagMax, Math.ceil(half*1.03));
-    let hv=-1, hp=-1;
-    for(let i=lo;i<=hi;i++){ if(corr[i]>hv){ hv=corr[i]; hp=i; } }
-    if(hp>0 && hv>=0.92*maxVal){ maxPos=hp; maxVal=hv; } else break;
-  }
-  let T0=maxPos;
-  const x1=corr[T0-1]||0, x2=corr[T0], x3=corr[T0+1]||0;
-  const a=(x1+x3-2*x2)/2, bb=(x3-x1)/2;
-  if(a) T0=T0-bb/(2*a);
-  return sampleRate/T0;
-}
-function tunerUpdate(){
-  if(!tunerState.running) return;
-  tunerState.raf=requestAnimationFrame(tunerUpdate);
-  const now=performance.now();
-  if(now-tunerState.lastUpd<50) return;
-  const dt=tunerState.lastFrameTs? Math.min(500, now-tunerState.lastFrameTs) : 50;
-  tunerState.lastUpd=now; tunerState.lastFrameTs=now;
-  if(!tunerState.analyser) return;
-  const bubble=$('tunerBubble'); if(!bubble) return;
-  const bTxt=$('tunerBubbleTxt'), msg=$('tunerMsg'), pill=$('tunerNotePill'), line=$('tunerLine');
-  const buf=new Float32Array(tunerState.analyser.fftSize);
-  tunerState.analyser.getFloatTimeDomainData(buf);
-  const freq=autoCorrelate(buf, tunerState.ctx.sampleRate);
-  if(freq<=0 || freq<40 || freq>1200){
-    tunerState.freqHist=[]; tunerState.smoothCents=null; tunerState._smTarget=-1;
-    tunerState.trace.push(null); if(tunerState.trace.length>60) tunerState.trace.shift();
-    tunerState.holdMs=0; tunerState.lastInTune=false;
-    bubble.style.left='50%'; bubble.className='tgt-bubble';
-    if(bTxt) bTxt.textContent='';
-    if(msg){ msg.textContent='弦を弾いて'; msg.className='tgt-msg'; }
-    if(pill) pill.style.visibility='hidden';
-    if(line) line.classList.remove('hit');
-    tunerDrawTrace();
-    return;
-  }
-  /* smoothing: median of last 3 raw freqs, then EMA on cents (display + done detection) */
-  tunerState.freqHist.push(freq); if(tunerState.freqHist.length>3) tunerState.freqHist.shift();
-  const fh=tunerState.freqHist.slice().sort((a,b)=>a-b);
-  const medFreq=fh[Math.floor(fh.length/2)];
-  const info=noteFromFreq(medFreq); if(!info) return;
-  if(tunerState.auto && now>tunerState.manualUntil){
-    const cs=closestString(medFreq);
-    if(cs && Math.abs(cs.cents)<=300 && cs.index!==tunerState.target){ tunerState.target=cs.index; tunerState.holdMs=0; tunerPaintButtons(); }
-  }
-  const ti=tunerState.target;
-  const rawCents=centsBetween(medFreq, TUNER_STRINGS[ti].freq);
-  if(tunerState.smoothCents==null || tunerState._smTarget!==ti){ tunerState.smoothCents=rawCents; tunerState._smTarget=ti; }
-  else tunerState.smoothCents+=0.4*(rawCents-tunerState.smoothCents);
-  const cents=tunerState.smoothCents;
-  const ac=Math.abs(cents);
-  const inTune=ac<=6;
-  tunerState.lastInTune=inTune;
-  tunerState.trace.push(Math.max(-50, Math.min(50, cents))); if(tunerState.trace.length>60) tunerState.trace.shift();
-  bubble.style.left=bubbleLeftPct(cents)+'%';
-  bubble.className='tgt-bubble'+(inTune? ' hit' : (ac>25? ' far' : (ac<=10? ' near' : '')));
-  if(bTxt) bTxt.textContent=inTune? '✓' : String(Math.round(cents));
-  if(line) line.classList.toggle('hit', inTune);
-  if(msg){
-    if(inTune){ msg.textContent='合ってる'; msg.className='tgt-msg hit'; }
-    else if(cents<0){ msg.textContent=Math.round(cents)+' チューンアップ'; msg.className='tgt-msg low'; }
-    else{ msg.textContent='+'+Math.round(cents)+' チューンダウン'; msg.className='tgt-msg high'; }
-  }
-  if(pill){ pill.style.visibility='visible'; pill.textContent=info.name+' ・ '+medFreq.toFixed(1)+' Hz'; }
-  if(!tunerState.done[ti]){
-    if(inTune){
-      tunerState.holdMs+=dt;
-      if(tunerState.holdMs>=600){
-        tunerState.done[ti]=true; tunerState.holdMs=0;
-        if(tunerState.auto){
-          let nxt=-1;
-          for(let k=1;k<=6;k++){ const cand=(ti+k)%6; if(!tunerState.done[cand]){ nxt=cand; break; } }
-          if(nxt>=0){ tunerState.target=nxt; tunerState.manualUntil=now+2500; }
-        }
-        tunerPaintButtons();
-      }
-    } else tunerState.holdMs=0;
-  }
-  tunerDrawTrace();
-}
-function tunerStreamLive(){
-  if(!tunerState.stream) return false;
-  try{ const ts=tunerState.stream.getAudioTracks(); return ts.length>0 && ts[0].readyState==='live'; }catch(e){ return false; }
-}
-function releaseTunerStream(){
-  if(tunerState.stream){ try{ tunerState.stream.getTracks().forEach(t=>t.stop()); }catch(e){} tunerState.stream=null; }
-}
-async function startTunerMic(){
-  const stEl=$('tunerStatus');
-  if(tunerState.running || tunerState.starting) return;
-  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-    tunerState.denied=true;
-    if(stEl) stEl.textContent=TUNER_DENIED_MSG;
-    const row0=$('tunerMicRow'); if(row0) row0.style.display='';
-    return;
-  }
-  tunerState.starting=true;
-  const gen=++tunerState.gen;
-  try{
-    let stream=tunerState.stream;
-    if(!tunerStreamLive()){
-      /* no live held stream: acquire (re-prompt only happens here) */
-      if(stream) releaseTunerStream();
-      stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
-      tunerState.stream=stream; /* hold for the page session even if the user already left */
-      if(gen!==tunerState.gen || playState.mode!=='tuner') return;
-    }
-    const Ctx=window.AudioContext||window.webkitAudioContext;
-    if(!tunerState.ctx || tunerState.ctx.state==='closed') tunerState.ctx=new Ctx();
-    if(tunerState.ctx.state==='suspended') await tunerState.ctx.resume();
-    if(gen!==tunerState.gen || playState.mode!=='tuner') return;
-    if(tunerState.src){ try{ tunerState.src.disconnect(); }catch(e){} tunerState.src=null; }
-    const src=tunerState.ctx.createMediaStreamSource(stream);
-    tunerState.src=src;
-    tunerState.analyser=tunerState.ctx.createAnalyser(); tunerState.analyser.fftSize=4096;
-    src.connect(tunerState.analyser);
-    tunerState.running=true; tunerState.lastUpd=0; tunerState.lastFrameTs=0;
-    tunerState.freqHist=[]; tunerState.smoothCents=null;
-    const row=$('tunerMicRow'); if(row) row.style.display='none';
-    const msg=$('tunerMsg'); if(msg && msg.textContent.indexOf('マイクを開始')===0){ msg.textContent='弦を弾いて'; }
-    if(stEl) stEl.textContent='測定中… 弦を1本だけ弾いてください。';
-    tunerState.raf=requestAnimationFrame(tunerUpdate);
-  }catch(e){
-    const nm=e&&e.name;
-    if(nm==='NotAllowedError' || nm==='SecurityError'){
-      tunerState.denied=true;
-      if(stEl) stEl.textContent=TUNER_DENIED_MSG;
-    }else{
-      tunerState.denied=false;
-      if(stEl) stEl.textContent='マイクを開始できませんでした。ボタンから再試行できます。';
-    }
-    const row=$('tunerMicRow'); if(row) row.style.display='';
-  }finally{
-    tunerState.starting=false;
-  }
-}
-function stopTuner(){
-  tunerState.gen++; tunerState.starting=false;
-  tunerState.running=false; tunerState.holdMs=0;
-  tunerState.freqHist=[]; tunerState.smoothCents=null;
-  if(tunerState.raf){ cancelAnimationFrame(tunerState.raf); tunerState.raf=null; }
-  /* keep the stream held for the page session (iOS re-prompts if tracks are stopped);
-     only the analysis loop and the source node are torn down here */
-  if(tunerState.src){ try{ tunerState.src.disconnect(); }catch(e){} tunerState.src=null; }
-  tunerState.analyser=null;
-  const row=$('tunerMicRow'); if(row) row.style.display='';
-  const b=$('tunerMicBtn'); if(b) b.textContent='マイクを開始';
-}
-window.addEventListener('pagehide', ()=>{ releaseTunerStream(); });
-function toggleTunerMic(){ if(tunerState.running) stopTuner(); else tunerMicBtnTap(); }
+/* Drill interactions re-render through here: rebuild the コード page
+   (the drill pill stays selected; codeWrap scroll resets, which is fine
+   for a one-card panel). */
+function renderDrill(){ if(inDrill()) renderCodePage(); }
+/* v3.57: the tuner (page, mic pitch detection, reference tones) is removed entirely. */
 
 /* ================= relay + sync ================= */
 const LS_RELAY='music.relay';
@@ -4650,7 +4279,7 @@ async function syncNow(reason){
     if(changed) await relayCall('put', DRIVE_FILE_NAME, JSON.stringify(merged));
     data=merged; storeSet(LS_DATA, JSON.stringify(data));
     syncStatus='synced'; lastSyncAt=Date.now();
-    renderRec(); renderLib(); renderArtists();
+    renderRec(); renderArtists();
     /* v3.33: background sync must never rebuild an open 弾く sub-view. The
        merge above already updated the data layer, but renderPlay() here used
        to rebuild the open song sheet (a fresh #sheetWrap starts at
@@ -4767,7 +4396,13 @@ const UPD_PLACE_KEY='musicUpdPlace';
 function stashPlaceBeforeReload(target){
   try{
     const songId=(typeof playState!=='undefined' && playState && playState.mode==='song')? (playState.openId||null) : null;
-    sessionStorage.setItem(UPD_PLACE_KEY, JSON.stringify({view:curView, songId:songId, from:APP_VERSION, to:target, at:Date.now()}));
+    /* v3.57: also stash the play sub-mode (+ コード pill) so an update
+       reload can land back where the user was. Stashes written by older
+       versions carry no playMode; stashes naming a pre-consolidation mode
+       (chart/rev/guide/drill/tuner) are mapped onto the コード page in
+       restorePlaceAfterUpdate. */
+    const playMode=(typeof playState!=='undefined' && playState && curView==='play')? (playState.mode||null) : null;
+    sessionStorage.setItem(UPD_PLACE_KEY, JSON.stringify({view:curView, songId:songId, playMode:playMode, codeTab:(typeof codeTab!=='undefined'? codeTab : null), from:APP_VERSION, to:target, at:Date.now()}));
   }catch(e){}
 }
 function reopenSongForRestore(id){
@@ -4789,6 +4424,19 @@ function restorePlaceAfterUpdate(){
   if(st.songId){
     if(curView!=='play') go('play', true);
     reopenSongForRestore(st.songId);
+    return;
+  }
+  /* v3.57 fallback: a stash naming a play sub-page lands on the コード
+     page. Legacy pre-consolidation modes map to their pill (the tuner no
+     longer exists, so it falls back to the コード page's first pill,
+     コード表); anything unknown simply stays on the play list. */
+  if(st.playMode && st.playMode!=='list'){
+    const legacy={chart:'chart', rev:'rev', guide:'howto', drill:'drill', tuner:'chart'};
+    const tab=(st.playMode==='code')? st.codeTab : legacy[st.playMode];
+    if(tab){
+      if(curView!=='play') go('play', true);
+      openCode(tab);
+    }
   }
 }
 function selfUpdate(fromFg){
@@ -4811,7 +4459,7 @@ function selfUpdate(fromFg){
 function boot(){
   $('verBadge').textContent='v'+APP_VERSION;
   applyUi(); renderBell(); initSwipe(); initSheetSwipe();
-  renderRec(); renderLib(); renderSet(); renderArtists(); renderSyncStatus(); try{ renderPlay(); }catch(e){}
+  renderRec(); renderSet(); renderArtists(); renderSyncStatus(); try{ renderPlay(); }catch(e){}
   loadRequests(); /* v3.47: fetch requests at boot too, so the bell badge/panel can show completions (zukan-style notifications) */
   const veil=$('veil'); if(veil){ veil.style.opacity='0'; setTimeout(()=>veil.remove(), 700); }
   if(relayReady()) syncNow('startup');
