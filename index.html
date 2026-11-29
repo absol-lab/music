@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.81">
+<meta name="app-version" content="3.82">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -791,7 +791,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.81';
+const APP_VERSION='3.82';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 /* v3.80: toast, transplanted from the zukan app — same mechanism:
@@ -2338,6 +2338,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.82','2026-11-29','セクションの「既存のセクションに貼る」を1回の操作にした：貼り付け先を選んでボタンを押せば、その場でコードが移る（確認画面は廃止）。貼り付けはコードだけの移行で歌詞は変わらず、間違えても貼り直せる。終わると「コードを移しました」の表示が一瞬出る'],
  ['3.81','2026-11-29','セクションのコードだけ貼り付けで、コピー元と貼り付け先のコードの数が食い違う行の置き方を直した：コピー元でのコードの位置を歌詞の長さに対する割合で測り、貼り付け先でも同じ割合の位置に置く。行末にコードがぶら下がらなくなり、コードの固まりが歌詞の流れに沿って移る。コード数が一致する行と小節だけの行は今までどおり'],
  ['3.80','2026-11-29','リクエストを送ると、その場で「リクエスト済み」の表示が出るようにした（図鑑アプリと同じトースト）。セクションコピーのパネルは、開いた時点で「既存のセクションに貼る」が選ばれた状態にした。繰り返し（×）のボタンと ×N のバッジは、行の一番最後のコードの右に、コード図と高さを揃えて出すようにした'],
  ['3.79','2026-11-29','セクションの「既存のセクションに貼る」はコードだけを移すようにした：貼り付け先の歌詞は一切変わらず、行ごとにコードだけがコピー元から移る。小節だけの行は丸ごと移り、×N の繰り返しもコードと一緒に移る。行数が食い違う場合は短い方に合わせ、余った行はそのまま残る。「新しく作る」複製は今までどおり歌詞ごとコピーする'],
@@ -4921,7 +4922,7 @@ function playCopySection(e, si){
      v3.79: paste moves CHORDS ONLY — the target's lyrics never
      change (see applyChordsOnlyPaste). 'new' still copies the whole
      section, lyrics included. */
-  secCopyCtx={si:si, songId:song.id, srcKind:src.kind, sections:sections, consumed:false, srcText:src.text, secName:(sec.name||''), mode:'paste', targetSi:-1, targetName:'', confirming:false};
+  secCopyCtx={si:si, songId:song.id, srcKind:src.kind, sections:sections, consumed:false, srcText:src.text, secName:(sec.name||''), mode:'paste', targetSi:-1, targetName:''};
   const srcLabel=esc(sec.name||('セクション '+(si+1)));
   let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">セクションをコピー</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
   /* v3.78: paste sits on the LEFT, new on the RIGHT (the user's
@@ -4949,11 +4950,12 @@ function playCopySection(e, si){
   }
   h+='<div class="note" id="scPasteErr" style="color:#e5484d;display:none;margin-top:4px">貼り付け先を選んでください</div>';
   h+='</div>';
-  h+='<div id="scConfirm" style="display:none;margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><div class="note" id="scConfirmText" style="margin-bottom:8px"></div><div class="btnrow"><button class="btn primary" id="scConfirmBtn" onclick="playConfirmSectionPaste()">コードを移す</button><button class="btn" onclick="secCopyCancelConfirm()">やめる</button></div></div>';
-  /* v3.78: the apply row carries an id so the confirmation state can
-     hide it — the panel used to show BOTH button rows at once
-     （上書きする／やめる above 貼り付ける／キャンセル）. */
-  h+='<div class="btnrow" id="scApplyRow"><button class="btn primary" id="scApplyBtn" onclick="playApplySectionCopy()" disabled>貼り付ける</button><button class="btn" onclick="closeDetail()">キャンセル</button></div>';
+  /* v3.82: one step, one button row. Paste mode used to detour
+     through a confirmation stage (v3.73–v3.81); the paste moves
+     chords only, never touches the target's lyrics and can simply
+     be redone, so the confirmation was dropped — pick a target and
+     the apply button commits immediately (playExecuteSectionPaste). */
+  h+='<div class="btnrow" id="scApplyRow"><button class="btn primary" id="scApplyBtn" onclick="playApplySectionCopy()" disabled>コードを移す</button><button class="btn" onclick="closeDetail()">キャンセル</button></div>';
   openSheet(h);
   /* v3.80: sync the toggle, panes and apply button to the default
      (paste) mode — the same end state as tapping the left pill. */
@@ -4961,9 +4963,7 @@ function playCopySection(e, si){
 }
 function secCopyMode(m){
   const ctx=secCopyCtx; if(!ctx) return;
-  ctx.mode=m; ctx.confirming=false;
-  const conf=$('scConfirm'); if(conf) conf.style.display='none';
-  const ar=$('scApplyRow'); if(ar) ar.style.display='';
+  ctx.mode=m;
   const bn=$('scModeNew'), bp=$('scModePaste');
   if(bn) bn.classList.toggle('on', m==='new');
   if(bp) bp.classList.toggle('on', m==='paste');
@@ -4971,22 +4971,15 @@ function secCopyMode(m){
   if(np) np.style.display= m==='new'? '' : 'none';
   if(pp) pp.style.display= m==='paste'? '' : 'none';
   const ab=$('scApplyBtn');
-  if(ab){ ab.textContent= m==='new'? '複製する' : '貼り付ける'; ab.disabled= m==='paste' && ctx.targetSi<0; }
+  if(ab){ ab.textContent= m==='new'? '複製する' : 'コードを移す'; ab.disabled= m==='paste' && ctx.targetSi<0; }
 }
 function secCopyTarget(j){
   const ctx=secCopyCtx; if(!ctx || j===ctx.si) return;
   ctx.targetSi=j;
   ctx.targetName=(ctx.sections[j] && ctx.sections[j].name)||'';
-  ctx.confirming=false;
-  const conf=$('scConfirm'); if(conf) conf.style.display='none';
   ctx.sections.forEach((s2,k)=>{ const c=$('scTgt-'+k); if(c) c.classList.toggle('on', k===j); });
   const err=$('scPasteErr'); if(err) err.style.display='none';
   const ab=$('scApplyBtn'); if(ab) ab.disabled=false;
-}
-function secCopyCancelConfirm(){
-  const ctx=secCopyCtx; if(ctx) ctx.confirming=false;
-  const conf=$('scConfirm'); if(conf) conf.style.display='none';
-  const ar=$('scApplyRow'); if(ar) ar.style.display='';
 }
 function secCopyPick(name){ const inp=$('scName'); if(inp) inp.value=name; secCopyNameInput(); }
 function secCopyNameInput(){
@@ -4997,16 +4990,11 @@ function secCopyNameInput(){
 function playApplySectionCopy(){
   const ctx=secCopyCtx; if(!ctx || ctx.consumed) return;
   if(ctx.mode==='paste'){
-    /* v3.73: paste needs a target, then an explicit overwrite
-       confirmation naming the target before anything is written. */
+    /* v3.82: no confirmation stage — a target plus this one tap
+       commits immediately (playExecuteSectionPaste). Without a
+       target the tap only flags the hint and writes nothing. */
     if(ctx.targetSi<0 || ctx.targetSi===ctx.si){ const err=$('scPasteErr'); if(err) err.style.display=''; return; }
-    const tgt=ctx.sections[ctx.targetSi]; if(!tgt) return;
-    ctx.confirming=true;
-    const ct=$('scConfirmText');
-    if(ct) ct.innerHTML='『<b>'+esc(tgt.name||('セクション '+(ctx.targetSi+1)))+'</b>』のコードを、コピー元『<b>'+esc(ctx.secName||('セクション '+(ctx.si+1)))+'</b>』のコードに置き換えます。『'+esc(tgt.name||('セクション '+(ctx.targetSi+1)))+'』の歌詞はそのまま残ります。';
-    const conf=$('scConfirm'); if(conf) conf.style.display='';
-    /* v3.78: while confirming, ONLY the confirmation row shows. */
-    const ar=$('scApplyRow'); if(ar) ar.style.display='none';
+    playExecuteSectionPaste();
     return;
   }
   const inp=$('scName'); const name=inp? String(inp.value||'').trim() : '';
@@ -5140,18 +5128,19 @@ function applyChordsOnlyPaste(srcSec, tgtSec){
   }
 }
 /* v3.73: paste commit — (v3.79: chords only, see above; the target
-   keeps its name AND its lyrics.) Same commit discipline as the
-   duplicate path and the chord editor (v3.68): one-shot consumption,
-   commit-time freshness — if the text moved while the panel was
-   open, re-base onto a fresh parse only after BOTH the source
-   section (name at si) and the target section (name at targetSi)
-   verify as the ones the panel opened on; abort without writing
-   otherwise. Self-paste is a no-op guard. */
-function playConfirmSectionPaste(){
-  const ctx=secCopyCtx; if(!ctx || ctx.consumed || !ctx.confirming) return;
+   keeps its name AND its lyrics. v3.82: invoked directly from the
+   apply button — the confirmation stage is gone.) Same commit
+   discipline as the duplicate path and the chord editor (v3.68):
+   one-shot consumption, commit-time freshness — if the text moved
+   while the panel was open, re-base onto a fresh parse only after
+   BOTH the source section (name at si) and the target section
+   (name at targetSi) verify as the ones the panel opened on; abort
+   without writing otherwise. Self-paste is a no-op guard. */
+function playExecuteSectionPaste(){
+  const ctx=secCopyCtx; if(!ctx || ctx.consumed) return;
   if(ctx.targetSi<0 || ctx.targetSi===ctx.si) return;
   ctx.consumed=true;
-  const cb=$('scConfirmBtn'); if(cb) cb.disabled=true;
+  const cb=$('scApplyBtn'); if(cb) cb.disabled=true;
   const song2=playSongById(ctx.songId); if(!song2){ closeDetail(); renderSong(); return; }
   const src2=songEditSource(song2);
   if(src2.kind!==ctx.srcKind){ closeDetail(); renderSong(); return; }
@@ -5168,6 +5157,9 @@ function playConfirmSectionPaste(){
   if(!persistChordEdit(ctx, text)) return;
   closeDetail();
   renderSong();
+  /* v3.82: one-step paste gets the zukan-style toast as its only
+     feedback — the panel is already closed by now. */
+  toast('コードを移しました');
 }
 /* metronome (functional audio, independent of SOUND_MUTED / playTap) */
 function metroClick(accent){
