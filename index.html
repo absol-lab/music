@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.63">
+<meta name="app-version" content="3.64">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -696,7 +696,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.63';
+const APP_VERSION='3.64';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -1963,6 +1963,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.64','2026-11-29','曲の編集フォームに「セクションをコピー」ボタンを追加：本文にあるセクション名がチップで並び、選ぶと見出しごと中身が本文の末尾にコピーされる。Aメロと Bメロが同じ進行の時など、全部を打ち直さずに済む。コピーはテキストとして入るので、元のセクションを後で直してもコピー側は変わらない'],
  ['3.63','2026-11-29','指板で作った変形コードの理論名（造名）が候補にちゃんと出るようにした：候補欄の高さ固定（74px）をやめて候補が全部見えるようにし、理論名は「変形コード（理論名）」の専用セクションで近い候補より前に表示するようにした。例えば B の三和音に E が加わった押さえ方は、素の B でなく Badd11 として選んで保存できる'],
  ['3.62','2026-11-29','弾くタブの譜面で、コード図をタップするとそのコードの音が鳴るようにした（表示されている押さえ方のまま、カポ・移調・かんたん変換も反映して再生）。コード図以外の場所のタップは従来どおり自動スクロールの開始／停止。逆引きの大きなコード図もタップで音が鳴る'],
  ['3.61','2026-11-29','弾くタブの編集モードで、行頭の空スロットの上下の空白のバランスを揃えた：上の歌詞との間は前の行の余白も合わさって広く、下は詰まって見えていたので、スロット周りの余白を配分し直して上下とも同じくらいに見えるようにした。スロットの大きさや全体の開き具合は従来どおり'],
@@ -4303,11 +4304,54 @@ async function sendSongRequest(){
   else { songReqState={phase:'form', msg:r.err||'送信に失敗しました', title:title, artist:artist, memo:memo, songId:''}; }
   renderSongRequest();
 }
+/* v3.64: section copy in the song editor. Splits the body text into
+   its #-headed sections (same heading rule as parseSongBody) keeping
+   the raw lines, so a whole section can be duplicated to the end of
+   the textarea as plain text — an identical Bメロ no longer has to
+   be retyped. The copy is materialised text, not a reference: later
+   edits to the source section do not affect it. */
+function peBodySections(text){
+  const secs=[]; let cur=null;
+  String(text||'').split(/\r?\n/).forEach(raw=>{
+    const trimmed=raw.trim();
+    if(/^#{1,3}\s*/.test(trimmed)){
+      cur={name:trimmed.replace(/^#{1,3}\s*/,'').trim(), lines:[raw]};
+      secs.push(cur); return;
+    }
+    if(cur) cur.lines.push(raw);
+  });
+  return secs.filter(s=>s.name);
+}
+function peRefreshSecCopyBtn(){
+  const ta=$('pe-body'), btn=$('pe-seccopy-btn');
+  if(!ta || !btn) return;
+  btn.disabled = peBodySections(ta.value).length===0;
+}
+function peToggleSecCopy(){
+  const ta=$('pe-body'), list=$('pe-seccopy-list');
+  if(!ta || !list) return;
+  if(list.style.display===''){ list.style.display='none'; return; }
+  const secs=peBodySections(ta.value);
+  if(!secs.length) return;
+  list.innerHTML=secs.map((s,i)=>'<button type="button" class="tagchip" onclick="peCopySection('+i+')">'+esc(s.name)+'</button>').join('');
+  list.style.display='';
+}
+function peCopySection(i){
+  const ta=$('pe-body'); if(!ta) return;
+  const secs=peBodySections(ta.value);
+  const s=secs[i]; if(!s) return;
+  const block=s.lines.join('\n').replace(/\s+$/,'');
+  let v=String(ta.value||'');
+  if(v && !/\n$/.test(v)) v+='\n';
+  ta.value=v+block+'\n';
+  ta.scrollTop=ta.scrollHeight;
+}
 function renderSongEditor(){
   const el=$('v-play'); if(!el) return;
   const id=playState.editingId;
   const s=id? playSongById(id) : null;
   const isBuiltinBody=(s && s.builtin)? builtinBody(s):'';
+  const initBody=s? (s.builtin? isBuiltinBody : (s.body||'')) : '';
   let h='<div style="margin-bottom:10px"><button class="btn small" onclick="backToPlayList()">← 曲一覧</button></div>';
   h+='<div class="secttl">'+(s?'曲を編集':'曲を追加')+'</div>';
   h+='<div class="card playform">'
@@ -4316,7 +4360,9 @@ function renderSongEditor(){
     +'<div style="display:flex;gap:10px"><div style="flex:1"><label>BPM</label><input class="textin" id="pe-bpm" type="number" inputmode="numeric" value="'+(s? (s.bpm||''):'')+'" placeholder="120"></div>'
     +'<div style="flex:1"><label>キー（原曲）</label><input class="textin" id="pe-key" value="'+escA(s? (s.key||''):'')+'" placeholder="B"></div>'
     +'<div style="flex:1"><label>推奨カポ</label><input class="textin" id="pe-capo" type="number" inputmode="numeric" value="'+(s? (s.capo||0):0)+'" placeholder="0"></div></div>'
-    +'<label>コード譜（本文）</label><textarea id="pe-body" style="min-height:180px" placeholder="#サビ&#10;[E]ゆめの[F#]つづき を…&#10;&#10;小節だけの行も書けます：&#10;E | F# | B | B&#10;&#10;見出しは #サビ のように # で始めます。歌詞の行は [E] のようにコードを [] で挟むと、その位置の真上に図が出ます。">'+esc(s? (s.builtin? isBuiltinBody : (s.body||'')) : '')+'</textarea>'
+    +'<label>コード譜（本文）</label><textarea id="pe-body" style="min-height:180px" oninput="peRefreshSecCopyBtn()" placeholder="#サビ&#10;[E]ゆめの[F#]つづき を…&#10;&#10;小節だけの行も書けます：&#10;E | F# | B | B&#10;&#10;見出しは #サビ のように # で始めます。歌詞の行は [E] のようにコードを [] で挟むと、その位置の真上に図が出ます。">'+esc(initBody)+'</textarea>'
+    +'<div style="margin-top:8px"><button type="button" class="btn small" id="pe-seccopy-btn" onclick="peToggleSecCopy()"'+(peBodySections(initBody).length? '' : ' disabled')+'>セクションをコピー</button></div>'
+    +'<div class="chiprow" id="pe-seccopy-list" style="display:none"></div>'
     +'<label>弾き方メモ</label><textarea id="pe-memo" placeholder="ストロークなど">'+esc(s? (s.strum||s.memo||'') : '')+'</textarea>'
     +'<div class="btnrow"><button class="btn primary" onclick="playSaveSong()">保存</button><button class="btn" onclick="backToPlayList()">キャンセル</button></div>'
     +'</div>';
