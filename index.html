@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.86">
+<meta name="app-version" content="3.90">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -501,8 +501,6 @@ h3.subhead:first-child{ margin-top:8px; }
 .scrollbadge.off{ opacity:0; }
 /* song settings row lives at the top of the white sheet (v3.9) */
 .sheetctl{ background:#2a241d; border:1px solid var(--line); border-radius:12px; padding:5px 8px; margin:0 0 6px; min-height:44px; box-sizing:border-box; align-items:center; touch-action:pan-y; flex-wrap:wrap; }
-.sheetctl .ctlrow2{ flex:1 1 100%; display:flex; align-items:center; gap:8px; }
-.sheetctl .ctlrow2 input[type=range]{ flex:1 1 auto; min-width:0; }
 .sheetctl .pstep, .sheetctl .ppill{ flex:none; }
 .sheetctl .pstep{ background:var(--panel2); border-color:var(--line); }
 .sheetctl .pstep>span:first-child{ color:var(--sub); }
@@ -510,23 +508,25 @@ h3.subhead:first-child{ margin-top:8px; }
 .sheetctl .pstep .pv b{ color:var(--acc); }
 .sheetctl .ppill{ background:var(--panel2); border-color:var(--line); color:var(--tx); }
 .sheetctl .ppill.on{ background:#d8a24a; border-color:#d8a24a; color:#1c1508; }
-.sheetctl .sheetctl-lbl{ font-size:.78em; color:var(--sub); flex:none; }
-.sheetctl input[type=range]{ accent-color:#d8a24a; }
-/* ctlfloat (v3.24): fixed overlay like .editfab, NOT inside the scrolling sheet.
-   layoutSheetWrap() sets its top so it sits on the sheet frame's top-right corner
-   (right:14px aligns its right edge with the frame's right edge). The top here is
-   only a pre-layout fallback. */
-.ctlfloat{ position:fixed; top:calc(env(safe-area-inset-top, 0px) + 128px); right:14px; z-index:27; appearance:none; border:1px solid var(--acc); background:rgba(30,26,23,.92); color:var(--acc); border-radius:999px; padding:8px 16px; min-height:36px; font-size:.82em; font-weight:700; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.45); font-family:inherit; }
-.ctlfloat.off{ display:none; }
+/* ctlstack (v3.90; the button itself dates to v3.24): a fixed stack on
+   the sheet frame's top-right corner, ALWAYS on screen (it replaced
+   the scroll-away #sheetCtl slider and the popup's scroll row — the
+   song view now has exactly one scroll-speed slider). Top row: the
+   scroll-speed bar in a pill. Under it: the settings button, smaller
+   than the old float. layoutSheetWrap() sets the stack's top (and
+   the popup's top below it); the tops here are pre-layout fallbacks. */
+.ctlstack{ position:fixed; top:calc(env(safe-area-inset-top, 0px) + 128px); right:14px; z-index:27; display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+.scrollfloat{ background:rgba(30,26,23,.92); border:1px solid var(--line); border-radius:999px; padding:6px 10px; box-shadow:0 4px 14px rgba(0,0,0,.45); display:flex; align-items:center; }
+.scrollfloat input[type=range]{ accent-color:#d8a24a; width:104px; margin:0; }
+.ctlfloat{ appearance:none; border:1px solid var(--acc); background:rgba(30,26,23,.92); color:var(--acc); border-radius:999px; padding:5px 11px; min-height:28px; font-size:.74em; font-weight:700; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.45); font-family:inherit; }
 /* ctlpop (v3.25): settings popup opened from #ctlFloat. Fixed overlay on the
-   right side, just below the button (right edge aligned with the frame's right
-   edge); the three settings are stacked vertically, one per row. Its top is
-   set by layoutSheetWrap() (button top + 42px); the top here is a fallback. */
-.ctlpop{ position:fixed; top:calc(env(safe-area-inset-top, 0px) + 170px); right:14px; z-index:28; width:236px; max-width:calc(100vw - 28px); background:rgba(30,26,23,.97); border:1px solid var(--acc); border-radius:14px; padding:12px 14px; box-shadow:0 8px 24px rgba(0,0,0,.55); display:flex; flex-direction:column; gap:12px; font-family:inherit; }
+   right side, just below the stack (right edge aligned with the frame's right
+   edge); the settings are stacked vertically, one per row. Its top is
+   set by layoutSheetWrap() (stack top + stack height + 6px); fallback here. */
+.ctlpop{ position:fixed; top:calc(env(safe-area-inset-top, 0px) + 208px); right:14px; z-index:28; width:236px; max-width:calc(100vw - 28px); background:rgba(30,26,23,.97); border:1px solid var(--acc); border-radius:14px; padding:12px 14px; box-shadow:0 8px 24px rgba(0,0,0,.55); display:flex; flex-direction:column; gap:12px; font-family:inherit; }
 .ctlpop.off{ display:none; }
 .ctlpop-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .ctlpop-lbl{ font-size:.8em; font-weight:700; color:var(--sub); flex:none; }
-.ctlpop input[type=range]{ accent-color:#d8a24a; flex:1; min-width:0; }
 /* chord edit (v3.17): round floating edit button inside the sheet frame, bottom-right.
    bottom:121px keeps it clear of the auto-scroll badge band (fixed, bottom:89px). */
 .editfab{ position:fixed; right:26px; bottom:121px; z-index:27; width:48px; height:48px; border-radius:50%; border:1px solid var(--line); background:rgba(42,36,29,.95); color:#d8a24a; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.45); padding:0; font-family:inherit; }
@@ -561,6 +561,11 @@ h3.subhead:first-child{ margin-top:8px; }
    (see lyrLineHTML) — it drops the segment margin like the run's
    own units do, and its top aligns with the units' .seg-tops. */
 .segrun .segtail{ margin-bottom:0; }
+/* v3.89: chord drag-move — the lifted chord follows the finger as a
+   fixed ghost; the drop slot under the finger lights up. */
+.dragghost{ position:fixed; z-index:1200; pointer-events:none; opacity:.94; transform:translate(-50%,-50%) scale(1.07); filter:drop-shadow(0 12px 24px rgba(0,0,0,.6)); }
+.insbtn.draghit{ outline:2px solid #d8a24a; outline-offset:1px; background:rgba(216,162,74,.4); }
+#sheetWrap.dragging{ user-select:none; -webkit-user-select:none; }
 /* v3.86: one × per line per mode. The badge and the setting button
    both live in the tail markup (toggling edit mode never re-renders
    the sheet), so edit mode hides the tail's BADGE and keeps the
@@ -832,7 +837,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.86';
+const APP_VERSION='3.90';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 /* v3.80: toast, transplanted from the zukan app — same mechanism:
@@ -2379,6 +2384,10 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.90','2026-11-29','スクロール速度のバーを右上に固定して出しっぱなしにした。その真下に設定ボタンを小さくして移した。設定ポップアップと譜面の中にあった重複スライダーは消して、バーは1つだけにした'],
+ ['3.89','2026-11-29','編集モードでコードを長押しするとドラッグで移動できるようにした。指にコードがついてきて、＋のスロットに近づくと光る。離したスロットの位置へコードだけが移り、歌詞は元の場所に残る。同じ行の中でも、別の行へも移せる'],
+ ['3.88','2026-11-29','コード編集パネルなどの使い方の説明文を全部消した（削除・改行・リセットのボタン下、繰り返しパネル、セクションコピー、歌詞を貼る画面）。ボタンと機能はそのまま'],
+ ['3.87','2026-11-29','コードの連なりを含む行の描画を「コードの段＋歌詞の段」の2段に統一した。歌詞のあるコードの後ろに連なりが続く行で歌詞が二重に積み重なって見えたのと、歌詞の後ろに控えたコード（Aメロ2の Bmaj7・B7b5）が歌詞の下、区切り線との間に描かれていたのを直した。行の中ではコード図が必ず歌詞より上にだけ来るようになった'],
  ['3.86','2026-11-29','行末の繰り返し（×）まわりを直した：編集モードで ×N のバッジとボタンが2つ並んでいたのを、ボタンだけにした（通常表示はバッジだけ）。コードの連なりで終わる行では × ボタンが歌詞の下に落ちて押せなくなっていたのを、コードの並びの中（最後のコードの右）に固定した。あわせて、同じ行の中でコード図の高さがそろわず後ろのコードが沈むことがあったのを、全部を上揃えにして直した'],
  ['3.85','2026-11-29','譜面の行と行の区切りをはっきりさせた：コードと歌詞の組（1行分）ごとに間隔を少し広げ、組と組の間にごく薄い線を引いた。組の中の詰め具合（コード図と歌詞の間隔）は今までどおり。セクションの最後の行には線を引かず、セクション同士の区切りは今までどおり'],
  ['3.84','2026-11-29','譜面の行を分けたり、前の行とつなげたりできるようにした：編集モードでコードをタップすると「ここから改行」が出て、そのコードから後ろを次の行に分けられる（歌詞もその位置で分かれる）。行の先頭のコードには「前の行とつなぐ」が出る。小節だけの行でも、タップした小節の先頭から分けられる。行の ×N は、分割した場合は前の行に残る'],
@@ -3854,7 +3863,6 @@ function playOpenLyrics(){
   const song=playSongById(playState.openId); if(!song || !song.builtin || !song.sections) return;
   const lyr=builtinLyrics(song);
   let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">歌詞を貼る</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
-  h+='<div class="note" style="margin:6px 0 4px">セクションごとに歌詞を貼り付けます。1行がコード譜の1行（小節行）に対応し、その行の真下に表示されます。保存すると Drive に同期されます。</div>';
   song.sections.forEach((sec,si)=>{
     h+='<div class="playform"><label>'+esc(sec.name)+'</label><textarea id="lyr-'+si+'" style="min-height:74px" placeholder="このセクションの歌詞を歌ネットなどから貼り付け（1行＝1小節行に対応）">'+esc(lyr[si]||'')+'</textarea></div>';
   });
@@ -3914,28 +3922,29 @@ function layoutSheetWrap(){
      can make the browser clamp scrollTop on resize / keyboard events —
      keep the reading position across the relayout. */
   const keepY=wrap.scrollTop;
-  const btn=$('ctlFloat');
+  const stack=$('ctlStack');
   const pop=$('ctlPop');
   const vp=$('v-play'), head=document.querySelector('.songhead');
-  if(!vp || !head){ wrap.style.top='120px'; if(btn) btn.style.top='128px'; if(pop) pop.style.top='170px'; if(keepY && wrap.scrollTop!==keepY) wrap.scrollTop=keepY; return; }
+  if(!vp || !head){ wrap.style.top='120px'; if(stack) stack.style.top='128px'; if(pop) pop.style.top='208px'; if(keepY && wrap.scrollTop!==keepY) wrap.scrollTop=keepY; return; }
   const vr=vp.getBoundingClientRect(), hr=head.getBoundingClientRect();
   /* v3.48: clamp to the head's layout height (offsetTop/offsetHeight are
      transform-independent) so a stale mid-transition rect can never pull
      the scroller up over the head and clip the first segment. */
   const topPx=Math.max(Math.round(hr.bottom - vr.top + 6), (head.offsetTop||0) + (head.offsetHeight||0) + 6);
   wrap.style.top=topPx+'px';
-  if(btn) btn.style.top=(topPx + 8)+'px';
-  if(pop) pop.style.top=(topPx + 50)+'px';
+  if(stack) stack.style.top=(topPx + 8)+'px';
+  if(pop){ const sh=stack? (stack.offsetHeight||0) : 0; pop.style.top=(topPx + 8 + (sh||72) + 6)+'px'; }
   if(keepY && wrap.scrollTop!==keepY) wrap.scrollTop=keepY;
 }
 window.addEventListener('resize', layoutSongOverlay);
 window.addEventListener('orientationchange', layoutSongOverlay);
 function onSheetScroll(){
-  const w=$('sheetWrap'), row=$('sheetCtl'), btn=$('ctlFloat'); if(!w || !row || !btn) return;
-  const wr=w.getBoundingClientRect(), rr=row.getBoundingClientRect();
-  const visible=(rr.bottom > wr.top + 4) && (rr.top < wr.bottom);
-  btn.classList.toggle('off', visible);
-  if(visible) closeCtlPop();
+  /* v3.90: the scroll/settings stack is always on screen, so sheet
+     scrolling no longer toggles any overlay (before, the settings
+     float hid while the in-sheet control row was visible — the row
+     no longer carries the slider and the float became a permanent
+     stack). Kept as the sheet's scroll hook: renderSong and the
+     wrap's onscroll attribute still call it. */
 }
 /* ctlPop (v3.25): #ctlFloat toggles the settings popup (#ctlPop) instead of
    scrolling back to the top. The open flag lives outside the DOM so the popup
@@ -4009,7 +4018,6 @@ function renderSong(){
     +'<div class="pstep"><span>カポ</span><button onclick="playAdjCapo(-1)">−</button><span class="pv"><b>'+playState.capo+'</b></span><button onclick="playAdjCapo(1)">＋</button></div>'
     +'<button class="ppill'+(playState.easy?' on':'')+'" onclick="playToggleEasy()">かんたん</button>'
     +'<a class="ppill ambtn" href="'+esc(playAmUrl(song))+'" target="_blank" rel="noopener" aria-label="Apple Musicで開く">♫</a>'
-    +'<div class="ctlrow2"><span class="sheetctl-lbl">スクロール</span><input type="range" min="10" max="120" step="2" value="'+playState.scrollSpeed+'" oninput="playSetScrollSpeed(this.value)"></div>'
     +'</div>';
   if(secs.some(s=>s.name)){
     h+='<div class="secchips">'+secs.map((sec,i)=> sec.name? '<button class="secchip" onclick="playScrollToSec('+i+')">'+esc(sec.name)+'</button>':'').join('')+'</div>';
@@ -4022,7 +4030,7 @@ function renderSong(){
        it used to float at the far left of the first line, far from its target. */
     let secStartIns='';
     const firstLn=sec.lines[0];
-    if(firstLn && firstLn.type==='lyric') secStartIns='<button class="insbtn inscircle" onclick="playInsertChord(event,'+si+',0,0)" aria-label="先頭にコードを追加">＋</button>';
+    if(firstLn && firstLn.type==='lyric') secStartIns='<button class="insbtn inscircle" data-slot="seg" data-si="'+si+'" data-li="0" data-at="0" onclick="playInsertChord(event,'+si+',0,0)" aria-label="先頭にコードを追加">＋</button>';
     else if(firstLn && firstLn.type==='bar') secStartIns=barInsHTML(si, 0, -1, 0, '先頭にコードを追加', true);
     h+='<div class="sec-bar"><span class="sec-bar-left"><span class="sec-bar-name">'+(sec.name? esc(sec.name) : 'セクション '+(si+1))+'</span>'+secStartIns+'</span><span class="sec-bar-btns">'+'<button class="seccopybtn" onclick="playCopySection(event,'+si+')">コピー</button>'+'<button class="loopbtn'+(playState.loopSec===si?' on':'')+'" data-sec="'+si+'" onclick="playToggleLoop('+si+')">↻ ループ</button></span></div>';
     const lyrLines=(lyrMap[si]!=null? String(lyrMap[si]) : '').split('\n');
@@ -4058,12 +4066,14 @@ function renderSong(){
   h+='<div class="scrollbadge'+(playState.scrolling?'':' off')+'" id="scrollBadge"><span>▶ 自動スクロール中</span></div>';
   h+='<button class="editfab'+(playState.chordEdit?' on':'')+'" id="editFab" onclick="playToggleChordEdit()" aria-label="コード編集"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></button>';
   h+='</div>';
-  h+='<button class="ctlfloat off" id="ctlFloat" onclick="playShowSettings()">設定</button>';
+  h+='<div class="ctlstack" id="ctlStack">'
+    +'<div class="scrollfloat"><input type="range" min="10" max="120" step="2" value="'+playState.scrollSpeed+'" oninput="playSetScrollSpeed(this.value)" aria-label="スクロール速度"></div>'
+    +'<button class="ctlfloat" id="ctlFloat" onclick="playShowSettings()">設定</button>'
+    +'</div>';
   h+='<div class="ctlpop'+(ctlPopOpen?'':' off')+'" id="ctlPop">'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">カポ</span><span class="pstep"><button onclick="playAdjCapo(-1)">−</button><span class="pv"><b>'+playState.capo+'</b></span><button onclick="playAdjCapo(1)">＋</button></span></div>'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">かんたん</span><button class="ppill'+(playState.easy?' on':'')+'" onclick="playToggleEasy()">かんたん</button></div>'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">原曲キー</span><button class="ppill" onclick="playOpenKeyPicker()">'+esc(song.key||'-')+'</button></div>'
-    +'<div class="ctlpop-row"><span class="ctlpop-lbl">スクロール</span><input type="range" min="10" max="120" step="2" value="'+playState.scrollSpeed+'" oninput="playSetScrollSpeed(this.value)"></div>'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">Apple Music</span><a class="ppill ambtn" href="'+esc(playAmUrl(song))+'" target="_blank" rel="noopener" aria-label="Apple Musicで開く">♫</a></div>'
     +'</div>';
   h+='</div>';
@@ -4171,7 +4181,6 @@ function playLineRepeat(e, si, li){
   if(isBar){ const parts=barLineTokens(ln.raw); curPart=(ln.repParts && parts.length)? (ln.repParts[parts.length-1]||0) : 0; }
   const chips=(kind, cur)=>[0,2,3,4].map(n=>'<button class="ppill'+(cur===n?' on':'')+'" onclick="playSetLineRepeat(\''+kind+'\','+n+')">'+(n===0? 'なし' : '×'+n)+'</button>').join('');
   let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">繰り返し</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
-  h+='<div class="note" style="margin:6px 0 2px">同じコードの繰り返しを畳んで、×N で書けます。譜面には1回分と ×N バッジだけが出ます。</div>';
   h+='<div class="playform"><label>'+(isBar? '行全体の繰り返し' : 'この行の繰り返し')+'</label><div style="display:flex;gap:6px;flex-wrap:wrap">'+chips('line', curLine)+'</div></div>';
   if(isBar) h+='<div class="playform"><label>最後の小節の繰り返し</label><div style="display:flex;gap:6px;flex-wrap:wrap">'+chips('part', curPart)+'</div></div>';
   h+='<div class="btnrow"><button class="btn" onclick="closeDetail()">閉じる</button></div>';
@@ -4337,7 +4346,7 @@ function lyrLineHTML(si, li, segs, ln){
      ABOVE the lyric text — a chord diagram sits above its lyric in this
      layout — instead of floating inline beside the text. */
   if(hasLineHead){
-    lh+='<span class="linehead-row"><button class="insbtn insslot linehead" onclick="playInsertChordLineHead(event,'+si+','+li+')" aria-label="この行の先頭にコードを追加">＋</button></span>';
+    lh+='<span class="linehead-row"><button class="insbtn insslot linehead" data-slot="seg" data-si="'+si+'" data-li="'+li+'" data-at="0" onclick="playInsertChordLineHead(event,'+si+','+li+')" aria-label="この行の先頭にコードを追加">＋</button></span>';
   }
   const n=segs.length;
   const isEmptyChord=sg=>!!sg.chord && !String(sg.text||'').trim();
@@ -4361,6 +4370,41 @@ function lyrLineHTML(si, li, segs, ln){
     if(ln.repeat) tail+='<span class="repbadge">×'+ln.repeat+'</span>';
     tail+=repBtnHTML(si, li, ln);
     tailHTML='<span class="segtail"><span class="segtail-top">'+tail+'</span></span>';
+  }
+  /* v3.87: a line containing a chord RUN renders in two bands —
+     every chord unit in segment order inside one .segrun row, then
+     ONE lyric block holding the line's texts concatenated in
+     segment order. The v3.39–3.86 model emitted each run's lyric
+     as a detached block in segment position, which broke twice on
+     the device: a run after a text segment piled its lyric block
+     directly under that segment's own lyric (the chorus line
+     [E]魅惑の体[F#][B]み一魅惑の体 read as two stacked lyric
+     lines), and a run after another run's lyric block painted its
+     diagrams BELOW lyric text, wedged between the lyric and the
+     unit hairline (Aメロ2's trailing [Bmaj7][B7b5]). Two bands
+     make the invariant structural: inside a line unit, diagrams
+     only ever render above lyric text. Lines without a run keep
+     the classic per-segment columns below, untouched. Detection
+     here replicates the loop's run rule exactly (a maximal run of
+     lyric-less chords plus its text carrier, total length >= 2). */
+  let hasRun=false;
+  for(let a=0;a<n;){
+    if(isEmptyChord(segs[a])){
+      let b=a; while(b<n && isEmptyChord(segs[b])) b++;
+      let e2=b; if(b<n && segs[b].chord) e2=b+1;
+      if(e2-a>=2){ hasRun=true; break; }
+      a=b;
+    }else a++;
+  }
+  if(hasRun){
+    let band='<span class="segrun">';
+    for(let k=0;k<n;k++){ if(segs[k].chord) band+=segHTML(si, li, k, segs[k], true); }
+    band+=tailHTML;
+    band+='</span>';
+    lh+=band;
+    if(lineText.trim()) lh+='<span class="seg-lyr segrun-lyr">'+esc(lineText)+'</span>';
+    lh+='</div>';
+    return lh;
   }
   let pendLyr='';
   let pendRun='';
@@ -4417,21 +4461,21 @@ function repBtnHTML(si, li, ln){
 function segHTML(si, li, sgi, sg, inRun){
   if(!sg.chord) return '<span class="seg plain" data-idx="'+sgi+'"><span class="seg-top"></span><span class="seg-lyr">'+esc(sg.text)+'</span></span>';
   const cd=chordDiagram(sg.chord, 48), dc=cd.name;
-  const ins='<button class="insbtn insslot" onclick="playInsertChord(event,'+si+','+li+','+(sgi+1)+')" aria-label="'+esc(dc)+'の後にコードを追加">＋</button>';
+  const ins='<button class="insbtn insslot" data-slot="seg" data-si="'+si+'" data-li="'+li+'" data-at="'+(sgi+1)+'" onclick="playInsertChord(event,'+si+','+li+','+(sgi+1)+')" aria-label="'+esc(dc)+'の後にコードを追加">＋</button>';
   const top='<span class="seg-row"><span class="dgchip" data-frets="'+cd.frets.join(',')+'">'+cd.svg+'</span>'+ins+'</span><span class="cname">'+esc(dc)+'</span>';
   /* v3.41: inside a .segrun row the unit is diagram + name (+ slot) only;
      the lyric is emitted by lyrLineHTML as a block after the row. */
-  return '<span class="seg" data-idx="'+sgi+'"><span class="seg-top ced" onclick="playEditChord(event,'+si+','+li+','+sgi+')">'+top+'</span>'+(inRun? '' : '<span class="seg-lyr">'+esc(sg.text)+'</span>')+'</span>';
+  return '<span class="seg" data-idx="'+sgi+'"><span class="seg-top ced" data-mv="seg" data-si="'+si+'" data-li="'+li+'" data-idx="'+sgi+'" onclick="playEditChord(event,'+si+','+li+','+sgi+')">'+top+'</span>'+(inRun? '' : '<span class="seg-lyr">'+esc(sg.text)+'</span>')+'</span>';
 }
 function barCellHTML(si, li, pi, ti, tok){
   const cd=chordDiagram(tok, 44), dc=cd.name;
   const cell='<span class="dgchip" data-frets="'+cd.frets.join(',')+'">'+cd.svg+'</span><div class="cname">'+esc(dc)+((!cd.annotated && playState.easy && EASY_SHAPES[dc])?' <span style="font-size:.68em;color:#b3a68c">簡易</span>':'')+'</div>';
-  return '<div class="bar-cell ced" data-pi="'+pi+'" data-ti="'+ti+'" onclick="playEditChordBar(event,'+si+','+li+','+pi+','+ti+')">'+cell+'</div>';
+  return '<div class="bar-cell ced" data-mv="bar" data-si="'+si+'" data-li="'+li+'" data-pi="'+pi+'" data-ti="'+ti+'" onclick="playEditChordBar(event,'+si+','+li+','+pi+','+ti+')">'+cell+'</div>';
 }
 function barInsHTML(si, li, pi, ti, label, head){
   /* v3.39: in-row inserts are diagram-sized slots; the section-head insert
      (head=true) keeps the small circle. */
-  return '<button class="insbtn '+(head? 'inscircle' : 'insslot sm')+'" data-pi="'+pi+'" onclick="playInsertChordBar(event,'+si+','+li+','+pi+','+ti+')" aria-label="'+label+'">＋</button>';
+  return '<button class="insbtn '+(head? 'inscircle' : 'insslot sm')+'" data-slot="bar" data-si="'+si+'" data-li="'+li+'" data-pi="'+pi+'" data-ti="'+ti+'" onclick="playInsertChordBar(event,'+si+','+li+','+pi+','+ti+')" aria-label="'+label+'">＋</button>';
 }
 function sheetLineEl(si, li, cls){
   const sec=$('psec-'+si); if(!sec) return null;
@@ -4807,7 +4851,7 @@ function openChordEditor(ctx){
     +'</div>';
   h+='<div class="btnrow"><button class="btn primary" id="ceApplyBtn" onclick="playApplyChordEdit()">'+(isAdd? '追加':'変更')+'</button><button class="btn" onclick="closeDetail()">キャンセル</button></div>';
   if(!isAdd){
-    h+='<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><button class="btn small" id="ceDelBtn" onclick="playDeleteChord()">このコードを削除</button><div class="note" style="margin-top:4px">タップした位置のコードだけを消します（歌詞は残ります。小節形式では、そのコードだけのセルはセルごと消えます）。誤タップ防止のため、削除は2回タップで実行されます。</div></div>';
+    h+='<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><button class="btn small" id="ceDelBtn" onclick="playDeleteChord()">このコードを削除</button></div>';
   }
   /* v3.84: split this line at the tapped chord / join this line onto
      the previous one. Split is offered wherever something precedes the
@@ -4831,11 +4875,11 @@ function openChordEditor(ctx){
       let ops='';
       if(splitOk) ops+='<button class="btn small" onclick="playSplitLine()">ここから改行</button>';
       if(joinOk) ops+='<button class="btn small" onclick="playJoinLine()">前の行とつなぐ</button>';
-      h+='<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><div style="display:flex;gap:8px;flex-wrap:wrap">'+ops+'</div><div class="note" style="margin-top:4px">行を分けたり、前の行とつなげたりできます。「ここから改行」は、このコードから後ろを次の行に分けます（小節行では、タップした小節の先頭から分かれます）。歌詞もコードの位置で分かれます。</div></div>';
+      h+='<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><div style="display:flex;gap:8px;flex-wrap:wrap">'+ops+'</div></div>';
     }
   }
   if(song.builtin && songHasOverride(song.id)){
-    h+='<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><button class="btn small" onclick="playResetSongEdits()">この曲の編集をリセット</button><div class="note" style="margin-top:4px">この曲に保存された編集（歌詞つき譜面・コード編集）をすべて消し、収録時のコード進行だけの表示に戻します。</div></div>';
+    h+='<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><button class="btn small" onclick="playResetSongEdits()">この曲の編集をリセット</button></div>';
   }
   chordEditCtx=ctx;
   openSheet(h);
@@ -5047,6 +5091,183 @@ function playDeleteChord(){
   /* v3.37: same rule as playApplyChordEdit — full re-render from data. */
   renderSong();
 }
+/* ============ chord drag-move (v3.89) ============
+   In edit mode, a long-press (~300ms, barely moving) on a chord
+   lifts it into a drag: the chord follows the finger, the sheet
+   stops scrolling, and the existing ＋ slots are the drop targets
+   (the one nearest the finger lights up). Releasing over a slot
+   moves the chord there; releasing anywhere else cancels. A plain
+   tap still opens the editor — activation is time + stillness, and
+   the click that trails a finished drag is swallowed.
+   The move itself is the delete op's removal plus the insert op's
+   addressing, with one rule of its own: only the chord token (name
+   + fingering annotation) travels. Lyric text never moves — the
+   source segment keeps its text (exactly like a delete), and a
+   lyric destination gains a fresh empty-text segment. Repeat marks
+   belong to lines and bar parts, never to chords, so they stay. */
+function playMoveChord(src, dst){
+  const song=playSongById(playState.openId); if(!song) return false;
+  const srcEnt=songEditSource(song); if(!srcEnt || !srcEnt.text) return false;
+  /* dropping a lyric chord back onto its own leading edge is home */
+  if(src.kind==='seg' && dst.kind==='seg' && src.si===dst.si && src.li===dst.li && dst.at===src.idx) return false;
+  const ctx={ songId:song.id, srcKind:srcEnt.kind, srcText:srcEnt.text,
+    sections:parseSongBody(srcEnt.text),
+    kind:src.kind, si:src.si, li:src.li, idx:src.idx, pi:src.pi, ti:src.ti, origToken:null };
+  const sec0=ctx.sections[src.si]; if(!sec0) return false;
+  const ln0=sec0.lines[src.li]; if(!ln0) return false;
+  if(src.kind==='seg'){
+    if(!ln0.segs || !ln0.segs[src.idx] || !ln0.segs[src.idx].chord) return false;
+    ctx.origToken=ln0.segs[src.idx].chord;
+  }else if(src.kind==='bar'){
+    if(ln0.type!=='bar') return false;
+    const p0=barLineTokens(ln0.raw);
+    if(!p0[src.pi] || p0[src.pi][src.ti]==null) return false;
+    ctx.origToken=p0[src.pi][src.ti];
+  }else return false;
+  /* v3.68 freshness, same as every other sheet write-back: the
+     mutation is re-based onto a fresh parse after verifying the
+     source chord is still where the gesture started. */
+  const secs=commitSections(ctx); if(!secs) return false;
+  ctx.sections=secs;
+  const sSec=secs[src.si]; if(!sSec) return false;
+  const sLn=sSec.lines[src.li]; if(!sLn) return false;
+  const dSec=secs[dst.si]; if(!dSec) return false;
+  const dLn=dSec.lines[dst.li]; if(!dLn) return false;
+  const sameLine=(src.si===dst.si && src.li===dst.li);
+  let token=null;
+  let dstPi=dst.pi;
+  /* 1) lift the chord out of its source (delete semantics). */
+  if(src.kind==='seg'){
+    if(!sLn.segs || !sLn.segs[src.idx] || !sLn.segs[src.idx].chord) return false;
+    token=sLn.segs[src.idx].chord;
+    sLn.segs[src.idx].chord=null;
+  }else{
+    if(sLn.type!=='bar') return false;
+    const parts=barLineTokens(sLn.raw);
+    if(!parts[src.pi] || parts[src.pi][src.ti]==null) return false;
+    /* a lone-token cell dropped on its own part slot is home */
+    if(dst.kind==='bar' && sameLine && parts[src.pi].length===1 && dst.pi===src.pi) return false;
+    token=parts[src.pi][src.ti];
+    parts[src.pi].splice(src.ti, 1);
+    if(!parts[src.pi].length){
+      parts.splice(src.pi, 1);
+      repShiftAfterRemove(sLn, src.pi);
+      if(dst.kind==='bar' && sameLine && dstPi>src.pi) dstPi--;
+    }
+    sLn.raw=barLineJoin(parts);
+  }
+  if(token==null) return false;
+  /* 2) set it down at the destination slot (insert addressing). */
+  if(dst.kind==='seg'){
+    if(dLn.type!=='lyric' || !dLn.segs) return false;
+    if(dst.at<0 || dst.at>dLn.segs.length) return false;
+    dLn.segs.splice(dst.at, 0, {chord:token, text:''});
+  }else if(dst.kind==='bar'){
+    if(dLn.type!=='bar') return false;
+    const parts=barLineTokens(dLn.raw);
+    if(dstPi<-1 || dstPi>=parts.length) return false;
+    parts.splice(dstPi+1, 0, [token]);
+    repShiftAfterInsert(dLn, dstPi);
+    dLn.raw=barLineJoin(parts);
+  }else return false;
+  const text=serializeSongBody(secs);
+  if(!persistChordEdit(ctx, text)) return false;
+  renderSong();
+  return true;
+}
+let chordDrag=null;
+function dragDstOf(el){
+  const d=el.dataset; if(!d) return null;
+  if(d.slot==='seg') return {kind:'seg', si:+d.si, li:+d.li, at:+d.at};
+  if(d.slot==='bar') return {kind:'bar', si:+d.si, li:+d.li, pi:+d.pi, ti:+d.ti};
+  return null;
+}
+function activateChordDrag(ced){
+  const dc=chordDrag; if(!dc) return;
+  dc.active=true;
+  const sw=$('sheetWrap');
+  if(sw){ dc.oldOverflow=sw.style.overflow; sw.style.overflow='hidden'; sw.classList.add('dragging'); }
+  dc.wasScrolling=!!playState.scrolling;
+  if(playState.scrolling) playState.scrolling=false;
+  const ghost=document.createElement('div');
+  ghost.className='dragghost';
+  const clone=ced.cloneNode(true);
+  clone.removeAttribute('onclick'); clone.removeAttribute('data-mv');
+  ghost.appendChild(clone);
+  const r=ced.getBoundingClientRect();
+  ghost.style.width=r.width+'px';
+  ghost.style.left=dc.x0+'px'; ghost.style.top=dc.y0+'px';
+  document.body.appendChild(ghost);
+  dc.ghost=ghost;
+}
+function moveChordDrag(e){
+  const dc=chordDrag; if(!dc || !dc.ghost) return;
+  dc.ghost.style.left=e.clientX+'px'; dc.ghost.style.top=e.clientY+'px';
+  const sw=$('sheetWrap'); if(!sw) return;
+  const slots=sw.querySelectorAll('[data-slot]');
+  let best=null, bestD=64;
+  for(let i=0;i<slots.length;i++){
+    const r=slots[i].getBoundingClientRect();
+    if(!r.width && !r.height) continue;
+    const dx=e.clientX-(r.left+r.width/2), dy=e.clientY-(r.top+r.height/2);
+    const dist=Math.hypot(dx, dy);
+    if(dist<bestD){ bestD=dist; best=slots[i]; }
+  }
+  if(dc.hit && dc.hit!==best) dc.hit.classList.remove('draghit');
+  dc.hit=best;
+  if(best) best.classList.add('draghit');
+}
+function finishChordDrag(dc){
+  if(dc.ghost && dc.ghost.parentNode) dc.ghost.parentNode.removeChild(dc.ghost);
+  if(dc.hit) dc.hit.classList.remove('draghit');
+  const sw=$('sheetWrap');
+  if(sw){ sw.style.overflow=dc.oldOverflow||''; sw.classList.remove('dragging'); }
+  if(dc.wasScrolling) playState.scrolling=true;
+  /* the tap that ends a drag must not open the editor */
+  swallowClick();
+  if(dc.hit){
+    const dst=dragDstOf(dc.hit);
+    if(dst) playMoveChord(dc.src, dst);
+  }
+}
+function initChordDrag(){
+  document.addEventListener('pointerdown', e=>{
+    if(chordDrag) return;
+    if(typeof playState==='undefined' || !playState.chordEdit) return;
+    const t=e.target;
+    if(!t || !t.closest) return;
+    const ced=t.closest('[data-mv]'); if(!ced) return;
+    const sw=$('sheetWrap'); if(!sw || (sw.contains && !sw.contains(ced))) return;
+    const d=ced.dataset;
+    const src=(d.mv==='seg')? {kind:'seg', si:+d.si, li:+d.li, idx:+d.idx}
+                            : {kind:'bar', si:+d.si, li:+d.li, pi:+d.pi, ti:+d.ti};
+    chordDrag={ id:e.pointerId, src:src, x0:e.clientX, y0:e.clientY, active:false,
+      timer:null, ghost:null, hit:null, wasScrolling:false, oldOverflow:'' };
+    chordDrag.timer=setTimeout(()=>{ if(chordDrag) activateChordDrag(ced); }, 300);
+  }, {passive:true});
+  document.addEventListener('pointermove', e=>{
+    if(!chordDrag || e.pointerId!==chordDrag.id) return;
+    if(!chordDrag.active){
+      if(Math.hypot(e.clientX-chordDrag.x0, e.clientY-chordDrag.y0)>10){
+        clearTimeout(chordDrag.timer); chordDrag=null;
+      }
+      return;
+    }
+    moveChordDrag(e);
+  }, {passive:true});
+  /* while a drag is active the sheet must not scroll under the finger */
+  document.addEventListener('touchmove', e=>{
+    if(chordDrag && chordDrag.active) e.preventDefault();
+  }, {passive:false});
+  const end=e=>{
+    if(!chordDrag || e.pointerId!==chordDrag.id) return;
+    const dc=chordDrag; chordDrag=null;
+    clearTimeout(dc.timer);
+    if(dc.active) finishChordDrag(dc);
+  };
+  document.addEventListener('pointerup', end);
+  document.addEventListener('pointercancel', end);
+}
 function playResetSongEdits(){
   const song=playSongById(playState.openId); if(!song || !song.builtin) return;
   const cur=(data.songMeta||{})[song.id]; if(!cur) return;
@@ -5104,13 +5325,11 @@ function playCopySection(e, si){
      shows and the new pane starts hidden. */
   h+='<div class="cetabs"><button class="cetab on" id="scModePaste" onclick="secCopyMode(\'paste\')">既存のセクションに貼る</button><button class="cetab" id="scModeNew" onclick="secCopyMode(\'new\')">新しく作る</button></div>';
   h+='<div id="scNewPane" style="display:none">';
-  h+='<div class="note" style="margin:6px 0 2px">『'+srcLabel+'』を、すぐ後ろにもう1つ作ります。新しい名前を付けてください。</div>';
   h+='<div class="playform"><label>新しいセクション名</label><input class="textin" id="scName" value="'+escA(def)+'" oninput="secCopyNameInput()" autocomplete="off"></div>';
   h+='<div class="note" id="scErr" style="color:#e5484d;display:none;margin-top:4px">名前を入れてください</div>';
   h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px">'+SEC_COPY_CHIPS.map(c=>'<button class="ppill" onclick="secCopyPick(\''+c+'\')">'+c+'</button>').join('')+'</div>';
   h+='</div>';
   h+='<div id="scPastePane">';
-  h+='<div class="note" style="margin:6px 0 2px">『'+srcLabel+'』のコードだけを、貼り付け先のセクションに移します。貼り付け先の歌詞はそのまま残ります。</div>';
   if(sections.length<2){
     h+='<div class="note" style="margin-top:6px">貼り付け先のセクションがありません。</div>';
   }else{
@@ -5823,7 +6042,7 @@ function boot(){
      it used to sit at opacity .85 forever and ghosted over every
      page's header. Fade it out shortly after boot. */
   setTimeout(()=>{ const vb=$('verBadge'); if(vb) vb.classList.add('hide'); }, 3000);
-  applyUi(); renderBell(); initSwipe(); initSheetSwipe();
+  applyUi(); renderBell(); initSwipe(); initSheetSwipe(); initChordDrag();
   renderRec(); renderSet(); renderArtists(); renderSyncStatus(); try{ renderPlay(); }catch(e){}
   loadRequests(); /* v3.47: fetch requests at boot too, so the bell badge/panel can show completions (zukan-style notifications) */
   loadFeed(); /* v3.66: same cache-first pattern for the 読む feed */
