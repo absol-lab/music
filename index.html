@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.96">
+<meta name="app-version" content="3.98">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -101,7 +101,7 @@ input.artq{ border-radius:999px; min-height:48px; padding:11px 50px 11px 16px; b
 #lbox.on{ display:flex; }
 #lbox img{ max-width:min(88vw,560px); max-height:74vh; border-radius:10px; box-shadow:0 14px 48px rgba(0,0,0,.65); }
 #dsheet.on{ display:block; }
-#dcard{ position:absolute; left:0; right:0; bottom:0; max-height:88vh; overflow-y:auto; background:var(--panel); border-top:1px solid var(--line); border-radius:18px 18px 0 0; padding:12px 16px 28px; touch-action:pan-y; }
+#dcard{ position:absolute; left:0; right:0; bottom:0; max-height:88vh; overflow-y:auto; background:var(--panel); border-top:1px solid var(--line); border-radius:18px 18px 0 0; padding:12px 16px 20px; touch-action:pan-y; }
 .agrid{ display:grid; grid-template-columns:repeat(3,1fr); gap:14px 10px; }
 .atile{ appearance:none; background:none; border:none; padding:0; cursor:pointer; text-align:center; }
 .atile img, .atile .aph{ width:100%; aspect-ratio:1/1; object-fit:cover; border-radius:12px; display:block; background:var(--panel2); border:1px solid var(--line); }
@@ -651,10 +651,10 @@ h3.subhead:first-child{ margin-top:8px; }
 /* insmark (v3.25): temporary insertion marker shown in the sheet while the
    add-chord panel is open — a dashed gold slot at the exact landing spot. */
 .insmark{ display:inline-block; width:24px; min-height:46px; align-self:center; flex:none; border:2px dashed #d8a24a; border-radius:8px; background:rgba(216,162,74,.13); margin:0 2px; vertical-align:bottom; }
-.cetabs{ display:flex; gap:6px; margin:8px 0 2px; }
-.cetab{ appearance:none; flex:1 1 0; min-width:0; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:999px; padding:7px 10px; min-height:36px; font-size:.85em; cursor:pointer; font-family:inherit; font-weight:700; }
+.cetabs{ display:flex; gap:6px; margin:6px 0 0; }
+.cetab{ appearance:none; flex:1 1 0; min-width:0; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:999px; padding:5px 10px; min-height:33px; font-size:.85em; cursor:pointer; font-family:inherit; font-weight:700; }
 .cetab.on{ background:#d8a24a; border-color:#d8a24a; color:#1c1508; }
-.fretboard{ margin-top:6px; overflow-x:auto; overflow-y:hidden; padding-bottom:2px; scrollbar-gutter:stable; }
+.fretboard{ margin-top:4px; overflow-x:auto; overflow-y:hidden; padding-bottom:2px; scrollbar-gutter:stable; }
 /* fretboard input stability (v3.21): the areas whose contents change on every tap
    keep one declared height, so the board above them never reflows under a finger. */
 #ceTabBoard, #ceTabBoard *, #codeWrap .fretboard, #codeWrap .fbnotes, #codeWrap .fbcands{ transition:none !important; animation:none !important; }
@@ -663,11 +663,11 @@ h3.subhead:first-child{ margin-top:8px; }
 .fbhead,.fbrow{ display:flex; align-items:stretch; gap:2px; margin-bottom:2px; min-width:318px; }
 .fbhead span{ flex:1; text-align:center; font-size:.6em; color:var(--sub); line-height:1.4; }
 .fbhead .fbmark{ font-size:.6em; color:var(--sub); display:flex; align-items:center; justify-content:center; }
-.fbmark{ appearance:none; width:30px; flex:none; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:5px; font-size:.95em; font-weight:800; cursor:pointer; padding:0; font-family:inherit; min-height:26px; }
+.fbmark{ appearance:none; width:30px; flex:none; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:5px; font-size:.95em; font-weight:800; cursor:pointer; padding:0; font-family:inherit; min-height:24px; }
 .fbmark.set{ border-color:#d8a24a; color:#d8a24a; }
-.fbcell{ appearance:none; flex:1; height:26px; background:#241e18; border:1px solid #3a332a; border-radius:4px; position:relative; cursor:pointer; padding:0; font-family:inherit; }
-.fbcell .fbdot{ position:absolute; left:50%; top:50%; width:17px; height:17px; margin:-8.5px 0 0 -8.5px; border-radius:50%; background:#d8a24a; box-shadow:0 0 0 2px rgba(216,162,74,.25); }
-.fbnotes{ font-size:.85em; color:var(--sub); margin-top:6px; height:21px; line-height:21px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.fbcell{ appearance:none; flex:1; height:24px; background:#241e18; border:1px solid #3a332a; border-radius:4px; position:relative; cursor:pointer; padding:0; font-family:inherit; }
+.fbcell .fbdot{ position:absolute; left:50%; top:50%; width:15px; height:15px; margin:-7.5px 0 0 -7.5px; border-radius:50%; background:#d8a24a; box-shadow:0 0 0 2px rgba(216,162,74,.25); }
+.fbnotes{ font-size:.83em; color:var(--sub); margin-top:4px; height:19px; line-height:19px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .fbnotes b{ color:var(--tx); }
 /* v3.71: the candidates strip is a fixed-height frame and internally
    scrollable, unlike the 74px cap v3.63 removed for burying chips
@@ -690,19 +690,42 @@ h3.subhead:first-child{ margin-top:8px; }
    already overflowed 148px at the median (~204px of content) —
    keeps scrolling inside the frame exactly as before. The fixed
    height itself (and therefore the no-reflow guarantee for the
-   board, inputs and buttons below) is unchanged. */
-.fbcands{ display:flex; flex-wrap:wrap; align-content:flex-start; gap:5px; margin-top:5px; box-sizing:border-box; height:106px; overflow-y:auto; -webkit-overflow-scrolling:touch; scrollbar-width:thin; border:1px solid var(--line); border-radius:10px; padding:5px; }
-.candchip{ appearance:none; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:999px; padding:4px 10px; min-height:30px; font-size:.84em; cursor:pointer; font-family:inherit; font-weight:700; }
+   board, inputs and buttons below) is unchanged.
+   v3.98: the frame shrinks again, 106px -> 86px, on the back of
+   the compact chips (27px) and the smaller near-miss annotation:
+   the primary picks (label + 2 chip rows at the new size, with
+   gaps and padding) need about 84px, so they still show in full;
+   the near-miss tail scrolls inside as ever. */
+.fbcands{ display:flex; flex-wrap:wrap; align-content:flex-start; gap:5px; margin-top:4px; box-sizing:border-box; height:86px; overflow-y:auto; -webkit-overflow-scrolling:touch; scrollbar-width:thin; border:1px solid var(--line); border-radius:10px; padding:4px; }
+.candchip{ appearance:none; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:999px; padding:3px 9px; min-height:27px; font-size:.82em; cursor:pointer; font-family:inherit; font-weight:700; }
 .candchip .fit{ color:var(--sub); font-size:.8em; font-weight:400; margin-left:4px; }
+/* v3.98: the near-miss annotation rides smaller and quieter than
+   the chord name itself, so chips stay compact and more of them
+   fit a row. */
+.candchip .candnote{ color:var(--sub); font-size:.76em; font-weight:400; margin-left:2px; }
 .candchip.sel{ background:#d8a24a; border-color:#d8a24a; color:#1c1508; }
 .nearlbl{ flex-basis:100%; font-size:.78em; color:var(--sub); margin-top:2px; line-height:15px; }
 .candchip.sel .fit{ color:#5a4512; }
-.fbsel{ font-size:.9em; margin-top:6px; color:var(--sub); height:22px; line-height:22px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.candchip.sel .candnote{ color:#5a4512; }
+.fbsel{ font-size:.88em; margin-top:4px; color:var(--sub); height:19px; line-height:19px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 /* v3.96: the arpeggio pattern picker — a select box sitting beside
    the アルペジオ button, styled to the same pill row (.btn.small is
    min-height 44px). It shows the current pattern and picks directly
    from the list; the press-to-cycle behaviour is gone. */
 .arpsel{ appearance:none; -webkit-appearance:none; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:999px; padding:8px 12px; min-height:44px; font-size:.8em; font-weight:700; font-family:inherit; cursor:pointer; }
+/* v3.98: the boards' play row, compact — every control (全弦 /
+   順番 / アルペジオ / pattern select / ループ / クリア) shares
+   one row of smaller pills so the panel fits one screen. */
+.fbplayrow{ display:flex; gap:5px; flex-wrap:wrap; align-items:center; margin-top:5px; }
+.fbplayrow .btn.small{ min-height:34px; padding:4px 9px; font-size:.78em; }
+.fbplayrow .arpsel{ min-height:34px; padding:4px 9px; font-size:.78em; }
+/* v3.98: scroll lock for panels that fit their screen whole
+   (fbFitLockApply measures and toggles this at display time). */
+#dcard.fitlock{ overflow-y:hidden; }
+#codeWrap.fitlock{ overflow-y:hidden; }
+/* v3.98: tighter form rhythm inside the chord editor's tabs. */
+#ceTabBoard .playform label, #ceTabName .playform label{ margin:5px 0 3px; }
+#ceTabBoard .textin, #ceTabName .textin{ padding:8px 12px; }
 .fbsel b{ color:#d8a24a; font-size:1.05em; }
 .secchips{ flex:none; display:flex; gap:6px; overflow-x:auto; flex-wrap:nowrap; padding:2px 0; margin:2px 0 8px; scrollbar-width:none; touch-action:pan-x; }
 .secchips::-webkit-scrollbar{ display:none; }
@@ -719,7 +742,7 @@ h3.subhead:first-child{ margin-top:8px; }
 .sheetwrap .sheet{ margin-top:0; }
 /* guide page (v3.16): same overlay pattern as the song view, content on the sheet panel */
 .gsub{ color:var(--sub); font-size:.83em; margin-top:2px; line-height:1.5; }
-.guidewrap{ position:absolute; left:14px; right:14px; bottom:77px; overflow-y:auto; border-radius:14px; touch-action:pan-y; background:#211c17; border:1px solid #453b2f; color:#ece5d8; padding:14px; box-sizing:border-box; }
+.guidewrap{ position:absolute; left:14px; right:14px; bottom:77px; overflow-y:auto; border-radius:14px; touch-action:pan-y; background:#211c17; border:1px solid #453b2f; color:#ece5d8; padding:12px; box-sizing:border-box; }
 .gsec{ margin-bottom:16px; }
 .gsec:last-child{ margin-bottom:4px; }
 .gtool{ padding:8px 0; border-bottom:1px solid #453b2f; }
@@ -862,7 +885,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.96';
+const APP_VERSION='3.98';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 /* v3.80: toast, transplanted from the zukan app — same mechanism:
@@ -1424,8 +1447,8 @@ function lev(a,b){
 }
 function artistSearchText(a){ return a[1]+' '+((ALIASES[a[0]]||[]).join(' '))+' '+a[3].join(' ')+' '+(a[5]||''); }
 function findArtistByName(name){ return allArtists().find(a=>a[1]===name) || null; }
-function closeDetail(){ const s=$('dsheet'); if(s){ s.classList.remove('on'); s.style.background=''; } document.body.style.overflow=''; const c=$('dcard'); if(c){ c.style.transform=''; c.style.transition=''; c.classList.remove('fbstable'); } if(typeof insMarkCtx!=='undefined' && insMarkCtx){ insMarkCtx=null; hideInsMark(); } if(typeof chordEditCtx!=='undefined') chordEditCtx=null; if(typeof secCopyCtx!=='undefined') secCopyCtx=null; if(typeof lyricEditCtx!=='undefined') lyricEditCtx=null; if(typeof fbStopPlayback==='function') fbStopPlayback(); }
-function openSheet(h){ if(typeof closeCtlPop==='function') closeCtlPop(); $('dcard').innerHTML=h; $('dsheet').classList.add('on'); document.body.style.overflow='hidden'; $('dcard').scrollTop=0; }
+function closeDetail(){ const s=$('dsheet'); if(s){ s.classList.remove('on'); s.style.background=''; } document.body.style.overflow=''; const c=$('dcard'); if(c){ c.style.transform=''; c.style.transition=''; c.classList.remove('fbstable'); c.classList.remove('fitlock'); } if(typeof insMarkCtx!=='undefined' && insMarkCtx){ insMarkCtx=null; hideInsMark(); } if(typeof chordEditCtx!=='undefined') chordEditCtx=null; if(typeof secCopyCtx!=='undefined') secCopyCtx=null; if(typeof lyricEditCtx!=='undefined') lyricEditCtx=null; if(typeof fbStopPlayback==='function') fbStopPlayback(); }
+function openSheet(h){ if(typeof closeCtlPop==='function') closeCtlPop(); $('dcard').innerHTML=h; $('dcard').classList.remove('fitlock'); $('dsheet').classList.add('on'); document.body.style.overflow='hidden'; $('dcard').scrollTop=0; }
 /* v3.49: similar-artist lookup — match a free-form name against registered
    artists by display name or latin name, case-insensitively (trimmed). */
 function findArtistIdByAnyName(name){
@@ -2409,6 +2432,8 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.98','2026-11-30','コード追加・編集のパネルと逆引きを、1画面に収まるよう余白を詰めた。候補のチップと「（○が加わります）」の注釈を小さくし、候補の枠も106pxから86pxに縮めた（主候補が全部見える高さは維持し、はみ出す分は今までどおり枠の中でスクロール）。クリアは再生ボタンの行に同居させ、ボタンも小さくした。パネル全体が画面に収まる時は、シートが無駄にスクロールしないようロックする（収まらない時は今までどおりスクロールできる）'],
+ ['3.97','2026-11-30','指板の再生にループを付けた。ループを入れて全弦を押すと、Smells Like Teen Spirit みたいな刻み（アクセントのあるコードストロークの間に、ミュートした弦の空振り「チャッ」を挟む。16分音符・BPM116）が1小節ずっと回る。アルペジオもループでパターンがそのまま繰り返す。鳴らしながら指板をいじっても止まらず、押さえ方を変えると次の周から音が変わるので、聞きながら運指を試せる。止まるのはループを切った時・別の再生ボタンを押した時・パネルを閉じた時だけ。逆引きの指板にも同じ再生ボタン（全弦／順番／アルペジオ＋パターン選択）とループを付けた（今まで逆引きは無音だった）'],
  ['3.96','2026-11-29','アルペジオを作り直した。前の上行・下行・往復は「順番」と速度が違うだけだったので外し、弦を飛ぶフィンガースタイル系のパターン（ベース跳び／トラヴィス風／内から外／ランダム）に変えた。パターンはアルペジオの隣のボックスで直接選ぶ（押すたびに順送りする方式はやめた）。ミュートした弦は、その順番の音だけ飛ばして弾く'],
  ['3.95','2026-11-29','コード追加・編集のパネルの余白を詰めた。候補の枠は148pxから106pxに縮めた（主候補と変形コードは全部収まる高さで、空の時に大きな空箱にならない。候補が多い時は今までどおり枠の中でスクロールする）。指板・入力欄・ボタンの位置が候補の出入りで動かない作りはそのまま。タブや各段の間隔も少しずつ詰めた'],
  ['3.94','2026-11-29','コード入力の指板に再生ボタンを3つ足した。「全弦」は鳴る弦全部を一気に、「順番」は6弦から1弦まで単音を順番に、「アルペジオ」はパターンに沿って単音を流す（押すたびに上行→下行→往復→ランダムと切り替わり、パターン名が出る）。別のボタンを押すと前の再生は止まって新しい再生が始まる'],
@@ -3457,7 +3482,7 @@ function openPlaySong(id){
   playState.openId=id; playState.mode='song'; playState.transpose=0; playState.capo=(+s.capo||0); playState.easy=false; playState.font=1; playState.bpm=(+s.bpm||120); playState.scrollSpeed=36; playState.speedPct=100; playState.loopSec=-1; playState.strumOpen=false; playState.chordEdit=false; ctlPopOpen=false;
   renderSong(); window.scrollTo(0,0);
 }
-function backToPlayList(){ stopPlayFx(); playState.mode='list'; playState.openId=null; playState.chordEdit=false; chordEditCtx=null; ctlPopOpen=false; renderPlay(); }
+function backToPlayList(){ stopPlayFx(); if(typeof fbStopPlayback==='function') fbStopPlayback(); playState.mode='list'; playState.openId=null; playState.chordEdit=false; chordEditCtx=null; ctlPopOpen=false; renderPlay(); }
 /* ================= コード page (v3.57) =================
    The chord tools that used to be four separate pages / entries (コード表,
    コード逆引き, コード進行の割り出し方 + the by-ear guide inside the old
@@ -3494,6 +3519,10 @@ function layoutCodeWrap(){
 function renderCodePage(){
   const el=$('v-play'); if(!el) return;
   lockSongOverlay();
+  /* v3.97: leaving the reverse tab stops its board playback —
+     a loop must never keep sounding with no stop button on
+     screen. */
+  if(codeTab!=='rev') fbStopPlayback();
   if(codeTab==='rev' && !fbSessions.rc) fbSessions.rc=fbNewSession(true);
   let h='<div class="songroot">';
   h+='<div class="songhead"><div class="stitle-row"><button class="ppill pback" onclick="backToPlayList()">← 一覧</button>'
@@ -3508,7 +3537,7 @@ function renderCodePage(){
   el.innerHTML=h;
   if(codeTab==='chart') renderChartGrid();
   else if(codeTab==='rev'){ fbRender('rc'); renderRevResult(); }
-  if(window.requestAnimationFrame) requestAnimationFrame(layoutCodeWrap); else layoutCodeWrap();
+  if(window.requestAnimationFrame) requestAnimationFrame(()=>{ layoutCodeWrap(); fbFitLockApply(); }); else { layoutCodeWrap(); fbFitLockApply(); }
   scheduleOverlayLayout();
 }
 /* コード表 tab: the old chart page body (root chips + legend + grid). */
@@ -3526,7 +3555,10 @@ function revPanelHTML(){
   let h='';
   /* v3.60: no usage-explanation paragraph — the board opens the panel. */
   h+='<div id="rcBoard"></div><div class="fbnotes" id="rcNotes"></div><div class="fbcands" id="rcCands"></div>';
-  h+='<div style="margin-top:10px"><button class="btn small" onclick="fbClear(\'rc\')">クリア</button></div>';
+  /* v3.97: the reverse board gets the editor board's full play
+     row — it was silent before; by the user's direction it plays
+     now, loop toggle included, same rules on both boards. */
+  h+='<div class="fbplayrow"><button class="btn small" onclick="fbPlayAll(\'rc\')">全弦</button><button class="btn small" onclick="fbPlayOrder(\'rc\')">順番</button><button class="btn small" onclick="fbPlayArp(\'rc\')">アルペジオ</button><select class="arpsel" id="rcArpSel" onchange="fbArpSelect(\'rc\', this.value)" aria-label="アルペジオのパターン">'+FB_ARP_PATTERNS.map(p=>'<option value="'+esc(p.name)+'"'+(p.name===fbPbState.rc.pat? ' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select><button class="btn small'+(fbPbState.rc.loop? ' on':'')+'" id="rcLoopBtn" onclick="fbToggleLoop(\'rc\')">ループ</button><button class="btn small" onclick="fbClear(\'rc\')">クリア</button></div>';
   h+='<div id="rcResult"></div>';  return h;
 }
 /* コードの見つけ方 tab: the old コード進行の割り出し方 page body, plus the
@@ -3598,14 +3630,15 @@ function renderRevResult(){
   const box=$('rcResult'); if(!box) return;
   const scrollSnap=(typeof fbScrollSnapshot==='function')? fbScrollSnapshot() : null;
   const sess=fbSessions.rc;
-  if(!sess || !sess.sel){ box.innerHTML=''; if(scrollSnap) fbRestoreScroll(scrollSnap); return; }
+  if(!sess || !sess.sel){ box.innerHTML=''; if(scrollSnap) fbRestoreScroll(scrollSnap); fbFitLockApply(); return; }
   const notes=chordNotesOf(sess.sel);
-  box.innerHTML='<div style="display:flex;flex-direction:column;align-items:center;padding-top:14px">'
+  box.innerHTML='<div style="display:flex;flex-direction:column;align-items:center;padding-top:8px">'
     +'<div class="drilldiag" onclick="playChartFingering(getFingering(sess.sel),this)">'+diagramSVG(sess.sel,{scale:3})+'</div>'
     +'<div class="drillname">'+esc(sess.sel)+'</div>'
     +(notes.length? '<div class="fbnotes" style="text-align:center">構成音：<b>'+notes.join('・')+'</b></div>':'')
     +'</div>';
   if(scrollSnap) fbRestoreScroll(scrollSnap);
+  fbFitLockApply();
 }
 let chartRoot=0;
 function chartSelRoot(i){
@@ -3832,10 +3865,35 @@ function chartEnsure(){
   if(chartAC.state==='suspended' && chartAC.resume) chartAC.resume();
   return true;
 }
-function chartPluck(midi, when){
+/* v3.97: the muted-string "chuck" voice for the strum loop — the
+   same Karplus-Strong pluck with the decay squeezed to about
+   50ms and a short buffer, so a full-board hit reads as a dead
+   percussive tick instead of a chord. Cached per pitch like the
+   ringing voice. */
+let chartMuteCache={};
+function chartMuteBuffer(ctx, midi){
+  if(chartMuteCache[midi]) return chartMuteCache[midi];
+  const sr=ctx.sampleRate, len=Math.floor(sr*0.15);
+  const buf=ctx.createBuffer(1, len, sr);
+  const d=buf.getChannelData(0);
+  const freq=440*Math.pow(2,(midi-69)/12);
+  const N=Math.max(2, Math.round(sr/freq));
+  for(let i=0;i<N && i<len;i++) d[i]=Math.random()*2-1;
+  const g=Math.pow(0.001, 1/(freq*0.05)); /* about -60dB by 50ms at any pitch */
+  for(let i=N;i<len;i++){ const a=d[i-N], b=(i-N-1>=0)? d[i-N-1] : a; d[i]=g*0.5*(a+b); }
+  chartMuteCache[midi]=buf;
+  return buf;
+}
+/* opts (v3.97): {mute:true} swaps in the chuck voice, {gain:g}
+   routes the pluck through a per-note gain (accents / softer
+   hits in the strum loop). Plain calls are unchanged. */
+function chartPluck(midi, when, opts){
   const src=chartAC.createBufferSource();
-  src.buffer=chartKsBuffer(chartAC, midi);
-  src.connect(chartMaster);
+  src.buffer=(opts && opts.mute)? chartMuteBuffer(chartAC, midi) : chartKsBuffer(chartAC, midi);
+  if(opts && opts.gain && opts.gain!==1){
+    const gn=chartAC.createGain(); gn.gain.value=opts.gain;
+    src.connect(gn); gn.connect(chartMaster);
+  }else src.connect(chartMaster);
   src.onended=()=>{ const i=chartLiveSrc.indexOf(src); if(i>=0) chartLiveSrc.splice(i,1); };
   chartLiveSrc.push(src);
   src.start(when);
@@ -4925,7 +4983,7 @@ function fbRender(id){
         const mainNames=new Set(cands.map(cd=>cd.name).concat(coined));
         const near=identifyChordNear(info.pcs, info.bass).filter(cd=>!mainNames.has(cd.name));
         if(near.length){
-          ch+='<span class="nearlbl">近い候補</span>'+near.map(cd=>'<button class="candchip'+(sess.sel===cd.name?' sel':'')+'" onclick="fbSelect(\''+id+'\',\''+cd.name+'\')">'+esc(cd.name)+'（'+esc(cd.diffNote)+(cd.near==='lack'? 'は構成音に含まれません' : 'が加わります')+'）</button>').join('');
+          ch+='<span class="nearlbl">近い候補</span>'+near.map(cd=>'<button class="candchip'+(sess.sel===cd.name?' sel':'')+'" onclick="fbSelect(\''+id+'\',\''+cd.name+'\')">'+esc(cd.name)+'<span class="candnote">（'+esc(cd.diffNote)+(cd.near==='lack'? 'は構成音に含まれません' : 'が加わります')+'）</span></button>').join('');
         }
       }
       if(id==='rc'){
@@ -4957,29 +5015,79 @@ function fbPlayString(strIdx, fret){
   frets[strIdx]=fret;
   playChartFingering(frets, null, (typeof playState!=='undefined' && playState)? playState.capo : 0);
 }
-/* v3.94: play the chord editor's board as a whole — three buttons
-   over the 'ce' board's CURRENT state. 全弦 is the ordinary chart
-   strum of the board's fingering; 順番 plucks the sounding
-   strings one by one from the 6th string up at a steady 200ms;
-   アルペジオ walks a pattern at 150ms (v3.96: string-skipping
-   fingerstyle patterns chosen in the select box beside the
-   button — see FB_ARP_PATTERNS below). Muted / unset strings
-   never sound. Starting any
-   playback stops the previous one: fbPlayNotes clears the pending
-   step timer and stops live sources, and playChartFingering
-   stops sources itself — fbPlayAll clears the timer first so a
-   running sequence cannot leak into the strum. Notes are
-   scheduled one step at a time (setTimeout chain) rather than
-   all upfront, so stopping mid-sequence is exact on every
-   browser. Pitches follow the board rule (capo included), the
-   same formula as chartFingeringMidis. */
+/* v3.94: play a board as a whole — three buttons over the board's
+   CURRENT state. 全弦 is the ordinary chart strum of the board's
+   fingering; 順番 plucks the sounding strings one by one from
+   the 6th string up at a steady 200ms; アルペジオ walks a
+   pattern at 150ms (v3.96: string-skipping fingerstyle patterns
+   chosen in the select box beside the button — see
+   FB_ARP_PATTERNS below). Muted / unset strings never sound.
+   Starting any playback stops the previous one (fbStopPlayback).
+   Sequences are scheduled one step at a time (setTimeout chain)
+   rather than all upfront, so stopping mid-sequence is exact on
+   every browser. Pitches follow the board rule (capo included
+   on the editor board), the same formula as
+   chartFingeringMidis.
+   v3.97: the same set now drives BOTH boards ('ce' editor and
+   'rc' reverse lookup — the rc board was silent before, by the
+   user's direction it plays now), and a ループ toggle joins the
+   row: with loop on, 全弦 becomes a one-bar Teen Spirit-style
+   stroke pattern on a 16th grid at BPM 116 (accented chord hits
+   with muted-string chucks between them) and アルペジオ simply
+   repeats its pattern. A running loop reads the board fresh
+   every cycle, and board edits (fbTap / fbMark / fbClear /
+   fbSelect, the single-string feedback of fbPlayString) never
+   stop it — the only stops are the toggle itself, another play
+   button, and the panel/page going away (fbStopPlayback). */
 function fbBoardFrets(sess){
   return sess.strings.map(st=> (st==null || st==='x')? -1 : (st==='o'? 0 : st));
 }
+function fbCapo(){ return (typeof playState!=='undefined' && playState)? (playState.capo||0) : 0; }
+/* Sounding pitches of a board, 6th string first. The editor
+   board's frets are capo-relative display frets, so its pitches
+   include the capo; the reverse board's frets are absolute. */
+function fbBoardMidis(id){
+  const sess=fbSessions[id]; if(!sess) return [];
+  const frets=fbBoardFrets(sess), capo=(id==='ce')? fbCapo() : 0, out=[];
+  for(let i=0;i<6;i++) if(frets[i]>=0) out.push(CHART_OPEN_MIDI[i]+capo+frets[i]);
+  return out;
+}
+/* Per-board playback state: the loop toggle and the arpeggio
+   pattern choice. Both persist across panel opens (the pattern
+   already did since v3.96); at most one loop runs at a time —
+   fbLoopBoard / fbLoopKind name it. */
+const fbPbState={ ce:{loop:false, pat:'ベース跳び'}, rc:{loop:false, pat:'ベース跳び'} };
 let fbPlayTimer=null;
+let fbLoopTimer=null, fbLoopBoard=null, fbLoopKind=null;
 function fbStopPlayback(){
+  if(fbLoopTimer){ clearTimeout(fbLoopTimer); fbLoopTimer=null; }
+  fbLoopBoard=null; fbLoopKind=null;
   if(fbPlayTimer){ clearTimeout(fbPlayTimer); fbPlayTimer=null; }
   stopChartStrum();
+}
+/* v3.98: when a fretboard panel fits its screen whole, lock its
+   scroller so it cannot scroll or rubber-band for nothing. The
+   decision is measured at display time (content height vs the
+   scroller's visible height) — the panels' heights are fixed by
+   construction (the candidates strip is a fixed height), so the
+   measurement cannot flap as candidates come and go. Applied
+   to the chord editor's sheet (#dcard) and the reverse page's
+   wrap (#codeWrap); anything taller keeps its scroll. */
+function fbFitLockApply(){
+  const card=$('dcard'), sheet=$('dsheet');
+  if(card && card.classList){
+    const open=!!(sheet && sheet.classList && sheet.classList.contains('on'));
+    const ceOpen=!!(typeof chordEditCtx!=='undefined' && chordEditCtx);
+    let lock=false;
+    if(open && ceOpen && card.scrollHeight!=null && card.clientHeight!=null) lock=(card.scrollHeight<=card.clientHeight+1);
+    card.classList.toggle('fitlock', lock);
+  }
+  const wrap=$('codeWrap');
+  if(wrap && wrap.classList){
+    let lock=false;
+    if(typeof codeTab!=='undefined' && codeTab==='rev' && wrap.scrollHeight!=null && wrap.clientHeight!=null) lock=(wrap.scrollHeight<=wrap.clientHeight+1);
+    wrap.classList.toggle('fitlock', lock);
+  }
 }
 function fbPlayNotes(midis, stepMs){
   fbStopPlayback();
@@ -4995,17 +5103,96 @@ function fbPlayNotes(midis, stepMs){
   };
   step();
 }
-function fbPlayAll(){
-  const sess=fbSessions.ce; if(!sess) return;
-  if(fbPlayTimer){ clearTimeout(fbPlayTimer); fbPlayTimer=null; }
-  playChartFingering(fbBoardFrets(sess), null, (typeof playState!=='undefined' && playState)? playState.capo : 0);
+function fbPlayAll(id){
+  id=id||'ce';
+  const sess=fbSessions[id]; if(!sess) return;
+  fbStopPlayback();
+  if(fbPbState[id].loop){ fbStartStrumLoop(id); return; }
+  playChartFingering(fbBoardFrets(sess), null, (id==='ce')? fbCapo() : 0);
 }
-function fbPlayOrder(){
-  const sess=fbSessions.ce; if(!sess) return;
-  const frets=fbBoardFrets(sess), capo=(typeof playState!=='undefined' && playState)? (playState.capo||0) : 0;
-  const midis=[];
-  for(let i=0;i<6;i++) if(frets[i]>=0) midis.push(CHART_OPEN_MIDI[i]+capo+frets[i]);
-  fbPlayNotes(midis, 200);
+function fbPlayOrder(id){
+  id=id||'ce';
+  if(!fbSessions[id]) return;
+  fbPlayNotes(fbBoardMidis(id), 200);
+}
+/* v3.97: the loop toggle. A mode, not a play button: turning it
+   on starts nothing by itself — 全弦 / アルペジオ pressed while
+   it is on loop (see fbPlayAll / fbPlayArp). Turning it off
+   while its board is looping stops the loop on the spot. */
+function fbToggleLoop(id){
+  id=id||'ce';
+  const st=fbPbState[id]; if(!st) return;
+  st.loop=!st.loop;
+  const b=$(id+'LoopBtn'); if(b) b.classList.toggle('on', st.loop);
+  if(!st.loop && fbLoopBoard===id) fbStopPlayback();
+}
+/* v3.97: the 全弦 loop — one bar of a Teen Spirit-style stroke
+   pattern on a 16th-note grid at BPM 116: accented down-strokes
+   ('A'), plain down-strokes ('D'), muted-string chucks ('M',
+   every sounding string hit dead and quiet) and rests (null).
+   A down-stroke sweeps 6th→1st string at a tight 15ms stagger.
+   Scheduled lookahead-style on the audio clock (a 55ms tick
+   keeps ~0.16s of steps queued), and every hit reads the board
+   as it is at schedule time, so editing the fingering mid-loop
+   changes the sound from the next cycle without ever stopping
+   the scheduler. */
+const FB_STRUM_BPM=116;
+const FB_STRUM_PAT=['A',null,'M','D','M',null,'D','M','A',null,'M','D','M','D','M',null];
+let fbLoopStep=0, fbLoopNextT=0;
+function fbStrumHit(id, ev, t){
+  const midis=fbBoardMidis(id); if(!midis.length) return;
+  if(ev==='M'){
+    midis.forEach(m=>{ try{ chartPluck(m, t, {mute:true, gain:0.5}); }catch(e){} });
+  }else{
+    const g=(ev==='A')? 1 : 0.78;
+    midis.forEach((m,k)=>{ try{ chartPluck(m, t+k*0.015, {gain:g}); }catch(e){} });
+  }
+}
+function fbStrumTick(){
+  fbLoopTimer=null;
+  if(fbLoopKind!=='strum' || !fbLoopBoard || !chartAC) return;
+  const stepDur=60/FB_STRUM_BPM/4, ahead=chartAC.currentTime+0.16;
+  while(fbLoopNextT<ahead){
+    const ev=FB_STRUM_PAT[fbLoopStep];
+    if(ev) fbStrumHit(fbLoopBoard, ev, fbLoopNextT);
+    fbLoopNextT+=stepDur;
+    fbLoopStep=(fbLoopStep+1)%FB_STRUM_PAT.length;
+  }
+  fbLoopTimer=setTimeout(fbStrumTick, 55);
+}
+function fbStartStrumLoop(id){
+  if(!fbSessions[id]) return;
+  if(!fbBoardMidis(id).length) return;
+  if(!chartEnsure()) return;
+  stopChartStrum();
+  fbLoopBoard=id; fbLoopKind='strum'; fbLoopStep=0; fbLoopNextT=chartAC.currentTime+0.06;
+  fbStrumTick();
+}
+/* v3.97: the アルペジオ loop — the selected pattern, plainly
+   repeated at its 150ms step ("普通にループ"). The cycle is
+   circular at a uniform step, and each new cycle re-reads the
+   board and the pattern choice, so mid-loop edits and pattern
+   switches land on the next cycle. An emptied board idles the
+   cycle (150ms polls) until strings come back or the loop is
+   stopped. */
+function fbStartArpLoop(id){
+  if(!fbArpMidis(id).length) return;
+  if(!chartEnsure()) return;
+  stopChartStrum();
+  fbLoopBoard=id; fbLoopKind='arp';
+  let seq=fbArpMidis(id), k=0;
+  const step=()=>{
+    fbLoopTimer=null;
+    if(fbLoopKind!=='arp' || fbLoopBoard!==id) return;
+    if(k>=seq.length){
+      seq=fbArpMidis(id); k=0;
+      if(!seq.length){ fbLoopTimer=setTimeout(step, 150); return; }
+    }
+    try{ chartPluck(seq[k], chartAC.currentTime+0.02); }catch(e){ return; }
+    k++;
+    fbLoopTimer=setTimeout(step, 150);
+  };
+  step();
 }
 /* v3.96: the arpeggio patterns are fingerstyle shapes that SKIP
    strings, defined by string number (6 = lowest) and stored as
@@ -5014,7 +5201,7 @@ function fbPlayOrder(){
    survives partial voicings. The linear 上行 / 下行 / 往復 walks
    are gone — they duplicated the 順番 button, differing only in
    speed. The pattern no longer cycles per press: it is chosen in
-   the select box beside the button (fbArpSelect), fbArpPat keeps
+   the select box beside the button (fbArpSelect), fbPbState keeps
    the choice across panel opens, and アルペジオ just plays the
    selected pattern. ランダム shuffles the sounding strings on
    every press, skips included. */
@@ -5024,23 +5211,38 @@ const FB_ARP_PATTERNS=[
   {name:'内から外', seq:[2,3,1,4,0,5]},            /* strings 4→3→5→2→6→1 */
   {name:'ランダム', seq:null}
 ];
-let fbArpPat='ベース跳び';
-function fbArpSelect(name){
-  if(FB_ARP_PATTERNS.some(p=>p.name===name)) fbArpPat=name;
+/* v3.97: the pattern choice is per board (fbPbState); the
+   select box beside each board's アルペジオ button owns it. */
+function fbArpSelect(id, name){
+  if(!fbPbState[id]) return;
+  if(FB_ARP_PATTERNS.some(p=>p.name===name)) fbPbState[id].pat=name;
 }
-function fbPlayArp(){
-  const sess=fbSessions.ce; if(!sess) return;
-  const sel=$('ceArpSel'); if(sel && sel.value) fbArpPat=sel.value;
-  const pat=FB_ARP_PATTERNS.find(p=>p.name===fbArpPat) || FB_ARP_PATTERNS[0];
-  const frets=fbBoardFrets(sess), capo=(typeof playState!=='undefined' && playState)? (playState.capo||0) : 0;
-  let order;
-  if(pat.seq){
-    order=pat.seq.filter(i=>frets[i]>=0);
-  }else{
-    order=[]; for(let i=0;i<6;i++) if(frets[i]>=0) order.push(i);
-    for(let i=order.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=order[i]; order[i]=order[j]; order[j]=t; }
-  }
-  fbPlayNotes(order.map(i=>CHART_OPEN_MIDI[i]+capo+frets[i]), 150);
+/* The pattern as board indices over the board's CURRENT
+   fingering: fixed shapes drop hits on muted / unset strings;
+   ランダム shuffles the sounding strings on every call (so
+   every loop cycle of it differs). */
+function fbArpOrderIdx(id){
+  const sess=fbSessions[id]; if(!sess) return [];
+  const pat=FB_ARP_PATTERNS.find(p=>p.name===fbPbState[id].pat) || FB_ARP_PATTERNS[0];
+  const frets=fbBoardFrets(sess);
+  if(pat.seq) return pat.seq.filter(i=>frets[i]>=0);
+  const order=[];
+  for(let i=0;i<6;i++) if(frets[i]>=0) order.push(i);
+  for(let i=order.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=order[i]; order[i]=order[j]; order[j]=t; }
+  return order;
+}
+function fbArpMidis(id){
+  const sess=fbSessions[id]; if(!sess) return [];
+  const frets=fbBoardFrets(sess), capo=(id==='ce')? fbCapo() : 0;
+  return fbArpOrderIdx(id).map(i=>CHART_OPEN_MIDI[i]+capo+frets[i]);
+}
+function fbPlayArp(id){
+  id=id||'ce';
+  if(!fbSessions[id]) return;
+  const sel=$(id+'ArpSel'); if(sel && sel.value) fbArpSelect(id, sel.value);
+  fbStopPlayback();
+  if(fbPbState[id].loop){ fbStartArpLoop(id); return; }
+  fbPlayNotes(fbArpMidis(id), 150);
 }
 function fbTap(id, strIdx, fret){
   const sess=fbSessions[id]; if(!sess) return;
@@ -5097,6 +5299,7 @@ function chordEditTab(t){
   if(bb) bb.classList.toggle('on', t==='board');
   const card=$('dcard'); if(card) card.classList.toggle('fbstable', t==='board');
   if(t==='board') fbRender('ce');
+  fbFitLockApply();
 }
 function openChordEditor(ctx){
   const song=playSongById(playState.openId); if(!song) return;
@@ -5155,7 +5358,7 @@ function openChordEditor(ctx){
   const sess=fbNewSession(false); fbSessions.ce=sess;
   /* v3.94: a fresh board session silences any sequence left over
      from the previous panel. (v3.96: the arpeggio pattern choice
-     is NOT reset — it persists in fbArpPat.) */
+     is NOT reset — it persists in fbPbState.) */
   fbStopPlayback();
   if(!isAdd){
     const sp=splitChordToken(cur);
@@ -5178,13 +5381,13 @@ function openChordEditor(ctx){
   h+='<div id="ceTabBoard" style="display:none">'
     +'<div id="ceBoard"></div><div class="fbnotes" id="ceNotes"></div><div class="fbcands" id="ceCands"></div>'
     +'<div class="fbsel" id="ceSel"></div>'
-    +'<div class="note" id="ceBoardErr" style="color:#e5484d;visibility:hidden;margin-top:2px;height:18px;line-height:18px;overflow:hidden">候補からコードを選ぶか、下の欄に名前を付けてください</div>'
-    +'<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="btn small" onclick="fbPlayAll()">全弦</button><button class="btn small" onclick="fbPlayOrder()">順番</button><button class="btn small" onclick="fbPlayArp()">アルペジオ</button><select class="arpsel" id="ceArpSel" onchange="fbArpSelect(this.value)" aria-label="アルペジオのパターン">'+FB_ARP_PATTERNS.map(p=>'<option value="'+esc(p.name)+'"'+(p.name===fbArpPat? ' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select><button class="btn small" onclick="fbClear(\'ce\')">クリア</button></div>'
-    +'<div class="playform" style="margin-top:6px"><label>名前を付けて追加</label><input class="textin" id="ceFreeName" value="" oninput="ceFreeNameInput()" autocomplete="off" autocapitalize="off" placeholder="候補にない名前を付けたい時"></div>'
+    +'<div class="note" id="ceBoardErr" style="color:#e5484d;visibility:hidden;margin-top:2px;height:15px;line-height:15px;overflow:hidden">候補からコードを選ぶか、下の欄に名前を付けてください</div>'
+    +'<div class="fbplayrow"><button class="btn small" onclick="fbPlayAll(\'ce\')">全弦</button><button class="btn small" onclick="fbPlayOrder(\'ce\')">順番</button><button class="btn small" onclick="fbPlayArp(\'ce\')">アルペジオ</button><select class="arpsel" id="ceArpSel" onchange="fbArpSelect(\'ce\', this.value)" aria-label="アルペジオのパターン">'+FB_ARP_PATTERNS.map(p=>'<option value="'+esc(p.name)+'"'+(p.name===fbPbState.ce.pat? ' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select><button class="btn small'+(fbPbState.ce.loop? ' on':'')+'" id="ceLoopBtn" onclick="fbToggleLoop(\'ce\')">ループ</button><button class="btn small" onclick="fbClear(\'ce\')">クリア</button></div>'
+    +'<div class="playform" style="margin-top:4px"><label>名前を付けて追加</label><input class="textin" id="ceFreeName" value="" oninput="ceFreeNameInput()" autocomplete="off" autocapitalize="off" placeholder="候補にない名前を付けたい時"></div>'
     +'</div>';
   h+='<div class="btnrow"><button class="btn primary" id="ceApplyBtn" onclick="playApplyChordEdit()">'+(isAdd? '追加':'変更')+'</button><button class="btn" onclick="closeDetail()">キャンセル</button></div>';
   if(!isAdd){
-    h+='<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><button class="btn small" id="ceDelBtn" onclick="playDeleteChord()">このコードを削除</button></div>';
+    h+='<div style="margin-top:8px;border-top:1px solid var(--line);padding-top:6px"><button class="btn small" id="ceDelBtn" onclick="playDeleteChord()">このコードを削除</button></div>';
   }
   /* v3.84: split this line at the tapped chord / join this line onto
      the previous one. Split is offered wherever something precedes the
@@ -5208,16 +5411,17 @@ function openChordEditor(ctx){
       let ops='';
       if(splitOk) ops+='<button class="btn small" onclick="playSplitLine()">ここから改行</button>';
       if(joinOk) ops+='<button class="btn small" onclick="playJoinLine()">前の行とつなぐ</button>';
-      h+='<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><div style="display:flex;gap:8px;flex-wrap:wrap">'+ops+'</div></div>';
+      h+='<div style="margin-top:8px;border-top:1px solid var(--line);padding-top:6px"><div style="display:flex;gap:8px;flex-wrap:wrap">'+ops+'</div></div>';
     }
   }
   if(song.builtin && songHasOverride(song.id)){
-    h+='<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><button class="btn small" onclick="playResetSongEdits()">この曲の編集をリセット</button></div>';
+    h+='<div style="margin-top:8px;border-top:1px solid var(--line);padding-top:6px"><button class="btn small" onclick="playResetSongEdits()">この曲の編集をリセット</button></div>';
   }
   chordEditCtx=ctx;
   openSheet(h);
   const card=$('dcard'); if(card) card.classList.remove('fbstable');
   fbRender('ce');
+  fbFitLockApply();
 }
 function chordEditPreview(){
   const inp=$('ceInput'); if(!inp) return;
