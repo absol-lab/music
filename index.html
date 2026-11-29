@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.92">
+<meta name="app-version" content="3.94">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -847,7 +847,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.92';
+const APP_VERSION='3.94';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 /* v3.80: toast, transplanted from the zukan app — same mechanism:
@@ -1409,7 +1409,7 @@ function lev(a,b){
 }
 function artistSearchText(a){ return a[1]+' '+((ALIASES[a[0]]||[]).join(' '))+' '+a[3].join(' ')+' '+(a[5]||''); }
 function findArtistByName(name){ return allArtists().find(a=>a[1]===name) || null; }
-function closeDetail(){ const s=$('dsheet'); if(s){ s.classList.remove('on'); s.style.background=''; } document.body.style.overflow=''; const c=$('dcard'); if(c){ c.style.transform=''; c.style.transition=''; c.classList.remove('fbstable'); } if(typeof insMarkCtx!=='undefined' && insMarkCtx){ insMarkCtx=null; hideInsMark(); } if(typeof chordEditCtx!=='undefined') chordEditCtx=null; if(typeof secCopyCtx!=='undefined') secCopyCtx=null; }
+function closeDetail(){ const s=$('dsheet'); if(s){ s.classList.remove('on'); s.style.background=''; } document.body.style.overflow=''; const c=$('dcard'); if(c){ c.style.transform=''; c.style.transition=''; c.classList.remove('fbstable'); } if(typeof insMarkCtx!=='undefined' && insMarkCtx){ insMarkCtx=null; hideInsMark(); } if(typeof chordEditCtx!=='undefined') chordEditCtx=null; if(typeof secCopyCtx!=='undefined') secCopyCtx=null; if(typeof lyricEditCtx!=='undefined') lyricEditCtx=null; if(typeof fbStopPlayback==='function') fbStopPlayback(); }
 function openSheet(h){ if(typeof closeCtlPop==='function') closeCtlPop(); $('dcard').innerHTML=h; $('dsheet').classList.add('on'); document.body.style.overflow='hidden'; $('dcard').scrollTop=0; }
 /* v3.49: similar-artist lookup — match a free-form name against registered
    artists by display name or latin name, case-insensitively (trimmed). */
@@ -2394,6 +2394,8 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.94','2026-11-29','コード入力の指板に再生ボタンを3つ足した。「全弦」は鳴る弦全部を一気に、「順番」は6弦から1弦まで単音を順番に、「アルペジオ」はパターンに沿って単音を流す（押すたびに上行→下行→往復→ランダムと切り替わり、パターン名が出る）。別のボタンを押すと前の再生は止まって新しい再生が始まる'],
+ ['3.93','2026-11-29','歌詞も編集できるようにした。編集モードで歌詞を押すと、その行の歌詞だけを直せる画面が開く（コードの記号は出ない）。途中で改行して完了すると、改行した場所で別の行に分かれる。コードは元の歌詞の中の位置をもとに自動で移り、行の繰り返し（×N）は分かれた先頭の行に残る'],
  ['3.92','2026-11-29','ドラッグの影（ゴースト）を直した：持ち上げたコードについてくるのはコード図とコード名だけにして、＋スロットの空ボックスが付いてこないようにした（スロットは元の場所にだけ残る）。あわせて、譜面を長押しした時に iOS のコピー／選択が出ないようにした。長押しはドラッグと小メニューだけに効く（入力欄の文字選択は今までどおりできる）'],
  ['3.91','2026-11-29','コードの移動と直しをまとめて改善。行の先頭コードの前にも＋スロットを置いて、ドラッグでもタップでも行頭に入れられるようにした。ドラッグ中は元のコードを透明なまま場所に残して、譜面のレイアウトが動かないようにした。コードを長押しすると「改行する（行の先頭のコードでは『前の行とつなぐ』）」と「削除する」の小メニューが出るようにした（指を動かせばメニューは消えてドラッグが優先、削除はいままで通り2回タップで確定）。行末の×ボタンは消して、編集モードで行の空きスペースを押すと、その場に繰り返し設定のポップアップが出るようにした（×のバッジ表示はそのまま）。コード入力の指板では、弦を押さえたらその弦の音が鳴るようにした'],
  ['3.90','2026-11-29','スクロール速度のバーを右上に固定して出しっぱなしにした。その真下に設定ボタンを小さくして移した。設定ポップアップと譜面の中にあった重複スライダーは消して、バーは1つだけにした'],
@@ -3796,30 +3798,40 @@ function stopChartStrum(){
    replacing the speaker emoji at the user's direction: dark round button,
    white flat glyph, like a video player's volume icon). */
 const SPEAKER_SVG='<svg class="spkico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>';
+/* v3.94: the chart voice's lazy init and single pluck, factored
+   out of playChartFingering so the fretboard board player
+   (fbPlayNotes) can schedule notes one at a time on its own
+   clock without re-implementing the voice. Behaviour of
+   playChartFingering itself is unchanged. */
+function chartEnsure(){
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC) return false;
+  if(!chartAC){
+    chartAC=new AC();
+    const comp=chartAC.createDynamicsCompressor();
+    chartMaster=chartAC.createGain(); chartMaster.gain.value=0.55;
+    chartMaster.connect(comp); comp.connect(chartAC.destination);
+  }
+  if(chartAC.state==='suspended' && chartAC.resume) chartAC.resume();
+  return true;
+}
+function chartPluck(midi, when){
+  const src=chartAC.createBufferSource();
+  src.buffer=chartKsBuffer(chartAC, midi);
+  src.connect(chartMaster);
+  src.onended=()=>{ const i=chartLiveSrc.indexOf(src); if(i>=0) chartLiveSrc.splice(i,1); };
+  chartLiveSrc.push(src);
+  src.start(when);
+}
 function playChartFingering(frets, btn, capo){
   try{
     /* v3.48: brief accent flash on the tapped button so the user can see
        which fingering is sounding (cards and detail pills alike). */
     if(btn && btn.classList){ btn.classList.add('playing'); setTimeout(()=>{ try{ btn.classList.remove('playing'); }catch(e){} }, 650); }
-    const AC=window.AudioContext||window.webkitAudioContext;
-    if(!AC) return;
-    if(!chartAC){
-      chartAC=new AC();
-      const comp=chartAC.createDynamicsCompressor();
-      chartMaster=chartAC.createGain(); chartMaster.gain.value=0.55;
-      chartMaster.connect(comp); comp.connect(chartAC.destination);
-    }
-    if(chartAC.state==='suspended' && chartAC.resume) chartAC.resume();
+    if(!chartEnsure()) return;
     stopChartStrum();
     const t0=chartAC.currentTime+0.03;
-    chartFingeringMidis(frets, capo).forEach((m,k)=>{
-      const src=chartAC.createBufferSource();
-      src.buffer=chartKsBuffer(chartAC, m);
-      src.connect(chartMaster);
-      src.onended=()=>{ const i=chartLiveSrc.indexOf(src); if(i>=0) chartLiveSrc.splice(i,1); };
-      chartLiveSrc.push(src);
-      src.start(t0+k*0.035);
-    });
+    chartFingeringMidis(frets, capo).forEach((m,k)=>{ chartPluck(m, t0+k*0.035); });
   }catch(e){ /* audio unavailable: stay silent, never break the sheet */ }
 }
 function dispChord(orig){
@@ -4376,6 +4388,119 @@ function playJoinLine(){
   closeDetail();
   renderSong();
 }
+/* v3.93: per-line lyric editing. Tapping a line's lyric text in
+   edit mode opens a sheet holding ONLY that line's plain lyric
+   text (segments concatenated, no chord markup). Saving rewrites
+   the line's text and re-anchors its chords: each chord keeps the
+   anchor it had in the original concatenated text — found again
+   by an in-order exact search of every segment's text in the
+   edited text; when any segment's text was rewritten and no
+   longer matches, the WHOLE line falls back to proportional
+   anchors (original anchor ratio applied to the new length), so
+   the mapping is always deterministic. Newlines in the edited
+   text split the line into separate line units (a chord anchored
+   at or after a break belongs to the following unit); the line's
+   ×N stays with the first lyric unit produced, the same rule as
+   playSplitLine. Write-back goes through commitSections with the
+   line's original text as the freshness anchor. */
+let lyricEditCtx=null;
+function playEditLyric(e, si, li){
+  if(!playState.chordEdit) return;
+  if(e && e.stopPropagation) e.stopPropagation();
+  openLyricEditor(si, li);
+}
+function openLyricEditor(si, li){
+  const song=playSongById(playState.openId); if(!song) return;
+  const src=songEditSource(song);
+  const sections=parseSongBody(src.text);
+  const sec=sections[si]; if(!sec) return;
+  const ln=sec.lines[li]; if(!ln || ln.type!=='lyric' || !ln.segs) return;
+  const text=ln.segs.map(sg=>String(sg.text||'')).join('');
+  lyricEditCtx={kind:'lyric', si:si, li:li, songId:song.id, srcKind:src.kind, srcText:src.text, sections:sections, origText:text, consumed:false};
+  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">歌詞を編集</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
+  h+='<div class="playform"><label>この行の歌詞</label><textarea id="lyrInput" style="min-height:110px">'+esc(text)+'</textarea></div>';
+  h+='<div class="btnrow"><button class="btn primary" id="lyrApplyBtn" onclick="playApplyLyricEdit()">完了</button><button class="btn" onclick="closeDetail()">キャンセル</button></div>';
+  openSheet(h);
+}
+/* Rebuild replacement lines for ln from the edited plain text.
+   Returns lyric lines (and blank lines for units left with
+   neither chords nor text). Pure and deterministic. */
+function lyricEditRebuild(ln, edited){
+  const norm=String(edited==null? '' : edited).replace(/\r\n?/g, '\n');
+  let flat=''; const breaks=[];
+  for(let i=0;i<norm.length;i++){
+    if(norm[i]==='\n') breaks.push(flat.length); else flat+=norm[i];
+  }
+  const segs=ln.segs||[];
+  const origText=segs.map(sg=>String(sg.text||'')).join('');
+  const chords=[]; /* {chord, origPos} in segment order */
+  { let pos=0; segs.forEach(sg=>{ if(sg.chord) chords.push({chord:sg.chord, origPos:pos}); pos+=String(sg.text||'').length; }); }
+  /* new anchor per chord, in the edited flat text */
+  let anchors=null;
+  { const cand=[]; let cursor=0, okAll=true;
+    for(let i=0;i<segs.length;i++){
+      const t=String(segs[i].text||'');
+      let at;
+      if(!t.length) at=cursor;
+      else{ at=flat.indexOf(t, cursor); if(at<0){ okAll=false; break; } }
+      if(segs[i].chord) cand.push(at);
+      if(t.length) cursor=at+t.length;
+    }
+    if(okAll) anchors=cand;
+  }
+  if(!anchors){
+    const L=origText.length, L2=flat.length;
+    anchors=chords.map(c=> L? Math.round(c.origPos*L2/L) : 0);
+  }
+  const unitStart=k=> k===0? 0 : breaks[k-1];
+  const unitEnd=k=> k<breaks.length? breaks[k] : flat.length;
+  const unitOf=pos=>{ let u=0; for(let i=0;i<breaks.length;i++) if(breaks[i]<=pos) u++; return u; };
+  const out=[];
+  let repeatPlaced=false;
+  for(let k=0;k<=breaks.length;k++){
+    const us=unitStart(k), ue=unitEnd(k);
+    const inUnit=[];
+    chords.forEach((c, j)=>{ if(unitOf(anchors[j])===k) inUnit.push({chord:c.chord, pos:anchors[j]}); });
+    const unitText=flat.slice(us, ue);
+    if(!inUnit.length && !unitText){ out.push({type:'blank'}); continue; }
+    const usegs=[];
+    if(!inUnit.length){
+      usegs.push({chord:null, text:unitText});
+    }else{
+      let cur=us;
+      inUnit.forEach((c, idx)=>{
+        if(c.pos>cur) usegs.push({chord:null, text:flat.slice(cur, c.pos)});
+        const next=(idx+1<inUnit.length)? inUnit[idx+1].pos : ue;
+        usegs.push({chord:c.chord, text:flat.slice(c.pos, next)});
+        cur=next;
+      });
+    }
+    const nl={type:'lyric', segs:usegs};
+    nl.raw=lyrRawOf(nl);
+    if(ln.repeat && !repeatPlaced){ nl.repeat=ln.repeat; repeatPlaced=true; }
+    out.push(nl);
+  }
+  return out;
+}
+function playApplyLyricEdit(){
+  const ctx=lyricEditCtx; if(!ctx || ctx.consumed) return;
+  const ta=$('lyrInput'); if(!ta) return;
+  const edited=String(ta.value||'');
+  /* v3.35 one-shot rule, same as the chord editor: consume before
+     writing so a duplicated dispatch cannot apply twice. */
+  ctx.consumed=true;
+  const btn=$('lyrApplyBtn'); if(btn) btn.disabled=true;
+  const freshSecs=commitSections(ctx);
+  if(!freshSecs){ closeDetail(); renderSong(); return; }
+  ctx.sections=freshSecs;
+  const sec=ctx.sections[ctx.si]; if(!sec){ closeDetail(); renderSong(); return; }
+  const ln=sec.lines[ctx.li]; if(!ln || ln.type!=='lyric' || !ln.segs){ closeDetail(); renderSong(); return; }
+  sec.lines.splice(ctx.li, 1, ...lyricEditRebuild(ln, edited));
+  const text=serializeSongBody(ctx.sections);
+  if(!persistChordEdit(ctx, text)) return;
+  closeDetail();
+  renderSong();
+}
 /* ================= in-song chord editing (v3.17) =================
    The user edits what he sees: the panel works in DISPLAYED chord names (after capo/transpose);
    on apply the name is converted back to the stored (sounding) name before saving. */
@@ -4483,7 +4608,7 @@ function lyrLineHTML(si, li, segs, ln){
     band+=tailHTML;
     band+='</span>';
     lh+=band;
-    if(lineText.trim()) lh+='<span class="seg-lyr segrun-lyr">'+esc(lineText)+'</span>';
+    if(lineText.trim()) lh+='<span class="seg-lyr segrun-lyr" onclick="playEditLyric(event,'+si+','+li+')">'+esc(lineText)+'</span>';
     lh+='</div>';
     return lh;
   }
@@ -4507,7 +4632,7 @@ function lyrLineHTML(si, li, segs, ln){
         /* v3.41: the run's lyric is a sibling block after the row, never
            inside a unit — see the comment above. */
         const runText=String(segs[end-1].text||'');
-        if(runText.trim()) pendLyr='<span class="seg-lyr segrun-lyr">'+esc(runText)+'</span>';
+        if(runText.trim()) pendLyr='<span class="seg-lyr segrun-lyr" onclick="playEditLyric(event,'+si+','+li+')">'+esc(runText)+'</span>';
         i=end;
         continue;
       }
@@ -4533,7 +4658,7 @@ function lyrLineHTML(si, li, segs, ln){
    playSetLineRepeat. playLineRepeat's sheet is no longer reachable
    from the sheet UI and is kept only as the popup's model. */
 function segHTML(si, li, sgi, sg, inRun, headAt){
-  if(!sg.chord) return '<span class="seg plain" data-idx="'+sgi+'"><span class="seg-top"></span><span class="seg-lyr">'+esc(sg.text)+'</span></span>';
+  if(!sg.chord) return '<span class="seg plain" data-idx="'+sgi+'"><span class="seg-top"></span><span class="seg-lyr" onclick="playEditLyric(event,'+si+','+li+')">'+esc(sg.text)+'</span></span>';
   const cd=chordDiagram(sg.chord, 48), dc=cd.name;
   const ins='<button class="insbtn insslot" data-slot="seg" data-si="'+si+'" data-li="'+li+'" data-at="'+(sgi+1)+'" onclick="playInsertChord(event,'+si+','+li+','+(sgi+1)+')" aria-label="'+esc(dc)+'の後にコードを追加">＋</button>';
   /* v3.91: the line's FIRST chord also carries a slot on its left —
@@ -4547,7 +4672,7 @@ function segHTML(si, li, sgi, sg, inRun, headAt){
   const top='<span class="seg-row">'+pre+'<span class="dgchip" data-frets="'+cd.frets.join(',')+'">'+cd.svg+'</span>'+ins+'</span><span class="cname">'+esc(dc)+'</span>';
   /* v3.41: inside a .segrun row the unit is diagram + name (+ slot) only;
      the lyric is emitted by lyrLineHTML as a block after the row. */
-  return '<span class="seg" data-idx="'+sgi+'"><span class="seg-top ced" data-mv="seg" data-si="'+si+'" data-li="'+li+'" data-idx="'+sgi+'" onclick="playEditChord(event,'+si+','+li+','+sgi+')">'+top+'</span>'+(inRun? '' : '<span class="seg-lyr">'+esc(sg.text)+'</span>')+'</span>';
+  return '<span class="seg" data-idx="'+sgi+'"><span class="seg-top ced" data-mv="seg" data-si="'+si+'" data-li="'+li+'" data-idx="'+sgi+'" onclick="playEditChord(event,'+si+','+li+','+sgi+')">'+top+'</span>'+(inRun? '' : '<span class="seg-lyr" onclick="playEditLyric(event,'+si+','+li+')">'+esc(sg.text)+'</span>')+'</span>';
 }
 function barCellHTML(si, li, pi, ti, tok){
   const cd=chordDiagram(tok, 44), dc=cd.name;
@@ -4815,6 +4940,76 @@ function fbPlayString(strIdx, fret){
   frets[strIdx]=fret;
   playChartFingering(frets, null, (typeof playState!=='undefined' && playState)? playState.capo : 0);
 }
+/* v3.94: play the chord editor's board as a whole — three buttons
+   over the 'ce' board's CURRENT state. 全弦 is the ordinary chart
+   strum of the board's fingering; 順番 plucks the sounding
+   strings one by one from the 6th string up at a steady 200ms;
+   アルペジオ walks a pattern at 150ms, cycling 上行 → 下行 →
+   往復 → ランダム on every press (the pattern name shows beside
+   the buttons). Muted / unset strings never sound. Starting any
+   playback stops the previous one: fbPlayNotes clears the pending
+   step timer and stops live sources, and playChartFingering
+   stops sources itself — fbPlayAll clears the timer first so a
+   running sequence cannot leak into the strum. Notes are
+   scheduled one step at a time (setTimeout chain) rather than
+   all upfront, so stopping mid-sequence is exact on every
+   browser. Pitches follow the board rule (capo included), the
+   same formula as chartFingeringMidis. */
+function fbBoardFrets(sess){
+  return sess.strings.map(st=> (st==null || st==='x')? -1 : (st==='o'? 0 : st));
+}
+let fbPlayTimer=null;
+function fbStopPlayback(){
+  if(fbPlayTimer){ clearTimeout(fbPlayTimer); fbPlayTimer=null; }
+  stopChartStrum();
+}
+function fbPlayNotes(midis, stepMs){
+  fbStopPlayback();
+  if(!midis.length) return;
+  if(!chartEnsure()) return;
+  let k=0;
+  const step=()=>{
+    fbPlayTimer=null;
+    if(k>=midis.length) return;
+    try{ chartPluck(midis[k], chartAC.currentTime+0.02); }catch(e){ return; }
+    k++;
+    if(k<midis.length) fbPlayTimer=setTimeout(step, stepMs);
+  };
+  step();
+}
+function fbPlayAll(){
+  const sess=fbSessions.ce; if(!sess) return;
+  if(fbPlayTimer){ clearTimeout(fbPlayTimer); fbPlayTimer=null; }
+  playChartFingering(fbBoardFrets(sess), null, (typeof playState!=='undefined' && playState)? playState.capo : 0);
+}
+function fbPlayOrder(){
+  const sess=fbSessions.ce; if(!sess) return;
+  const frets=fbBoardFrets(sess), capo=(typeof playState!=='undefined' && playState)? (playState.capo||0) : 0;
+  const midis=[];
+  for(let i=0;i<6;i++) if(frets[i]>=0) midis.push(CHART_OPEN_MIDI[i]+capo+frets[i]);
+  fbPlayNotes(midis, 200);
+}
+const FB_ARP_PATTERNS=[
+  {name:'上行', seq:[0,1,2,3,4,5]},
+  {name:'下行', seq:[5,4,3,2,1,0]},
+  {name:'往復', seq:[0,1,2,3,4,5,4,3,2,1]},
+  {name:'ランダム', seq:null}
+];
+let fbArpIdx=0;
+function fbPlayArp(){
+  const sess=fbSessions.ce; if(!sess) return;
+  const pat=FB_ARP_PATTERNS[fbArpIdx%FB_ARP_PATTERNS.length]; fbArpIdx++;
+  const lbl=$('ceArpName'); if(lbl) lbl.textContent=pat.name;
+  const frets=fbBoardFrets(sess), capo=(typeof playState!=='undefined' && playState)? (playState.capo||0) : 0;
+  let order;
+  if(pat.seq){
+    order=pat.seq.filter(i=>frets[i]>=0);
+  }else{
+    order=[]; for(let i=0;i<6;i++) if(frets[i]>=0) order.push(i);
+    for(let i=order.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=order[i]; order[i]=order[j]; order[j]=t; }
+  }
+  fbPlayNotes(order.map(i=>CHART_OPEN_MIDI[i]+capo+frets[i]), 150);
+}
 function fbTap(id, strIdx, fret){
   const sess=fbSessions[id]; if(!sess) return;
   sess.strings[strIdx]=(sess.strings[strIdx]===fret)? null : fret;
@@ -4926,6 +5121,9 @@ function openChordEditor(ctx){
   // fretboard session (shared component, % OFF in the editor): when editing, start from
   // the current voicing (its annotation if it has one, else the generated fingering).
   const sess=fbNewSession(false); fbSessions.ce=sess;
+  /* v3.94: a fresh board session restarts the arpeggio cycle and
+     silences any sequence left over from the previous panel. */
+  fbArpIdx=0; fbStopPlayback();
   if(!isAdd){
     const sp=splitChordToken(cur);
     let fr=sp.ann? annotationFrets(sp.ann, playState.capo) : null;
@@ -4948,7 +5146,7 @@ function openChordEditor(ctx){
     +'<div id="ceBoard"></div><div class="fbnotes" id="ceNotes"></div><div class="fbcands" id="ceCands"></div>'
     +'<div class="fbsel" id="ceSel"></div>'
     +'<div class="note" id="ceBoardErr" style="color:#e5484d;visibility:hidden;margin-top:4px;height:18px;line-height:18px;overflow:hidden">候補からコードを選ぶか、下の欄に名前を付けてください</div>'
-    +'<div style="margin-top:8px"><button class="btn small" onclick="fbClear(\'ce\')">クリア</button></div>'
+    +'<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="btn small" onclick="fbPlayAll()">全弦</button><button class="btn small" onclick="fbPlayOrder()">順番</button><button class="btn small" onclick="fbPlayArp()">アルペジオ</button><span class="note" id="ceArpName"></span><button class="btn small" onclick="fbClear(\'ce\')">クリア</button></div>'
     +'<div class="playform" style="margin-top:10px"><label>名前を付けて追加</label><input class="textin" id="ceFreeName" value="" oninput="ceFreeNameInput()" autocomplete="off" autocapitalize="off" placeholder="候補にない名前を付けたい時"></div>'
     +'</div>';
   h+='<div class="btnrow"><button class="btn primary" id="ceApplyBtn" onclick="playApplyChordEdit()">'+(isAdd? '追加':'変更')+'</button><button class="btn" onclick="closeDetail()">キャンセル</button></div>';
@@ -5065,6 +5263,12 @@ function commitSections(ctx){
     if(ctx.pi>=0){ const cell=parts[ctx.pi]; const last=(cell && cell.length)? cell[cell.length-1] : null; if(last!==ctx.origToken) return null; }
   }else if(ctx.kind==='linehead'){
     if(ln.type!=='lyric' || !ln.segs || !ln.segs.length || ln.segs.some(sg=>sg.chord)) return null;
+  }else if(ctx.kind==='lyric'){
+    /* v3.93: the lyric editor's freshness anchor is the line's whole
+       concatenated lyric text — if it moved while the editor was
+       open, the write-back cannot be verified and aborts. */
+    if(ln.type!=='lyric' || !ln.segs) return null;
+    if(ln.segs.map(sg=>String(sg.text||'')).join('')!==ctx.origText) return null;
   }else return null;
   ctx.srcText=src.text;
   return secs;
