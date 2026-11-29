@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.79">
+<meta name="app-version" content="3.80">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -523,6 +523,16 @@ h3.subhead:first-child{ margin-top:8px; }
 .repbtn{ appearance:none; border:1px solid #574c3a; background:#1e1a17; color:#a99e8c; border-radius:999px; padding:4px 11px; font-size:.75em; min-height:30px; cursor:pointer; font-weight:700; flex:none; margin-left:8px; vertical-align:middle; }
 .repbtn.on{ background:#d8a24a; border-color:#d8a24a; color:#1c1508; }
 .sheetwrap:not(.editing) .repbtn{ display:none; }
+/* v3.80: line tails — the repeat badge and the × setting button ride
+   INSIDE the chord row, immediately right of the last chord (after
+   its ＋ slot), centred on the diagram band, instead of wrapping
+   onto a row of their own under the lyrics. .segtail mirrors .seg:
+   the seg-top is 64px (a ~48px diagram row over a ~16px name row),
+   so the tail centres its content in the top 48px. .bartail matches
+   the bar row's 45px slot band. */
+.segtail{ display:inline-flex; vertical-align:bottom; margin-bottom:8px; }
+.segtail-top{ height:64px; display:flex; align-items:center; padding-bottom:16px; box-sizing:border-box; }
+.bartail{ display:inline-flex; align-items:center; height:45px; flex:none; }
 .sheetwrap.editing .ced{ cursor:pointer; }
 .sheetwrap.editing .ced .cname{ text-decoration:underline dashed #d8a24a; text-underline-offset:3px; }
 .sheetwrap.editing .ced .dgchip{ outline:1px dashed rgba(216,162,74,.7); outline-offset:1px; }
@@ -746,6 +756,14 @@ h3.subhead:first-child{ margin-top:8px; }
 .srcbtn img.srcico{ width:28px; height:28px; border-radius:50%; object-fit:cover; flex:none; background:#fff; }
 .fchip img.srcico{ width:12px; height:12px; border-radius:50%; object-fit:cover; vertical-align:-2px; margin-right:4px; background:#fff; }
 .feedsumen{ color:var(--sub); font-size:.9em; line-height:1.65; margin-top:8px; white-space:pre-wrap; }
+/* v3.80: toast — transplanted from the zukan app (same #toast
+   element, CSS and toast(msg, ms) mechanism; colours mapped to
+   Musilabo tokens — zukan's --text is --tx here — and the pill
+   floats above the bottom nav, exactly as in zukan). */
+#toast{position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom, 0px) + 112px); transform:translateX(-50%); background:var(--tx); color:var(--bg); border-radius:999px; padding:10px 20px; font-size:13.5px; z-index:200; display:none; max-width:88vw; text-align:center;}
+#toast.on{display:flex; align-items:center; gap:12px; text-align:left;}
+#toastact{flex:none; min-height:48px; padding:0 18px; border:1px solid var(--bg); border-radius:999px; color:var(--bg); background:transparent; font-size:13.5px; font-weight:600; font-family:inherit;}
+.hidden{display:none !important;}
 </style>
 </head>
 <body>
@@ -762,6 +780,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="dsheet" onclick="if(event.target===this) closeDetail()"><div id="dcard"></div></div>
 <div id="bellpage"></div>
 <div id="feedpage"></div>
+<div id="toast"><span id="toastmsg"></span><button id="toastact" class="hidden" type="button">元に戻す</button></div>
 <div id="lbox" onclick="closeLbox()"><img id="lboximg" alt=""><div style="margin-top:16px;text-align:center"><div id="lboxt" style="font-weight:700;font-size:1.05em"></div><div id="lboxa" style="color:var(--sub);font-size:.88em;margin-top:3px"></div><button id="lboxact" class="btn" style="display:none;margin-top:14px" onclick="event.stopPropagation();lboxAction()">サムネ写真にする</button><div style="color:var(--sub);font-size:.76em;margin-top:12px">タップで閉じる</div></div></div>
 <nav id="nav">
   <button data-v="rec" class="on" onclick="go('rec')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg><span>おすすめ</span></button>
@@ -772,9 +791,17 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.79';
+const APP_VERSION='3.80';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+/* v3.80: toast, transplanted from the zukan app — same mechanism:
+   set the message, show the pill, auto-hide after ms || 2600. */
+function toast(msg, ms){
+const t=$('toast'); $('toastmsg').textContent=msg;
+const act=$('toastact'); act.classList.add('hidden'); act.onclick=null;
+t.classList.add('on');
+clearTimeout(toast._tm); toast._tm=setTimeout(()=>{ t.classList.remove('on'); }, ms||2600);
+}
 function escA(s){ return esc(s); }
 /* ---- storage (localStorage with in-memory fallback) ---- */
 const _mem={};
@@ -2010,6 +2037,10 @@ async function submitRequestEntry(type, name, note, extra){
   const entry=Object.assign({id:'rq'+Date.now().toString(36)+Math.floor(Math.random()*999), type:type, name:name, note:note||'', status:'pending', reply:'', createdAt:Date.now(), updatedAt:Date.now()}, extra||{});
   reqCache.push(entry); reqSaveCache();
   reqOutbox.push(entry); reqSaveOutbox();
+  /* v3.80: instant on-tap feedback, the zukan app's toast — the
+     entry is already registered locally above, so the message is
+     honest at tap time; delivery continues in the background. */
+  toast('リクエスト済み');
   renderReqHist(); renderBell();
   flushReqOutbox();
   return {ok:true};
@@ -2307,6 +2338,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.80','2026-11-29','リクエストを送ると、その場で「リクエスト済み」の表示が出るようにした（図鑑アプリと同じトースト）。セクションコピーのパネルは、開いた時点で「既存のセクションに貼る」が選ばれた状態にした。繰り返し（×）のボタンと ×N のバッジは、行の一番最後のコードの右に、コード図と高さを揃えて出すようにした'],
  ['3.79','2026-11-29','セクションの「既存のセクションに貼る」はコードだけを移すようにした：貼り付け先の歌詞は一切変わらず、行ごとにコードだけがコピー元から移る。小節だけの行は丸ごと移り、×N の繰り返しもコードと一緒に移る。行数が食い違う場合は短い方に合わせ、余った行はそのまま残る。「新しく作る」複製は今までどおり歌詞ごとコピーする'],
  ['3.78','2026-11-29','フィードの詳細ページが固まる問題を修正：ページの作りを通知ページと同じ方式（戻るバーは画面上部に固定、内側だけがスクロール）に作り替えた。あわせて、おすすめのピルタブのズレ（下部ナビの幅配分、本文がナビの下に透ける、版バッジの残像）を直し、ピルタブの並びがスクロールで動かないようにした。セクションコピーの確認画面でボタンの行が二重に出る問題と、切替の並び（左＝既存に貼る／右＝新しく作る）も直し、曲の情報行から「実効」の表示を外した。フィードの詳細ページは、データにアーティスト紹介と作品の詳しい説明が入ると見出しつきで表示する'],
  ['3.77','2026-11-29','フィードのカードをタップすると詳細ページが開くようにした：大きなジャケット、Pitchfork と RYM の評価、説明タグ、日英の要約をまとめて見られる。元記事へは、媒体のアイコンつきボタン（Pitchfork／RYM）から飛ぶ'],
@@ -3959,8 +3991,12 @@ function renderSong(){
           if(ln.repParts && ln.repParts[pi]) row+='<span class="repbadge">×'+ln.repParts[pi]+'</span>';
           row+=barInsHTML(si, li, pi, toks.length, 'このセルの後にコードを追加');
         });
-        if(ln.repLine) row+='<span class="repbadge">×'+ln.repLine+'</span>';
-        row+=repBtnHTML(si, li, ln);
+        /* v3.80: the whole-line badge + × button ride in a .bartail
+           at the end of the row, aligned with the diagrams. */
+        let btail='';
+        if(ln.repLine) btail+='<span class="repbadge">×'+ln.repLine+'</span>';
+        btail+=repBtnHTML(si, li, ln);
+        row+='<span class="bartail">'+btail+'</span>';
         row+='</div>'; h+=row;
         if(song.builtin && !aligned){ const lt=(lyrLines[rowIdx]||'').trim(); if(lt) h+='<div class="sheet-lyr">'+esc(lt)+'</div>'; }
         rowIdx++;
@@ -4173,7 +4209,13 @@ function lyrLineHTML(si, li, segs, ln){
   const n=segs.length;
   const isEmptyChord=sg=>!!sg.chord && !String(sg.text||'').trim();
   let i=0;
+  /* v3.80: a segrun's lyric block is held in pendLyr and flushed
+     before the next unit — and after the line tail (below), so the
+     tail can sit at the end of the chord row even when the line
+     ends in a run. */
+  let pendLyr='';
   while(i<n){
+    if(pendLyr){ lh+=pendLyr; pendLyr=''; }
     if(isEmptyChord(segs[i])){
       let j=i;
       while(j<n && isEmptyChord(segs[j])) j++;
@@ -4188,7 +4230,7 @@ function lyrLineHTML(si, li, segs, ln){
         /* v3.41: the run's lyric is a sibling block after the row, never
            inside a unit — see the comment above. */
         const runText=String(segs[end-1].text||'');
-        if(runText.trim()) lh+='<span class="seg-lyr segrun-lyr">'+esc(runText)+'</span>';
+        if(runText.trim()) pendLyr='<span class="seg-lyr segrun-lyr">'+esc(runText)+'</span>';
         i=end;
         continue;
       }
@@ -4197,9 +4239,17 @@ function lyrLineHTML(si, li, segs, ln){
     i++;
   }
   /* v3.72: a folded lyric line shows its ×N badge; the setting button
-     rides the edit-mode CSS gate like every edit affordance. */
-  if(ln && ln.repeat) lh+='<span class="repbadge">×'+ln.repeat+'</span>';
-  if(ln) lh+=repBtnHTML(si, li, ln);
+     rides the edit-mode CSS gate like every edit affordance.
+     v3.80: badge + button ride in a .segtail at the END of the chord
+     row — right of the last chord, aligned with the diagrams —
+     instead of wrapping onto their own row under the lyrics. */
+  if(ln){
+    let tail='';
+    if(ln.repeat) tail+='<span class="repbadge">×'+ln.repeat+'</span>';
+    tail+=repBtnHTML(si, li, ln);
+    lh+='<span class="segtail"><span class="segtail-top">'+tail+'</span></span>';
+  }
+  if(pendLyr) lh+=pendLyr;
   lh+='</div>';
   return lh;
 }
@@ -4870,20 +4920,22 @@ function playCopySection(e, si){
      v3.79: paste moves CHORDS ONLY — the target's lyrics never
      change (see applyChordsOnlyPaste). 'new' still copies the whole
      section, lyrics included. */
-  secCopyCtx={si:si, songId:song.id, srcKind:src.kind, sections:sections, consumed:false, srcText:src.text, secName:(sec.name||''), mode:'new', targetSi:-1, targetName:'', confirming:false};
+  secCopyCtx={si:si, songId:song.id, srcKind:src.kind, sections:sections, consumed:false, srcText:src.text, secName:(sec.name||''), mode:'paste', targetSi:-1, targetName:'', confirming:false};
   const srcLabel=esc(sec.name||('セクション '+(si+1)));
   let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">セクションをコピー</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
   /* v3.78: paste sits on the LEFT, new on the RIGHT (the user's
-     screenshot call). The default mode is unchanged ('new'), so the
-     lit pill is the right-hand one. */
-  h+='<div class="cetabs"><button class="cetab" id="scModePaste" onclick="secCopyMode(\'paste\')">既存のセクションに貼る</button><button class="cetab on" id="scModeNew" onclick="secCopyMode(\'new\')">新しく作る</button></div>';
-  h+='<div id="scNewPane">';
+     screenshot call). v3.80: the panel now OPENS in paste mode
+     (the user's call — the existing-section side is the first
+     choice), so the lit pill is the left-hand one, the paste pane
+     shows and the new pane starts hidden. */
+  h+='<div class="cetabs"><button class="cetab on" id="scModePaste" onclick="secCopyMode(\'paste\')">既存のセクションに貼る</button><button class="cetab" id="scModeNew" onclick="secCopyMode(\'new\')">新しく作る</button></div>';
+  h+='<div id="scNewPane" style="display:none">';
   h+='<div class="note" style="margin:6px 0 2px">『'+srcLabel+'』を、すぐ後ろにもう1つ作ります。新しい名前を付けてください。</div>';
   h+='<div class="playform"><label>新しいセクション名</label><input class="textin" id="scName" value="'+escA(def)+'" oninput="secCopyNameInput()" autocomplete="off"></div>';
   h+='<div class="note" id="scErr" style="color:#e5484d;display:none;margin-top:4px">名前を入れてください</div>';
   h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px">'+SEC_COPY_CHIPS.map(c=>'<button class="ppill" onclick="secCopyPick(\''+c+'\')">'+c+'</button>').join('')+'</div>';
   h+='</div>';
-  h+='<div id="scPastePane" style="display:none">';
+  h+='<div id="scPastePane">';
   h+='<div class="note" style="margin:6px 0 2px">『'+srcLabel+'』のコードだけを、貼り付け先のセクションに移します。貼り付け先の歌詞はそのまま残ります。</div>';
   if(sections.length<2){
     h+='<div class="note" style="margin-top:6px">貼り付け先のセクションがありません。</div>';
@@ -4900,8 +4952,11 @@ function playCopySection(e, si){
   /* v3.78: the apply row carries an id so the confirmation state can
      hide it — the panel used to show BOTH button rows at once
      （上書きする／やめる above 貼り付ける／キャンセル）. */
-  h+='<div class="btnrow" id="scApplyRow"><button class="btn primary" id="scApplyBtn" onclick="playApplySectionCopy()">複製する</button><button class="btn" onclick="closeDetail()">キャンセル</button></div>';
+  h+='<div class="btnrow" id="scApplyRow"><button class="btn primary" id="scApplyBtn" onclick="playApplySectionCopy()" disabled>貼り付ける</button><button class="btn" onclick="closeDetail()">キャンセル</button></div>';
   openSheet(h);
+  /* v3.80: sync the toggle, panes and apply button to the default
+     (paste) mode — the same end state as tapping the left pill. */
+  secCopyMode('paste');
 }
 function secCopyMode(m){
   const ctx=secCopyCtx; if(!ctx) return;
