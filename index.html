@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.82">
+<meta name="app-version" content="3.86">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -271,12 +271,36 @@ select.textin{ appearance:none; }
 .sheet-sec{ margin-bottom:12px; }
 .sheet-sec:last-child{ margin-bottom:4px; }
 .sheet-secname{ font-weight:800; font-size:.92em; color:#d8a24a; border-bottom:2px solid #453b2f; padding-bottom:5px; margin-bottom:8px; letter-spacing:.06em; }
-.bar-row{ display:flex; flex-wrap:wrap; align-items:flex-start; margin-bottom:12px; }
+.bar-row{ display:flex; flex-wrap:wrap; align-items:flex-start; padding-bottom:8px; margin-bottom:20px; border-bottom:1px solid rgba(236,229,216,.07); }
 .bar-cell{ display:flex; flex-direction:column; align-items:center; width:60px; padding:1px 2px 3px; border-left:1px solid #453b2f; }
 .bar-cell:first-child{ border-left:none; }
 .bar-cell .cname{ font-weight:800; font-size:.92em; color:#d8a24a; margin-top:2px; line-height:1.2; text-align:center; }
-.lyr-line{ line-height:1.25; margin-bottom:16px; word-break:break-all; }
+.lyr-line{ line-height:1.25; padding-bottom:8px; margin-bottom:20px; border-bottom:1px solid rgba(236,229,216,.07); word-break:break-all; }
+/* v3.85: line units (a chord row + the lyric directly under it = one
+   .lyr-line / .bar-row) get a wider gap and a faint hairline between
+   units, so consecutive lines stop blurring together; the packing
+   INSIDE a unit (diagrams, names, lyric) is unchanged. The section's
+   last unit drops the treatment — the separation between sections
+   belongs to .sec-bar / .sheet-sec, not to this rule. A .sheet-lyr
+   belongs to the bar unit above it, so when one follows a .bar-row
+   the hairline moves below the lyric instead of cutting between the
+   chords and their lyric. */
+.sheet-sec > .lyr-line:last-child{ padding-bottom:0; margin-bottom:16px; border-bottom:none; }
+.sheet-sec > .bar-row:last-child{ padding-bottom:0; margin-bottom:12px; border-bottom:none; }
+.sheet-sec > .bar-row:has(+ .sheet-lyr){ padding-bottom:0; margin-bottom:12px; border-bottom:none; }
+.bar-row + .sheet-lyr{ padding-bottom:8px; margin-bottom:20px; border-bottom:1px solid rgba(236,229,216,.07); }
+.sheet-sec > .sheet-lyr:last-child{ padding-bottom:0; margin-bottom:12px; border-bottom:none; }
 .seg{ display:inline-flex; flex-direction:column; align-items:flex-start; vertical-align:bottom; margin-bottom:8px; }
+/* v3.86: sheet segments align at the TOP. With bottom alignment, a
+   segment whose lyric wrapped taller pushed its own diagram up while
+   its neighbours sank to the shared bottom, so one chord row
+   staggered and lyric text cut into the diagram row (the user's
+   screenshot: E high, F# / B low on the same line). Top alignment
+   pins every .seg-top — the fixed 64px diagram band — to the same
+   line, and longer lyrics simply extend further down. Scoped to
+   .sheet: the artist page's own .seg (a pill row under .aroot)
+   keeps the base rule. */
+.sheet .seg{ vertical-align:top; }
 .seg-top{ height:64px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; min-width:60px; }
 /* seg-row (v3.26): chip and its ＋ sit in one horizontal row — ＋ immediately
    to the RIGHT of the diagram, vertically centered on it; the name goes below. */
@@ -530,9 +554,22 @@ h3.subhead:first-child{ margin-top:8px; }
    the seg-top is 64px (a ~48px diagram row over a ~16px name row),
    so the tail centres its content in the top 48px. .bartail matches
    the bar row's 45px slot band. */
-.segtail{ display:inline-flex; vertical-align:bottom; margin-bottom:8px; }
+.segtail{ display:inline-flex; vertical-align:top; margin-bottom:8px; position:relative; }
 .segtail-top{ height:64px; display:flex; align-items:center; padding-bottom:16px; box-sizing:border-box; }
 .bartail{ display:inline-flex; align-items:center; height:45px; flex:none; }
+/* v3.86: inside a .segrun the tail is a flex item of the chord row
+   (see lyrLineHTML) — it drops the segment margin like the run's
+   own units do, and its top aligns with the units' .seg-tops. */
+.segrun .segtail{ margin-bottom:0; }
+/* v3.86: one × per line per mode. The badge and the setting button
+   both live in the tail markup (toggling edit mode never re-renders
+   the sheet), so edit mode hides the tail's BADGE and keeps the
+   button — before this, a folded line showed ×2 twice side by side
+   in edit mode (badge + button, the user's screenshot). View mode
+   already hides the button (.sheetwrap:not(.editing) .repbtn), so
+   each mode shows exactly one. Bar PART badges are not inside the
+   tail and keep showing in both modes. */
+.sheetwrap.editing .segtail .repbadge, .sheetwrap.editing .bartail .repbadge{ display:none; }
 .sheetwrap.editing .ced{ cursor:pointer; }
 .sheetwrap.editing .ced .cname{ text-decoration:underline dashed #d8a24a; text-underline-offset:3px; }
 .sheetwrap.editing .ced .dgchip{ outline:1px dashed rgba(216,162,74,.7); outline-offset:1px; }
@@ -551,7 +588,7 @@ h3.subhead:first-child{ margin-top:8px; }
    lyric now renders as a full-width block AFTER the row (.segrun-lyr), and
    run units are pinned non-stretch (flex:0 0 auto) so only the diagrams
    and names decide the row's width. */
-.segrun{ display:inline-flex; flex-wrap:wrap; gap:10px; align-items:flex-start; vertical-align:bottom; margin-bottom:8px; }
+.segrun{ display:inline-flex; flex-wrap:wrap; gap:10px; align-items:flex-start; vertical-align:top; margin-bottom:8px; }
 .segrun .seg{ margin-bottom:0; flex:0 0 auto; width:auto; }
 .segrun-lyr{ display:block; }
 /* v3.39 (change 2): the insert affordance is an empty chord SLOT — a dashed
@@ -590,7 +627,11 @@ h3.subhead:first-child{ margin-top:8px; }
    (11/7 -> 1/17, sum unchanged at 18px, so v3.58's openness is kept)
    so both VISIBLE gaps land at ~21px. Only this row's padding
    changes; the general line rhythm is untouched. */
-#sheetWrap.editing .lyr-line.has-linehead .linehead-row{ padding-top:1px; padding-bottom:17px; }
+/* v3.85: padding-bottom 17 -> 29. The v3.85 unit spacing added 12px
+   above this row (the previous line's new padding-bottom 8 + its
+   margin 16 -> 20), so the slot's below-gap grows by the same 12px
+   and the v3.61 balance (both visible gaps ~21px, now ~33px) holds. */
+#sheetWrap.editing .lyr-line.has-linehead .linehead-row{ padding-top:1px; padding-bottom:29px; }
 .insbtn.insslot.sm{ width:48px; height:45px; }
 /* insmark (v3.25): temporary insertion marker shown in the sheet while the
    add-chord panel is open — a dashed gold slot at the exact landing spot. */
@@ -791,7 +832,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.82';
+const APP_VERSION='3.86';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 /* v3.80: toast, transplanted from the zukan app — same mechanism:
@@ -2338,6 +2379,9 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.86','2026-11-29','行末の繰り返し（×）まわりを直した：編集モードで ×N のバッジとボタンが2つ並んでいたのを、ボタンだけにした（通常表示はバッジだけ）。コードの連なりで終わる行では × ボタンが歌詞の下に落ちて押せなくなっていたのを、コードの並びの中（最後のコードの右）に固定した。あわせて、同じ行の中でコード図の高さがそろわず後ろのコードが沈むことがあったのを、全部を上揃えにして直した'],
+ ['3.85','2026-11-29','譜面の行と行の区切りをはっきりさせた：コードと歌詞の組（1行分）ごとに間隔を少し広げ、組と組の間にごく薄い線を引いた。組の中の詰め具合（コード図と歌詞の間隔）は今までどおり。セクションの最後の行には線を引かず、セクション同士の区切りは今までどおり'],
+ ['3.84','2026-11-29','譜面の行を分けたり、前の行とつなげたりできるようにした：編集モードでコードをタップすると「ここから改行」が出て、そのコードから後ろを次の行に分けられる（歌詞もその位置で分かれる）。行の先頭のコードには「前の行とつなぐ」が出る。小節だけの行でも、タップした小節の先頭から分けられる。行の ×N は、分割した場合は前の行に残る'],
  ['3.82','2026-11-29','セクションの「既存のセクションに貼る」を1回の操作にした：貼り付け先を選んでボタンを押せば、その場でコードが移る（確認画面は廃止）。貼り付けはコードだけの移行で歌詞は変わらず、間違えても貼り直せる。終わると「コードを移しました」の表示が一瞬出る'],
  ['3.81','2026-11-29','セクションのコードだけ貼り付けで、コピー元と貼り付け先のコードの数が食い違う行の置き方を直した：コピー元でのコードの位置を歌詞の長さに対する割合で測り、貼り付け先でも同じ割合の位置に置く。行末にコードがぶら下がらなくなり、コードの固まりが歌詞の流れに沿って移る。コード数が一致する行と小節だけの行は今までどおり'],
  ['3.80','2026-11-29','リクエストを送ると、その場で「リクエスト済み」の表示が出るようにした（図鑑アプリと同じトースト）。セクションコピーのパネルは、開いた時点で「既存のセクションに貼る」が選ばれた状態にした。繰り返し（×）のボタンと ×N のバッジは、行の一番最後のコードの右に、コード図と高さを揃えて出すようにした'],
@@ -4156,6 +4200,93 @@ function playSetLineRepeat(kind, n){
   closeDetail();
   renderSong();
 }
+/* v3.84: the mark-free raw text of a lyric line, rebuilt from its
+   segments — the same shape parseBodyLine stores in ln.raw, kept in
+   sync when split / join rewrites a line's segments. */
+function lyrRawOf(ln){
+  return (ln.segs||[]).map(sg=> sg.chord? ('['+sg.chord+']'+sg.text) : sg.text).join('');
+}
+/* v3.84: split the panel's line at the tapped chord. Lyric lines split
+   at the segment boundary: the tapped segment and everything after it
+   become a new line, so the lyric text divides at the chord's anchor.
+   Bar lines split at the tapped bar (part): whole parts move, part
+   repeat marks follow their parts, and the line-wide ×N (ln.repeat /
+   ln.repLine) stays with the FIRST line. Write-back goes through
+   commitSections like every sheet edit (freshness-verified; aborts
+   without writing when the target can no longer be verified). */
+function playSplitLine(){
+  const ctx=chordEditCtx; if(!ctx || ctx.mode!=='edit' || ctx.consumed) return;
+  if(ctx.kind!=='seg' && ctx.kind!=='bar') return;
+  const freshSecs=commitSections(ctx);
+  if(!freshSecs){ closeDetail(); renderSong(); return; }
+  ctx.sections=freshSecs;
+  const sec=ctx.sections[ctx.si]; if(!sec) return;
+  const ln=sec.lines[ctx.li]; if(!ln) return;
+  if(ctx.kind==='seg'){
+    if(ln.type!=='lyric' || !ln.segs || ctx.idx<1 || ctx.idx>=ln.segs.length){ closeDetail(); renderSong(); return; }
+    const first=Object.assign({}, ln, {segs:ln.segs.slice(0, ctx.idx)});
+    const second=Object.assign({}, ln, {segs:ln.segs.slice(ctx.idx)});
+    delete second.repeat;
+    first.raw=lyrRawOf(first); second.raw=lyrRawOf(second);
+    sec.lines.splice(ctx.li, 1, first, second);
+  }else{
+    if(ln.type!=='bar'){ closeDetail(); renderSong(); return; }
+    const parts=barLineTokens(ln.raw);
+    if(ctx.pi<1 || ctx.pi>=parts.length){ closeDetail(); renderSong(); return; }
+    const first=Object.assign({}, ln); const second=Object.assign({}, ln);
+    first.raw=barLineJoin(parts.slice(0, ctx.pi));
+    second.raw=barLineJoin(parts.slice(ctx.pi));
+    const rp1={}, rp2={};
+    if(ln.repParts) Object.keys(ln.repParts).forEach(k=>{ const i=+k; if(i<ctx.pi) rp1[i]=ln.repParts[k]; else rp2[i-ctx.pi]=ln.repParts[k]; });
+    if(Object.keys(rp1).length) first.repParts=rp1; else delete first.repParts;
+    if(Object.keys(rp2).length) second.repParts=rp2; else delete second.repParts;
+    delete second.repLine;
+    sec.lines.splice(ctx.li, 1, first, second);
+  }
+  ctx.consumed=true;
+  const text=serializeSongBody(ctx.sections);
+  if(!persistChordEdit(ctx, text)) return;
+  closeDetail();
+  renderSong();
+}
+/* v3.84: join the panel's line onto the previous line (the inverse of
+   playSplitLine). Only same-shape neighbours merge — lyric onto lyric,
+   bar onto bar; the panel only offers it then, and the fresh parse is
+   re-checked here. A repeat mark on the previous line wins; when it
+   has none, the joined line's mark is adopted, so a split → join round
+   trip restores the mark exactly. Bar part marks on the joined line
+   shift by the previous line's part count. */
+function playJoinLine(){
+  const ctx=chordEditCtx; if(!ctx || ctx.mode!=='edit' || ctx.consumed) return;
+  if(ctx.kind!=='seg' && ctx.kind!=='bar') return;
+  const freshSecs=commitSections(ctx);
+  if(!freshSecs){ closeDetail(); renderSong(); return; }
+  ctx.sections=freshSecs;
+  const sec=ctx.sections[ctx.si]; if(!sec) return;
+  const ln=sec.lines[ctx.li]; if(!ln || ctx.li<1){ closeDetail(); renderSong(); return; }
+  const prev=sec.lines[ctx.li-1]; if(!prev){ closeDetail(); renderSong(); return; }
+  if(ctx.kind==='seg'){
+    if(ln.type!=='lyric' || prev.type!=='lyric' || !ln.segs || !prev.segs){ closeDetail(); renderSong(); return; }
+    prev.segs=prev.segs.concat(ln.segs);
+    if(!prev.repeat && ln.repeat) prev.repeat=ln.repeat;
+    prev.raw=lyrRawOf(prev);
+  }else{
+    if(ln.type!=='bar' || prev.type!=='bar'){ closeDetail(); renderSong(); return; }
+    const pp=barLineTokens(prev.raw), cp=barLineTokens(ln.raw);
+    const rp={};
+    if(prev.repParts) Object.keys(prev.repParts).forEach(k=>{ rp[+k]=prev.repParts[k]; });
+    if(ln.repParts) Object.keys(ln.repParts).forEach(k=>{ rp[pp.length+(+k)]=ln.repParts[k]; });
+    prev.raw=barLineJoin(pp.concat(cp));
+    if(Object.keys(rp).length) prev.repParts=rp; else delete prev.repParts;
+    if(!prev.repLine && ln.repLine) prev.repLine=ln.repLine;
+  }
+  sec.lines.splice(ctx.li, 1);
+  ctx.consumed=true;
+  const text=serializeSongBody(ctx.sections);
+  if(!persistChordEdit(ctx, text)) return;
+  closeDetail();
+  renderSong();
+}
 /* ================= in-song chord editing (v3.17) =================
    The user edits what he sees: the panel works in DISPLAYED chord names (after capo/transpose);
    on apply the name is converted back to the stored (sounding) name before saving. */
@@ -4211,13 +4342,31 @@ function lyrLineHTML(si, li, segs, ln){
   const n=segs.length;
   const isEmptyChord=sg=>!!sg.chord && !String(sg.text||'').trim();
   let i=0;
-  /* v3.80: a segrun's lyric block is held in pendLyr and flushed
-     before the next unit — and after the line tail (below), so the
-     tail can sit at the end of the chord row even when the line
-     ends in a run. */
+  /* v3.86: the line tail (×N badge + × setting button) is built ONCE
+     here and placed by a single rule at the end of this function:
+     INSIDE the run when the line ends in a chord run — the tail
+     becomes the run's last flex item, in the chord row itself,
+     exactly like a bar row's .bartail — and as the inline .segtail
+     right after the last segment otherwise. v3.80 emitted the tail
+     as an inline box AFTER the run span: when the run filled the
+     row, the tail wrapped onto a line of its own under the chords —
+     the old under-the-lyrics placement the user kept seeing on the
+     last line of the chorus — and taps on that wrapped box were
+     lost on the device. A run is therefore held back in pendRun
+     (like its lyric in pendLyr) and flushed, tail included, only
+     when its place in the line is final. */
+  let tailHTML='';
+  if(ln){
+    let tail='';
+    if(ln.repeat) tail+='<span class="repbadge">×'+ln.repeat+'</span>';
+    tail+=repBtnHTML(si, li, ln);
+    tailHTML='<span class="segtail"><span class="segtail-top">'+tail+'</span></span>';
+  }
   let pendLyr='';
+  let pendRun='';
+  const flushPend=()=>{ if(pendRun){ lh+=pendRun; pendRun=''; } if(pendLyr){ lh+=pendLyr; pendLyr=''; } };
   while(i<n){
-    if(pendLyr){ lh+=pendLyr; pendLyr=''; }
+    flushPend();
     if(isEmptyChord(segs[i])){
       let j=i;
       while(j<n && isEmptyChord(segs[j])) j++;
@@ -4226,9 +4375,10 @@ function lyrLineHTML(si, li, segs, ln){
       let end=j;
       if(j<n && segs[j].chord) end=j+1;
       if(end-i>=2){
-        lh+='<span class="segrun">';
-        for(let k=i;k<end;k++) lh+=segHTML(si, li, k, segs[k], true);
-        lh+='</span>';
+        let run='<span class="segrun">';
+        for(let k=i;k<end;k++) run+=segHTML(si, li, k, segs[k], true);
+        run+='</span>';
+        pendRun=run;
         /* v3.41: the run's lyric is a sibling block after the row, never
            inside a unit — see the comment above. */
         const runText=String(segs[end-1].text||'');
@@ -4240,16 +4390,13 @@ function lyrLineHTML(si, li, segs, ln){
     lh+=segHTML(si, li, i, segs[i]);
     i++;
   }
-  /* v3.72: a folded lyric line shows its ×N badge; the setting button
-     rides the edit-mode CSS gate like every edit affordance.
-     v3.80: badge + button ride in a .segtail at the END of the chord
-     row — right of the last chord, aligned with the diagrams —
-     instead of wrapping onto their own row under the lyrics. */
-  if(ln){
-    let tail='';
-    if(ln.repeat) tail+='<span class="repbadge">×'+ln.repeat+'</span>';
-    tail+=repBtnHTML(si, li, ln);
-    lh+='<span class="segtail"><span class="segtail-top">'+tail+'</span></span>';
+  if(pendRun){
+    /* the line ends in a run: the tail joins the run as its last
+       flex item, right of the last chord; the run's lyric block
+       still follows the row. */
+    lh+= tailHTML? pendRun.slice(0, pendRun.length-'</span>'.length)+tailHTML+'</span>' : pendRun;
+  }else if(tailHTML){
+    lh+=tailHTML;
   }
   if(pendLyr) lh+=pendLyr;
   lh+='</div>';
@@ -4661,6 +4808,31 @@ function openChordEditor(ctx){
   h+='<div class="btnrow"><button class="btn primary" id="ceApplyBtn" onclick="playApplyChordEdit()">'+(isAdd? '追加':'変更')+'</button><button class="btn" onclick="closeDetail()">キャンセル</button></div>';
   if(!isAdd){
     h+='<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><button class="btn small" id="ceDelBtn" onclick="playDeleteChord()">このコードを削除</button><div class="note" style="margin-top:4px">タップした位置のコードだけを消します（歌詞は残ります。小節形式では、そのコードだけのセルはセルごと消えます）。誤タップ防止のため、削除は2回タップで実行されます。</div></div>';
+  }
+  /* v3.84: split this line at the tapped chord / join this line onto
+     the previous one. Split is offered wherever something precedes the
+     tapped unit on its line (a lyric segment index > 0, a bar part
+     index > 0 — the split lands on that bar's head chord); join is
+     offered on the line's FIRST chord, and only when the previous line
+     has the same shape (lyric onto lyric, bar onto bar), so the merge
+     is always well-defined. The section's first line never joins. */
+  if(!isAdd){
+    const prevLn=(ctx.li>0)? sec.lines[ctx.li-1] : null;
+    let splitOk=false, joinOk=false;
+    if(ctx.kind==='seg'){
+      if(ctx.idx>0) splitOk=true;
+      const firstChord=(ln.segs||[]).findIndex(sg=>!!sg.chord);
+      if(ctx.idx===firstChord && prevLn && prevLn.type==='lyric') joinOk=true;
+    }else if(ctx.kind==='bar'){
+      if(ctx.pi>0) splitOk=true;
+      if(ctx.pi===0 && ctx.ti===0 && prevLn && prevLn.type==='bar') joinOk=true;
+    }
+    if(splitOk || joinOk){
+      let ops='';
+      if(splitOk) ops+='<button class="btn small" onclick="playSplitLine()">ここから改行</button>';
+      if(joinOk) ops+='<button class="btn small" onclick="playJoinLine()">前の行とつなぐ</button>';
+      h+='<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><div style="display:flex;gap:8px;flex-wrap:wrap">'+ops+'</div><div class="note" style="margin-top:4px">行を分けたり、前の行とつなげたりできます。「ここから改行」は、このコードから後ろを次の行に分けます（小節行では、タップした小節の先頭から分かれます）。歌詞もコードの位置で分かれます。</div></div>';
+    }
   }
   if(song.builtin && songHasOverride(song.id)){
     h+='<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><button class="btn small" onclick="playResetSongEdits()">この曲の編集をリセット</button><div class="note" style="margin-top:4px">この曲に保存された編集（歌詞つき譜面・コード編集）をすべて消し、収録時のコード進行だけの表示に戻します。</div></div>';
