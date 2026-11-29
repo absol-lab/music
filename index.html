@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.60">
+<meta name="app-version" content="3.62">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -540,8 +540,19 @@ h3.subhead:first-child{ margin-top:8px; }
    v3.58: still looked cramped on the phone — widened by ~6px on both
    sides (top 5->11, bottom 1->7). The slot box itself is unchanged,
    and only the line-head row is affected: in-line +slots and the
-   view-mode rhythm stay exactly as they were. */
-#sheetWrap.editing .lyr-line.has-linehead .linehead-row{ padding-top:11px; padding-bottom:7px; }
+   view-mode rhythm stay exactly as they were.
+   v3.61: the user pointed out the blank above and below the slot did
+   not balance. Measured on his v3.58 screenshot: the visible gap
+   above the slot was ~31 CSS px vs ~11px below it. The padding was
+   nearly symmetric (11/7) — the imbalance came from the surroundings:
+   above the row, the previous line already contributes ~20px (its
+   .lyr-line margin-bottom 16 + the last segment's margin ~8, minus
+   leading), while below the row there is only the lyric's leading
+   (~4px) before the glyphs. The padding is therefore redistributed
+   (11/7 -> 1/17, sum unchanged at 18px, so v3.58's openness is kept)
+   so both VISIBLE gaps land at ~21px. Only this row's padding
+   changes; the general line rhythm is untouched. */
+#sheetWrap.editing .lyr-line.has-linehead .linehead-row{ padding-top:1px; padding-bottom:17px; }
 .insbtn.insslot.sm{ width:48px; height:45px; }
 /* insmark (v3.25): temporary insertion marker shown in the sheet while the
    add-chord panel is open — a dashed gold slot at the exact landing spot. */
@@ -576,6 +587,13 @@ h3.subhead:first-child{ margin-top:8px; }
 .secchips::-webkit-scrollbar{ display:none; }
 .secchip{ flex:none; appearance:none; border:1px solid var(--line); background:var(--panel); color:var(--tx); border-radius:999px; padding:4px 10px; font-size:.75em; min-height:28px; cursor:pointer; font-family:inherit; }
 .dgchip{ background:#ffffff; border-radius:6px; padding:2px; display:inline-flex; align-items:center; justify-content:center; line-height:0; }
+/* v3.62: tap-to-play diagrams (song sheet chips, reverse-lookup big
+   diagram) — pointer affordance + the accent-ring flash while the
+   strum sounds (playChartFingering toggles .playing). */
+#sheetWrap .dgchip{ cursor:pointer; }
+.dgchip.playing{ box-shadow:0 0 0 2px var(--acc); }
+#rcResult .drilldiag{ cursor:pointer; }
+#rcResult .drilldiag.playing{ box-shadow:0 0 0 2px var(--acc); }
 .sheetwrap{ position:absolute; left:14px; right:14px; bottom:77px; overflow-y:auto; border-radius:14px; touch-action:pan-y; }
 .sheetwrap .sheet{ margin-top:0; }
 /* guide page (v3.16): same overlay pattern as the song view, content on the sheet panel */
@@ -674,7 +692,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.60';
+const APP_VERSION='3.62';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -1941,6 +1959,8 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.62','2026-11-29','弾くタブの譜面で、コード図をタップするとそのコードの音が鳴るようにした（表示されている押さえ方のまま、カポ・移調・かんたん変換も反映して再生）。コード図以外の場所のタップは従来どおり自動スクロールの開始／停止。逆引きの大きなコード図もタップで音が鳴る'],
+ ['3.61','2026-11-29','弾くタブの編集モードで、行頭の空スロットの上下の空白のバランスを揃えた：上の歌詞との間は前の行の余白も合わさって広く、下は詰まって見えていたので、スロット周りの余白を配分し直して上下とも同じくらいに見えるようにした。スロットの大きさや全体の開き具合は従来どおり'],
  ['3.60','2026-11-29','画面の使い方を説明する文章を取り除いた：逆引きページ冒頭の説明文と、指板の下に出ていたヒント文、コード編集パネルの操作説明を削除。指板・候補・編集の動きは従来どおり'],
  ['3.59','2026-11-29','通知ページの文字かぶりを解消：通知カードは名前と種別ラベルを別の行に分けて、長い名前でも重ならないようにした。更新履歴は「確認した」を押した時に画面全体を作り直さずその行だけを書き換えるようにし、スクロール中の残像や同じ版の二重表示が出ないようにした。あわせて図鑑の一覧を作家図鑑と同じカード型に変更：写真＋名前（明朝）＋年・ジャンルのメタ行のカードを3列で表示し、写真のない人は専用のプレート表示にした'],
  ['3.58','2026-11-29','弾くタブの編集モードで、コードのない歌詞行の行頭に出る空スロット（点線の＋枠）の上下の余白を少し広げた。前の行の歌詞や、その行の歌詞と詰まって見えないように。スロット自体の大きさや、通常表示の行間は変更なし'],
@@ -3020,7 +3040,7 @@ function renderRevResult(){
   if(!sess || !sess.sel){ box.innerHTML=''; if(scrollSnap) fbRestoreScroll(scrollSnap); return; }
   const notes=chordNotesOf(sess.sel);
   box.innerHTML='<div style="display:flex;flex-direction:column;align-items:center;padding-top:14px">'
-    +'<div class="drilldiag">'+diagramSVG(sess.sel,{scale:3})+'</div>'
+    +'<div class="drilldiag" onclick="playChartFingering(getFingering(sess.sel),this)">'+diagramSVG(sess.sel,{scale:3})+'</div>'
     +'<div class="drillname">'+esc(sess.sel)+'</div>'
     +(notes.length? '<div class="fbnotes" style="text-align:center">構成音：<b>'+notes.join('・')+'</b></div>':'')
     +'</div>';
@@ -3200,9 +3220,13 @@ function openChartDetail(fi){
    on the first tap (iOS gesture rule) and resumed when suspended; with no
    Web Audio at all the tap simply stays silent. Chart detail and chart cards. */
 const CHART_OPEN_MIDI=[40,45,50,55,59,64];
-function chartFingeringMidis(frets){
+function chartFingeringMidis(frets, capo){
+  /* capo (v3.62, song sheets only): display frets are capo-relative, so
+     the sounding pitch shifts by the capo position. Chart and reverse
+     lookup pass no capo and are unchanged. */
+  const cp=capo||0;
   const out=[];
-  for(let i=0;i<6;i++){ const f=frets? frets[i] : -1; if(f!=null && f>=0) out.push(CHART_OPEN_MIDI[i]+f); }
+  for(let i=0;i<6;i++){ const f=frets? frets[i] : -1; if(f!=null && f>=0) out.push(CHART_OPEN_MIDI[i]+cp+f); }
   return out;
 }
 let chartAC=null, chartMaster=null, chartPluckCache={}, chartLiveSrc=[];
@@ -3230,7 +3254,7 @@ function stopChartStrum(){
    replacing the speaker emoji at the user's direction: dark round button,
    white flat glyph, like a video player's volume icon). */
 const SPEAKER_SVG='<svg class="spkico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>';
-function playChartFingering(frets, btn){
+function playChartFingering(frets, btn, capo){
   try{
     /* v3.48: brief accent flash on the tapped button so the user can see
        which fingering is sounding (cards and detail pills alike). */
@@ -3246,7 +3270,7 @@ function playChartFingering(frets, btn){
     if(chartAC.state==='suspended' && chartAC.resume) chartAC.resume();
     stopChartStrum();
     const t0=chartAC.currentTime+0.03;
-    chartFingeringMidis(frets).forEach((m,k)=>{
+    chartFingeringMidis(frets, capo).forEach((m,k)=>{
       const src=chartAC.createBufferSource();
       src.buffer=chartKsBuffer(chartAC, m);
       src.connect(chartMaster);
@@ -3271,9 +3295,13 @@ function chordDiagram(tok, w){
   const dc=dispChord(sp.name);
   if(sp.ann){
     const fr=annotationFrets(sp.ann, playState.capo);
-    if(fr) return {name:dc, svg:diagramSVG(dc,{frets:fr, w:w}), annotated:true};
+    if(fr) return {name:dc, svg:diagramSVG(dc,{frets:fr, w:w}), annotated:true, frets:fr};
   }
-  return {name:dc, svg:diagramSVG(dc,{easy:playState.easy, w:w}), annotated:false};
+  /* v3.62: frets = the exact fingering diagramSVG draws for this token
+     (it resolves getFingering(dc, easy) internally when no explicit
+     frets are passed), exposed so a tap on the diagram can strum the
+     fingering as displayed. Display terms: capo-relative. */
+  return {name:dc, svg:diagramSVG(dc,{easy:playState.easy, w:w}), annotated:false, frets:getFingering(dc, playState.easy)};
 }
 function soundingKey(song){
   if(!song.key) return '-';
@@ -3402,7 +3430,24 @@ function closeCtlPop(){
   ctlPopOpen=false;
   const p=$('ctlPop'); if(p) p.classList.add('off');
 }
-function sheetTap(e){ if(typeof playState!=='undefined' && playState.chordEdit) return; const t=e&&e.target; if(t && t.closest && t.closest('button,a,input,textarea,select,.strumstrip,.sheetctl,.secchips')) return; toggleScroll(); }
+function sheetTap(e){
+  if(typeof playState!=='undefined' && playState.chordEdit) return;
+  const t=e&&e.target;
+  /* v3.62: a tap on a chord diagram strums that chord — the fingering
+     exactly as displayed (capo / transpose / easy already applied,
+     carried on the chip's data-frets) through the chart's strum synth,
+     pitched with the capo — instead of toggling auto-scroll. A tap
+     anywhere else keeps the scroll toggle. Edit mode never reaches
+     here: the guard above returns, and the .ced handlers also stop
+     propagation while editing. */
+  const chip=t && t.closest && t.closest('.dgchip[data-frets]');
+  if(chip){
+    const fr=(chip.getAttribute('data-frets')||'').split(',').map(Number);
+    if(fr.length===6 && typeof playChartFingering==='function'){ playChartFingering(fr, chip, playState.capo); return; }
+  }
+  if(t && t.closest && t.closest('button,a,input,textarea,select,.strumstrip,.sheetctl,.secchips')) return;
+  toggleScroll();
+}
 function playToggleStrum(){
   playState.strumOpen=!playState.strumOpen;
   const st=document.querySelector('.strumstrip');
@@ -3633,14 +3678,14 @@ function segHTML(si, li, sgi, sg, inRun){
   if(!sg.chord) return '<span class="seg plain" data-idx="'+sgi+'"><span class="seg-top"></span><span class="seg-lyr">'+esc(sg.text)+'</span></span>';
   const cd=chordDiagram(sg.chord, 48), dc=cd.name;
   const ins='<button class="insbtn insslot" onclick="playInsertChord(event,'+si+','+li+','+(sgi+1)+')" aria-label="'+esc(dc)+'の後にコードを追加">＋</button>';
-  const top='<span class="seg-row"><span class="dgchip">'+cd.svg+'</span>'+ins+'</span><span class="cname">'+esc(dc)+'</span>';
+  const top='<span class="seg-row"><span class="dgchip" data-frets="'+cd.frets.join(',')+'">'+cd.svg+'</span>'+ins+'</span><span class="cname">'+esc(dc)+'</span>';
   /* v3.41: inside a .segrun row the unit is diagram + name (+ slot) only;
      the lyric is emitted by lyrLineHTML as a block after the row. */
   return '<span class="seg" data-idx="'+sgi+'"><span class="seg-top ced" onclick="playEditChord(event,'+si+','+li+','+sgi+')">'+top+'</span>'+(inRun? '' : '<span class="seg-lyr">'+esc(sg.text)+'</span>')+'</span>';
 }
 function barCellHTML(si, li, pi, ti, tok){
   const cd=chordDiagram(tok, 44), dc=cd.name;
-  const cell='<span class="dgchip">'+cd.svg+'</span><div class="cname">'+esc(dc)+((!cd.annotated && playState.easy && EASY_SHAPES[dc])?' <span style="font-size:.68em;color:#b3a68c">簡易</span>':'')+'</div>';
+  const cell='<span class="dgchip" data-frets="'+cd.frets.join(',')+'">'+cd.svg+'</span><div class="cname">'+esc(dc)+((!cd.annotated && playState.easy && EASY_SHAPES[dc])?' <span style="font-size:.68em;color:#b3a68c">簡易</span>':'')+'</div>';
   return '<div class="bar-cell ced" data-pi="'+pi+'" data-ti="'+ti+'" onclick="playEditChordBar(event,'+si+','+li+','+pi+','+ti+')">'+cell+'</div>';
 }
 function barInsHTML(si, li, pi, ti, label, head){
