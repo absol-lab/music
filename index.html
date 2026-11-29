@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.55">
+<meta name="app-version" content="3.56">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -657,7 +657,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.55';
+const APP_VERSION='3.56';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -1172,9 +1172,8 @@ function renderArtists(){
    +'<div class="artqwrap"><input id="artq" class="textin artq" type="text" placeholder="名前・別名・ジャンルで検索" value="'+esc(artQuery)+'" oninput="onArtQueryInput(this)">'
    +'<button id="artqx" class="artqx" type="button" aria-label="検索をクリア" onclick="clearArtQuery()"'+(artQuery?'':' hidden')+'>✕</button></div>'
    +'<div id="artlbl"></div><div id="artsugg"></div><div id="artgrid"></div><div id="artalbums"></div>'
-   +'<div id="libsec"></div>'
-   +'<div id="reqhist" style="margin-top:6px"></div>';
-  refreshArtResults(); renderReqHist(); renderLib();
+   +'<div id="libsec"></div>';
+  refreshArtResults(); renderLib();
   /* v3.50: a re-render (sync completion etc.) must not wipe an open
      artist page — reopen it on the fresh data. */
   if(typeof artPageId!=='undefined' && artPageId) openArtist(artPageId);
@@ -1809,6 +1808,10 @@ function reqHistRowHtml(r){
     +(r.reply? '<div class="ameta" style="color:var(--ink)">'+esc(r.reply)+'</div>':'')
     +'</div><span class="reqst '+(r.status||'pending')+'">'+reqStatusLabel(r.status)+'</span></div>';
 }
+/* v3.56: the request list no longer lives in the 図鑑 view — it moved
+   to the bell 通知 page, which renders all statuses from reqCache.
+   renderReqHist stays as a safe no-op (its container is gone) for the
+   submit call sites that still invoke it after sending. */
 function renderReqHist(){
   const el=$('reqhist'); if(!el) return;
   if(!reqCache.length){ el.innerHTML='<div class="note">まだリクエストはありません。</div>'; return; }
@@ -1941,6 +1944,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.56','2026-11-29','リクエストの表示場所を図鑑からベルの通知ページへ移動。図鑑はアーティストのカードだけにして、通知ページでは順番待ち・処理中も含めた全リクエストを、種別と状態つきで表示するようにした'],
  ['3.55','2026-11-29','アーティスト詳細に「写真」タブを追加（写真プールがある時だけ）。写真をタップで大きく見て、そのままサムネ写真に差し替えられる（今のサムネには「いまのサムネ」表示）。メンバータブでは個人写真があるメンバーに写真を表示。弾くタブの曲は、設定ポップアップから原曲キーを変更できるように（譜面のコードは移調されない）'],
  ['3.54','2026-11-29','アーティスト詳細「アルバム」タブの棚（並び順・大きさ切替・件数）が縦積みに崩れる問題を修正。詳細ページは開くたび先頭から表示。弾くタブの編集モードで、行頭の空コードスロットの周りに少し余白を追加。コード図のセーハのバーを細くし、フレット線が見えるように'],
  ['3.53','2026-11-29','アーティスト詳細を図鑑（v5.82.106）の型そのもので再構築：名前・プロフィールバンド（肖像＋事実表＋紹介文）を型から移植し、ピルタブ＋ページャ（アルバム／メンバー／関係／インタビュー／公演、データがあるものだけ表示）を導入。アルバムタブは図鑑の作品タブ型（並び替え・大きさ切替の棚＋グリッドカード＋必聴バッジ）'],
@@ -2037,9 +2041,19 @@ const bellHistOpen={};
 function fmtNtDate(ms){ const d=new Date(ms||0); const p=n=>String(n).padStart(2,'0'); return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+p(d.getHours())+':'+p(d.getMinutes()); }
 function fmtHistDate(s){ const m=String(s||'').match(/(\d{4})-(\d{1,2})-(\d{1,2})/); return m? m[1]+'年'+(+m[2])+'月'+(+m[3])+'日' : String(s||''); }
 function ntThumbErr(el){ const d=document.createElement('div'); d.className='ntthumb ntph'; d.textContent=el.getAttribute('data-init')||''; if(el.parentNode) el.parentNode.replaceChild(d, el); }
+/* v3.56: the 通知 tab now lists EVERY request — pending / working too,
+   not just completed ones (the list moved here from the 図鑑 view).
+   Every entry carries its kind label next to the name; the chip shows
+   the status （順番待ち / 処理中 for open ones, 追加 / 完了 / 見送り
+   for completed ones as in v3.51). A request whose artist was later
+   removed from the encyclopedia matches no artist id
+   (findArtistIdByAnyName skips del records) and renders name-only. */
 function ntCardHtml(r){
-  const dec=r.status==='declined';
-  const chip=dec? '見送り' : (r.type==='add'? '追加' : '完了');
+  const st=r.status||'pending';
+  const dec=st==='declined';
+  const open1=(st==='pending' || st==='working');
+  const chip=dec? '見送り' : (open1? reqStatusLabel(st) : (r.type==='add'? '追加' : '完了'));
+  const kind=r.type==='info'? '情報リクエスト' : (r.type==='song'? '曲リクエスト' : 'アーティスト追加');
   /* v3.52: song cards never match an artist by title — the name is a
      song title. Their thumbnail is the initial placeholder; once the
      song is delivered and registered, the card opens it instead. */
@@ -2059,12 +2073,14 @@ function ntCardHtml(r){
   return '<div class="ntcard'+((aid||song)?' tap':'')+'"'+tapAttr+'>'
     +thumb
     +'<div class="ntmain"><div class="ntline1"><span class="ntname">'+esc(r.name||'')+'</span>'
+    +'<span class="ameta">'+kind+'</span>'
     +(isSong && r.artist? '<span class="ameta">'+esc(r.artist)+'</span>' : '')
     +'<span class="ntchip'+(dec?' dec':'')+'">'+chip+'</span>'
     +(isNew? '<span class="newbdg" style="margin-left:auto">NEW</span>':'')
     +'</div>'
+    +(r.note? '<div class="ameta" style="margin-top:3px">'+esc(r.note)+'</div>':'')
     +(r.reply? '<div class="ntreply">'+esc(r.reply)+'</div>':'')
-    +'<div class="ntdate">'+fmtNtDate(r.updatedAt)+'</div></div>'
+    +'<div class="ntdate">'+fmtNtDate(r.updatedAt||r.createdAt||0)+'</div></div>'
     +'<span class="ntchev">›</span></div>';
 }
 function hvRowHtml(x){
@@ -2085,6 +2101,10 @@ function renderBellPage(){
   const prevSc=$('bellScroll');
   const st=prevSc? (prevSc.scrollTop||0) : 0;
   const done=reqDoneList().slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  /* v3.56: the 通知 tab lists all requests, open ones included. The
+     pill badge above still counts completed ones (done) and the bell
+     badge (bellUnread) is unchanged. */
+  const allReq=reqCache.filter(r=>r).slice().sort((a,b)=>((b.updatedAt||b.createdAt||0))-((a.updatedAt||a.createdAt||0)));
   const seenV=storeGet(LS_BELL)||'0';
   const vUnread=HISTORY.filter(h=>verCmp(h[0], seenV)>0).length;
   let h='<div class="aroot"><div class="ahead nt-head"><button class="ppill pback" onclick="closeBellPage()">‹ 戻る</button><div class="nt-title">通知</div></div>'
@@ -2093,7 +2113,7 @@ function renderBellPage(){
     +'<button class="ntpill'+(bellTab==='nt'?' on':'')+'" onclick="bellSetTab(\'nt\')">通知'+(done.length? '<span class="ntbdg">'+done.length+'</span>':'')+'</button>'
     +'<button class="ntpill'+(bellTab==='hist'?' on':'')+'" onclick="bellSetTab(\'hist\')">更新履歴'+(vUnread? '<span class="ntbdg">'+vUnread+'</span>':'')+'</button>'
     +'</div><div id="bellBody">';
-  if(bellTab==='nt') h+=done.length? done.map(ntCardHtml).join('') : '<div class="libempty">お知らせはまだありません。</div>';
+  if(bellTab==='nt') h+=allReq.length? allReq.map(ntCardHtml).join('') : '<div class="libempty">お知らせはまだありません。</div>';
   else h+=HISTORY.map(hvRowHtml).join('');
   h+='</div></div></div>';
   bp.innerHTML=h;
@@ -4149,8 +4169,8 @@ function playEditSong(id){ stopPlayFx(); playState.mode='edit'; playState.editin
    title (required) / artist / memo and files a type:'song' entry
    through submitRequestEntry — the same music-requests.json path as
    artist requests. Muse researches the song, builds the chart and
-   delivers it into data.songs; completion surfaces in the request
-   history and the bell notifications like any other request. */
+   delivers it into data.songs; completion surfaces in the bell
+   notifications like any other request. */
 let songReqState={phase:'form', msg:'', title:'', artist:'', memo:'', songId:''};
 function openSongRequest(){ stopPlayFx(); playState.mode='songreq'; songReqState={phase:'form', msg:'', title:'', artist:'', memo:'', songId:''}; renderPlay(); window.scrollTo(0,0); }
 function renderSongRequest(){
@@ -4159,7 +4179,7 @@ function renderSongRequest(){
   h+='<div class="secttl">曲をリクエスト</div>';
   if(songReqState.phase==='sent'){
     h+='<div class="card"><div style="font-weight:700">リクエストを送りました</div>'
-      +'<div class="note" style="margin-top:6px">「'+esc(songReqState.title)+'」を Muse が徹底的に調べて、コード譜を作って届けます。完了するとベルの通知と、図鑑のリクエスト履歴に出ます。</div>'
+      +'<div class="note" style="margin-top:6px">「'+esc(songReqState.title)+'」を Muse が徹底的に調べて、コード譜を作って届けます。完了するとベルの通知に出ます。</div>'
       +'<div class="btnrow"><button class="btn small" onclick="openSongRequest()">もう1曲リクエストする</button><button class="btn small primary" onclick="backToPlayList()">曲一覧へ</button></div></div>';
   } else if(songReqState.phase==='exists'){
     h+='<div class="card"><div style="font-weight:700">その曲はもう登録されています</div>'
