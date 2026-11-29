@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.80">
+<meta name="app-version" content="3.81">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -791,7 +791,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.80';
+const APP_VERSION='3.81';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 /* v3.80: toast, transplanted from the zukan app — same mechanism:
@@ -2338,6 +2338,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.81','2026-11-29','セクションのコードだけ貼り付けで、コピー元と貼り付け先のコードの数が食い違う行の置き方を直した：コピー元でのコードの位置を歌詞の長さに対する割合で測り、貼り付け先でも同じ割合の位置に置く。行末にコードがぶら下がらなくなり、コードの固まりが歌詞の流れに沿って移る。コード数が一致する行と小節だけの行は今までどおり'],
  ['3.80','2026-11-29','リクエストを送ると、その場で「リクエスト済み」の表示が出るようにした（図鑑アプリと同じトースト）。セクションコピーのパネルは、開いた時点で「既存のセクションに貼る」が選ばれた状態にした。繰り返し（×）のボタンと ×N のバッジは、行の一番最後のコードの右に、コード図と高さを揃えて出すようにした'],
  ['3.79','2026-11-29','セクションの「既存のセクションに貼る」はコードだけを移すようにした：貼り付け先の歌詞は一切変わらず、行ごとにコードだけがコピー元から移る。小節だけの行は丸ごと移り、×N の繰り返しもコードと一緒に移る。行数が食い違う場合は短い方に合わせ、余った行はそのまま残る。「新しく作る」複製は今までどおり歌詞ごとコピーする'],
  ['3.78','2026-11-29','フィードの詳細ページが固まる問題を修正：ページの作りを通知ページと同じ方式（戻るバーは画面上部に固定、内側だけがスクロール）に作り替えた。あわせて、おすすめのピルタブのズレ（下部ナビの幅配分、本文がナビの下に透ける、版バッジの残像）を直し、ピルタブの並びがスクロールで動かないようにした。セクションコピーの確認画面でボタンの行が二重に出る問題と、切替の並び（左＝既存に貼る／右＝新しく作る）も直し、曲の情報行から「実効」の表示を外した。フィードの詳細ページは、データにアーティスト紹介と作品の詳しい説明が入ると見出しつきで表示する'],
@@ -5048,9 +5049,16 @@ function playApplySectionCopy(){
    - lyric line target: the source line's chord sequence (a bar
      line's parts flattened in order) is laid onto the target's
      lyric text. When the counts match, the target's existing anchor
-     positions are kept and only the chord names change; otherwise
-     the chords are redistributed from the line head over the
-     target's own segment boundaries, in source order. The lyric
+     positions are kept and only the chord names change. When they
+     differ and the source is a lyric line, the chords are mapped by
+     RELATIVE position (v3.81): each source chord's anchor, measured
+     in lyric characters from the line head, becomes a ratio of the
+     source line's total lyric length, and the chord lands at that
+     ratio of the target's lyric length — only a chord that trailed
+     the source's last character may sit at the target's end, so
+     nothing dangles past the lyrics. A bar source has no lyric
+     anchors to measure, so it keeps the head redistribution over
+     the target's own segment boundaries, in source order. The lyric
      text is never touched: the concatenation of segment texts is
      identical before and after. A whole-line ×N follows the chords;
      a bar line's per-part ×N has no lyric-line form and stays
@@ -5093,6 +5101,32 @@ function applyChordsOnlyPaste(srcSec, tgtSec){
       (t.segs||[]).forEach((sg,si)=>{ if(sg.chord) anchors.push(si); });
       if(anchors.length && anchors.length===sc.flat.length){
         anchors.forEach((si,k)=>{ t.segs[si].chord=sc.flat[k]; });
+      }else if(s.type==='lyric'){
+        /* v3.81: counts differ — map by relative position (see the
+           note above applyChordsOnlyPaste). Chords that share a
+           position keep source order; text before the first placed
+           chord stays as a chordless head segment. */
+        const tText=(t.segs||[]).map(sg=>sg.text).join('');
+        const tTotal=tText.length;
+        let acc=0; const items=[];
+        (s.segs||[]).forEach(sg=>{ if(sg.chord) items.push({chord:sg.chord, anchor:acc}); acc+=(sg.text||'').length; });
+        const sTotal=acc;
+        const placed=items.map((it,idx)=>{
+          let pos=0;
+          if(sTotal>0){
+            if(it.anchor>=sTotal) pos=tTotal;
+            else pos=Math.min(Math.round(it.anchor/sTotal*tTotal), Math.max(tTotal-1,0));
+          }
+          return {chord:it.chord, pos:pos, ord:idx};
+        });
+        placed.sort((a,b)=> (a.pos-b.pos) || (a.ord-b.ord));
+        const segs=[];
+        if(placed.length && placed[0].pos>0) segs.push({chord:null, text:tText.slice(0, placed[0].pos)});
+        placed.forEach((p,i)=>{
+          const np=(i+1<placed.length)? placed[i+1].pos : tTotal;
+          segs.push({chord:p.chord, text:tText.slice(p.pos, Math.max(p.pos, np))});
+        });
+        t.segs=segs;
       }else{
         const texts=(t.segs||[]).map(sg=>sg.text);
         const m=Math.max(texts.length, sc.flat.length);
