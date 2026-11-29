@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.58">
+<meta name="app-version" content="3.59">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -111,7 +111,14 @@ input.artq{ border-radius:999px; min-height:48px; padding:11px 50px 11px 16px; b
    column — the date gets its own line under the version, and every button /
    badge is flex:none with white-space:nowrap. */
 #bellpage{ display:none; }
-#bellpage.on{ display:block; position:fixed; inset:0; z-index:26; background:var(--bg); overflow:hidden; touch-action:pan-y; }
+/* v3.59: z-index 26 -> 45. At 26 the fixed bottom nav (z-30, translucent
+   + backdrop blur) and the version badge (z-39) painted OVER this page:
+   bell content slid under the see-through nav and the badge text sat on
+   the page title — the "前のビューが透けて見える / 字がかぶる" reports.
+   At 45 the page covers both (still below #dsheet 60 / #lbox 90 /
+   #veil 99, which must stay reachable). The background was already the
+   opaque var(--bg); the see-through came from those layers above it. */
+#bellpage.on{ display:block; position:fixed; inset:0; z-index:45; background:var(--bg); overflow:hidden; touch-action:pan-y; }
 .nt-head{ position:relative; display:flex; align-items:center; min-height:32px; }
 .nt-title{ position:absolute; left:0; right:0; text-align:center; font-weight:700; font-size:1.12em; pointer-events:none; }
 .nttabs{ display:flex; gap:8px; margin:6px 0 14px; }
@@ -124,27 +131,41 @@ input.artq{ border-radius:999px; min-height:48px; padding:11px 50px 11px 16px; b
 .ntbdg{ position:absolute; right:10px; top:50%; transform:translateY(-50%); background:var(--acc); color:#1c1508; border-radius:999px; min-width:21px; height:21px; display:inline-flex; align-items:center; justify-content:center; font-size:.78em; font-weight:800; padding:0 6px; box-sizing:border-box; }
 .ntpill.on .ntbdg{ background:#1c1508; color:var(--acc); }
 .newbdg{ flex:none; background:var(--acc); color:#1c1508; font-weight:800; font-size:.68em; border-radius:6px; padding:3px 8px; letter-spacing:.04em; white-space:nowrap; }
-.ntcard{ display:flex; gap:12px; align-items:center; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px; margin-bottom:10px; }
+/* v3.59: the card is top-aligned and line 1 is name + chip + NEW only.
+   The kind label used to share that single flex row: the row ran out of
+   width, the name's flex item shrank below its unbreakable word
+   (min-width:0) and the word PAINTED OVER the kind label next to it
+   ("betcover!!" with 情報リクエスト on top). The kind now gets its own
+   block line under the name (.ntkind), and the name may wrap inside
+   its own box (overflow-wrap:anywhere) instead of overflowing it. */
+.ntcard{ display:flex; gap:12px; align-items:flex-start; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px; margin-bottom:10px; }
 .ntcard.tap{ cursor:pointer; }
 .ntthumb{ width:56px; height:56px; border-radius:10px; object-fit:cover; flex:none; border:1px solid var(--line); background:var(--panel2); display:block; }
 .ntph{ display:flex; align-items:center; justify-content:center; font-size:22px; color:var(--acc); font-weight:700; }
 .ntmain{ flex:1; min-width:0; }
 .ntline1{ display:flex; align-items:center; gap:8px; }
-.ntname{ font-weight:700; font-size:1em; line-height:1.35; min-width:0; }
+.ntname{ font-weight:700; font-size:1em; line-height:1.35; min-width:0; flex:1 1 auto; overflow-wrap:anywhere; }
+.ntkind{ color:var(--sub); font-size:.76em; line-height:1.45; margin-top:2px; }
 .ntcard .ntchip{ margin-top:0; }
 .ntreply{ color:var(--sub); font-size:.85em; line-height:1.55; margin-top:3px; }
 .ntdate{ color:var(--sub); font-size:.78em; margin-top:4px; white-space:nowrap; }
 .ntchev{ flex:none; color:var(--sub); font-size:1.2em; }
-.hvwrap{ background:var(--panel); border:1px solid var(--line); border-radius:14px; margin-bottom:10px; overflow:hidden; }
+/* v3.59: no overflow:hidden on the wrap (it made every row a clipping
+   layer — the iOS momentum scroller smeared those layers over each
+   other when a row expanded mid-scroll), the version line may wrap
+   instead of overflowing onto the ack button, the NEW badge rides the
+   date line, and the chevron no longer animates a transform inside
+   the scroller (mid-rotation frames painted as doubled glyphs). */
+.hvwrap{ background:var(--panel); border:1px solid var(--line); border-radius:14px; margin-bottom:10px; }
 .hvrow{ display:flex; align-items:center; gap:10px; flex-wrap:nowrap; padding:12px; }
 .hvmain{ flex:1; min-width:0; }
-.hvline1{ display:flex; align-items:center; gap:8px; flex-wrap:nowrap; }
+.hvline1{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .hvver{ font-weight:800; font-size:1.02em; white-space:nowrap; }
 .hvcur{ color:var(--sub); font-size:.8em; white-space:nowrap; }
-.hvdate{ color:var(--sub); font-size:.8em; margin-top:3px; white-space:nowrap; }
+.hvdate{ color:var(--sub); font-size:.8em; margin-top:3px; white-space:nowrap; display:flex; align-items:center; gap:8px; }
 .hvack{ appearance:none; flex:none; white-space:nowrap; border:1px solid var(--acc); background:none; color:var(--acc); border-radius:999px; padding:8px 14px; font-size:.82em; font-weight:700; cursor:pointer; font-family:inherit; }
 .hvacked{ flex:none; white-space:nowrap; color:var(--sub); font-size:.82em; border:1px solid var(--line); border-radius:999px; padding:8px 14px; }
-.hvchev{ appearance:none; flex:none; width:30px; height:30px; border-radius:50%; border:none; background:none; color:var(--sub); font-size:1.15em; cursor:pointer; font-family:inherit; transition:transform .2s; padding:0; }
+.hvchev{ appearance:none; flex:none; width:30px; height:30px; border-radius:50%; border:none; background:none; color:var(--sub); font-size:1.15em; cursor:pointer; font-family:inherit; padding:0; }
 .hvchev.open{ transform:rotate(90deg); }
 .hvbody{ padding:2px 12px 13px; font-size:.86em; line-height:1.65; }
 .reqst{ display:inline-block; font-size:.7em; border-radius:6px; padding:2px 8px; border:1px solid var(--line); color:var(--sub); }
@@ -377,6 +398,18 @@ figure.work figcaption{ padding:7px 4px 3px; }
 figure.work .nm{ font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho",serif; font-size:14.5px; line-height:1.35; }
 figure.work .sub{ font-size:10.5px; color:var(--sub); line-height:1.4; margin-top:1px; }
 figure.work .yrs{ font-size:11px; color:var(--sub); letter-spacing:.03em; line-height:1.35; margin-top:1px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+/* v3.59 (B): the 図鑑 LIST grid, ported from the zukan artists page's
+   compact card form (zukan v5.82.106, commit b3cb2fba: .grid.compact +
+   personCardHTML) — values copied from the source, variables renamed
+   to Musilabo's. Replaces the old .agrid/.atile tiles (photo + a lone
+   blue name underneath, link-like). Scoped under .pgrid so the detail
+   page's .gallery cards keep their own sizing. Zukan's star row and
+   must-see chip have no Musilabo counterpart data and are not ported. */
+.pgrid{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:10px; }
+.pgrid figure.work .nm{ font-size:12px; }
+.pgrid figure.work .ph.noplate{ aspect-ratio:auto; height:58px; background:var(--bg); }
+.nophoto{ display:flex; align-items:center; justify-content:center; width:100%; height:100%; color:var(--sub); }
+.nophoto svg{ width:30px; height:30px; opacity:.8; display:block; }
 .gallery{ display:grid; grid-template-columns:1fr 1fr; gap:12px 9px; margin-top:14px; }
 .gallery.wm-wide{ grid-template-columns:1fr; }
 .gallery.wm-compact{ grid-template-columns:repeat(3, 1fr); gap:10px 7px; }
@@ -641,7 +674,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.58';
+const APP_VERSION='3.59';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -1833,8 +1866,40 @@ async function sendArtistRequest(btn, name){
 function albumRows(list){
   return list.map(c=>'<div class="grow2" onclick="openAlbum(\''+c[0]+'\')" style="cursor:pointer">'+coverHtml(c,'gsm')+'<div style="flex:1;min-width:0"><div style="font-size:.95em">'+esc(c[1])+'</div><div class="ameta">'+esc(c[2])+' ・ '+c[3]+' ・ '+esc(c[4])+'</div></div></div>').join('');
 }
+/* v3.59 (B): no-photo plate glyph, ported from the zukan artists
+   page's noPhotoHTML (same source as the card form below). */
+function artNoPhotoHTML(){
+  return '<span class="nophoto" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5.2-4.4 3.4 2.8L16.8 12 20 14.6"/></svg></span>';
+}
+/* v3.59 (B): a portrait that fails to load falls back to the same
+   no-photo plate as a missing portrait (the zukan card does the
+   same swap instead of leaving a blank/broken image). */
+function artPhErr(img){
+  const ph=img && img.parentNode;
+  if(!ph) return;
+  ph.classList.add('noplate');
+  ph.innerHTML=artNoPhotoHTML();
+}
+/* v3.59 (B): list cards ported from the zukan artists page's
+   personCardHTML + .grid.compact (zukan v5.82.106, commit b3cb2fba) —
+   same card skeleton (figure.work > .ph + figcaption .nm/.yrs) and
+   the same 3-column compact grid, Musilabo data slotted in: photo =
+   portrait, name = the Latin name in the type's serif (the old blue
+   link-style .aname name is gone), meta line = years + genres.
+   Zukan's kana/sub/star/must-see rows have no counterpart data here
+   and are omitted; the compact form hides kana/sub anyway. */
 function artistTiles(list){
-  return '<div class="agrid">'+list.map(a=>{ const p=artistPortrait(a); return '<button class="atile" onclick="openArtist(\''+a[0]+'\')">'+(p? '<img src="'+p+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':'<div class="aph">'+esc(a[1].slice(0,1))+'</div>')+'<div class="aname">'+esc(a[1])+'</div></button>'; }).join('')+'</div>';
+  return '<div class="pgrid">'+list.map(a=>{
+    const p=artistPortrait(a);
+    const ph = p
+      ? '<div class="ph"><img src="'+p+'" alt="" loading="lazy" onerror="artPhErr(this)"></div>'
+      : '<div class="ph noplate">'+artNoPhotoHTML()+'</div>';
+    const yrs=[a[2], (a[3]&&a[3].length)? a[3].join('／') : ''].filter(Boolean).join(' ・ ');
+    return '<figure class="work" role="button" tabindex="0" onclick="openArtist(\''+a[0]+'\')">'+ph
+      +'<figcaption><div class="nm">'+esc(a[1])+'</div>'
+      +(yrs? '<div class="yrs">'+esc(yrs)+'</div>' : '')
+      +'</figcaption></figure>';
+  }).join('')+'</div>';
 }
 
 
@@ -1876,6 +1941,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.59','2026-11-29','通知ページの文字かぶりを解消：通知カードは名前と種別ラベルを別の行に分けて、長い名前でも重ならないようにした。更新履歴は「確認した」を押した時に画面全体を作り直さずその行だけを書き換えるようにし、スクロール中の残像や同じ版の二重表示が出ないようにした。あわせて図鑑の一覧を作家図鑑と同じカード型に変更：写真＋名前（明朝）＋年・ジャンルのメタ行のカードを3列で表示し、写真のない人は専用のプレート表示にした'],
  ['3.58','2026-11-29','弾くタブの編集モードで、コードのない歌詞行の行頭に出る空スロット（点線の＋枠）の上下の余白を少し広げた。前の行の歌詞や、その行の歌詞と詰まって見えないように。スロット自体の大きさや、通常表示の行間は変更なし'],
  ['3.57','2026-11-29','ピルタブの位置ずれを全箇所で解消：選択時に太字になって幅が変わるのをやめ、通知ページのタブは均等幅＋件数バッジを右端に固定。コード図のセーハは、丸く膨らまない真っ直ぐな棒だけに。コード系を1ページに統合：弾くタブの入口は「コード」1つにし、コード表／逆引き／コードの見つけ方／コード練習をピルで切り替える（最初はコード表）。チューナーとマイ記録（星評価・聞いた／気になる・カタログ外の盤の追加）は削除。おすすめの「今日の必聴アルバム」はジャケットを小さくしてカード全体をコンパクトにした'],
  ['3.56','2026-11-29','リクエストの表示場所を図鑑からベルの通知ページへ移動。図鑑はアーティストのカードだけにして、通知ページでは順番待ち・処理中も含めた全リクエストを、種別と状態つきで表示するようにした'],
@@ -1970,7 +2036,7 @@ function fmtReqDate(ms){ const d=new Date(ms||0); const p=n=>String(n).padStart(
    unread state is NOT auto-cleared — each version is acked explicitly via
    ackVersion(), which advances the same LS_BELL watermark bellUnread()
    counts from. */
-let bellPageOpen=false, bellTab='nt', bellReqSeenSnap=0;
+let bellPageOpen=false, bellTab='nt', bellReqSeenSnap=0, bellResetScroll=false;
 const bellHistOpen={};
 function fmtNtDate(ms){ const d=new Date(ms||0); const p=n=>String(n).padStart(2,'0'); return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+p(d.getHours())+':'+p(d.getMinutes()); }
 function fmtHistDate(s){ const m=String(s||'').match(/(\d{4})-(\d{1,2})-(\d{1,2})/); return m? m[1]+'年'+(+m[2])+'月'+(+m[3])+'日' : String(s||''); }
@@ -2004,14 +2070,19 @@ function ntCardHtml(r){
   if(!thumb) thumb='<div class="ntthumb ntph">'+init+'</div>';
   const isNew=(r.updatedAt||0)>bellReqSeenSnap;
   const tapAttr=aid? ' onclick="bellOpenArtist(\''+esc(aid)+'\')"' : (song? ' onclick="bellOpenSong(\''+esc(song.id)+'\')"' : '');
+  /* v3.59: line 1 is name + status chip + NEW, nothing else. The kind
+     label (and the song's artist) moved to their own block line
+     (.ntkind) under the name — sharing one flex row, the kind was
+     crushed into a narrow column and the name's unbreakable word
+     overflowed its shrunk flex item and painted over it. Everything
+     in the card now stacks in plain block flow inside .ntmain. */
   return '<div class="ntcard'+((aid||song)?' tap':'')+'"'+tapAttr+'>'
     +thumb
     +'<div class="ntmain"><div class="ntline1"><span class="ntname">'+esc(r.name||'')+'</span>'
-    +'<span class="ameta">'+kind+'</span>'
-    +(isSong && r.artist? '<span class="ameta">'+esc(r.artist)+'</span>' : '')
     +'<span class="ntchip'+(dec?' dec':'')+'">'+chip+'</span>'
-    +(isNew? '<span class="newbdg" style="margin-left:auto">NEW</span>':'')
+    +(isNew? '<span class="newbdg">NEW</span>':'')
     +'</div>'
+    +'<div class="ntkind">'+kind+(isSong && r.artist? ' ・ '+esc(r.artist) : '')+'</div>'
     +(r.note? '<div class="ameta" style="margin-top:3px">'+esc(r.note)+'</div>':'')
     +(r.reply? '<div class="ntreply">'+esc(r.reply)+'</div>':'')
     +'<div class="ntdate">'+fmtNtDate(r.updatedAt||r.createdAt||0)+'</div></div>'
@@ -2022,10 +2093,16 @@ function hvRowHtml(x){
   const unread=verCmp(x[0], seen)>0;
   const key=x[0].replace(/\./g,'');
   const open=!!bellHistOpen[x[0]];
-  return '<div class="hvwrap"><div class="hvrow"><div class="hvmain"><div class="hvline1"><span class="hvver">v'+x[0]+'</span>'
+  /* v3.59: the wrap carries data-ver so ackVersion can patch rows in
+     place, and the NEW badge sits on the date line — on line 1 it
+     competed with the version + （いまの版） in a nowrap row whose
+     content could overflow the shrunk .hvmain box and paint over the
+     確認した button. */
+  return '<div class="hvwrap" data-ver="'+x[0]+'"><div class="hvrow"><div class="hvmain"><div class="hvline1"><span class="hvver">v'+x[0]+'</span>'
     +(x[0]===APP_VERSION? '<span class="hvcur">（いまの版）</span>':'')
-    +(unread? '<span class="newbdg">NEW</span>':'')
-    +'</div><div class="hvdate">'+fmtHistDate(x[1])+'</div></div>'
+    +'</div><div class="hvdate"><span>'+fmtHistDate(x[1])+'</span>'
+    +(unread? '<span class="newbdg hvnew">NEW</span>':'')
+    +'</div></div>'
     +(unread? '<button class="hvack" onclick="ackVersion(\''+x[0]+'\')">確認した</button>' : '<span class="hvacked">確認済み</span>')
     +'<button class="hvchev'+(open?' open':'')+'" id="hvchev-'+key+'" onclick="bellHistToggle(\''+x[0]+'\')" aria-label="変更内容を開く">›</button></div>'
     +'<div class="hvbody" id="hvbody-'+key+'" style="display:'+(open?'block':'none')+'">'+esc(x[2])+'</div></div>';
@@ -2033,7 +2110,12 @@ function hvRowHtml(x){
 function renderBellPage(){
   const bp=$('bellpage'); if(!bp) return;
   const prevSc=$('bellScroll');
-  const st=prevSc? (prevSc.scrollTop||0) : 0;
+  /* v3.59: a tab switch starts the new list at the top — restoring the
+     OTHER tab's scroll offset landed mid-list on a rebuilt scroller,
+     which read as rows out of place. Same-tab re-renders keep the
+     offset as before. */
+  const st=(prevSc && !bellResetScroll)? (prevSc.scrollTop||0) : 0;
+  bellResetScroll=false;
   const done=reqDoneList().slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   /* v3.56: the 通知 tab lists all requests, open ones included. The
      pill badge above still counts completed ones (done) and the bell
@@ -2045,7 +2127,7 @@ function renderBellPage(){
     +'<div class="ascroll" id="bellScroll">'
     +'<div class="nttabs">'
     +'<button class="ntpill'+(bellTab==='nt'?' on':'')+'" onclick="bellSetTab(\'nt\')">通知'+(done.length? '<span class="ntbdg">'+done.length+'</span>':'')+'</button>'
-    +'<button class="ntpill'+(bellTab==='hist'?' on':'')+'" onclick="bellSetTab(\'hist\')">更新履歴'+(vUnread? '<span class="ntbdg">'+vUnread+'</span>':'')+'</button>'
+    +'<button class="ntpill'+(bellTab==='hist'?' on':'')+'" onclick="bellSetTab(\'hist\')">更新履歴'+(vUnread? '<span class="ntbdg" id="ntHistBdg">'+vUnread+'</span>':'')+'</button>'
     +'</div><div id="bellBody">';
   if(bellTab==='nt') h+=allReq.length? allReq.map(ntCardHtml).join('') : '<div class="libempty">お知らせはまだありません。</div>';
   else h+=HISTORY.map(hvRowHtml).join('');
@@ -2066,7 +2148,7 @@ function scheduleBellLayout(){
   setTimeout(layoutBellPage, 350);
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>layoutBellPage());
 }
-function bellSetTab(tab){ bellTab=tab; renderBellPage(); scheduleBellLayout(); }
+function bellSetTab(tab){ bellTab=tab; bellResetScroll=true; renderBellPage(); scheduleBellLayout(); }
 function bellHistToggle(v){
   bellHistOpen[v]=!bellHistOpen[v];
   const key=v.replace(/\./g,'');
@@ -2077,7 +2159,31 @@ function bellHistToggle(v){
 function ackVersion(v){
   const seen=storeGet(LS_BELL)||'0';
   if(verCmp(v, seen)>0) storeSet(LS_BELL, v);
-  renderBellPage();
+  /* v3.59: patch the rows in place instead of re-rendering the whole
+     page. The old full innerHTML rebuild destroyed and recreated the
+     momentum scroller mid-gesture and then restored scrollTop — on
+     iOS that repaint is exactly what left stale, doubled rows behind
+     (the "same version drawn several times" report). The watermark
+     above is the source of truth; here we only swap the ack button
+     for the 確認済み label and drop the NEW badges on every row the
+     new watermark covers, then refresh the pill badge and the bell.
+     Scroll position is never touched. */
+  const wraps=document.querySelectorAll('#bellBody .hvwrap');
+  for(let i=0;i<wraps.length;i++){
+    const dv=wraps[i].getAttribute('data-ver');
+    if(!dv || verCmp(dv, v)>0) continue;
+    const b=wraps[i].querySelector('.hvack');
+    if(b && b.parentNode){
+      const s=document.createElement('span');
+      s.className='hvacked'; s.textContent='確認済み';
+      b.parentNode.replaceChild(s, b);
+    }
+    const nb=wraps[i].querySelector('.hvnew');
+    if(nb && nb.parentNode) nb.parentNode.removeChild(nb);
+  }
+  const left=HISTORY.filter(h=>verCmp(h[0], v)>0).length;
+  const bd=$('ntHistBdg');
+  if(bd){ if(left>0) bd.textContent=String(left); else if(bd.parentNode) bd.parentNode.removeChild(bd); }
   renderBell();
 }
 function bellOpenArtist(id){ closeBellPage(); openArtist(id); }
@@ -4471,7 +4577,7 @@ function boot(){
   restorePlaceAfterUpdate();
   selfUpdate();
 }
-document.addEventListener('click', e=>{ if(e.target && e.target.closest && e.target.closest('button, a.btn, .tagchip, .atile, .ptile, .gchip')) playTap(); });
+document.addEventListener('click', e=>{ if(e.target && e.target.closest && e.target.closest('button, a.btn, .tagchip, .atile, .ptile, .gchip, .pgrid figure.work')) playTap(); });
 /* ctlPop (v3.25): a tap anywhere outside the popup (and not on its button)
    dismisses it; the dismiss tap is swallowed so it never triggers whatever
    was tapped underneath (e.g. it must not start auto-scroll via sheetTap). */
