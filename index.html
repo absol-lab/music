@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.65">
+<meta name="app-version" content="3.68">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -221,7 +221,7 @@ svg .node.sel text{ fill:#141210; font-weight:700; }
    every tab box is the same width no matter which tab is active and nothing
    shifts when switching (zukan behaviour). The .on rule changes only paint
    (color / background / shadow) — never geometry or text metrics. */
-#nav{ position:fixed; left:50%; transform:translateX(-50%) translateZ(0); bottom:15px; width:calc(100vw - 24px); max-width:560px; height:56px; background:rgba(30,26,23,.9); backdrop-filter:blur(10px); border:1px solid var(--line); border-radius:999px; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px; padding:4px; box-sizing:border-box; z-index:30; overflow:hidden; }
+#nav{ position:fixed; left:50%; transform:translateX(-50%) translateZ(0); bottom:15px; width:calc(100vw - 24px); max-width:560px; height:56px; background:rgba(30,26,23,.9); backdrop-filter:blur(10px); border:1px solid var(--line); border-radius:999px; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:2px; padding:4px; box-sizing:border-box; z-index:30; overflow:hidden; }
 #nav button{ min-width:0; background:none; border:none; border-radius:999px; color:var(--sub); height:100%; cursor:pointer; white-space:nowrap; padding:0 1px; font-size:10px; line-height:1.15; transition:background .25s; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; }
 #nav button svg{ width:21px; height:21px; flex:none; }
 #nav button.on{ color:var(--tx); background:rgba(216,162,74,.22); box-shadow:inset 0 0 0 1px rgba(216,162,74,.55); }
@@ -497,6 +497,10 @@ h3.subhead:first-child{ margin-top:8px; }
    hides them. Toggling edit mode never rebuilds the sheet (a full rebuild
    while scrolled made iOS WebKit ghost rows and lose the scroll position). */
 .sheetwrap:not(.editing) .insbtn{ display:none; }
+/* v3.67: the section copy button rides on the same CSS gate — it is
+   always in the DOM and only its visibility follows .editing, because
+   entering edit mode (playToggleChordEdit) never re-renders the sheet. */
+.sheetwrap:not(.editing) .seccopybtn{ display:none; }
 .sheetwrap.editing .ced{ cursor:pointer; }
 .sheetwrap.editing .ced .cname{ text-decoration:underline dashed #d8a24a; text-underline-offset:3px; }
 .sheetwrap.editing .ced .dgchip{ outline:1px dashed rgba(216,162,74,.7); outline-offset:1px; }
@@ -673,6 +677,25 @@ h3.subhead:first-child{ margin-top:8px; }
 .strumstrip.collapsed .strum-txt{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .strumstrip .strum-tgl{ flex:none; color:var(--sub); font-size:.85em; }
 .sheet-lyr{ font-size:1.05em; line-height:1.4; color:#ece5d8; margin:-4px 0 12px; white-space:pre-wrap; }
+/* v3.66: 読む feed — integrated album cards + article cards */
+.feedzone{ font-size:.86em; font-weight:700; letter-spacing:.1em; color:var(--acc); margin:16px 2px 8px; }
+.feedcard{ cursor:pointer; }
+.feedimg{ width:96px; height:96px; object-fit:cover; border-radius:10px; border:1px solid var(--line); flex:none; background:var(--panel2); }
+.feedimg.sm{ width:84px; height:84px; }
+.feedscorewrap{ flex:none; text-align:center; }
+.feedscore{ width:46px; height:46px; border-radius:50%; border:2px solid var(--acc); background:var(--panel2); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:15px; }
+.feedscorelbl{ font-size:8.5px; color:var(--sub); margin-top:3px; letter-spacing:.04em; }
+.bothbadge{ display:inline-block; background:var(--acc); color:#1c1508; font-weight:700; font-size:.68em; border-radius:5px; padding:2px 7px; letter-spacing:.05em; }
+.feedrym{ display:flex; align-items:baseline; gap:9px; margin-top:9px; border-top:1px solid var(--line); padding-top:8px; }
+.feedrym-lbl{ color:var(--acc2); font-weight:700; font-size:.76em; letter-spacing:.1em; }
+.feedrym-rate{ font-size:1.25em; font-weight:800; line-height:1; }
+.feedrym-n{ color:var(--sub); font-size:.76em; }
+.feeddesc{ color:var(--sub); font-size:.74em; line-height:1.5; margin-top:4px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.feedchips{ display:flex; gap:5px; margin-bottom:5px; }
+.fchip{ display:inline-block; font-size:.68em; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--sub); text-decoration:none; }
+.fchip.src{ color:var(--acc); border-color:rgba(216,162,74,.5); }
+.feedlinks{ display:flex; gap:6px; margin-top:9px; }
+.feedlinks .fchip{ font-size:.74em; padding:4px 11px; color:var(--acc); border-color:rgba(216,162,74,.5); }
 </style>
 </head>
 <body>
@@ -683,6 +706,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <main>
   <section class="view on" id="v-rec"></section>
   <section class="view" id="v-art"></section>
+  <section class="view" id="v-read"></section>
   <section class="view" id="v-play"></section>
   <section class="view" id="v-set"></section>
 </main>
@@ -692,13 +716,14 @@ h3.subhead:first-child{ margin-top:8px; }
 <nav id="nav">
   <button data-v="rec" class="on" onclick="go('rec')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg><span>おすすめ</span></button>
   <button data-v="art" onclick="go('art')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span>図鑑</span></button>
+  <button data-v="read" onclick="go('read')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6C10.2 4.6 8 3.9 5.8 3.9c-.6 0-1.2.1-2 .3v13.6c.8-.2 1.4-.3 2-.3 2.2 0 4.4.7 6.2 2.1 1.8-1.4 4-2.1 6.2-2.1.6 0 1.2.1 2 .3V4.2c-.8-.2-1.4-.3-2-.3C16 3.9 13.8 4.6 12 6z"/><path d="M12 6v13.6"/></svg><span>読む</span></button>
   <button data-v="play" onclick="go('play')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span>弾く</span></button>
   <button data-v="set" onclick="go('set')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.2v2.7M12 18.1v2.7M3.2 12h2.7M18.1 12h2.7M5.8 5.8l1.9 1.9M16.3 16.3l1.9 1.9M18.2 5.8l-1.9 1.9M7.7 16.3l-1.9 1.9"/></svg><span>その他</span></button>
 </nav></nav>
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.65';
+const APP_VERSION='3.68';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -917,7 +942,7 @@ function scoreOf(c, t){
   return Math.round(s/AXES.length*100);
 }
 /* ================= views ================= */
-const VIEW_ORDER=['rec','art','play','set'];
+const VIEW_ORDER=['rec','art','read','play','set'];
 let tabHist=[];
 function go(v, isBack){
   if(v==='lib') v='art'; /* v3.40: マイ記録 merged into 図鑑 — stale state/callers land on art */
@@ -951,6 +976,7 @@ function go(v, isBack){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
   window.scrollTo(0,0);
   if(v==='art') loadRequests();
+  if(v==='read') loadFeed();
 }
 function backTab(){ if(!tabHist.length) return false; const v=tabHist.pop(); go(v, true); return true; }
 function amLink(c){ return c[8] || ('https://music.apple.com/jp/search?term='+encodeURIComponent(c[2]+' '+c[1])); }
@@ -1880,6 +1906,95 @@ function findPlaySongByTitle(title){
   return allPlaySongs().find(s=>String(s.title||'').trim().toLowerCase()===k) || null;
 }
 function reqOpenSong(id){ if(curView!=='play') go('play'); openPlaySong(id); }
+/* v3.66: 読む — a Pitchfork + RYM feed, read-only via the same relay
+   get path as music-requests.json (music-feed.json). Albums arrive
+   pre-merged per work from the collector: one kind:'album' item can
+   carry a Pitchfork score AND RYM numbers at once, so the page never
+   splits by source — albums form one zone (both-high first, then
+   newest), and Pitchfork articles (news / feature / best) form the
+   zone below. Cache renders first, the fetch swaps in behind it. */
+const FEED_FILE='music-feed.json'; const LS_FEED='music.feed.cache.v1';
+let feedCache={updated:null, items:[]};
+try{ const fc=JSON.parse(storeGet(LS_FEED)||'null'); if(fc && Array.isArray(fc.items)) feedCache={updated:fc.updated||null, items:fc.items}; }catch(e){}
+let feedLoaded=false;
+let feedList=[];
+async function loadFeed(){
+  renderFeed();
+  if(feedLoaded || !relayReady()) return; feedLoaded=true;
+  try{ const j=await relayCall('get', FEED_FILE); const d=JSON.parse(j.content); if(d && Array.isArray(d.items)){ feedCache={updated:d.updated||null, items:d.items}; storeSet(LS_FEED, JSON.stringify(feedCache)); renderFeed(); } }catch(e){}
+}
+function feedIsBothHigh(it){ return !!it && it.score!=null && (+it.score)>=8.0 && it.rating!=null && (+it.rating)>=3.7; }
+function feedDateDesc(a,b){ const da=String((a&&a.date)||''), db=String((b&&b.date)||''); return da<db? 1 : (da>db? -1 : 0); }
+function feedAlbums(){ return (feedCache.items||[]).filter(it=>it && it.kind==='album').slice().sort((a,b)=> ((feedIsBothHigh(b)?1:0)-(feedIsBothHigh(a)?1:0)) || feedDateDesc(a,b)); }
+function feedArticles(){ return (feedCache.items||[]).filter(it=>it && (it.kind==='news'||it.kind==='feature'||it.kind==='best')).slice().sort(feedDateDesc); }
+function feedNum(n){ return String(Math.round(+n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+/* Card tap opens the primary link (Pitchfork first, RYM as fallback);
+   taps that land on a link chip are left to the anchor itself. */
+function feedTap(e, i){
+  if(e && e.target && e.target.closest && e.target.closest('a')) return;
+  const it=feedList[i]; if(!it) return;
+  const u=(it.links && it.links.pitchfork) || it.url || (it.links && it.links.rym) || '';
+  if(u && window.open) window.open(u, '_blank', 'noopener');
+}
+function feedAlbumHtml(it, idx){
+  let h='<div class="card feedcard" onclick="feedTap(event,'+idx+')">';
+  h+='<div style="display:flex;gap:12px;align-items:flex-start">';
+  if(it.img) h+='<img class="feedimg" src="'+escA(it.img)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">';
+  h+='<div style="flex:1;min-width:0">';
+  if(feedIsBothHigh(it)) h+='<div style="margin-bottom:5px"><span class="bothbadge">両方高評価</span></div>';
+  h+='<div class="atitle">'+esc(it.album||it.title||'')+'</div>';
+  if(it.artist) h+='<div class="aartist">'+esc(it.artist)+'</div>';
+  const meta=[it.date, it.genre].filter(Boolean).map(x=>esc(x)).join(' ・ ');
+  if(meta) h+='<div class="ameta">'+meta+'</div>';
+  if(it.title_ja) h+='<div class="ameta" style="color:#cbbfa9">'+esc(it.title_ja)+'</div>';
+  if(Array.isArray(it.descriptors) && it.descriptors.length) h+='<div class="feeddesc">'+esc(it.descriptors.join(', '))+'</div>';
+  h+='</div>';
+  if(it.score!=null) h+='<div class="feedscorewrap"><div class="feedscore">'+(+it.score).toFixed(1)+'</div><div class="feedscorelbl">Pitchfork</div></div>';
+  h+='</div>';
+  if(it.rating!=null || it.ratings_count!=null || it.wants!=null){
+    h+='<div class="feedrym"><span class="feedrym-lbl">RYM</span>';
+    if(it.rating!=null) h+='<span class="feedrym-rate">'+(+it.rating).toFixed(2)+'</span>';
+    if(it.ratings_count!=null) h+='<span class="feedrym-n">'+feedNum(it.ratings_count)+' ratings</span>';
+    if(it.wants!=null) h+='<span class="feedrym-n">'+feedNum(it.wants)+' wants</span>';
+    h+='</div>';
+  }
+  const sum=it.summary_ja||it.summary;
+  if(sum) h+='<div class="areason">'+esc(sum)+'</div>';
+  const links=it.links||{};
+  const chips=[];
+  if(links.pitchfork) chips.push('<a class="fchip" href="'+escA(links.pitchfork)+'" target="_blank" rel="noopener">Pitchfork</a>');
+  if(links.rym) chips.push('<a class="fchip" href="'+escA(links.rym)+'" target="_blank" rel="noopener">RYM</a>');
+  if(chips.length) h+='<div class="feedlinks">'+chips.join('')+'</div>';
+  h+='</div>';
+  return h;
+}
+const FEED_KIND_LBL={news:'ニュース', feature:'特集', best:'ベスト'};
+function feedArticleHtml(it, idx){
+  let h='<div class="card feedcard" onclick="feedTap(event,'+idx+')">';
+  h+='<div style="display:flex;gap:12px;align-items:flex-start">';
+  if(it.img) h+='<img class="feedimg sm" src="'+escA(it.img)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">';
+  h+='<div style="flex:1;min-width:0">';
+  h+='<div class="feedchips"><span class="fchip src">Pitchfork</span><span class="fchip">'+esc(FEED_KIND_LBL[it.kind]||it.kind||'')+'</span></div>';
+  h+='<div class="atitle" style="font-size:14px">'+esc(it.title||'')+'</div>';
+  if(it.title_ja) h+='<div style="font-size:.86em;margin-top:2px;color:#d9d0bf">'+esc(it.title_ja)+'</div>';
+  const meta=[it.artist, it.album, it.date].filter(Boolean).map(x=>esc(x)).join(' ・ ');
+  if(meta) h+='<div class="ameta">'+meta+'</div>';
+  h+='</div></div>';
+  const sum=it.summary_ja||it.summary;
+  if(sum) h+='<div class="areason">'+esc(sum)+'</div>';
+  h+='</div>';
+  return h;
+}
+function renderFeed(){
+  const el=$('v-read'); if(!el) return;
+  const albums=feedAlbums(), arts=feedArticles();
+  feedList=albums.concat(arts);
+  let h='<div class="secttl">読む</div>';
+  if(!albums.length && !arts.length){ el.innerHTML=h+'<div class="note">まだ記事が届いていません。</div>'; return; }
+  if(albums.length) h+='<div class="feedzone">アルバム</div>'+albums.map((it,i)=>feedAlbumHtml(it, i)).join('');
+  if(arts.length) h+='<div class="feedzone">ニュース・特集</div>'+arts.map((it,i)=>feedArticleHtml(it, albums.length+i)).join('');
+  el.innerHTML=h;
+}
 async function sendArtistRequest(btn, name){
   if(reqPendingFor(name)){ if(btn){ btn.disabled=true; btn.textContent='リクエスト済み'; } return; }
   if(btn){ btn.disabled=true; btn.textContent='送信中…'; }
@@ -1965,6 +2080,9 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.68','2026-11-29','譜面編集の保存で、触っていない行のコードが消える事故への対策：編集パネルを開いている間に裏側のデータが進んだ場合、開いた時点の古い譜面を丸ごと書き戻さないようにした（適用直前に現在の譜面を読み直し、対象コードが開いた時と同じであることを確認してから、その1か所だけを新しい譜面側へ書き込む。確認できない場合は保存自体を中止する）。あわせて、コード削除の2回タップ確認が、タップの二重発火で1回のタップのまま実行されてしまう余地を塞いだ（1回目のタップから800ミリ秒以内の実行は同じタップの反響として無視し、ボタンは確認待ちのまま残る）'],
+ ['3.67','2026-11-29','譜面の編集モードでセクション見出しの「コピー」ボタンが出たり出なかったりする問題を修正：ボタンは再描画したタイミングでしか入らず、鉛筆ボタンで編集モードに入る経路（再描画しない）では出ず、逆に編集モードのまま再描画された後は通常表示でも残っていた。＋スロットと同じく常時置いて、表示だけを編集モードかどうかで切り替える方式に統一。歌詞つき・コードのみ両方の譜面で、編集モードでは全セクションのバーに出る'],
+ ['3.66','2026-11-29','「読む」タブを追加：Pitchfork と Rate Your Music の新着を媒体で分けず、アルバム単位で統合して1本の流れで表示する。両方に載った作品は1枚のカードに Pitchfork のスコア（丸バッジ）と RYM の評価・評価件数・Wants を併記し、Pitchfork 8.0以上かつ RYM 3.7以上の作品には金の「両方高評価」バッジを付けて先頭に並べる。ジャンル、特徴語（descriptors）、日本語要約つきで、カードのタップで元のレビューへ。下のゾーンには Pitchfork のニュース・特集・ベストを日付順に並べる'],
  ['3.65','2026-11-29','譜面の編集モードでセクションを複製できるようにした：編集モードでは各セクションの見出しに「コピー」ボタンが出て、押すと名前を付ける小さな画面が開く（Aメロの次は Aメロ2 のように空き番号が自動で入る）。確定すると、そのセクションが中身ごとすぐ後ろにもう1つできる。Aメロと Bメロが同じ進行の時、収録曲の手入力でも打ち直さずに済む。コピーは実体なので、元のセクションを後で直してもコピー側は変わらない'],
  ['3.64','2026-11-29','曲の編集フォームに「セクションをコピー」ボタンを追加：本文にあるセクション名がチップで並び、選ぶと見出しごと中身が本文の末尾にコピーされる。Aメロと Bメロが同じ進行の時など、全部を打ち直さずに済む。コピーはテキストとして入るので、元のセクションを後で直してもコピー側は変わらない'],
  ['3.63','2026-11-29','指板で作った変形コードの理論名（造名）が候補にちゃんと出るようにした：候補欄の高さ固定（74px）をやめて候補が全部見えるようにし、理論名は「変形コード（理論名）」の専用セクションで近い候補より前に表示するようにした。例えば B の三和音に E が加わった押さえ方は、素の B でなく Badd11 として選んで保存できる'],
@@ -3512,7 +3630,7 @@ function renderSong(){
     const firstLn=sec.lines[0];
     if(firstLn && firstLn.type==='lyric') secStartIns='<button class="insbtn inscircle" onclick="playInsertChord(event,'+si+',0,0)" aria-label="先頭にコードを追加">＋</button>';
     else if(firstLn && firstLn.type==='bar') secStartIns=barInsHTML(si, 0, -1, 0, '先頭にコードを追加', true);
-    h+='<div class="sec-bar"><span class="sec-bar-left"><span class="sec-bar-name">'+(sec.name? esc(sec.name) : 'セクション '+(si+1))+'</span>'+secStartIns+'</span><span class="sec-bar-btns">'+(playState.chordEdit? '<button class="seccopybtn" onclick="playCopySection(event,'+si+')">コピー</button>' : '')+'<button class="loopbtn'+(playState.loopSec===si?' on':'')+'" data-sec="'+si+'" onclick="playToggleLoop('+si+')">↻ ループ</button></span></div>';
+    h+='<div class="sec-bar"><span class="sec-bar-left"><span class="sec-bar-name">'+(sec.name? esc(sec.name) : 'セクション '+(si+1))+'</span>'+secStartIns+'</span><span class="sec-bar-btns">'+'<button class="seccopybtn" onclick="playCopySection(event,'+si+')">コピー</button>'+'<button class="loopbtn'+(playState.loopSec===si?' on':'')+'" data-sec="'+si+'" onclick="playToggleLoop('+si+')">↻ ループ</button></span></div>';
     const lyrLines=(lyrMap[si]!=null? String(lyrMap[si]) : '').split('\n');
     let rowIdx=0;
     sec.lines.forEach((ln, li)=>{
@@ -3975,6 +4093,16 @@ function openChordEditor(ctx){
   else if(ctx.kind==='linehead'){ if(ln.type!=='lyric' || !ln.segs || !ln.segs.length || ln.segs.some(sg=>sg.chord)) return; }
   else return;
   ctx.sections=sections; ctx.srcKind=src.kind; ctx.songId=song.id; ctx.tab='name'; ctx.mode=isAdd? 'add':'edit'; ctx.delArmed=false; ctx.consumed=false;
+  /* v3.68: commit-time freshness anchors (see commitSections). srcText is
+     the exact text this parse came from; origToken is the chord token the
+     panel opened on (for inserts: the anchor chord before the landing
+     spot, null at a line/section head) so a later write-back can verify
+     the target is still the same chord before touching anything. */
+  ctx.srcText=src.text;
+  ctx.origToken=null;
+  if(!isAdd) ctx.origToken=cur;
+  else if(ctx.kind==='ins-seg' && ctx.at>0){ const ps=ln.segs[ctx.at-1]; ctx.origToken=ps? (ps.chord||null) : null; }
+  else if(ctx.kind==='ins-bar' && ctx.pi>=0){ const parts=barLineTokens(ln.raw); const cell=parts[ctx.pi]; ctx.origToken=(cell && cell.length)? cell[cell.length-1] : null; }
   /* add mode (v3.25): the panel title names the anchor (the preceding chord's
      DISPLAY name, or 先頭 at the start), and the sheet shows the .insmark slot
      at the exact landing spot while the panel is open. */
@@ -4081,6 +4209,48 @@ function persistChordEdit(ctx, text){
   saveLocal();
   return true;
 }
+/* v3.68: commit-time freshness for every sheet write-back. A panel works
+   on the parse it made when it opened; if the underlying text moved on
+   while the panel was open (a background sync merge landing, a reset,
+   another save), serializing that parse would write the OLD text back
+   over the new one — lines the user never touched reverting wholesale
+   (the 2026-11-29 refrain incident family: a legitimate edit carried a
+   parse whose first refrain line no longer matched the saved text, and
+   two chords vanished from a line the edit never targeted). So at the
+   commit point the current source is re-read: identical -> the panel
+   parse is used exactly as before; different -> the mutation is
+   re-based onto a FRESH parse, but only after verifying the target is
+   still what the panel opened on (ctx.origToken / the line's shape).
+   When the target cannot be verified, null is returned and the caller
+   aborts WITHOUT writing — no write beats a wrong write. */
+function commitSections(ctx){
+  const song=playSongById(ctx.songId); if(!song) return null;
+  const src=songEditSource(song);
+  if(src.kind!==ctx.srcKind) return null;
+  if(src.text===ctx.srcText) return ctx.sections;
+  const secs=parseSongBody(src.text);
+  const sec=secs[ctx.si]; if(!sec) return null;
+  const ln=sec.lines[ctx.li]; if(!ln) return null;
+  if(ctx.kind==='seg'){
+    if(!ln.segs || !ln.segs[ctx.idx] || ln.segs[ctx.idx].chord!==ctx.origToken) return null;
+  }else if(ctx.kind==='bar'){
+    if(ln.type!=='bar') return null;
+    const parts=barLineTokens(ln.raw);
+    if(!parts[ctx.pi] || parts[ctx.pi][ctx.ti]!==ctx.origToken) return null;
+  }else if(ctx.kind==='ins-seg'){
+    if(!ln.segs || ctx.at<0 || ctx.at>ln.segs.length) return null;
+    if(ctx.at>0){ const ps=ln.segs[ctx.at-1]; if(!ps || (ps.chord||null)!==ctx.origToken) return null; }
+  }else if(ctx.kind==='ins-bar'){
+    if(ln.type!=='bar') return null;
+    const parts=barLineTokens(ln.raw);
+    if(ctx.pi<-1 || ctx.pi>=parts.length) return null;
+    if(ctx.pi>=0){ const cell=parts[ctx.pi]; const last=(cell && cell.length)? cell[cell.length-1] : null; if(last!==ctx.origToken) return null; }
+  }else if(ctx.kind==='linehead'){
+    if(ln.type!=='lyric' || !ln.segs || !ln.segs.length || ln.segs.some(sg=>sg.chord)) return null;
+  }else return null;
+  ctx.srcText=src.text;
+  return secs;
+}
 function playApplyChordEdit(){
   const ctx=chordEditCtx; if(!ctx || ctx.consumed) return;
   let token='';
@@ -4105,6 +4275,12 @@ function playApplyChordEdit(){
     if(!v || !(isChordName(v) || parseCoinedName(v))){ const err=$('ceErr'); if(err) err.style.display=''; return; }
     token=transposeChord(normalizeChordName(v)||v, playState.capo - playState.transpose);
   }
+  /* v3.68: re-base onto the current text if it moved while the panel
+     was open (see commitSections); abort without writing when the
+     target can no longer be verified. */
+  const freshSecs=commitSections(ctx);
+  if(!freshSecs){ closeDetail(); renderSong(); return; }
+  ctx.sections=freshSecs;
   const sec=ctx.sections[ctx.si]; if(!sec) return;
   const ln=sec.lines[ctx.li]; if(!ln) return;
   /* v3.35: one panel submission applies exactly once. The handler used to
@@ -4156,13 +4332,29 @@ function playDeleteChord(){
   const ctx=chordEditCtx; if(!ctx || ctx.mode!=='edit' || ctx.consumed) return;
   if(!ctx.delArmed){
     ctx.delArmed=true;
+    ctx.delArmAt=Date.now();
     const btn=$('ceDelBtn');
     if(btn){ btn.textContent='本当に削除する'; btn.classList.add('danger'); }
     return;
   }
+  /* v3.68: the v3.35 consumed flag stops a duplicated dispatch from
+     deleting TWICE, but arming does not consume — so a duplicated
+     dispatch of ONE tap on the delete button (the same phenomenon the
+     v3.35 note documents for the apply path) would arm and then execute
+     within that single physical tap, and the two-step confirm the UI
+     promises ("誤タップ防止のため、削除は2回タップで実行されます")
+     would not exist. A genuine confirming tap comes only after the user
+     has seen the armed label, so an execution arriving within 800ms of
+     arming is treated as the same tap's echo and ignored; the button
+     stays armed for the real second tap. */
+  if(Date.now()-(ctx.delArmAt||0)<800) return;
   /* v3.35: same one-shot rule as playApplyChordEdit — the executing tap
      consumes the session, so a duplicated dispatch cannot delete twice. */
   ctx.consumed=true;
+  /* v3.68: commit-time freshness, same rule as playApplyChordEdit. */
+  const freshSecs=commitSections(ctx);
+  if(!freshSecs){ closeDetail(); renderSong(); return; }
+  ctx.sections=freshSecs;
   const sec=ctx.sections[ctx.si]; if(!sec) return;
   const ln=sec.lines[ctx.li]; if(!ln) return;
   if(ctx.kind==='seg'){
@@ -4223,7 +4415,7 @@ function playCopySection(e, si){
   const sections=parseSongBody(src.text);
   const sec=sections[si]; if(!sec) return;
   const def=nextCopyName(sec.name||'', sections.map(s=>s.name||''));
-  secCopyCtx={si:si, songId:song.id, srcKind:src.kind, sections:sections, consumed:false};
+  secCopyCtx={si:si, songId:song.id, srcKind:src.kind, sections:sections, consumed:false, srcText:src.text, secName:(sec.name||'')};
   let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">セクションをコピー</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
   h+='<div class="note" style="margin:6px 0 2px">『'+esc(sec.name||('セクション '+(si+1)))+'』を、すぐ後ろにもう1つ作ります。新しい名前を付けてください。</div>';
   h+='<div class="playform"><label>新しいセクション名</label><input class="textin" id="scName" value="'+escA(def)+'" oninput="secCopyNameInput()" autocomplete="off"></div>';
@@ -4247,7 +4439,20 @@ function playApplySectionCopy(){
      so a duplicated dispatch cannot duplicate the section twice. */
   ctx.consumed=true;
   const ab=$('scApplyBtn'); if(ab) ab.disabled=true;
-  const copy=JSON.parse(JSON.stringify(sec));
+  /* v3.68: commit-time freshness, same rule as the chord editor — if
+     the text moved while this panel was open, re-base onto a fresh
+     parse (the section at si must still carry the name the panel
+     opened on); abort without writing when it cannot be verified. */
+  const song2=playSongById(ctx.songId); if(!song2){ closeDetail(); renderSong(); return; }
+  const src2=songEditSource(song2);
+  if(src2.kind!==ctx.srcKind){ closeDetail(); renderSong(); return; }
+  if(src2.text!==ctx.srcText){
+    const secs2=parseSongBody(src2.text);
+    if(!secs2[ctx.si] || (secs2[ctx.si].name||'')!==ctx.secName){ closeDetail(); renderSong(); return; }
+    ctx.sections=secs2; ctx.srcText=src2.text;
+  }
+  const secF=ctx.sections[ctx.si]; if(!secF) return;
+  const copy=JSON.parse(JSON.stringify(secF));
   copy.name=name;
   ctx.sections.splice(ctx.si+1, 0, copy);
   const text=serializeSongBody(ctx.sections);
@@ -4734,6 +4939,7 @@ function boot(){
   applyUi(); renderBell(); initSwipe(); initSheetSwipe();
   renderRec(); renderSet(); renderArtists(); renderSyncStatus(); try{ renderPlay(); }catch(e){}
   loadRequests(); /* v3.47: fetch requests at boot too, so the bell badge/panel can show completions (zukan-style notifications) */
+  loadFeed(); /* v3.66: same cache-first pattern for the 読む feed */
   const veil=$('veil'); if(veil){ veil.style.opacity='0'; setTimeout(()=>veil.remove(), 700); }
   if(relayReady()) syncNow('startup');
   restorePlaceAfterUpdate();
