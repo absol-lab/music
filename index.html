@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.98">
+<meta name="app-version" content="3.99">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -885,7 +885,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.98';
+const APP_VERSION='3.99';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 /* v3.80: toast, transplanted from the zukan app — same mechanism:
@@ -2432,6 +2432,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.99','2026-11-30','アルペジオと「順番」のリズムを作り直した。全ての再生をオーディオ時計基準の先読みスケジュールに統一して、スマホで音の間隔が揺れないようにした。間隔は8分音符のグリッドに60:40のスウィングを付け、全体を15msだけ後ろに置いた D\'Angelo 的なポケット。ベース側の音は丸く強め、内側の弦は控えめにして、機械的な均一さも無くした。ループ時はパターンを8音の小節に揃えて、頭の位置が毎回同じになるようにした。ストロークループの真っ直ぐな刻みはそのまま。あわせて逆引きの指板でも、弦を押さえたら編集の指板と同じくその弦の音が鳴るようにした'],
  ['3.98','2026-11-30','コード追加・編集のパネルと逆引きを、1画面に収まるよう余白を詰めた。候補のチップと「（○が加わります）」の注釈を小さくし、候補の枠も106pxから86pxに縮めた（主候補が全部見える高さは維持し、はみ出す分は今までどおり枠の中でスクロール）。クリアは再生ボタンの行に同居させ、ボタンも小さくした。パネル全体が画面に収まる時は、シートが無駄にスクロールしないようロックする（収まらない時は今までどおりスクロールできる）'],
  ['3.97','2026-11-30','指板の再生にループを付けた。ループを入れて全弦を押すと、Smells Like Teen Spirit みたいな刻み（アクセントのあるコードストロークの間に、ミュートした弦の空振り「チャッ」を挟む。16分音符・BPM116）が1小節ずっと回る。アルペジオもループでパターンがそのまま繰り返す。鳴らしながら指板をいじっても止まらず、押さえ方を変えると次の周から音が変わるので、聞きながら運指を試せる。止まるのはループを切った時・別の再生ボタンを押した時・パネルを閉じた時だけ。逆引きの指板にも同じ再生ボタン（全弦／順番／アルペジオ＋パターン選択）とループを付けた（今まで逆引きは無音だった）'],
  ['3.96','2026-11-29','アルペジオを作り直した。前の上行・下行・往復は「順番」と速度が違うだけだったので外し、弦を飛ぶフィンガースタイル系のパターン（ベース跳び／トラヴィス風／内から外／ランダム）に変えた。パターンはアルペジオの隣のボックスで直接選ぶ（押すたびに順送りする方式はやめた）。ミュートした弦は、その順番の音だけ飛ばして弾く'],
@@ -3849,10 +3850,10 @@ function stopChartStrum(){
    white flat glyph, like a video player's volume icon). */
 const SPEAKER_SVG='<svg class="spkico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>';
 /* v3.94: the chart voice's lazy init and single pluck, factored
-   out of playChartFingering so the fretboard board player
-   (fbPlayNotes) can schedule notes one at a time on its own
-   clock without re-implementing the voice. Behaviour of
-   playChartFingering itself is unchanged. */
+   out of playChartFingering so the fretboard board players
+   can schedule notes one at a time on the audio clock without
+   re-implementing the voice. Behaviour of playChartFingering
+   itself is unchanged. */
 function chartEnsure(){
   const AC=window.AudioContext||window.webkitAudioContext;
   if(!AC) return false;
@@ -5009,11 +5010,16 @@ function fbRender(id){
    display frets, so the capo is passed along and the pitch the
    user hears is the pitch the saved fingering will make. Only
    the tapped string sounds (the rest of the array is muted);
-   toggling a string off or muting it stays silent. */
-function fbPlayString(strIdx, fret){
+   toggling a string off or muting it stays silent.
+   v3.99: the reverse board ('rc') gets the same feedback — it
+   was the one ce-only assumption left in the tap -> sound path,
+   so on the real device the reverse board still felt silent
+   even with its play buttons (the user's 「逆引き音ならない」).
+   The rc board's frets are absolute, so its capo is 0. */
+function fbPlayString(id, strIdx, fret){
   const frets=[-1,-1,-1,-1,-1,-1];
   frets[strIdx]=fret;
-  playChartFingering(frets, null, (typeof playState!=='undefined' && playState)? playState.capo : 0);
+  playChartFingering(frets, null, (id==='ce')? fbCapo() : 0);
 }
 /* v3.94: play a board as a whole — three buttons over the board's
    CURRENT state. 全弦 is the ordinary chart strum of the board's
@@ -5038,7 +5044,17 @@ function fbPlayString(strIdx, fret){
    every cycle, and board edits (fbTap / fbMark / fbClear /
    fbSelect, the single-string feedback of fbPlayString) never
    stop it — the only stops are the toggle itself, another play
-   button, and the panel/page going away (fbStopPlayback). */
+   button, and the panel/page going away (fbStopPlayback).
+   v3.99: 順番 / アルペジオ (one-shot and loop) move onto ONE
+   audio-clock lookahead scheduler (fbSeqTick, below) — the old
+   setTimeout chains let phone timer jitter straight into the
+   note spacing. The grid is a swung pocket: 8th notes at
+   BPM 112 with a 60:40 swing, the whole stream laid back a
+   fixed 15ms, per-string gains (bass side round and strong,
+   inner strings back), the pattern's first note accented, and
+   loop cycles padded to a full 8-slot bar so the head lands in
+   the same place every cycle. The strum loop keeps its
+   straight 16th grid — drive, not pocket. */
 function fbBoardFrets(sess){
   return sess.strings.map(st=> (st==null || st==='x')? -1 : (st==='o'? 0 : st));
 }
@@ -5057,12 +5073,14 @@ function fbBoardMidis(id){
    already did since v3.96); at most one loop runs at a time —
    fbLoopBoard / fbLoopKind name it. */
 const fbPbState={ ce:{loop:false, pat:'ベース跳び'}, rc:{loop:false, pat:'ベース跳び'} };
-let fbPlayTimer=null;
 let fbLoopTimer=null, fbLoopBoard=null, fbLoopKind=null;
+let fbSeqTimer=null, fbSeqBoard=null, fbSeqKind=null, fbSeqLoop=false;
+let fbSeqBarT=0, fbSeqSlot=0, fbSeqNotes=[];
 function fbStopPlayback(){
   if(fbLoopTimer){ clearTimeout(fbLoopTimer); fbLoopTimer=null; }
   fbLoopBoard=null; fbLoopKind=null;
-  if(fbPlayTimer){ clearTimeout(fbPlayTimer); fbPlayTimer=null; }
+  if(fbSeqTimer){ clearTimeout(fbSeqTimer); fbSeqTimer=null; }
+  fbSeqBoard=null; fbSeqKind=null; fbSeqLoop=false; fbSeqNotes=[];
   stopChartStrum();
 }
 /* v3.98: when a fretboard panel fits its screen whole, lock its
@@ -5089,19 +5107,76 @@ function fbFitLockApply(){
     wrap.classList.toggle('fitlock', lock);
   }
 }
-function fbPlayNotes(midis, stepMs){
-  fbStopPlayback();
-  if(!midis.length) return;
+/* v3.99: the pocket grid for 順番 / アルペジオ. One 8th note
+   at BPM 112; each pair of 8ths swings 60:40 (the off-beat
+   sits late, so consecutive gaps alternate long / short); the
+   whole stream is laid back a fixed 15ms behind the beat —
+   a deliberate, deterministic micro-timing, never random
+   jitter. Per-string gains keep the bass side round and
+   strong and the inner strings back, and the sequence's first
+   note takes a light accent on top. */
+const FB_GRID_BPM=112;
+const FB_SLOT=60/FB_GRID_BPM/2;   /* one 8th note ≈ 0.268s */
+const FB_SWING=0.6;               /* on-beat share of an 8th pair */
+const FB_POCKET=0.015;            /* behind-the-beat layback (s) */
+const FB_STR_GAIN=[1, 0.95, 0.78, 0.72, 0.82, 0.88];  /* board index 0 = 6th string */
+function fbSlotTime(barT, s){
+  const pair=Math.floor(s/2);
+  return barT + pair*FB_SLOT*2 + ((s%2)? FB_SLOT*2*FB_SWING : 0) + FB_POCKET;
+}
+function fbSeqGain(strIdx, first){ return (FB_STR_GAIN[strIdx]||0.85) * (first? 1 : 0.92); }
+/* The sequences as [{midi, gain}] in play order: 順番 walks
+   the sounding strings 6th -> 1st; アルペジオ walks the
+   selected pattern over the board (fbArpOrderIdx). Pitches
+   follow the board rule (capo on 'ce', absolute on 'rc'). */
+function fbOrderNotes(id){
+  const sess=fbSessions[id]; if(!sess) return [];
+  const frets=fbBoardFrets(sess), capo=(id==='ce')? fbCapo() : 0, out=[];
+  for(let i=0;i<6;i++) if(frets[i]>=0) out.push({midi:CHART_OPEN_MIDI[i]+capo+frets[i], gain:fbSeqGain(i, out.length===0)});
+  return out;
+}
+function fbArpNotes(id){
+  const sess=fbSessions[id]; if(!sess) return [];
+  const frets=fbBoardFrets(sess), capo=(id==='ce')? fbCapo() : 0;
+  return fbArpOrderIdx(id).map((i,k)=>({midi:CHART_OPEN_MIDI[i]+capo+frets[i], gain:fbSeqGain(i, k===0)}));
+}
+/* The one lookahead scheduler for both sequences (the strum
+   loop's fbStrumTick is the model): a 55ms tick keeps ~0.16s
+   of slots queued on the AUDIO clock, so timer jitter on the
+   phone can no longer bend the spacing — every note's start
+   is its grid time by construction. A loop cycle is a full
+   8-slot bar: a shorter pattern leaves its remaining slots
+   as rests, so the head of the pattern lands in the same
+   place every cycle, and each new cycle re-reads the board
+   and the pattern choice (mid-loop edits land on the next
+   cycle, as before). An emptied board idles the cycle as
+   rests until strings come back or the loop is stopped. */
+function fbSeqTick(){
+  fbSeqTimer=null;
+  if(!fbSeqBoard || !chartAC) return;
+  const ahead=chartAC.currentTime+0.16;
+  for(;;){
+    if(fbSeqSlot>=(fbSeqLoop? 8 : fbSeqNotes.length)){
+      if(!fbSeqLoop){ fbSeqBoard=null; fbSeqKind=null; fbSeqNotes=[]; return; }
+      fbSeqBarT+=FB_SLOT*8; fbSeqSlot=0;
+      fbSeqNotes=(fbSeqKind==='arp')? fbArpNotes(fbSeqBoard) : [];
+    }
+    const t=fbSlotTime(fbSeqBarT, fbSeqSlot);
+    if(t>=ahead) break;
+    const nt=fbSeqNotes[fbSeqSlot];
+    if(nt){ try{ chartPluck(nt.midi, t, (nt.gain && nt.gain!==1)? {gain:nt.gain} : null); }catch(e){} }
+    fbSeqSlot++;
+  }
+  fbSeqTimer=setTimeout(fbSeqTick, 55);
+}
+function fbSeqStart(id, kind, loop){
+  const notes=(kind==='order')? fbOrderNotes(id) : fbArpNotes(id);
+  if(!notes.length) return;
   if(!chartEnsure()) return;
-  let k=0;
-  const step=()=>{
-    fbPlayTimer=null;
-    if(k>=midis.length) return;
-    try{ chartPluck(midis[k], chartAC.currentTime+0.02); }catch(e){ return; }
-    k++;
-    if(k<midis.length) fbPlayTimer=setTimeout(step, stepMs);
-  };
-  step();
+  stopChartStrum();
+  fbSeqBoard=id; fbSeqKind=kind; fbSeqLoop=loop;
+  fbSeqNotes=notes; fbSeqSlot=0; fbSeqBarT=chartAC.currentTime+0.06;
+  fbSeqTick();
 }
 function fbPlayAll(id){
   id=id||'ce';
@@ -5113,7 +5188,8 @@ function fbPlayAll(id){
 function fbPlayOrder(id){
   id=id||'ce';
   if(!fbSessions[id]) return;
-  fbPlayNotes(fbBoardMidis(id), 200);
+  fbStopPlayback();
+  fbSeqStart(id, 'order', false);
 }
 /* v3.97: the loop toggle. A mode, not a play button: turning it
    on starts nothing by itself — 全弦 / アルペジオ pressed while
@@ -5124,7 +5200,7 @@ function fbToggleLoop(id){
   const st=fbPbState[id]; if(!st) return;
   st.loop=!st.loop;
   const b=$(id+'LoopBtn'); if(b) b.classList.toggle('on', st.loop);
-  if(!st.loop && fbLoopBoard===id) fbStopPlayback();
+  if(!st.loop && (fbLoopBoard===id || fbSeqBoard===id)) fbStopPlayback();
 }
 /* v3.97: the 全弦 loop — one bar of a Teen Spirit-style stroke
    pattern on a 16th-note grid at BPM 116: accented down-strokes
@@ -5168,32 +5244,10 @@ function fbStartStrumLoop(id){
   fbLoopBoard=id; fbLoopKind='strum'; fbLoopStep=0; fbLoopNextT=chartAC.currentTime+0.06;
   fbStrumTick();
 }
-/* v3.97: the アルペジオ loop — the selected pattern, plainly
-   repeated at its 150ms step ("普通にループ"). The cycle is
-   circular at a uniform step, and each new cycle re-reads the
-   board and the pattern choice, so mid-loop edits and pattern
-   switches land on the next cycle. An emptied board idles the
-   cycle (150ms polls) until strings come back or the loop is
-   stopped. */
-function fbStartArpLoop(id){
-  if(!fbArpMidis(id).length) return;
-  if(!chartEnsure()) return;
-  stopChartStrum();
-  fbLoopBoard=id; fbLoopKind='arp';
-  let seq=fbArpMidis(id), k=0;
-  const step=()=>{
-    fbLoopTimer=null;
-    if(fbLoopKind!=='arp' || fbLoopBoard!==id) return;
-    if(k>=seq.length){
-      seq=fbArpMidis(id); k=0;
-      if(!seq.length){ fbLoopTimer=setTimeout(step, 150); return; }
-    }
-    try{ chartPluck(seq[k], chartAC.currentTime+0.02); }catch(e){ return; }
-    k++;
-    fbLoopTimer=setTimeout(step, 150);
-  };
-  step();
-}
+/* v3.99: the アルペジオ loop is the fbSeq scheduler running
+   the 'arp' sequence with loop on — the pattern repeats on
+   the swung 8-slot bar grid (see fbSeqTick), re-reading the
+   board and the pattern choice every cycle. */
 /* v3.96: the arpeggio patterns are fingerstyle shapes that SKIP
    strings, defined by string number (6 = lowest) and stored as
    board indices (index 0 = 6th string, so string n is index 6-n).
@@ -5241,14 +5295,13 @@ function fbPlayArp(id){
   if(!fbSessions[id]) return;
   const sel=$(id+'ArpSel'); if(sel && sel.value) fbArpSelect(id, sel.value);
   fbStopPlayback();
-  if(fbPbState[id].loop){ fbStartArpLoop(id); return; }
-  fbPlayNotes(fbArpMidis(id), 150);
+  fbSeqStart(id, 'arp', !!fbPbState[id].loop);
 }
 function fbTap(id, strIdx, fret){
   const sess=fbSessions[id]; if(!sess) return;
   sess.strings[strIdx]=(sess.strings[strIdx]===fret)? null : fret;
   sess.sel=null;
-  if(id==='ce' && typeof sess.strings[strIdx]==='number') fbPlayString(strIdx, sess.strings[strIdx]);
+  if(typeof sess.strings[strIdx]==='number') fbPlayString(id, strIdx, sess.strings[strIdx]);
   fbRender(id); if(id==='rc') renderRevResult();
 }
 function fbMark(id, strIdx){
@@ -5256,7 +5309,7 @@ function fbMark(id, strIdx){
   const cur=sess.strings[strIdx];
   sess.strings[strIdx]=(cur==null || typeof cur==='number')? 'o' : (cur==='o')? 'x' : null;
   sess.sel=null;
-  if(id==='ce' && sess.strings[strIdx]==='o') fbPlayString(strIdx, 0);
+  if(sess.strings[strIdx]==='o') fbPlayString(id, strIdx, 0);
   fbRender(id); if(id==='rc') renderRevResult();
 }
 function fbClear(id){
