@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.53">
+<meta name="app-version" content="3.54">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -376,7 +376,13 @@ button.backbtn{ background:var(--bg); border:1.5px solid var(--line); border-rad
 .worksreq.shelf{ display:block; position:relative; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin:0 0 10px; }
 .wrrow{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .wrrow + .wrrow{ margin-top:9px; }
-.aroot .worksreq .seg{ display:inline-flex; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; gap:6px; }
+/* v3.54: flex-direction:row / align-items / margin MUST be declared
+   here — Musilabo's own sheet .seg (see .seg above) is a vertical
+   stack (flex-direction:column; align-items:flex-start;
+   margin-bottom:8px), and any property this rule omits leaks through
+   it no matter the specificity. v3.53 omitted flex-direction, so the
+   shelf's seg groups rendered as ~110px-wide vertical columns. */
+.aroot .worksreq .seg{ display:inline-flex; flex-direction:row; align-items:center; margin:0; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; gap:6px; }
 .aroot .worksreq .seg::-webkit-scrollbar{ display:none; }
 .aroot .worksreq .seg button{ flex:none; white-space:nowrap; background:var(--panel2); border:1px solid var(--line); color:var(--tx); letter-spacing:.06em; border-radius:999px; font-family:inherit; min-height:32px; padding:5px 11px; font-size:12.5px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
 .aroot .worksreq .seg button.on{ background:var(--acc); color:var(--bg); border-color:var(--acc); font-weight:600; }
@@ -513,6 +519,12 @@ h3.subhead:first-child{ margin-top:8px; }
    stack (that made the block 112px above the lyric vs 64px on chord lines).
    Scoped to .editing so view mode renders exactly as before. */
 #sheetWrap.editing .lyr-line.has-linehead .seg.plain .seg-top{ height:0; min-height:0; }
+/* v3.54: in edit mode the line-head slot row gets a little air around it
+   (+5px above / +1px below) so the dashed slot does not crowd the
+   previous line's lyric. Padding, not margin, so it cannot collapse
+   through the .lyr-line. Scoped to .editing: the slot exists only
+   there, and view-mode line rhythm is untouched. */
+#sheetWrap.editing .lyr-line.has-linehead .linehead-row{ padding-top:5px; padding-bottom:1px; }
 .insbtn.insslot.sm{ width:48px; height:45px; }
 /* insmark (v3.25): temporary insertion marker shown in the sheet while the
    add-chord panel is open — a dashed gold slot at the exact landing spot. */
@@ -645,7 +657,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.53';
+const APP_VERSION='3.54';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -1620,6 +1632,12 @@ function refreshArtAlbumsPanel(){
 function openArtist(id){
   const a = allArtists().find(x=>x[0]===id); if(!a) return;
   const rec = Object.values(data.artists || {}).find(x=>x && x.id===id) || {};
+  /* v3.54: a fresh open starts the page at the top (name block and
+     the profile band's first row visible). A same-artist re-render —
+     renderArtists() reopening this page after a sync — keeps the
+     reading position instead of yanking back to the top. */
+  const reopenSame = artPageId === id;
+  const prevArtScroll = reopenSame? (($('artScroll') || {}).scrollTop || 0): 0;
   /* opened from the album sheet: close it before the page takes over */
   const ds = $('dsheet'); if(ds && ds.classList.contains('on')) closeDetail();
   if(curView !== 'art') go('art');
@@ -1658,6 +1676,7 @@ function openArtist(id){
   wireArtPanelImages();
   placeArtPager();
   scheduleArtLayout();
+  const asc = $('artScroll'); if(asc) asc.scrollTop = reopenSame? prevArtScroll: 0;
 }
 
 function openAlbum(id){
@@ -1828,6 +1847,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.54','2026-11-29','アーティスト詳細「アルバム」タブの棚（並び順・大きさ切替・件数）が縦積みに崩れる問題を修正。詳細ページは開くたび先頭から表示。弾くタブの編集モードで、行頭の空コードスロットの周りに少し余白を追加。コード図のセーハのバーを細くし、フレット線が見えるように'],
  ['3.53','2026-11-29','アーティスト詳細を図鑑（v5.82.106）の型そのもので再構築：名前・プロフィールバンド（肖像＋事実表＋紹介文）を型から移植し、ピルタブ＋ページャ（アルバム／メンバー／関係／インタビュー／公演、データがあるものだけ表示）を導入。アルバムタブは図鑑の作品タブ型（並び替え・大きさ切替の棚＋グリッドカード＋必聴バッジ）'],
  ['3.52','2026-11-29','弾くタブの「曲を追加」を「曲をリクエスト」に変更：曲名・アーティスト・メモを送ると、Museが徹底的に調べてコード譜を作って届ける形に。曲リクエストは図鑑のリクエスト履歴とベルの通知にも並び、登録が完了した曲は履歴や通知からそのまま開ける'],
  ['3.51','2026-11-29','ベルのお知らせを作家図鑑の通知ページ形式に作り替え：全画面の「通知」ページに、通知／更新履歴の2つのタブを用意。通知はサムネイルつきのカードで並び、タップでそのアーティストの詳細へ。更新履歴は版ごとに「確認した」で既読にでき、›で変更内容を開いて読める'],
@@ -2330,7 +2350,11 @@ function diagramSVG(chordName, opts){
     if(barreIdx.length>=3 && mn>=base && mn<base+5){
       const x=colX(mn);
       const ys=barreIdx.map(rowY); const ya=Math.min.apply(null,ys), yb=Math.max.apply(null,ys);
-      s+='<rect x="'+(x-3)+'" y="'+(ya-3)+'" width="6" height="'+(yb-ya+6)+'" rx="3" fill="'+ink+'"/>';
+      /* v3.54: the bar is 3.6 wide (was 6) — at 6 it nearly spanned the
+         whole 6.2 fret cell and visually swallowed the 0.7 fret lines at
+         its edges; at 3.6 the fret lines stay visible on both sides and
+         the white "1" (2.8px) still fits inside the bar's low end. */
+      s+='<rect x="'+(x-1.8)+'" y="'+(ya-3)+'" width="3.6" height="'+(yb-ya+6)+'" rx="1.8" fill="'+ink+'"/>';
       barMn=mn; barIdx=barreIdx; barYb=yb;
     }
   }
