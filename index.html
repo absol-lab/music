@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.49">
+<meta name="app-version" content="3.50">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -264,6 +264,26 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
    must never sit over a sub-page (it blurred the sub-page head on iOS and,
    whenever .songmode was dropped, the head scrolled away beneath it). */
 body.subpage header{ display:none !important; }
+/* artist page (v3.50): full-screen page in the writer-zukan format, hosted
+   in #v-art with the same fixed-layer + internal-scroller pattern as the
+   play sub-pages (.songmode). The head (back pill) sits OUTSIDE the
+   scroller; layoutArtPage() sets the scroller top from the head's rect,
+   clamped like the chart wrap (v3.48). */
+#v-art.artmode{ position:fixed; left:0; right:0; top:0; bottom:0; z-index:25; background:var(--bg); display:block; overflow:hidden; touch-action:pan-y; }
+html.artlock, body.artlock{ overflow:hidden !important; overscroll-behavior:none; }
+.aroot{ position:absolute; inset:0; padding:calc(8px + env(safe-area-inset-top)) 14px 0; box-sizing:border-box; }
+.ahead{ padding-bottom:4px; }
+.ascroll{ position:absolute; left:14px; right:14px; bottom:0; overflow-y:auto; touch-action:pan-y; padding-bottom:96px; box-sizing:border-box; }
+.aname-big{ font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho",serif; font-size:1.85em; font-weight:700; line-height:1.3; margin-top:10px; }
+.akana{ color:var(--sub); font-size:1.02em; margin-top:3px; }
+.aprof{ display:flex; gap:14px; background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:14px; margin-top:14px; }
+.aprof-img{ width:42%; flex:none; }
+.aprof-img img{ width:100%; aspect-ratio:4/4.7; object-fit:cover; border-radius:12px; display:block; border:1px solid var(--line); cursor:zoom-in; }
+.aprof-ph{ width:100%; aspect-ratio:4/4.7; border-radius:12px; background:var(--panel2); border:1px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:44px; color:var(--acc); font-weight:700; box-sizing:border-box; }
+.aprof-rows{ flex:1; min-width:0; display:flex; flex-direction:column; gap:9px; padding-top:2px; }
+.aprof-row{ display:flex; gap:10px; font-size:.93em; line-height:1.45; }
+.aprof-l{ color:var(--sub); flex:none; min-width:3.4em; }
+.aprof-v{ flex:1; min-width:0; }
 .songhead{ flex:none; padding-bottom:4px; touch-action:none; }
 .stitle-row{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .pback{ min-height:30px; padding:4px 11px; font-size:.78em; flex:none; }
@@ -453,6 +473,10 @@ body.subpage header{ display:none !important; }
    button stops propagation and strums the card's main fingering). */
 .chartplay{ position:absolute; top:5px; right:5px; width:30px; height:30px; border-radius:50%; border:1px solid var(--line); background:rgba(24,20,16,.88); color:#fff; line-height:1; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; z-index:2; font-family:inherit; }
 .chartplay.playing, .ppill.playing{ background:var(--acc); border-color:var(--acc); }
+/* chart grid (v3.50 Item G): the diagram's white area itself is the play
+   target — accent ring while the main fingering sounds. */
+.chartcard .drilldiag{ cursor:pointer; }
+.chartcard .drilldiag.playing{ box-shadow:0 0 0 2px var(--acc); }
 .spkico{ flex:none; display:block; }
 .ppill .spkico{ display:inline-block; vertical-align:-2px; }
 .chartcard .drilldiag{ padding:6px 5px; border-radius:10px; }
@@ -497,12 +521,12 @@ body.subpage header{ display:none !important; }
   <button data-v="rec" class="on" onclick="go('rec')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg><span>おすすめ</span></button>
   <button data-v="art" onclick="go('art')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span>図鑑</span></button>
   <button data-v="play" onclick="go('play')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span>弾く</span></button>
-  <button data-v="set" onclick="go('set')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.2v2.7M12 18.1v2.7M3.2 12h2.7M18.1 12h2.7M5.8 5.8l1.9 1.9M16.3 16.3l1.9 1.9M18.2 5.8l-1.9 1.9M7.7 16.3l-1.9 1.9"/></svg><span>設定</span></button>
+  <button data-v="set" onclick="go('set')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.2v2.7M12 18.1v2.7M3.2 12h2.7M18.1 12h2.7M5.8 5.8l1.9 1.9M16.3 16.3l1.9 1.9M18.2 5.8l-1.9 1.9M7.7 16.3l-1.9 1.9"/></svg><span>その他</span></button>
 </nav></nav>
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.49';
+const APP_VERSION='3.50';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -682,9 +706,19 @@ function mergeData(a,b){
     // essential flags are additive metadata on works_list entries: if the
     // loser flags a title that the winner lists without the flag, the flag
     // survives (matched by title; nothing is added or removed).
+    // v3.50: the same carry-over for the jacket img — if the winner lists
+    // a title without an img and the loser's same-title entry has one,
+    // the img survives (the 必聴アルバム section now shows covers).
     if(Array.isArray(merged.works_list) && Array.isArray(lose.works_list)){
       const essTitles=new Set(lose.works_list.filter(w=>w && w.essential && w.title).map(w=>w.title));
-      if(essTitles.size) merged.works_list=merged.works_list.map(w=>(w && !w.essential && essTitles.has(w.title))? Object.assign({}, w, {essential:true}) : w);
+      const imgByTitle={}; lose.works_list.forEach(w=>{ if(w && w.img && w.title) imgByTitle[w.title]=w.img; });
+      if(essTitles.size || Object.keys(imgByTitle).length) merged.works_list=merged.works_list.map(w=>{
+        if(!w) return w;
+        let nw=w;
+        if(!nw.essential && essTitles.has(nw.title)) nw=Object.assign({}, nw, {essential:true});
+        if(!nw.img && imgByTitle[nw.title]) nw=Object.assign({}, nw, {img:imgByTitle[nw.title]});
+        return nw;
+      });
     }
     out.artists[id]=merged;
   });
@@ -730,6 +764,13 @@ const VIEW_ORDER=['rec','art','play','set'];
 let tabHist=[];
 function go(v, isBack){
   if(v==='lib') v='art'; /* v3.40: マイ記録 merged into 図鑑 — stale state/callers land on art */
+  /* v3.50: an open artist page closes first — back to 図鑑 restores the
+     grid and its scroll position; leaving for another tab just cleans up
+     (this go() call then proceeds as usual). */
+  if(typeof artPageId!=='undefined' && artPageId){
+    closeArtistPage(v!=='art');
+    if(v==='art') return;
+  }
   if(typeof stopPlayFx==='function') stopPlayFx();
   if(v!=='play' && typeof unlockSongOverlay==='function') unlockSongOverlay();
   if(v==='play' && typeof playState!=='undefined' && playState.mode && playState.mode!=='list' && typeof lockSongOverlay==='function'){
@@ -987,6 +1028,9 @@ function renderArtists(){
    +'<div id="libsec"></div>'
    +'<div id="reqhist" style="margin-top:6px"></div>';
   refreshArtResults(); renderReqHist(); renderLib();
+  /* v3.50: a re-render (sync completion etc.) must not wipe an open
+     artist page — reopen it on the fresh data. */
+  if(typeof artPageId!=='undefined' && artPageId) openArtist(artPageId);
 }
 
 const ALIASES={"armstrong": ["ルイ・アームストロング", "サッチモ", "Satchmo"], "ellington": ["デューク・エリントン"], "hawkins": ["コールマン・ホーキンス"], "basie": ["カウント・ベイシー"], "young": ["レスター・ヤング", "プレズ"], "tatum": ["アート・テイタム"], "parker": ["チャーリー・パーカー", "バード", "Bird"], "gillespie": ["ディジー・ガレスピー"], "monk": ["セロニアス・モンク"], "powell": ["バド・パウエル"], "getz": ["スタン・ゲッツ"], "brubeck": ["デイヴ・ブルーベック"], "baker": ["チェット・ベイカー"], "miles": ["マイルス・デイヴィス", "マイルス・デウィス"], "mingus": ["チャールズ・ミンガス"], "evans": ["ビル・エヴァンス", "ビル・エバンス"], "cannonball": ["キャノンボール・アダレイ"], "silver": ["ホレス・シルヴァー"], "rollins": ["ソニー・ロリンズ"], "brown": ["クリフォード・ブラウン"], "blakey": ["アート・ブレイキー"], "coltrane": ["ジョン・コルトレーン", "トレーン", "Trane"], "shorter": ["ウェイン・ショーター"], "tyner": ["マッコイ・タイナー"], "ornette": ["オーネット・コールマン"], "dolphy": ["エリック・ドルフィー"], "sunra": ["サン・ラ"], "cecil": ["セシル・テイラー"], "alice": ["アリス・コルトレーン"], "pharoah": ["ファラオ・サンダース"], "hancock": ["ハービー・ハンコック"], "hubbard": ["フレディ・ハバード"], "corea": ["チック・コリア"], "jarrett": ["キース・ジャレット"], "metheny": ["パット・メセニー"], "marsalis": ["ウィントン・マルサリス"], "kamasi": ["カマシ・ワシントン"], "gleason": ["ジャッキー・グリーソン"], "badalamenti": ["アンジェロ・バダラメンティ"], "cruise": ["ジュリー・クルーズ"], "fiona": ["フィオナ・アップル"], "buckley": ["ジェフ・バックリィ", "ジェフ・バックリー"], "walker": ["スコット・ウォーカー"], "johnston": ["ダニエル・ジョンストン"], "bjork": ["ビョーク"], "kate": ["ケイト・ブッシュ"], "waits": ["トム・ウェイツ"], "nina": ["ニーナ・シモン"], "paert": ["アルヴォ・ペルト"], "krall": ["ダイアナ・クラール"], "morton": ["ジェリー・ロール・モートン"], "oliver": ["キング・オリヴァー"], "bechet": ["シドニー・ベシェ"], "henderson": ["フレッチャー・ヘンダーソン"], "goodman": ["ベニー・グッドマン"], "django": ["ジャンゴ・ラインハルト"], "christian": ["チャーリー・クリスチャン"], "hines": ["アール・ハインズ"], "marylouwilliams": ["メアリー・ルー・ウィリアムズ"], "hodges": ["ジョニー・ホッジス"], "webster": ["ベン・ウェブスター"], "eldridge": ["ロイ・エルドリッジ"], "holiday": ["ビリー・ホリデイ", "レディ・デイ"], "ella": ["エラ・フィッツジェラルド"], "vaughan": ["サラ・ヴォーン"], "natkingcole": ["ナット・キング・コール"], "roach": ["マックス・ローチ"], "kennyclarke": ["ケニー・クラーク"], "gordon": ["デクスター・ゴードン"], "navarro": ["ファッツ・ナヴァロ"], "morgan": ["リー・モーガン"], "joehenderson": ["ジョー・ヘンダーソン"], "elvin": ["エルヴィン・ジョーンズ"], "roncarter": ["ロン・カーター"], "chambers": ["ポール・チェンバース"], "wes": ["ウェス・モンゴメリー"], "gilevans": ["ギル・エヴァンス"], "jamal": ["アーマッド・ジャマル"], "peterson": ["オスカー・ピーターソン"], "miltjackson": ["ミルト・ジャクソン"], "mulligan": ["ジェリー・マリガン"], "konitz": ["リー・コニッツ"], "pepper": ["アート・ペッパー"], "ayler": ["アルバート・アイラー"], "doncherry": ["ドン・チェリー"], "shepp": ["アーチー・シェップ"], "haden": ["チャーリー・ヘイデン"], "carlabley": ["カーラ・ブレイ"], "braxton": ["アンソニー・ブラクストン"], "tonywilliams": ["トニー・ウィリアムス"], "mclaughlin": ["ジョン・マクラフリン"], "zawinul": ["ジョー・ザヴィヌル"], "jaco": ["ジャコ・パストリアス"], "frisell": ["ビル・フリゼール"], "scofield": ["ジョン・スコフィールド"], "mehldau": ["ブラッド・メルドー"], "glasper": ["ロバート・グラスパー"], "spalding": ["エスペランサ・スポルディング"], "nubya": ["ヌビア・ガルシア"], "makaya": ["マカヤ・マクレイヴン"], "vijay": ["ヴィジェイ・アイヤー"], "toshiko": ["秋吉敏子"], "sadao": ["渡辺貞夫"], "hino": ["日野皓正"], "yamashita": ["山下洋輔"]};
@@ -1048,36 +1092,114 @@ async function sendSimilarRequest(btn, name){
   if(r.ok){ if(btn){ btn.disabled=true; btn.textContent=name+'（順番待ち）'; } renderReqHist(); }
   else if(btn){ btn.disabled=false; btn.textContent=name; }
 }
+/* v3.50: artist detail is a full-screen page in the writer-zukan format —
+   back pill at the top (outside the scroller), the latin name in a large
+   serif face with the kana name under it, a profile card (portrait left,
+   tap to enlarge; label/value table right), then the content sections.
+   Hosted in #v-art with the play sub-pages' fixed-layer pattern, so the
+   app header hides while the page is open (body.subpage) and the grid +
+   its scroll position come back on close. */
+let artPageId=null, artSavedScroll=0;
+function artistProfileRows(rec, a){
+  const rows=[];
+  const yrs=String((rec && rec.years) || a[2] || '');
+  const m=yrs.match(/(\d{4})\s*[–—-]\s*(\d{4})?/);
+  const isBand=Array.isArray(rec && rec.members) && rec.members.length>0;
+  if(m){
+    const start=+m[1], end=m[2]? +m[2] : null;
+    if(isBand) rows.push(['結成', start+'年']);
+    else{
+      rows.push(['生年', start+'年']);
+      if(end){ rows.push(['没年', end+'年']); rows.push(['享年', (end-start)+'歳']); }
+    }
+  }
+  if(rec && rec.birthplace) rows.push(['出身', rec.birthplace]);
+  if(rec && rec.base) rows.push(['拠点', rec.base]);
+  const g=(rec && Array.isArray(rec.genres) && rec.genres.length)? rec.genres : (a[3]||[]);
+  if(g.length) rows.push(['ジャンル', g.join('・')]);
+  return rows;
+}
+/* portrait lightbox: #lbox is album-shaped (openLbox looks the id up in
+   CATALOG), so the artist page fills the same box directly. */
+function openArtistLbox(id){
+  const a=allArtists().find(x=>x[0]===id); if(!a) return;
+  const p=artistPortrait(a); if(!p) return;
+  const rec=Object.values(data.artists||{}).find(x=>x && x.id===id) || {};
+  const img=$('lboximg'); if(!img) return;
+  img.onerror=null; img.src=p;
+  $('lboxt').textContent=rec.name_latin || a[1];
+  $('lboxa').textContent=rec.name_kana || '';
+  $('lbox').classList.add('on');
+}
+function layoutArtPage(){
+  const sc=$('artScroll'); if(!sc) return;
+  const root=sc.parentElement, head=root? root.querySelector('.ahead') : null;
+  if(!root || !head){ sc.style.top='64px'; return; }
+  const rr=root.getBoundingClientRect(), hr=head.getBoundingClientRect();
+  sc.style.top=Math.max(Math.round(hr.bottom - rr.top + 6), (head.offsetTop||0) + (head.offsetHeight||0) + 6)+'px';
+}
+function scheduleArtLayout(){
+  layoutArtPage();
+  if(window.requestAnimationFrame) requestAnimationFrame(layoutArtPage);
+  setTimeout(layoutArtPage, 350);
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>layoutArtPage());
+}
+function closeArtistPage(leaving){
+  if(!artPageId) return;
+  artPageId=null;
+  const el=$('v-art'); if(el) el.classList.remove('artmode');
+  document.documentElement.classList.remove('artlock');
+  if(document.body) document.body.classList.remove('artlock');
+  setAppHeaderHidden(false);
+  renderArtists();
+  if(!leaving) window.scrollTo(0, artSavedScroll);
+}
 function openArtist(id){
   const a=allArtists().find(x=>x[0]===id); if(!a) return;
   const rec=Object.values(data.artists||{}).find(x=>x && x.id===id) || {};
+  /* opened from the album sheet: close it before the page takes over */
+  const ds=$('dsheet'); if(ds && ds.classList.contains('on')) closeDetail();
+  if(curView!=='art') go('art');
+  if(!artPageId) artSavedScroll=window.scrollY||0;
+  artPageId=id;
+  const va=$('v-art'); if(va) va.classList.add('artmode');
+  document.documentElement.classList.add('artlock');
+  if(document.body) document.body.classList.add('artlock');
+  setAppHeaderHidden(true);
   const p=artistPortrait(a);
-  /* v3.49: the portrait leads the sheet, above the name. */
-  let h=(p? '<img src="'+p+'" alt="" style="width:100%;height:200px;object-fit:cover;border-radius:14px;border:1px solid var(--line);margin-bottom:12px" onerror="this.style.display=\'none\'">':'')
-    +'<div style="display:flex;gap:14px;align-items:flex-start">'
-    +'<div style="flex:1;min-width:0"><div class="atitle" style="font-size:1.15em">'+esc(a[1])+'</div><div class="ameta">'+esc(a[2])+'</div>'
-    +'<div class="chiprow">'+a[3].map(g=>'<span class="tagchip">'+esc(g)+'</span>').join('')+'</div></div>'
-    +'<button class="btn small" onclick="closeDetail()">✕</button></div>';
-  if(a[4]) h+='<div class="areason" style="margin-top:10px">'+esc(a[4])+'</div>';
-  if(a[5]) h+='<div class="ameta" style="margin-top:6px">代表作：'+esc(a[5])+'</div>';
-  const alb=CATALOG.filter(c=>c[2]===a[1]);
-  if(alb.length) h+='<div class="gseclbl">収録アルバム</div>'+albumRows(alb);
-  /* v3.49: members + essential albums, after the intro/works, before concerts */
+  let h='<div class="aroot"><div class="ahead"><button class="ppill pback" onclick="closeArtistPage()">‹ 一覧へ戻る</button></div>'
+    +'<div class="ascroll" id="artScroll">'
+    +'<div class="aname-big">'+esc(rec.name_latin || a[1])+'</div>'
+    +(rec.name_kana? '<div class="akana">'+esc(rec.name_kana)+'</div>' : '');
+  /* profile card: portrait left, label/value table right */
+  h+='<div class="aprof"><div class="aprof-img">'
+    +(p? '<img src="'+p+'" alt="" onclick="openArtistLbox(\''+id+'\')" onerror="this.parentNode.innerHTML=\'<div class=&quot;aprof-ph&quot;>'+esc(a[1].slice(0,1))+'</div>\'">'
+       : '<div class="aprof-ph">'+esc(a[1].slice(0,1))+'</div>')
+    +'</div><div class="aprof-rows">'
+    +artistProfileRows(rec, a).map(r=>'<div class="aprof-row"><span class="aprof-l">'+esc(r[0])+'</span><span class="aprof-v">'+esc(r[1])+'</span></div>').join('')
+    +'</div></div>';
+  if(a[4]) h+='<div class="areason" style="margin-top:14px">'+esc(a[4])+'</div>';
+  if(a[5]) h+='<div class="ameta" style="margin-top:8px">代表作：'+esc(a[5])+'</div>';
   const mem=(Array.isArray(rec.members)? rec.members : []).filter(m=>m && m.name);
   if(mem.length) h+='<div class="gseclbl">メンバー</div>'+mem.map(m=>'<div class="grow2"><span style="flex:1;min-width:0">'+esc(m.name)+'</span>'+(m.role? '<span class="ameta" style="margin-top:0">'+esc(m.role)+'</span>':'')+'</div>').join('');
+  /* v3.50: essential albums now carry their jacket (works_list img) */
   const ess=(Array.isArray(rec.works_list)? rec.works_list : []).filter(w=>w && w.essential && w.title);
-  if(ess.length) h+='<div class="gseclbl">必聴アルバム</div>'+ess.map(w=>'<div class="grow2"><span style="flex:1;min-width:0;font-size:.95em">'+esc(w.title)+'</span>'+(w.year? '<span class="ameta" style="margin-top:0">'+esc(String(w.year))+'</span>':'')+'</div>').join('');
+  if(ess.length) h+='<div class="gseclbl">必聴アルバム</div>'+ess.map(w=>'<div class="grow2">'+(w.img? '<img src="'+esc(w.img)+'" alt="" loading="lazy" style="width:54px;height:54px;flex:none;border-radius:9px;object-fit:cover;border:1px solid var(--line)" onerror="this.style.display=\'none\'">':'')+'<span style="flex:1;min-width:0;font-size:.95em">'+esc(w.title)+'</span>'+(w.year? '<span class="ameta" style="margin-top:0">'+esc(String(w.year))+'</span>':'')+'</div>').join('');
+  const alb=CATALOG.filter(c=>c[2]===a[1]);
+  if(alb.length) h+='<div class="gseclbl">収録アルバム</div>'+albumRows(alb);
   const con=CONCERTS.filter(x=>x.a===id);
   h+='<div class="gseclbl">公演</div>';
   if(con.length) h+=con.map(x=>'<div class="grow2"><div style="flex:1;min-width:0"><div style="font-size:.92em">'+x.date+'　'+esc(x.venue)+'（'+esc(x.city)+'）</div><div class="ameta">'+esc(x.title)+'</div></div><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="'+x.url+'" target="_blank" rel="noopener">公式</a></div>').join('');
   else h+='<div class="note">現在、確認済みの日本の公演はありません。</div>';
   h+='<div class="btnrow"><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="https://www.songkick.com/search?query='+encodeURIComponent(a[1])+'" target="_blank" rel="noopener">Songkickで公演を探す</a></div>';
-  /* v3.49: similar artists close the sheet — dig onward without leaving the app */
+  /* v3.49: similar artists close the page — dig onward from here */
   const sim=(Array.isArray(rec.similar)? rec.similar : []).filter(s=>s && s.name);
   if(sim.length) h+='<div class="gseclbl">類似アーティスト</div><div class="chiprow">'+sim.map(s=>similarChipHtml(s.name)).join('')+'</div>';
   if(reqPendingFor(a[1])) h+='<div class="btnrow" style="margin-top:14px"><button class="btn small" disabled>リクエスト済み</button></div>';
   else h+='<div class="btnrow" style="margin-top:14px"><button class="btn small" onclick="sendArtistRequest(this,\''+esc(a[1]).replace(/'/g,"\\'")+'\')">この人の情報をリクエスト</button><span class="note" id="artistreqmsg"></span></div>';
-  openSheet(h);
+  h+='</div></div>';
+  if(va) va.innerHTML=h;
+  scheduleArtLayout();
 }
 function openAlbum(id){
   const c=catById(id); if(!c) return;
@@ -1116,7 +1238,7 @@ async function loadRequests(){
    sendRequest() produced: {id, type, name, note, status:'pending',
    reply:'', createdAt, updatedAt} appended to {requests:[...]}. */
 async function submitRequestEntry(type, name, note){
-  if(!relayReady()) return {ok:false, err:'先に「設定」で中継を接続してください'};
+  if(!relayReady()) return {ok:false, err:'先に「その他」で中継を接続してください'};
   try{
     let list=[];
     try{ const j=await relayCall('get', REQ_FILE); const d=JSON.parse(j.content); if(d && Array.isArray(d.requests)) list=d.requests; }catch(e){}
@@ -1215,6 +1337,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.50','2026-11-29','アーティスト詳細を作家図鑑のフォーマットに：全画面ページで、明朝の大きな名前とプロフィールカード（肖像＋生年・出身・ジャンルなどの表）を表示。必聴アルバムにジャケットを追加。コード図の黒丸に指番号を表示。コード表は図の白枠タップで再生、名前タップで詳細に。逆引きページに「耳でコードを探る方法」のガイドを追加。「設定」タブを「その他」に改名し、更新履歴はベルのお知らせに一本化'],
  ['3.49','2026-11-29','アーティスト詳細を拡張：写真を大きく表示、メンバー、必聴アルバム、類似アーティストを追加。類似アーティストは登録済みならその人の詳細へ、未登録ならそのまま登録リクエストでき、このアプリだけでdigれるように'],
  ['3.48','2026-11-29','サブページ上部の不具合を修正：アプリのヘッダーが重なって題名がぼやける／戻るボタンが消える問題、譜面の先頭が枠に切れる問題、コードのない行の余白が広すぎる問題。標準名のない変形コードに理論名を自動提案。コード表のカードからも直接鳴らせる。タブバーの位置ずれ対策（バウンス抑制とレイヤー分離）'],
  ['3.47','2026-11-29','タブバーを均等幅にして位置がずれないように。コードのない歌詞行の追加スロットを歌詞の真上に移動。ベルのお知らせにリクエストの完了も表示（図鑑アプリと同じ形式）。コード表を3列表示に。コード表で別の押さえ方を表示。押さえ方タップでコードを鳴らせる。各コードに響き・コツ・行き先のコメントと必須マーク'],
@@ -1345,7 +1468,7 @@ function renderSet(){
   const rc=relayCfg();
   const urlVal=(relayDraft && relayDraft.url!=null)? relayDraft.url : (rc? rc.url : RELAY_URL_DEFAULT);
   const secVal=(relayDraft && relayDraft.secret!=null)? relayDraft.secret : (rc? rc.secret : '');
-  let h='<div class="secttl">設定</div>';
+  let h='<div class="secttl">その他</div>';
   h+='<div class="setgroup">'
     + setRow('sync','Google Drive 同期', esc(syncValText()),
       '<div class="note">URL は初期値のまま、シークレットだけ貼ってください。</div>'
@@ -1375,7 +1498,6 @@ function renderSet(){
       '<div class="btnrow" style="margin-top:2px"><button class="btn" onclick="exportData()">エクスポート</button>'
       +'<label class="btn" style="display:inline-flex;align-items:center">インポート<input type="file" accept="application/json" style="display:none" onchange="importData(this)"></label></div>'
       +'<div class="note" style="margin-top:6px">評価・メモ・好みの軸などを music.json として書き出し／読み込みします。</div>')
-    +'<button class="setrow" onclick="openHistory()"><span>更新履歴</span><span class="val">v'+APP_VERSION+'</span><span class="chev">›</span></button>'
     + setRow('about','このアプリについて', 'v'+APP_VERSION,
       '<div class="note">Musilabo v'+APP_VERSION+'</div>')
     +'</div>';
@@ -1601,6 +1723,7 @@ function diagramSVG(chordName, opts){
   // frets (vertical lines); the leftmost line is the nut
   for(let r=0;r<=5;r++){ const x=lx+r*fw; const w=(r===0&&base===1)?2.2:0.7; s+='<line x1="'+x+'" y1="'+rowY(5)+'" x2="'+x+'" y2="'+rowY(0)+'" stroke="'+ink+'" stroke-width="'+w+'"/>'; }
   // barre detection: >=3 strings at base fret (and base is min pos) -> vertical bar at that fret
+  let barMn=-1, barIdx=[], barYb=0;
   if(pos.length){
     const mn=Math.min.apply(null,pos);
     const barreIdx=[]; frets.forEach((f,i)=>{ if(f===mn) barreIdx.push(i); });
@@ -1608,15 +1731,35 @@ function diagramSVG(chordName, opts){
       const x=colX(mn);
       const ys=barreIdx.map(rowY); const ya=Math.min.apply(null,ys), yb=Math.max.apply(null,ys);
       s+='<rect x="'+(x-3)+'" y="'+(ya-3)+'" width="6" height="'+(yb-ya+6)+'" rx="3" fill="'+ink+'"/>';
+      barMn=mn; barIdx=barreIdx; barYb=yb;
     }
   }
+  /* v3.50 finger numbers: only for fingerings with a grounded source —
+     the generated fingering for a chord name (FINGER_POS lookup), or an
+     explicit opts.fingers (chart-detail alternates). Explicit opts.frets
+     WITHOUT fingers (user annotations, coined-chord search results) stay
+     plain: no source, no numbers. Fill/size are inline styles for the
+     same reason as the base-fret number above. */
+  let fingers=null;
+  if(opts.fingers && opts.fingers.length===6) fingers=opts.fingers;
+  else if(!opts.frets) fingers=fingersOf(frets);
   frets.forEach((f,i)=>{
     const y=rowY(i);
     if(f===-1){ s+='<text x="2.9" y="'+(y+2.3)+'" style="fill:'+ink+';font-size:6.5px" font-family="sans-serif">×</text>'; }
     else if(f===0){ s+='<circle cx="'+mx+'" cy="'+y+'" r="1.9" fill="none" stroke="'+ink+'" stroke-width="0.9"/>'; }
-    else if(f>=base && f<base+5){ s+='<circle cx="'+colX(f)+'" cy="'+y+'" r="'+dotR+'" fill="'+ink+'"/>'; }
-    else if(f>0){ s+='<circle cx="'+(lx+4*fw+fw/2)+'" cy="'+y+'" r="'+dotR+'" fill="'+ink+'"/>'; }
+    else{
+      const cx=(f>=base && f<base+5)? colX(f) : (lx+4*fw+fw/2);
+      s+='<circle cx="'+cx+'" cy="'+y+'" r="'+dotR+'" fill="'+ink+'"/>';
+      if(fingers){ const fg=fingers[i];
+        /* strings the drawn barre presses with the index finger are
+           numbered once, inside the bar's low-string end (below). */
+        if(fg>0 && !(barMn>0 && f===barMn && fg===1))
+          s+='<text class="fnum" x="'+cx+'" y="'+(y+1.25)+'" text-anchor="middle" style="fill:#fff;font-size:3.4px;font-weight:bold" font-family="sans-serif">'+fg+'</text>';
+      }
+    }
   });
+  if(barMn>0 && fingers && barIdx.some(i=>fingers[i]===1))
+    s+='<text class="fnum" x="'+colX(barMn)+'" y="'+(barYb+1.05)+'" text-anchor="middle" style="fill:#fff;font-size:2.8px;font-weight:bold" font-family="sans-serif">1</text>';
   s+='</svg>';
   return s;
 }
@@ -2031,6 +2174,18 @@ function renderRevChord(){
     +'<div class="stitle-main"><span class="stitle">コード逆引き</span></div></div></div>';
   h+='<div class="guidewrap fbstable-wrap" id="revWrap">';
   h+='<div class="gnote">指板をタップして押さえ方を作ると、コード名の候補が適合度順に出ます。左端のボタンで開放（○）とミュート（×）を切り替えます。分かる弦だけでも大丈夫です。候補をタップすると大きな図で確認できます。</div>';
+  /* v3.50 Item H: how to hunt a chord by ear — read it as the difference
+     from the plain triad (the B case is the worked example). */
+  h+='<div class="gseclbl" style="margin-top:14px">耳でコードを探る方法</div>'
+    +'<div class="grow2"><span style="flex:none;font-weight:700;color:var(--acc)">1</span><div style="flex:1;min-width:0">ベース音を先に聞く。ベースがルートでない時点で別物（転回形か、別のコード）。</div></div>'
+    +'<div class="grow2"><span style="flex:none;font-weight:700;color:var(--acc)">2</span><div style="flex:1;min-width:0">基準の三和音と違う音は、だいたい1つだけ。その音で正体が決まる。B の三和音（B・D#・F#）が基準なら：</div></div>'
+    +'<div class="grow2"><span style="flex:1;min-width:0">長7度（A#）が混ざる</span><span style="font-weight:700">maj7</span></div>'
+    +'<div class="grow2"><span style="flex:1;min-width:0">短7度（A）が混ざる</span><span style="font-weight:700">7</span></div>'
+    +'<div class="grow2"><span style="flex:1;min-width:0">♭5（F）に差し替わる</span><span style="font-weight:700">♭5系</span></div>'
+    +'<div class="grow2"><span style="flex:1;min-width:0">短3度と♭5（D と F）</span><span style="font-weight:700">dim系</span></div>'
+    +'<div class="grow2"><span style="flex:none;font-weight:700;color:var(--acc)">3</span><div style="flex:1;min-width:0">候補を実際に弾いて音源と重ね、合うものを耳で選ぶ。</div></div>'
+    +'<div class="grow2"><span style="flex:none;font-weight:700;color:var(--acc)">4</span><div style="flex:1;min-width:0">2番など同じ構造の場所でも同じ色かを確認する（偶然と確定を分ける）。</div></div>'
+    +'<div class="gnote" style="margin-top:8px">指板が分かっている時は下の指板入力で探せる。名前のない押さえ方には理論名が付く。</div>';
   h+='<div id="rcBoard"></div><div class="fbnotes" id="rcNotes"></div><div class="fbcands" id="rcCands"></div>';
   h+='<div style="margin-top:10px"><button class="btn small" onclick="fbClear(\'rc\')">クリア</button></div>';
   h+='<div id="rcResult"></div>';
@@ -2103,6 +2258,19 @@ function chartSelRoot(i){
    fingering only. Chart-only: song sheets and the reverse lookup do not
    use this table. */
 const ALT_FINGERINGS={"C":[[8,10,10,9,8,8],[-1,3,5,5,5,3],[-1,-1,5,5,5,8]],"Cm":[[3,3,5,5,4,3],[8,10,10,8,8,8],[8,6,5,5,-1,-1]],"C7":[[8,10,8,9,8,8],[-1,3,5,3,5,3],[-1,-1,5,5,5,6]],"Cmaj7":[[3,3,2,0,0,0],[3,3,5,4,5,3],[-1,-1,5,5,5,7]],"Cm7":[[3,3,5,3,4,3],[8,10,8,8,8,8],[-1,3,1,3,4,-1]],"CmMaj7":[[3,3,5,4,4,3],[8,10,9,8,8,8],[-1,3,1,0,0,-1]],"C6":[[-1,3,2,2,1,0],[8,-1,10,9,10,8],[8,-1,7,9,8,-1]],"Cm6":[[8,10,10,8,10,8],[-1,3,1,2,1,3],[8,-1,7,8,8,8]],"Csus4":[[3,3,5,5,6,3],[8,10,10,10,8,8],[-1,3,3,0,1,1]],"Csus2":[[3,3,5,5,3,3],[-1,3,0,0,1,3],[-1,3,0,0,3,3]],"Cdim":[[-1,3,1,-1,1,2],[8,6,-1,8,7,-1]],"Caug":[[8,7,6,5,5,-1],[-1,3,2,1,1,-1],[-1,3,6,5,5,-1]],"Cdim7":[[-1,3,4,2,4,2],[-1,-1,1,2,1,2],[8,-1,7,8,7,-1]],"Cm7b5":[[8,9,10,8,11,8],[-1,3,4,3,4,-1],[-1,-1,4,5,4,6]],"C7sus4":[[3,3,5,3,6,3],[8,10,8,10,8,8],[-1,3,3,3,1,1]],"Cadd9":[[8,7,0,0,8,0],[-1,3,2,0,3,0],[-1,3,0,0,3,0]],"Cmadd9":[[8,6,0,7,8,8],[-1,3,1,0,3,3],[-1,3,0,5,4,3]],"C9":[[3,3,2,3,3,3],[-1,-1,10,9,11,10]],"Cm9":[[8,10,8,8,8,10],[-1,3,0,3,4,3],[-1,6,8,7,8,8]],"C7b5":[[8,-1,8,9,7,0],[-1,-1,2,3,1,2],[-1,3,4,3,5,-1]],"Caug7":[[-1,3,6,3,5,4],[8,-1,8,9,9,0],[-1,3,2,3,-1,4]],"C#":[[4,4,6,6,6,4],[9,8,6,6,6,9],[9,11,11,10,9,9]],"C#m":[[4,4,6,6,5,4],[9,11,11,9,9,9],[9,7,6,6,-1,9]],"C#7":[[9,8,6,6,6,7],[9,11,9,10,9,9],[-1,4,3,4,2,-1]],"C#maj7":[[4,4,6,5,6,4],[-1,4,3,1,1,1],[9,-1,10,10,9,-1]],"C#m7":[[9,11,9,9,9,9],[-1,-1,6,6,5,7],[9,-1,9,9,9,-1]],"C#mMaj7":[[4,4,6,5,5,4],[9,11,10,9,9,9],[-1,11,11,13,13,12]],"C#6":[[9,8,8,6,6,6],[9,-1,11,10,11,9],[-1,4,3,3,2,-1]],"C#m6":[[9,11,11,9,11,9],[-1,4,2,3,2,4],[-1,-1,6,6,5,6]],"C#sus4":[[4,4,6,6,7,4],[9,11,11,11,9,9],[9,-1,6,6,7,9]],"C#sus2":[[4,4,6,6,4,4],[11,11,11,13,14,11],[9,6,6,8,9,-1]],"C#dim":[[-1,4,2,-1,2,3],[9,7,-1,9,8,-1]],"C#aug":[[9,8,7,6,6,-1],[9,-1,11,10,10,9]],"C#dim7":[[-1,4,5,3,5,3],[-1,-1,2,3,2,3],[9,-1,8,9,8,-1]],"C#m7b5":[[-1,4,5,4,5,-1],[-1,-1,5,6,5,7],[9,-1,9,9,8,-1]],"C#7sus4":[[4,4,6,4,7,4],[9,11,9,11,9,9],[-1,4,4,4,2,2]],"C#add9":[[-1,4,3,1,4,1],[-1,4,3,-1,4,4],[9,8,-1,8,9,-1]],"C#madd9":[[-1,4,6,6,4,0],[9,7,-1,8,9,0],[-1,4,2,1,4,-1]],"C#9":[[4,4,3,4,4,4],[9,11,9,10,9,11],[-1,-1,11,10,12,11]],"C#m9":[[9,11,9,9,9,11],[-1,6,6,6,5,7],[-1,7,9,8,9,9]],"C#7b5":[[-1,4,3,0,0,1],[-1,4,5,4,6,-1],[9,-1,9,10,8,-1]],"C#aug7":[[-1,4,3,2,0,1],[-1,4,7,4,6,5],[9,8,7,-1,0,7]],"D":[[10,12,12,11,10,10],[-1,5,4,2,3,2],[-1,5,7,7,7,5]],"Dm":[[5,5,7,7,6,5],[10,12,12,10,10,10],[-1,8,7,7,6,-1]],"D7":[[5,5,7,5,7,5],[10,12,10,11,10,10],[-1,5,4,5,3,-1]],"Dmaj7":[[5,5,7,6,7,5],[-1,5,4,2,2,2],[-1,-1,7,7,7,9]],"Dm7":[[10,12,10,10,10,10],[-1,5,7,5,6,5],[-1,-1,7,7,6,8]],"DmMaj7":[[5,5,7,6,6,5],[10,12,11,10,10,10],[-1,-1,0,2,2,1]],"D6":[[7,9,7,7,10,7],[-1,-1,0,2,0,2],[-1,5,4,4,3,-1]],"Dm6":[[-1,5,3,4,3,5],[10,-1,9,10,10,10],[-1,-1,0,2,0,1]],"Dsus4":[[5,5,7,7,8,5],[10,12,12,12,10,10],[-1,5,0,0,3,5]],"Dsus2":[[5,5,7,7,5,5],[-1,7,7,7,10,10],[-1,-1,0,2,3,0]],"Ddim":[[-1,5,3,-1,3,4],[10,8,-1,10,9,-1]],"Daug":[[10,9,8,7,7,-1],[-1,-1,0,3,3,2],[-1,5,4,3,3,-1]],"Ddim7":[[10,11,12,10,12,10],[-1,5,6,4,6,4],[-1,8,0,10,9,7]],"Dm7b5":[[-1,5,3,5,3,4],[-1,8,0,10,9,8],[-1,-1,0,1,1,1]],"D7sus4":[[5,5,7,5,8,5],[10,12,10,12,10,10],[-1,-1,0,2,1,3]],"Dadd9":[[-1,5,4,2,5,2],[-1,5,7,7,7,0],[-1,-1,0,9,7,10]],"Dmadd9":[[-1,5,3,2,3,0],[-1,5,7,7,6,0],[-1,5,3,2,5,-1]],"D9":[[5,5,4,5,5,5],[10,12,10,11,10,12],[-1,7,0,7,7,8]],"Dm9":[[1,0,0,2,1,0],[10,12,10,10,10,12],[-1,5,7,5,6,0]],"D7b5":[[-1,-1,0,1,1,2],[-1,-1,4,5,3,4],[-1,5,6,5,7,-1]],"Daug7":[[-1,5,8,5,7,6],[-1,-1,0,3,1,2],[-1,5,4,5,-1,6]],"D#":[[-1,6,5,3,4,3],[-1,-1,1,3,4,3],[-1,-1,8,8,8,11]],"D#m":[[6,6,8,8,7,6],[11,13,13,11,11,11],[-1,-1,1,3,4,2]],"D#7":[[11,13,11,12,11,11],[-1,-1,1,3,2,3],[-1,-1,8,8,8,9]],"D#maj7":[[6,6,8,7,8,6],[-1,1,1,3,3,3],[-1,6,5,3,3,3]],"D#m7":[[6,6,8,6,7,6],[11,13,11,11,11,11],[-1,-1,1,3,2,2]],"D#mMaj7":[[11,13,12,11,11,11],[-1,-1,1,3,3,2],[-1,6,4,3,3,-1]],"D#6":[[-1,-1,1,3,1,3],[-1,6,5,5,4,-1],[11,-1,10,12,11,-1]],"D#m6":[[11,13,13,11,13,11],[-1,1,1,3,1,2],[-1,6,4,5,4,6]],"D#sus4":[[6,6,8,8,9,6],[11,13,13,13,11,11],[-1,-1,1,3,4,4]],"D#sus2":[[1,1,1,3,4,1],[6,6,8,8,6,6],[11,8,8,10,11,-1]],"D#dim":[[-1,6,4,-1,4,5],[11,9,-1,11,10,-1]],"D#aug":[[11,10,9,8,8,-1],[-1,-1,5,4,4,3],[-1,6,5,4,4,-1]],"D#dim7":[[-1,6,7,5,7,5],[-1,-1,1,2,1,2],[-1,-1,7,8,7,8]],"D#m7b5":[[-1,-1,1,2,2,2],[-1,6,7,6,7,-1],[-1,-1,7,8,7,9]],"D#7sus4":[[6,6,8,6,9,6],[11,13,11,13,11,11],[-1,6,6,6,4,4]],"D#add9":[[-1,6,5,3,6,3],[-1,6,5,0,6,6],[11,10,-1,10,11,-1]],"D#madd9":[[-1,-1,4,3,4,1],[-1,6,4,3,6,-1],[-1,6,4,-1,6,6]],"D#9":[[11,13,11,12,11,13],[-1,6,5,6,6,6],[11,10,11,10,-1,-1]],"D#m9":[[11,13,11,11,11,13],[-1,9,11,10,11,11]],"D#7b5":[[-1,-1,1,2,2,3],[-1,-1,5,6,4,5],[11,-1,11,12,10,-1]],"D#aug7":[[11,10,11,0,0,9],[-1,6,9,6,8,7],[-1,-1,1,4,2,3]],"E":[[-1,7,6,4,5,4],[-1,7,9,9,9,7],[-1,-1,2,4,5,4]],"Em":[[0,2,2,4,5,3],[-1,7,9,9,8,7],[12,10,9,9,-1,-1]],"E7":[[7,7,9,7,9,7],[-1,7,6,7,5,-1],[-1,-1,9,9,9,10]],"Emaj7":[[7,7,9,8,9,7],[-1,7,6,4,4,4],[-1,-1,2,4,4,4]],"Em7":[[0,2,2,0,3,0],[0,2,2,4,3,3],[7,7,9,7,8,7]],"EmMaj7":[[0,2,2,4,4,3],[7,7,9,8,8,7],[-1,7,5,4,4,-1]],"E6":[[0,2,2,4,2,4],[-1,7,9,9,9,9],[-1,7,6,6,5,-1]],"Em6":[[0,2,2,4,2,3],[-1,7,5,6,5,7],[-1,-1,9,9,8,9]],"Esus4":[[0,2,2,4,5,5],[7,7,9,9,10,7],[-1,-1,9,9,10,0]],"Esus2":[[2,2,2,4,5,2],[0,7,9,9,7,7],[0,9,9,9,0,0]],"Edim":[[-1,7,5,-1,5,6],[-1,7,8,9,8,-1],[12,10,-1,12,11,-1]],"Eaug":[[12,11,10,9,9,0],[-1,7,6,5,5,-1],[-1,7,10,9,9,-1]],"Edim7":[[-1,-1,2,3,2,3],[-1,7,8,6,8,-1],[12,-1,11,12,11,-1]],"Em7b5":[[0,1,2,3,3,3],[-1,7,8,7,8,-1],[-1,-1,8,9,8,10]],"E7sus4":[[7,7,9,7,10,7],[-1,7,7,7,5,5],[-1,-1,9,9,10,10]],"Eadd9":[[0,2,2,1,0,2],[-1,7,6,4,7,4],[-1,7,6,-1,7,7]],"E9":[[7,7,6,7,7,7],[0,9,9,9,9,10],[4,-1,2,4,3,2]],"Em9":[[0,2,2,0,3,2],[0,10,12,11,12,10],[-1,7,5,7,7,7]],"E7b5":[[-1,-1,2,3,3,4],[-1,-1,6,7,5,6],[-1,7,8,7,9,-1]],"Eaug7":[[-1,7,10,7,9,8],[-1,-1,2,5,3,4],[12,-1,12,13,13,-1]],"F":[[-1,8,7,5,6,5],[-1,8,10,10,10,8],[-1,-1,3,2,1,1]],"Fm":[[-1,8,10,10,9,8],[-1,-1,3,5,6,4],[13,11,10,10,-1,-1]],"F7":[[8,8,10,8,10,8],[-1,3,3,5,4,5],[-1,-1,10,10,10,11]],"Fmaj7":[[1,3,2,2,1,1],[8,8,10,9,10,8],[-1,3,3,5,5,5]],"Fm7":[[8,8,10,8,9,8],[1,-1,1,1,1,-1],[-1,-1,3,5,4,4]],"FmMaj7":[[8,8,10,9,9,8],[-1,-1,3,5,5,4],[-1,-1,15,13,13,12]],"F6":[[8,8,10,10,10,10],[1,-1,3,2,3,1],[-1,3,3,5,3,5]],"Fm6":[[1,-1,0,1,1,1],[-1,8,6,7,6,8],[-1,-1,3,5,3,4]],"Fsus4":[[8,8,10,10,11,8],[-1,-1,3,5,6,6]],"Fsus2":[[3,3,3,5,6,3],[8,8,10,10,8,8],[1,3,3,-1,1,3]],"Fdim":[[-1,8,6,-1,6,7],[-1,8,9,10,9,-1],[13,11,-1,13,12,-1]],"Faug":[[13,12,11,10,10,-1],[-1,-1,3,2,2,1],[-1,8,7,6,6,-1]],"Fdim7":[[7,8,9,7,9,7],[1,-1,0,1,0,1],[-1,-1,3,4,3,4]],"Fm7b5":[[13,11,13,13,0,-1],[1,-1,1,1,0,-1],[-1,-1,3,4,4,4]],"F7sus4":[[6,8,8,8,6,6],[8,8,10,8,11,8],[-1,-1,10,10,11,11]],"Fadd9":[[-1,8,7,5,8,5],[-1,8,7,0,8,8],[-1,-1,3,2,1,3]],"Fmadd9":[[-1,8,6,0,6,8],[-1,8,10,0,9,8],[-1,-1,3,1,1,3]],"F9":[[8,8,7,8,8,8],[-1,10,10,10,10,11],[-1,-1,3,2,4,3]],"Fm9":[[13,11,13,0,13,13],[-1,3,3,0,4,4],[-1,8,6,8,8,8]],"F7b5":[[1,0,1,2,0,1],[-1,-1,3,4,4,5],[-1,-1,7,8,6,7]],"Faug7":[[1,0,1,2,2,-1],[-1,8,11,8,10,9],[-1,-1,3,6,4,5]],"F#":[[6,9,8,6,7,6],[9,9,11,11,11,9],[-1,4,4,6,7,6]],"F#m":[[9,9,11,11,10,9],[-1,4,4,6,7,5],[-1,-1,7,6,7,5]],"F#7":[[9,9,11,9,11,9],[-1,4,4,6,5,6],[-1,9,8,9,7,-1]],"F#maj7":[[9,9,11,10,11,9],[-1,4,4,6,6,6],[-1,9,8,6,6,6]],"F#m7":[[9,9,11,9,10,9],[2,-1,2,2,2,-1],[-1,-1,4,6,5,5]],"F#mMaj7":[[9,9,11,10,10,9],[-1,4,4,6,6,5],[-1,9,7,6,6,-1]],"F#6":[[2,-1,4,3,4,2],[-1,4,4,6,4,6],[-1,9,11,11,11,11]],"F#m6":[[2,-1,1,2,2,2],[-1,4,4,6,4,5],[-1,9,7,8,7,9]],"F#sus4":[[9,9,11,11,12,9],[-1,4,4,6,7,7],[-1,-1,11,11,12,14]],"F#sus2":[[4,4,4,6,7,4],[9,9,11,11,9,9],[14,11,11,13,14,-1]],"F#dim":[[2,0,-1,2,1,-1],[-1,9,7,-1,7,8],[-1,9,10,11,10,-1]],"F#aug":[[14,13,12,11,11,-1],[-1,-1,4,3,3,2],[-1,9,8,7,7,-1]],"F#dim7":[[8,9,10,8,10,8],[2,-1,1,2,1,-1],[-1,-1,4,5,4,5]],"F#m7b5":[[2,0,2,2,1,0],[-1,-1,4,5,5,5],[-1,9,10,9,10,-1]],"F#7sus4":[[9,9,11,9,12,9],[-1,9,9,9,7,7],[-1,-1,4,6,5,7]],"F#add9":[[2,1,-1,1,2,2],[-1,9,8,6,9,6],[-1,-1,4,3,2,4]],"F#madd9":[[2,4,4,2,2,4],[-1,-1,4,2,2,4],[-1,9,7,6,9,-1]],"F#9":[[9,9,8,9,9,9],[-1,11,11,11,11,12],[-1,-1,4,3,5,4]],"F#m9":[[2,4,2,2,2,4],[-1,9,7,9,9,9]],"F#7b5":[[-1,7,8,9,7,8],[-1,9,10,9,11,0],[2,-1,2,3,1,-1]],"F#aug7":[[-1,9,8,7,7,0],[-1,9,12,9,11,10],[2,-1,2,3,3,-1]],"G":[[3,5,5,4,3,3],[7,10,9,7,8,7],[-1,-1,5,7,8,7]],"Gm":[[3,5,5,3,3,3],[10,10,12,12,11,10],[-1,-1,5,7,8,6]],"G7":[[3,5,3,4,3,3],[10,10,12,10,12,10],[-1,5,5,7,6,7]],"Gmaj7":[[3,5,4,4,3,3],[-1,5,5,7,7,7],[-1,10,12,11,12,10]],"Gm7":[[10,10,12,10,11,10],[-1,5,5,7,6,6],[-1,10,8,10,8,10]],"GmMaj7":[[3,1,0,0,3,2],[-1,5,5,7,7,6],[-1,10,12,11,11,10]],"G6":[[3,2,0,0,0,0],[-1,5,5,7,5,7],[-1,10,12,12,12,12]],"Gm6":[[3,-1,2,3,3,3],[-1,5,5,7,5,6],[-1,10,8,9,8,10]],"Gsus4":[[3,3,0,0,1,3],[10,10,12,12,13,10],[-1,5,5,7,8,8]],"Gsus2":[[3,0,0,0,3,3],[5,5,5,7,8,5],[10,10,12,12,10,10]],"Gdim":[[3,1,-1,3,2,-1],[-1,10,8,-1,8,9],[-1,10,11,12,11,-1]],"Gaug":[[3,2,1,0,0,-1],[3,-1,5,4,4,-1],[-1,10,9,8,8,-1]],"Gdim7":[[3,1,-1,3,2,0],[3,-1,2,3,2,0],[-1,-1,5,6,5,6]],"Gm7b5":[[3,-1,-1,3,2,1],[3,-1,3,3,2,-1],[-1,-1,5,6,6,6]],"G7sus4":[[3,3,0,0,1,1],[10,10,12,10,13,10],[-1,10,10,10,8,8]],"Gadd9":[[3,0,0,2,0,3],[-1,10,9,7,10,7],[-1,10,9,0,10,10]],"Gmadd9":[[3,1,0,2,3,3],[-1,-1,5,3,3,5],[-1,-1,7,0,8,6]],"G9":[[3,5,3,4,3,5],[10,10,9,10,10,10],[3,2,3,2,3,-1]],"Gm9":[[3,5,3,3,3,5],[-1,10,8,10,10,10],[-1,-1,7,0,6,6]],"G7b5":[[-1,10,9,10,0,9],[3,-1,3,4,2,-1],[-1,-1,5,6,6,7]],"Gaug7":[[3,2,1,0,0,1],[-1,10,13,10,12,11],[3,-1,3,4,4,-1]],"G#":[[8,11,10,8,9,8],[4,3,1,1,1,-1],[-1,6,6,8,9,8]],"G#m":[[11,11,13,13,12,11],[-1,-1,6,8,9,7],[-1,-1,9,8,9,7]],"G#7":[[11,11,13,11,13,11],[-1,6,6,8,7,8],[-1,-1,1,1,1,2]],"G#maj7":[[11,11,13,12,13,11],[-1,6,6,8,8,8],[-1,11,10,12,9,-1]],"G#m7":[[11,11,13,11,12,11],[-1,6,6,8,7,7],[4,-1,4,4,4,-1]],"G#mMaj7":[[-1,2,1,1,4,3],[-1,6,6,8,8,7],[-1,11,13,12,12,11]],"G#6":[[-1,3,1,1,1,1],[-1,6,6,8,6,8],[4,-1,3,5,4,-1]],"G#m6":[[-1,6,6,8,6,7],[-1,11,9,10,9,11],[4,-1,3,4,4,-1]],"G#sus4":[[11,11,13,13,14,11],[-1,6,6,8,9,9],[-1,-1,1,1,2,4]],"G#sus2":[[6,6,6,8,9,6],[11,11,13,13,11,11],[4,6,6,-1,4,6]],"G#dim":[[4,2,-1,4,3,-1],[-1,11,9,-1,9,10],[-1,11,12,13,12,-1]],"G#aug":[[4,3,2,1,1,-1],[4,-1,6,5,5,-1],[-1,11,10,9,9,-1]],"G#dim7":[[10,11,12,10,12,10],[4,-1,3,4,3,4],[-1,-1,0,1,0,1]],"G#m7b5":[[-1,-1,0,1,0,2],[4,-1,4,4,3,-1],[-1,-1,6,7,7,7]],"G#7sus4":[[11,11,13,11,14,11],[-1,11,11,11,9,9],[-1,-1,1,1,2,2]],"G#add9":[[-1,11,10,8,11,8],[4,3,-1,3,4,-1],[-1,-1,6,5,4,6]],"G#madd9":[[4,6,6,4,4,6],[4,2,-1,3,4,-1],[-1,-1,6,4,4,6]],"G#9":[[4,6,4,5,4,6],[11,11,10,11,11,11],[-1,-1,6,5,7,6]],"G#m9":[[4,6,4,4,4,6],[7,9,8,8,9,7],[-1,11,9,11,11,11]],"G#7b5":[[-1,9,10,11,9,10],[4,-1,4,5,3,-1],[-1,-1,6,7,7,8]],"G#aug7":[[4,-1,4,5,5,0],[-1,11,10,11,9,0],[-1,11,14,11,13,12]],"A":[[5,7,7,6,5,5],[-1,0,2,2,2,5],[-1,0,7,9,10,9]],"Am":[[5,7,7,5,5,5],[-1,0,2,5,5,5],[-1,0,7,9,10,8]],"A7":[[5,7,5,6,5,5],[-1,0,2,2,2,3],[-1,0,7,9,8,9]],"Amaj7":[[5,7,6,6,5,5],[-1,0,2,2,2,4],[-1,0,7,9,9,9]],"Am7":[[5,7,5,5,5,5],[-1,0,2,2,1,3],[-1,0,5,5,5,5]],"AmMaj7":[[5,7,6,5,5,5],[-1,7,7,9,9,8],[-1,12,10,9,9,-1]],"A6":[[5,7,-1,6,7,5],[5,-1,4,6,5,-1],[-1,12,11,11,10,-1]],"Am6":[[5,7,7,5,7,5],[5,-1,4,5,5,5],[-1,7,7,9,7,8]],"Asus4":[[5,7,7,7,5,5],[-1,7,7,9,10,10],[-1,0,0,-1,3,0]],"Asus2":[[7,7,7,9,10,7],[-1,0,2,4,0,0],[-1,0,9,9,0,0]],"Adim":[[-1,12,10,-1,10,11]],"Aaug":[[5,4,3,2,2,-1],[5,-1,7,6,6,5],[-1,12,11,10,10,-1]],"Adim7":[[5,6,7,5,7,5],[-1,0,7,8,7,8],[5,-1,4,5,4,-1]],"Am7b5":[[5,6,7,5,8,5],[-1,0,1,0,1,-1],[5,-1,5,5,4,-1]],"A7sus4":[[5,7,5,7,5,5],[-1,0,7,9,8,10],[-1,12,12,12,10,10]],"Aadd9":[[-1,12,11,9,12,9],[-1,-1,7,6,5,7],[-1,12,11,-1,12,12]],"Amadd9":[[-1,-1,7,5,5,7],[-1,-1,7,9,0,8],[-1,12,10,9,12,-1]],"A9":[[5,7,5,6,5,7],[-1,0,2,4,2,3],[-1,12,11,12,12,12]],"Am9":[[5,7,5,5,5,7],[8,0,9,0,8,0],[-1,12,10,12,12,12]],"A7b5":[[-1,0,1,2,2,3],[-1,0,5,6,4,5],[-1,10,11,12,10,11]],"Aaug7":[[-1,0,3,0,2,1],[-1,0,5,6,6,5],[-1,-1,7,10,8,9]],"A#":[[6,8,8,7,6,6],[6,5,3,3,3,-1],[-1,8,8,10,11,10]],"A#m":[[6,8,8,6,6,6],[-1,-1,8,6,6,6],[-1,-1,8,10,11,9]],"A#7":[[6,8,6,7,6,6],[-1,8,8,10,9,10],[-1,13,12,13,11,-1]],"A#maj7":[[6,8,7,7,6,6],[-1,8,8,10,10,10],[-1,-1,3,3,3,5]],"A#m7":[[6,8,6,6,6,6],[-1,8,8,10,9,9],[-1,-1,3,3,2,4]],"A#mMaj7":[[6,8,7,6,6,6],[-1,8,8,10,10,9],[-1,13,11,10,10,-1]],"A#6":[[6,5,0,0,6,6],[6,8,-1,7,8,6]],"A#m6":[[6,8,8,6,8,6],[6,-1,5,6,6,6],[-1,1,3,-1,2,3]],"A#sus4":[[6,8,8,8,6,6],[-1,8,8,10,11,11],[-1,-1,3,3,4,6]],"A#sus2":[[1,1,3,3,1,1],[8,8,8,10,11,8],[6,3,3,5,6,-1]],"A#dim":[[6,4,-1,6,5,-1],[-1,13,11,-1,11,12]],"A#aug":[[6,5,4,3,3,-1],[-1,1,4,3,3,-1],[-1,-1,8,7,7,6]],"A#dim7":[[6,7,8,6,8,6],[-1,1,2,0,2,0],[-1,-1,2,3,2,3]],"A#m7b5":[[-1,1,2,1,2,-1],[-1,-1,2,3,2,4],[6,-1,6,6,5,-1]],"A#7sus4":[[6,8,6,8,6,6],[-1,-1,3,3,4,4],[-1,-1,8,10,9,11]],"A#add9":[[-1,1,0,3,1,1],[-1,13,12,10,13,10],[-1,-1,8,7,6,8]],"A#madd9":[[-1,4,3,3,1,-1],[6,4,-1,5,6,-1],[-1,-1,8,6,6,8]],"A#9":[[6,8,6,7,6,8],[6,5,6,5,6,-1],[-1,13,12,13,13,13]],"A#m9":[[6,8,6,6,6,8],[-1,13,11,13,13,-1]],"A#7b5":[[6,-1,6,7,5,0],[-1,13,12,13,11,0],[-1,1,2,1,3,-1]],"A#aug7":[[-1,1,4,1,3,2],[6,-1,6,7,7,-1],[-1,-1,8,11,9,10]],"B":[[2,2,4,4,4,2],[7,9,9,8,7,7],[-1,9,9,11,12,11]],"Bm":[[2,2,4,4,3,2],[7,9,9,7,7,7],[-1,-1,9,11,12,10]],"B7":[[2,2,4,2,4,2],[7,9,7,8,7,7],[-1,-1,4,4,4,5]],"Bmaj7":[[2,2,4,3,4,2],[7,9,8,8,7,7],[-1,9,9,11,11,11]],"Bm7":[[2,2,4,2,3,2],[7,9,7,7,7,7],[-1,9,9,11,10,10]],"BmMaj7":[[2,2,4,3,3,2],[7,9,8,7,7,7],[-1,2,0,3,0,2]],"B6":[[-1,2,1,1,0,-1],[7,-1,9,8,9,-1],[-1,-1,9,11,9,11]],"Bm6":[[2,2,0,1,0,2],[7,9,9,7,9,7],[-1,-1,4,4,3,4]],"Bsus4":[[2,2,4,4,5,2],[7,9,9,9,7,7],[-1,9,9,11,12,12]],"Bsus2":[[2,2,4,4,2,2],[9,9,9,11,12,9],[-1,14,11,11,12,14]],"Bdim":[[-1,2,0,-1,0,1],[7,5,-1,7,6,-1]],"Baug":[[-1,2,1,0,0,-1],[-1,-1,5,4,4,3],[7,-1,9,8,8,-1]],"Bdim7":[[7,8,9,7,9,7],[-1,2,3,1,3,1],[-1,-1,3,4,3,4]],"Bm7b5":[[7,8,9,7,10,7],[-1,2,3,2,3,-1],[7,-1,7,7,6,-1]],"B7sus4":[[2,2,4,2,5,2],[7,9,7,9,7,7],[-1,2,2,2,0,0]],"Badd9":[[7,6,-1,6,7,7],[-1,14,13,11,14,11],[-1,2,1,-1,2,2]],"Bmadd9":[[7,5,0,6,7,-1],[-1,5,4,4,2,-1],[-1,-1,9,7,7,9]],"B9":[[7,4,4,6,4,5],[7,9,7,8,7,9],[-1,-1,9,8,10,9]],"Bm9":[[7,9,7,7,7,9],[10,12,11,11,12,10],[-1,4,4,4,3,5]],"B7b5":[[-1,2,1,2,0,1],[-1,2,3,2,4,-1],[7,-1,7,8,6,-1]],"Baug7":[[-1,2,1,2,0,3],[-1,2,5,2,4,3],[7,-1,7,8,8,-1]]};
+/* Finger numbers for chord diagrams (v3.50): frets signature -> 6 finger
+   digits (index 0 = 6th string; 0 = no finger / open / muted, 1-4 = index..
+   pinky). Sources: chords-db (tombatossals/chords-db) positions whose fret
+   array matches exactly (all 738 alternate fingerings and every main
+   fingering chords-db carries), plus standard template patterns for the
+   app-generated barre/open templates chords-db does not carry in this
+   voicing. Every entry is machine-checked: one finger never spans two
+   frets, and fingers sit only on fretted strings. Fingerings with no
+   grounded source (user annotations, coined-chord search results) are
+   absent on purpose and render as plain dots. */
+const FINGER_POS={"-1,-1,0,1,0,1":"000102","-1,-1,0,1,0,2":"000103","-1,-1,0,1,1,1":"000111","-1,-1,0,1,1,2":"000112","-1,-1,0,2,0,1":"000201","-1,-1,0,2,0,2":"000203","-1,-1,0,2,1,1":"000211","-1,-1,0,2,1,2":"000213","-1,-1,0,2,1,3":"000214","-1,-1,0,2,2,1":"000231","-1,-1,0,2,2,2":"000111","-1,-1,0,2,3,0":"000230","-1,-1,0,2,3,1":"000231","-1,-1,0,2,3,2":"000132","-1,-1,0,3,1,2":"000412","-1,-1,0,3,3,2":"000231","-1,-1,0,9,7,10":"000314","-1,-1,1,0,2,1":"001032","-1,-1,1,1,1,2":"001112","-1,-1,1,1,2,2":"001122","-1,-1,1,1,2,4":"001124","-1,-1,1,2,1,2":"001324","-1,-1,1,2,2,2":"001222","-1,-1,1,2,2,3":"001234","-1,-1,1,3,1,3":"001314","-1,-1,1,3,2,2":"001423","-1,-1,1,3,2,3":"001324","-1,-1,1,3,3,2":"001342","-1,-1,1,3,4,2":"001342","-1,-1,1,3,4,3":"001243","-1,-1,1,3,4,4":"001344","-1,-1,1,4,2,3":"001423","-1,-1,10,10,10,11":"001112","-1,-1,10,10,11,11":"001134","-1,-1,10,9,11,10":"002143","-1,-1,11,10,12,11":"002143","-1,-1,11,11,12,14":"001124","-1,-1,15,13,13,12":"004231","-1,-1,2,3,1,2":"002413","-1,-1,2,3,2,3":"001324","-1,-1,2,3,2,4":"001214","-1,-1,2,3,3,4":"001234","-1,-1,2,4,4,4":"001333","-1,-1,2,4,5,4":"001243","-1,-1,2,5,3,4":"001423","-1,-1,3,1,1,3":"003114","-1,-1,3,2,1,0":"003210","-1,-1,3,2,1,1":"003211","-1,-1,3,2,1,3":"003214","-1,-1,3,2,2,1":"004231","-1,-1,3,2,4,3":"002143","-1,-1,3,3,2,4":"002314","-1,-1,3,3,3,5":"001114","-1,-1,3,3,4,4":"001122","-1,-1,3,3,4,6":"001124","-1,-1,3,4,3,4":"001314","-1,-1,3,4,4,4":"001222","-1,-1,3,4,4,5":"001234","-1,-1,3,5,3,4":"001312","-1,-1,3,5,4,4":"001423","-1,-1,3,5,5,4":"001342","-1,-1,3,5,6,4":"001342","-1,-1,3,5,6,6":"001344","-1,-1,3,6,4,5":"001423","-1,-1,4,2,2,4":"003114","-1,-1,4,3,2,2":"003211","-1,-1,4,3,2,4":"003214","-1,-1,4,3,3,2":"004231","-1,-1,4,3,4,1":"003241","-1,-1,4,3,5,4":"002143","-1,-1,4,4,3,2":"003421","-1,-1,4,4,3,4":"002314","-1,-1,4,4,4,2":"002341","-1,-1,4,4,4,5":"001112","-1,-1,4,5,3,4":"002413","-1,-1,4,5,4,5":"001324","-1,-1,4,5,4,6":"001214","-1,-1,4,5,5,5":"001222","-1,-1,4,6,5,5":"001423","-1,-1,4,6,5,7":"001324","-1,-1,5,3,3,5":"003114","-1,-1,5,4,4,3":"004231","-1,-1,5,5,5,6":"001112","-1,-1,5,5,5,7":"001114","-1,-1,5,5,5,8":"001114","-1,-1,5,6,4,5":"002413","-1,-1,5,6,5,6":"001324","-1,-1,5,6,5,7":"001214","-1,-1,5,6,6,6":"001222","-1,-1,5,6,6,7":"001234","-1,-1,5,7,8,6":"001342","-1,-1,5,7,8,7":"001243","-1,-1,6,4,4,6":"003114","-1,-1,6,5,4,6":"003214","-1,-1,6,5,7,6":"002143","-1,-1,6,6,5,4":"003421","-1,-1,6,6,5,6":"002314","-1,-1,6,6,5,7":"002314","-1,-1,6,7,5,6":"002413","-1,-1,6,7,7,7":"001222","-1,-1,6,7,7,8":"001234","-1,-1,6,8,9,7":"001342","-1,-1,7,0,6,6":"002011","-1,-1,7,0,8,6":"002031","-1,-1,7,10,8,9":"001423","-1,-1,7,5,5,7":"003114","-1,-1,7,6,5,7":"003214","-1,-1,7,6,7,5":"003241","-1,-1,7,7,6,8":"002314","-1,-1,7,7,7,9":"001114","-1,-1,7,8,6,7":"002413","-1,-1,7,8,7,8":"001324","-1,-1,7,8,7,9":"001214","-1,-1,7,9,0,8":"001302","-1,-1,8,10,11,9":"001342","-1,-1,8,10,9,11":"001324","-1,-1,8,11,9,10":"001423","-1,-1,8,6,6,6":"003111","-1,-1,8,6,6,8":"003114","-1,-1,8,7,6,8":"003214","-1,-1,8,7,7,6":"004231","-1,-1,8,8,7,6":"003421","-1,-1,8,8,8,11":"001114","-1,-1,8,8,8,9":"001112","-1,-1,8,9,8,10":"001214","-1,-1,9,11,12,10":"001342","-1,-1,9,11,9,11":"001314","-1,-1,9,7,7,9":"003114","-1,-1,9,8,10,9":"002143","-1,-1,9,8,9,7":"003241","-1,-1,9,9,10,0":"001120","-1,-1,9,9,10,10":"001123","-1,-1,9,9,8,9":"002314","-1,-1,9,9,9,10":"001112","-1,0,0,-1,3,0":"000010","-1,0,1,0,1,-1":"002030","-1,0,1,0,2,3":"001023","-1,0,1,2,1,-1":"001320","-1,0,1,2,1,2":"001324","-1,0,1,2,1,3":"001213","-1,0,1,2,2,3":"001234","-1,0,2,0,1,0":"002010","-1,0,2,0,2,0":"002030","-1,0,2,0,3,0":"002030","-1,0,2,1,1,0":"003120","-1,0,2,1,2,0":"002130","-1,0,2,2,-1,0":"002300","-1,0,2,2,0,0":"002300","-1,0,2,2,1,0":"002310","-1,0,2,2,1,2":"002314","-1,0,2,2,1,3":"002314","-1,0,2,2,2,0":"001230","-1,0,2,2,2,2":"001111","-1,0,2,2,2,3":"001112","-1,0,2,2,2,4":"001114","-1,0,2,2,2,5":"001114","-1,0,2,2,3,0":"001230","-1,0,2,4,0,0":"001400","-1,0,2,4,1,0":"002410","-1,0,2,4,1,3":"002413","-1,0,2,4,2,0":"001320","-1,0,2,4,2,3":"001312","-1,0,2,5,5,5":"001444","-1,0,3,0,2,1":"003021","-1,0,3,2,2,1":"004231","-1,0,3,2,2,3":"002113","-1,0,5,5,5,5":"001111","-1,0,5,6,4,5":"002413","-1,0,5,6,6,5":"001231","-1,0,7,8,7,8":"001324","-1,0,7,9,10,8":"001342","-1,0,7,9,10,9":"001243","-1,0,7,9,8,10":"001324","-1,0,7,9,8,9":"001324","-1,0,7,9,9,9":"001333","-1,0,9,9,0,0":"001200","-1,1,0,1,1,1":"010234","-1,1,0,3,1,1":"010423","-1,1,1,3,1,2":"011312","-1,1,1,3,3,3":"011333","-1,1,2,0,2,0":"012030","-1,1,2,1,2,-1":"013240","-1,1,2,1,3,-1":"012130","-1,1,2,1,3,4":"012134","-1,1,2,3,2,-1":"012430","-1,1,2,3,2,3":"012324","-1,1,2,3,2,4":"012324","-1,1,3,-1,2,3":"013024","-1,1,3,1,2,1":"013121","-1,1,3,1,3,1":"013141","-1,1,3,1,4,1":"013141","-1,1,3,2,2,1":"014231","-1,1,3,2,3,1":"013241","-1,1,3,3,-1,1":"012301","-1,1,3,3,1,1":"012311","-1,1,3,3,2,1":"013421","-1,1,3,3,2,3":"013324","-1,1,3,3,3,1":"012341","-1,1,3,3,3,3":"013333","-1,1,3,3,4,1":"012341","-1,1,3,5,2,1":"013421","-1,1,3,5,3,1":"012431","-1,1,4,1,3,2":"014132","-1,1,4,3,3,-1":"014230","-1,1,4,3,3,2":"014332","-1,1,4,3,3,4":"014234","-1,10,10,10,10,11":"011112","-1,10,10,10,8,8":"023411","-1,10,11,12,10,11":"012413","-1,10,11,12,11,-1":"012430","-1,10,12,11,11,10":"014231","-1,10,12,11,12,10":"013241","-1,10,12,12,12,12":"013334","-1,10,13,10,12,11":"014132","-1,10,8,-1,8,9":"041023","-1,10,8,10,10,10":"021344","-1,10,8,10,8,10":"021314","-1,10,8,9,8,10":"031214","-1,10,9,0,10,10":"021034","-1,10,9,10,0,9":"031402","-1,10,9,7,10,7":"032141","-1,10,9,8,8,-1":"032110","-1,11,10,11,9,0":"032410","-1,11,10,12,9,-1":"032410","-1,11,10,8,11,8":"032141","-1,11,10,9,9,-1":"032110","-1,11,11,11,11,12":"011112","-1,11,11,11,9,9":"023411","-1,11,11,13,13,12":"011342","-1,11,12,13,12,-1":"012430","-1,11,13,12,12,11":"014231","-1,11,14,11,13,12":"014132","-1,11,9,-1,9,10":"041023","-1,11,9,10,9,11":"031214","-1,11,9,11,11,11":"021344","-1,12,10,-1,10,11":"041023","-1,12,10,12,12,12":"021344","-1,12,10,9,12,-1":"032140","-1,12,10,9,9,-1":"042110","-1,12,11,-1,12,12":"021034","-1,12,11,10,10,-1":"032110","-1,12,11,11,10,-1":"042310","-1,12,11,12,12,12":"021333","-1,12,11,9,12,9":"032141","-1,12,12,12,10,10":"023411","-1,13,11,-1,11,12":"041023","-1,13,11,10,10,-1":"042110","-1,13,11,13,13,-1":"021340","-1,13,12,10,13,10":"032141","-1,13,12,13,11,-1":"032410","-1,13,12,13,11,0":"032410","-1,13,12,13,13,13":"021333","-1,14,11,11,12,14":"031124","-1,14,13,11,14,11":"032141","-1,2,0,-1,0,1":"030002","-1,2,0,2,0,2":"020304","-1,2,0,2,2,2":"010234","-1,2,0,3,0,2":"010302","-1,2,1,-1,2,2":"021034","-1,2,1,0,0,-1":"021000","-1,2,1,1,0,-1":"031200","-1,2,1,1,4,3":"021143","-1,2,1,2,0,1":"031402","-1,2,1,2,0,2":"021304","-1,2,1,2,0,3":"021304","-1,2,1,2,2,2":"021334","-1,2,2,2,0,0":"012300","-1,2,3,1,3,1":"023141","-1,2,3,2,3,-1":"013240","-1,2,3,2,4,-1":"012130","-1,2,3,2,4,5":"012134","-1,2,3,4,3,-1":"012430","-1,2,3,4,3,4":"012324","-1,2,3,4,3,5":"012324","-1,2,4,2,5,2":"013141","-1,2,4,3,3,2":"014231","-1,2,4,3,4,2":"013241","-1,2,4,4,-1,2":"012301","-1,2,4,4,2,2":"012311","-1,2,4,4,3,2":"013421","-1,2,4,4,3,4":"013324","-1,2,4,4,4,2":"012341","-1,2,4,4,4,4":"013333","-1,2,4,4,5,2":"012341","-1,2,4,6,3,2":"013421","-1,2,4,6,4,2":"012431","-1,2,5,2,4,3":"014132","-1,2,5,4,4,3":"014332","-1,2,5,4,4,5":"014234","-1,3,0,0,1,3":"030014","-1,3,0,0,3,0":"010030","-1,3,0,0,3,3":"010023","-1,3,0,3,4,3":"010243","-1,3,0,5,4,3":"010432","-1,3,1,-1,1,2":"041023","-1,3,1,0,0,-1":"031000","-1,3,1,0,1,3":"032014","-1,3,1,0,3,3":"021034","-1,3,1,1,1,1":"031111","-1,3,1,2,1,3":"031214","-1,3,1,3,3,3":"021344","-1,3,1,3,4,-1":"021340","-1,3,2,0,0,0":"032000","-1,3,2,0,1,0":"032010","-1,3,2,0,3,0":"021030","-1,3,2,1,1,-1":"032110","-1,3,2,2,1,0":"042310","-1,3,2,3,-1,4":"021304","-1,3,2,3,1,0":"032410","-1,3,3,0,1,1":"034011","-1,3,3,0,4,4":"012034","-1,3,3,3,1,1":"023411","-1,3,3,5,3,5":"011314","-1,3,3,5,4,5":"011324","-1,3,3,5,5,5":"011333","-1,3,4,2,4,2":"023141","-1,3,4,3,4,-1":"013240","-1,3,4,3,5,-1":"012130","-1,3,4,3,5,6":"012134","-1,3,4,5,4,-1":"012430","-1,3,4,5,4,5":"012324","-1,3,4,5,4,6":"012324","-1,3,5,3,4,3":"013121","-1,3,5,3,5,3":"013141","-1,3,5,3,6,3":"013141","-1,3,5,4,4,3":"014231","-1,3,5,5,-1,3":"012301","-1,3,5,5,3,3":"012311","-1,3,5,5,4,5":"013324","-1,3,5,5,5,3":"012341","-1,3,5,5,5,5":"013334","-1,3,5,5,6,3":"012341","-1,3,5,7,4,3":"013421","-1,3,5,7,5,3":"012431","-1,3,6,3,5,4":"014132","-1,3,6,5,5,-1":"014230","-1,3,6,5,5,4":"014332","-1,3,6,5,5,6":"014234","-1,4,2,-1,2,3":"041023","-1,4,2,1,4,-1":"032140","-1,4,2,3,2,4":"031214","-1,4,2,4,4,4":"021344","-1,4,3,-1,4,4":"021034","-1,4,3,0,0,1":"043001","-1,4,3,1,1,1":"043111","-1,4,3,1,4,1":"032141","-1,4,3,2,0,1":"043201","-1,4,3,3,1,-1":"042310","-1,4,3,3,2,-1":"042310","-1,4,3,4,2,-1":"032410","-1,4,4,4,2,2":"023411","-1,4,4,4,3,5":"023314","-1,4,4,6,4,5":"011312","-1,4,4,6,4,6":"011314","-1,4,4,6,5,6":"011324","-1,4,4,6,6,5":"011342","-1,4,4,6,6,6":"011333","-1,4,4,6,7,5":"011342","-1,4,4,6,7,6":"011243","-1,4,4,6,7,7":"011234","-1,4,5,3,5,3":"023141","-1,4,5,4,5,-1":"013240","-1,4,5,4,6,-1":"012130","-1,4,5,4,6,7":"012134","-1,4,5,6,5,-1":"012430","-1,4,5,6,5,6":"012324","-1,4,5,6,5,7":"012324","-1,4,6,4,5,4":"013121","-1,4,6,4,6,4":"013141","-1,4,6,4,7,4":"013141","-1,4,6,5,5,4":"014231","-1,4,6,5,6,4":"013241","-1,4,6,6,-1,4":"012301","-1,4,6,6,4,0":"013420","-1,4,6,6,4,4":"012311","-1,4,6,6,5,4":"013421","-1,4,6,6,5,6":"013324","-1,4,6,6,6,4":"012341","-1,4,6,6,6,6":"013333","-1,4,6,6,7,4":"012341","-1,4,6,8,5,4":"013421","-1,4,6,8,6,4":"012431","-1,4,7,4,6,5":"014132","-1,4,7,6,6,5":"014332","-1,4,7,6,6,7":"014234","-1,5,0,0,3,5":"030014","-1,5,3,-1,3,4":"041023","-1,5,3,2,3,0":"042130","-1,5,3,2,5,-1":"032140","-1,5,3,4,3,5":"031214","-1,5,3,5,3,4":"031412","-1,5,3,5,5,5":"021344","-1,5,4,2,2,2":"043111","-1,5,4,2,3,2":"043121","-1,5,4,2,5,2":"032141","-1,5,4,3,3,-1":"032110","-1,5,4,4,2,-1":"042310","-1,5,4,4,3,-1":"042310","-1,5,4,5,-1,6":"021304","-1,5,4,5,3,-1":"032410","-1,5,5,7,5,6":"011312","-1,5,5,7,5,7":"011314","-1,5,5,7,6,6":"011423","-1,5,5,7,6,7":"011324","-1,5,5,7,7,6":"011342","-1,5,5,7,7,7":"011333","-1,5,5,7,8,8":"011344","-1,5,6,4,6,4":"023141","-1,5,6,5,7,-1":"012130","-1,5,6,5,7,8":"012134","-1,5,6,7,6,-1":"012430","-1,5,6,7,6,7":"012324","-1,5,6,7,6,8":"012324","-1,5,7,5,6,0":"014230","-1,5,7,5,6,5":"013121","-1,5,7,5,8,5":"013141","-1,5,7,6,6,5":"014231","-1,5,7,7,-1,5":"012301","-1,5,7,7,5,5":"012311","-1,5,7,7,6,0":"013420","-1,5,7,7,6,7":"013324","-1,5,7,7,7,0":"012340","-1,5,7,7,7,5":"012341","-1,5,7,7,7,7":"013334","-1,5,7,7,8,5":"012341","-1,5,7,9,6,5":"013421","-1,5,7,9,7,5":"012431","-1,5,8,5,7,6":"014132","-1,5,8,7,7,6":"014332","-1,5,8,7,7,8":"014234","-1,6,4,-1,4,5":"041023","-1,6,4,-1,6,6":"021034","-1,6,4,3,3,-1":"043120","-1,6,4,3,6,-1":"032140","-1,6,4,5,4,6":"031214","-1,6,4,6,6,6":"021344","-1,6,5,0,6,6":"021034","-1,6,5,3,3,3":"043111","-1,6,5,3,4,3":"043121","-1,6,5,3,6,3":"032141","-1,6,5,4,4,-1":"032110","-1,6,5,5,4,-1":"042310","-1,6,5,6,6,6":"021334","-1,6,6,6,4,4":"023411","-1,6,6,6,5,7":"022314","-1,6,6,8,6,7":"011312","-1,6,6,8,6,8":"011314","-1,6,6,8,7,7":"011423","-1,6,6,8,7,8":"011324","-1,6,6,8,8,7":"011342","-1,6,6,8,8,8":"011333","-1,6,6,8,9,8":"011243","-1,6,6,8,9,9":"011234","-1,6,7,5,7,5":"023141","-1,6,7,6,7,-1":"013240","-1,6,7,6,8,9":"012134","-1,6,7,8,7,-1":"012430","-1,6,7,8,7,8":"012324","-1,6,7,8,7,9":"012324","-1,6,8,10,7,6":"013421","-1,6,8,10,8,6":"012431","-1,6,8,6,7,6":"013121","-1,6,8,6,8,6":"013141","-1,6,8,6,9,6":"013141","-1,6,8,7,7,6":"014231","-1,6,8,7,8,6":"013241","-1,6,8,7,8,8":"013244","-1,6,8,8,-1,6":"012301","-1,6,8,8,6,6":"012311","-1,6,8,8,7,6":"013421","-1,6,8,8,7,8":"013324","-1,6,8,8,8,6":"012341","-1,6,8,8,8,8":"013333","-1,6,8,8,9,6":"012341","-1,6,9,6,8,7":"014132","-1,6,9,8,8,7":"014332","-1,6,9,8,8,9":"014234","-1,7,0,7,7,8":"010234","-1,7,10,7,9,8":"014132","-1,7,10,9,9,-1":"014230","-1,7,5,-1,5,6":"041023","-1,7,5,4,4,-1":"042110","-1,7,5,6,5,7":"031214","-1,7,5,7,7,7":"021344","-1,7,6,-1,7,7":"021034","-1,7,6,4,4,4":"043111","-1,7,6,4,5,4":"043121","-1,7,6,4,7,4":"032141","-1,7,6,5,5,-1":"032110","-1,7,6,6,5,-1":"042310","-1,7,6,7,5,-1":"032410","-1,7,7,7,10,10":"011144","-1,7,7,7,5,5":"023411","-1,7,7,9,10,10":"011234","-1,7,7,9,7,8":"011312","-1,7,7,9,9,8":"011342","-1,7,8,6,8,-1":"023140","-1,7,8,7,8,-1":"013240","-1,7,8,7,9,-1":"012130","-1,7,8,9,7,8":"012413","-1,7,8,9,8,-1":"012430","-1,7,9,8,9,9":"013244","-1,7,9,9,8,7":"013421","-1,7,9,9,9,7":"012341","-1,7,9,9,9,9":"013333","-1,8,0,10,9,7":"020431","-1,8,0,10,9,8":"010432","-1,8,10,0,9,8":"014032","-1,8,10,10,10,8":"012341","-1,8,10,10,9,8":"013421","-1,8,11,8,10,9":"014132","-1,8,6,-1,6,7":"041023","-1,8,6,0,6,8":"031024","-1,8,6,7,6,8":"031214","-1,8,6,8,8,8":"021344","-1,8,7,0,8,8":"021034","-1,8,7,5,6,5":"043121","-1,8,7,5,8,5":"032141","-1,8,7,6,6,-1":"032110","-1,8,7,7,6,-1":"042310","-1,8,8,10,10,10":"011333","-1,8,8,10,10,9":"011342","-1,8,8,10,11,10":"011243","-1,8,8,10,11,11":"011234","-1,8,8,10,9,10":"011324","-1,8,8,10,9,9":"011423","-1,8,9,10,9,-1":"012430","-1,9,10,11,10,-1":"012430","-1,9,10,11,9,10":"012413","-1,9,10,9,10,-1":"013240","-1,9,10,9,11,0":"012130","-1,9,11,10,11,11":"013244","-1,9,11,11,11,11":"013333","-1,9,12,9,11,10":"014132","-1,9,7,-1,7,8":"041023","-1,9,7,6,6,-1":"042110","-1,9,7,6,9,-1":"032140","-1,9,7,8,7,9":"031214","-1,9,7,9,9,9":"021344","-1,9,8,6,6,6":"043111","-1,9,8,6,9,6":"032141","-1,9,8,7,7,-1":"032110","-1,9,8,7,7,0":"043120","-1,9,8,9,7,-1":"032410","-1,9,9,11,10,10":"011423","-1,9,9,11,11,11":"011333","-1,9,9,11,12,11":"011243","-1,9,9,11,12,12":"011344","-1,9,9,9,7,7":"023411","0,1,0,0,3,0":"010030","0,1,0,1,3,0":"010240","0,1,2,0,-1,0":"012000","0,1,2,0,2,0":"012030","0,1,2,3,3,3":"012333","0,10,12,11,12,10":"013241","0,2,0,0,0,0":"020000","0,2,0,0,0,2":"020004","0,2,0,1,0,0":"020100","0,2,0,1,0,2":"020103","0,2,0,2,0,0":"020300","0,2,1,0,0,0":"021000","0,2,1,1,0,0":"031200","0,2,2,-1,0,0":"023000","0,2,2,0,0,0":"023000","0,2,2,0,2,0":"012030","0,2,2,0,3,0":"023040","0,2,2,0,3,2":"012043","0,2,2,1,0,0":"023100","0,2,2,1,0,2":"023104","0,2,2,1,2,0":"023140","0,2,2,2,0,0":"012300","0,2,2,4,2,3":"011312","0,2,2,4,2,4":"011314","0,2,2,4,3,3":"011423","0,2,2,4,4,3":"011342","0,2,2,4,5,3":"011342","0,2,2,4,5,5":"011234","0,2,4,0,0,0":"024000","0,2,4,1,0,0":"024100","0,2,4,4,0,0":"023400","0,3,0,1,1,0":"040120","0,3,2,1,1,0":"043120","0,7,9,9,7,7":"013411","0,9,9,9,0,0":"012300","0,9,9,9,9,10":"011112","1,-1,0,1,0,1":"100203","1,-1,0,1,1,1":"100234","1,-1,1,1,0,-1":"102300","1,-1,1,1,1,-1":"203330","1,-1,3,2,3,1":"103241","1,0,0,2,1,0":"100320","1,0,1,2,0,1":"102403","1,0,1,2,2,-1":"102340","1,1,1,3,4,1":"111341","1,1,3,3,1,1":"113411","1,2,1,1,4,1":"121141","1,2,1,2,4,1":"121341","1,2,3,1,-1,1":"123101","1,2,3,1,3,1":"123141","1,3,1,1,1,1":"131111","1,3,1,1,1,3":"131114","1,3,1,2,1,1":"131211","1,3,1,2,1,3":"131214","1,3,1,3,1,1":"131411","1,3,2,1,1,1":"132111","1,3,2,2,1,1":"142311","1,3,3,-1,1,1":"134011","1,3,3,-1,1,3":"123014","1,3,3,1,1,1":"134111","1,3,3,1,3,1":"123141","1,3,3,2,1,1":"134211","1,3,3,2,3,1":"133241","1,3,3,3,1,1":"123411","1,3,5,1,1,1":"134111","1,3,5,2,1,1":"134211","1,3,5,5,1,1":"123411","1,4,1,2,2,1":"141231","1,4,3,2,2,1":"143221","10,-1,9,10,10,10":"201333","10,10,12,10,11,10":"113121","10,10,12,10,12,10":"113141","10,10,12,10,13,10":"113141","10,10,12,12,10,10":"113411","10,10,12,12,11,10":"113421","10,10,12,12,13,10":"112341","10,10,9,10,10,10":"221334","10,11,12,10,12,10":"123141","10,12,10,10,10,10":"131111","10,12,10,10,10,12":"131114","10,12,10,11,10,10":"131211","10,12,10,11,10,12":"131214","10,12,10,12,10,10":"131411","10,12,11,10,10,10":"132111","10,12,11,11,12,10":"132241","10,12,12,10,10,10":"134111","10,12,12,11,10,10":"134211","10,12,12,12,10,10":"123411","10,8,-1,10,9,-1":"310420","10,9,10,9,10,-1":"213140","10,9,8,7,7,-1":"432110","11,-1,10,12,11,-1":"201430","11,-1,11,12,10,-1":"203410","11,10,-1,10,11,-1":"310240","11,10,11,0,0,9":"324001","11,10,11,10,-1,-1":"314200","11,10,9,8,8,-1":"432110","11,11,10,11,11,11":"221334","11,11,11,13,14,11":"111341","11,11,13,11,12,11":"113121","11,11,13,11,13,11":"113141","11,11,13,11,14,11":"113141","11,11,13,12,13,11":"113241","11,11,13,13,11,11":"113411","11,11,13,13,12,11":"113421","11,11,13,13,14,11":"112341","11,13,11,11,11,11":"141111","11,13,11,11,11,13":"131114","11,13,11,12,11,11":"131211","11,13,11,12,11,13":"131214","11,13,11,13,11,11":"131411","11,13,12,11,11,11":"132111","11,13,13,11,11,11":"134111","11,13,13,11,13,11":"123141","11,13,13,13,11,11":"123411","11,8,8,10,11,-1":"311240","11,9,-1,11,10,-1":"310420","12,-1,11,12,11,-1":"201310","12,-1,12,13,13,-1":"102340","12,10,-1,12,11,-1":"310420","12,10,9,9,-1,-1":"431200","12,11,10,9,9,0":"432110","13,11,-1,13,12,-1":"310420","13,11,10,10,-1,-1":"421100","13,11,13,0,13,13":"213044","13,11,13,13,0,-1":"213400","13,12,11,10,10,-1":"432110","14,11,11,13,14,-1":"311240","14,13,12,11,11,-1":"432110","2,-1,1,2,1,-1":"201310","2,-1,1,2,2,2":"201334","2,-1,2,2,2,-1":"203330","2,-1,2,3,1,-1":"203410","2,-1,2,3,3,-1":"102340","2,-1,4,3,4,2":"103241","2,0,-1,2,1,-1":"200310","2,0,2,1,2,0":"203140","2,0,2,2,1,0":"203410","2,1,-1,1,2,2":"310244","2,2,0,1,0,2":"230104","2,2,2,4,5,2":"111341","2,2,4,2,3,2":"113121","2,2,4,2,4,2":"113141","2,2,4,2,5,2":"113141","2,2,4,3,3,2":"114231","2,2,4,3,4,2":"113241","2,2,4,4,2,2":"113411","2,2,4,4,3,2":"113421","2,2,4,4,4,2":"112341","2,2,4,4,5,2":"112341","2,3,2,2,5,2":"121141","2,3,2,3,5,2":"121341","2,3,4,2,-1,2":"123101","2,3,4,2,4,2":"123141","2,4,2,2,2,2":"131111","2,4,2,2,2,4":"121113","2,4,2,3,2,2":"131211","2,4,2,3,2,4":"131214","2,4,2,4,2,2":"131411","2,4,3,2,2,2":"132111","2,4,3,3,2,2":"142311","2,4,4,-1,2,2":"134011","2,4,4,2,2,2":"134111","2,4,4,2,2,4":"123114","2,4,4,2,4,2":"123141","2,4,4,3,2,2":"134211","2,4,4,3,4,2":"133241","2,4,4,4,2,2":"123411","2,4,6,2,2,2":"134111","2,4,6,3,2,2":"134211","2,4,6,6,2,2":"123411","2,5,2,3,3,2":"141231","2,5,4,3,3,2":"143221","3,-1,-1,3,2,1":"300421","3,-1,2,3,2,0":"301420","3,-1,2,3,3,3":"201344","3,-1,3,3,2,-1":"203410","3,-1,3,4,2,-1":"203410","3,-1,3,4,4,-1":"102340","3,-1,5,4,4,-1":"104230","3,0,0,0,0,1":"300001","3,0,0,0,3,3":"100023","3,0,0,2,0,3":"200103","3,0,0,3,3,1":"200341","3,1,-1,3,2,-1":"310420","3,1,-1,3,2,0":"310420","3,1,0,0,3,2":"310042","3,1,0,0,3,3":"210034","3,1,0,2,3,3":"310244","3,2,0,0,0,0":"210000","3,2,0,0,0,1":"320001","3,2,0,0,0,2":"320001","3,2,0,0,0,3":"210003","3,2,1,0,0,-1":"321000","3,2,1,0,0,1":"431002","3,2,3,2,3,-1":"213140","3,3,0,0,1,1":"230011","3,3,0,0,1,3":"230014","3,3,2,0,0,0":"231000","3,3,2,3,3,3":"221334","3,3,3,5,6,3":"111341","3,3,5,3,4,3":"113121","3,3,5,3,6,3":"113141","3,3,5,4,4,3":"114231","3,3,5,4,5,3":"113241","3,3,5,5,3,3":"113411","3,3,5,5,4,3":"113421","3,3,5,5,6,3":"112341","3,4,3,3,6,3":"121141","3,4,3,4,6,3":"121341","3,4,5,3,-1,3":"123101","3,4,5,3,5,3":"123141","3,5,3,3,3,3":"131111","3,5,3,3,3,5":"131114","3,5,3,4,3,3":"131211","3,5,3,4,3,5":"131214","3,5,3,5,3,3":"131411","3,5,4,3,3,3":"132111","3,5,4,4,3,3":"142311","3,5,5,-1,3,3":"134011","3,5,5,3,3,3":"134111","3,5,5,3,5,3":"123141","3,5,5,4,3,3":"134211","3,5,5,4,5,3":"133241","3,5,5,5,3,3":"123411","3,5,7,3,3,3":"134111","3,5,7,4,3,3":"134211","3,5,7,7,3,3":"123411","3,6,3,4,4,3":"141231","3,6,5,4,4,3":"143221","4,-1,2,4,3,2":"301421","4,-1,3,4,3,4":"201314","4,-1,3,4,4,-1":"201340","4,-1,3,5,4,-1":"201430","4,-1,4,4,3,-1":"203410","4,-1,4,4,4,-1":"203330","4,-1,4,5,3,-1":"203410","4,-1,4,5,5,0":"102340","4,-1,6,5,5,-1":"104230","4,1,1,1,0,2":"411203","4,2,-1,3,4,-1":"310240","4,2,-1,4,3,-1":"310420","4,3,-1,3,4,-1":"310240","4,3,1,1,1,-1":"321110","4,3,2,1,1,-1":"432110","4,3,4,3,4,-1":"213140","4,4,3,4,4,4":"221334","4,4,4,6,7,4":"111341","4,4,6,4,7,4":"113141","4,4,6,5,5,4":"114231","4,4,6,5,6,4":"113241","4,4,6,6,4,4":"113411","4,4,6,6,5,4":"113421","4,4,6,6,6,4":"112341","4,4,6,6,7,4":"112341","4,5,4,4,7,4":"121141","4,5,4,5,7,4":"121341","4,5,6,4,-1,4":"123101","4,5,6,4,6,4":"123141","4,6,4,4,4,4":"131111","4,6,4,4,4,6":"131114","4,6,4,5,4,4":"131211","4,6,4,5,4,6":"131214","4,6,4,6,4,4":"131411","4,6,5,4,4,4":"132111","4,6,5,5,4,4":"142311","4,6,6,-1,4,4":"134011","4,6,6,-1,4,6":"123014","4,6,6,4,4,4":"134111","4,6,6,4,4,6":"123114","4,6,6,4,6,4":"123141","4,6,6,5,4,4":"134211","4,6,6,5,6,4":"133241","4,6,6,6,4,4":"123411","4,6,8,4,4,4":"134111","4,6,8,5,4,4":"134211","4,6,8,8,4,4":"123411","4,7,4,5,5,4":"141231","4,7,6,5,5,4":"143221","5,-1,4,5,4,-1":"201310","5,-1,4,5,5,5":"201334","5,-1,4,6,5,-1":"201430","5,-1,5,5,4,-1":"203410","5,-1,7,6,6,5":"104231","5,4,2,0,0,0":"431000","5,4,3,2,2,-1":"432110","5,5,4,5,5,5":"221334","5,5,5,7,8,5":"111341","5,5,7,5,7,5":"113141","5,5,7,5,8,5":"113141","5,5,7,6,6,5":"114231","5,5,7,6,7,5":"113241","5,5,7,7,5,5":"113411","5,5,7,7,6,5":"113421","5,5,7,7,8,5":"112341","5,6,7,5,7,5":"123141","5,6,7,5,8,5":"123141","5,7,-1,6,7,5":"130241","5,7,5,5,5,5":"131111","5,7,5,5,5,7":"131114","5,7,5,6,5,5":"131211","5,7,5,6,5,7":"131214","5,7,5,7,5,5":"131411","5,7,6,5,5,5":"132111","5,7,6,6,5,5":"142311","5,7,7,5,5,5":"134111","5,7,7,5,7,5":"123141","5,7,7,6,5,5":"134211","5,7,7,7,5,5":"133411","6,-1,5,6,6,6":"201334","6,-1,6,6,5,-1":"203410","6,-1,6,7,5,0":"203410","6,-1,6,7,7,-1":"102340","6,3,3,5,6,-1":"311240","6,4,-1,5,6,-1":"310240","6,4,-1,5,6,4":"310241","6,4,-1,6,5,-1":"310420","6,5,0,0,6,6":"210034","6,5,3,3,3,-1":"431110","6,5,4,3,3,-1":"432110","6,5,6,5,6,-1":"213140","6,6,6,8,9,6":"111341","6,6,8,6,7,6":"113121","6,6,8,6,9,6":"113141","6,6,8,7,8,6":"113241","6,6,8,8,6,6":"113411","6,6,8,8,7,6":"113421","6,6,8,8,9,6":"112341","6,7,8,6,8,6":"123141","6,8,-1,7,8,6":"130240","6,8,6,6,6,6":"131111","6,8,6,6,6,8":"131114","6,8,6,7,6,6":"131211","6,8,6,7,6,8":"131214","6,8,6,8,6,6":"131411","6,8,7,6,6,6":"132111","6,8,7,7,6,6":"142311","6,8,8,6,6,6":"134111","6,8,8,6,8,6":"123141","6,8,8,7,6,6":"134211","6,8,8,8,6,6":"123411","6,9,8,6,7,6":"143121","7,-1,7,7,6,-1":"203410","7,-1,7,8,6,-1":"203410","7,-1,7,8,8,-1":"102340","7,-1,9,8,8,-1":"104230","7,-1,9,8,9,-1":"103240","7,10,9,7,8,7":"143121","7,4,4,6,4,5":"411312","7,5,-1,7,6,-1":"310420","7,5,0,6,7,-1":"310240","7,6,-1,6,7,7":"310244","7,7,6,7,7,7":"221334","7,7,7,9,10,7":"111341","7,7,9,7,10,7":"113141","7,7,9,7,8,7":"113121","7,7,9,7,9,7":"113141","7,7,9,8,8,7":"114231","7,7,9,8,9,7":"113241","7,7,9,9,10,7":"112341","7,8,9,7,10,7":"123141","7,8,9,7,9,7":"123141","7,9,7,7,10,7":"131141","7,9,7,7,7,7":"131111","7,9,7,7,7,9":"131114","7,9,7,8,7,7":"131211","7,9,7,8,7,9":"131214","7,9,7,9,7,7":"131411","7,9,8,7,7,7":"132111","7,9,8,8,7,7":"142311","7,9,8,8,9,7":"132241","7,9,9,7,7,7":"134111","7,9,9,7,9,7":"123141","7,9,9,8,7,7":"134211","7,9,9,9,7,7":"123411","8,-1,10,9,10,8":"103241","8,-1,7,8,7,-1":"201310","8,-1,7,8,8,8":"201334","8,-1,7,9,8,-1":"201430","8,-1,8,9,7,0":"203410","8,-1,8,9,9,0":"102340","8,0,9,0,8,0":"103020","8,10,10,10,8,8":"123411","8,10,10,8,10,8":"123141","8,10,10,8,8,8":"134111","8,10,10,9,8,8":"134211","8,10,8,10,8,8":"131411","8,10,8,8,8,10":"131114","8,10,8,8,8,8":"131111","8,10,8,9,8,8":"131211","8,10,9,8,8,8":"132111","8,11,10,8,9,8":"143121","8,6,-1,8,7,-1":"310420","8,6,0,7,8,8":"310244","8,6,5,5,-1,-1":"421100","8,7,0,0,8,0":"210030","8,7,6,5,5,-1":"432110","8,7,8,7,8,8":"213144","8,8,10,10,10,10":"113333","8,8,10,10,11,8":"112341","8,8,10,10,8,8":"113411","8,8,10,8,10,8":"113141","8,8,10,8,11,8":"113141","8,8,10,8,9,8":"113121","8,8,10,9,10,8":"113241","8,8,10,9,9,8":"114231","8,8,7,8,8,8":"221334","8,8,8,10,11,8":"111341","8,9,10,8,10,8":"123141","8,9,10,8,11,8":"123141","9,-1,10,10,9,-1":"103420","9,-1,11,10,10,9":"104231","9,-1,11,10,11,9":"103241","9,-1,8,9,8,-1":"201310","9,-1,9,10,8,-1":"203410","9,-1,9,9,8,-1":"203410","9,-1,9,9,9,-1":"203330","9,11,10,9,9,9":"132111","9,11,11,10,9,9":"134211","9,11,11,11,9,9":"123411","9,11,11,9,11,9":"123141","9,11,11,9,9,9":"134111","9,11,9,10,9,11":"131214","9,11,9,10,9,9":"131211","9,11,9,11,9,9":"131411","9,11,9,9,9,11":"131114","9,11,9,9,9,9":"141111","9,6,6,8,9,-1":"311240","9,7,-1,8,9,0":"310240","9,7,-1,9,8,-1":"310420","9,7,6,6,-1,9":"321104","9,8,-1,8,9,-1":"310240","9,8,6,6,6,7":"431112","9,8,6,6,6,9":"321114","9,8,7,-1,0,7":"431002","9,8,7,6,6,-1":"432110","9,8,8,6,6,6":"423111","9,8,9,8,-1,-1":"314200","9,9,11,10,10,9":"114231","9,9,11,10,11,9":"113241","9,9,11,11,10,9":"113421","9,9,11,11,11,9":"112341","9,9,11,11,12,9":"112341","9,9,11,11,9,9":"113411","9,9,11,9,10,9":"113121","9,9,11,9,11,9":"113141","9,9,11,9,12,9":"113141","9,9,8,9,9,9":"221334","9,9,9,11,12,9":"111341"};
+function fingersOf(frets){ if(!frets || frets.length!==6) return null; const s=FINGER_POS[frets.join(',')]; return s? s.split('').map(Number) : null; }
+
 function renderChartGrid(){
   const box=$('chartGrid'); if(!box) return;
   const root=NOTES[chartRoot];
@@ -2110,7 +2278,11 @@ function renderChartGrid(){
     const name=root+f[0];
     const notes=chordNotesOf(name);
     const fr=getFingering(name);
-    return '<div class="chartcard" onclick="openChartDetail('+fi+')"><button class="chartplay" onclick="event.stopPropagation();playChartFingering(['+fr.join(',')+'],this)" aria-label="'+esc(name)+'を鳴らす">'+SPEAKER_SVG+'</button><div class="drilldiag">'+diagramSVG(name,{scale:3})+'</div>'
+    /* v3.50 Item G: no speaker mark on grid cards — the diagram's white
+       area itself plays the main fingering (stopPropagation keeps the
+       card's detail navigation out); the name and notes still open the
+       detail view via the card's own onclick. */
+    return '<div class="chartcard" onclick="openChartDetail('+fi+')"><div class="drilldiag" onclick="event.stopPropagation();playChartFingering(['+fr.join(',')+'],this)">'+diagramSVG(name,{scale:3})+'</div>'
       +'<div class="chartname">'+esc(name)+(isEssentialChord(name)? '<span class="esschip">必須</span>':'')+'</div>'
       +(notes.length? '<div class="chartnotes">構成音：'+notes.join('・')+'</div>' : '')
       +'</div>';
@@ -2230,7 +2402,7 @@ function openChartDetail(fi){
   const alts=ALT_FINGERINGS[name];
   if(alts && alts.length){
     h+='<div class="gseclbl">別の押さえ方</div>';
-    h+='<div class="altgrid">'+alts.map(a=>'<div class="altitem"><div class="drilldiag altdd" onclick="playChartFingering(['+a.join(',')+'])">'+diagramSVG(name,{frets:a, scale:2})+'</div>'+pill(a)+'</div>').join('')+'</div>';
+    h+='<div class="altgrid">'+alts.map(a=>'<div class="altitem"><div class="drilldiag altdd" onclick="playChartFingering(['+a.join(',')+'])">'+diagramSVG(name,{frets:a, fingers:fingersOf(a), scale:2})+'</div>'+pill(a)+'</div>').join('')+'</div>';
   }
   openSheet(h);
 }
@@ -3663,7 +3835,7 @@ function renderSyncStatus(){
   else if(syncStatus==='synced'){ ttl='同期済み '+fmtTime(lastSyncAt)+'（タップで再同期）'; }
   else if(syncStatus==='syncing'){ ttl='同期中'; }
   else if(relayReady()){ ttl='未同期（タップで同期）'; }
-  else { ttl='この端末内に保存中（タップで設定へ）'; }
+  else { ttl='この端末内に保存中（タップでその他へ）'; }
   dot.style.background=ok? '#46a758' : '#e5484d';
   dot.title=ttl;
   const vs=$('val-sync'); if(vs) vs.textContent=syncValText();
