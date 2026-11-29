@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.54">
+<meta name="app-version" content="3.55">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -647,7 +647,7 @@ h3.subhead:first-child{ margin-top:8px; }
 </main>
 <div id="dsheet" onclick="if(event.target===this) closeDetail()"><div id="dcard"></div></div>
 <div id="bellpage"></div>
-<div id="lbox" onclick="closeLbox()"><img id="lboximg" alt=""><div style="margin-top:16px;text-align:center"><div id="lboxt" style="font-weight:700;font-size:1.05em"></div><div id="lboxa" style="color:var(--sub);font-size:.88em;margin-top:3px"></div><div style="color:var(--sub);font-size:.76em;margin-top:12px">タップで閉じる</div></div></div>
+<div id="lbox" onclick="closeLbox()"><img id="lboximg" alt=""><div style="margin-top:16px;text-align:center"><div id="lboxt" style="font-weight:700;font-size:1.05em"></div><div id="lboxa" style="color:var(--sub);font-size:.88em;margin-top:3px"></div><button id="lboxact" class="btn" style="display:none;margin-top:14px" onclick="event.stopPropagation();lboxAction()">サムネ写真にする</button><div style="color:var(--sub);font-size:.76em;margin-top:12px">タップで閉じる</div></div></div>
 <nav id="nav">
   <button data-v="rec" class="on" onclick="go('rec')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg><span>おすすめ</span></button>
   <button data-v="art" onclick="go('art')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span>図鑑</span></button>
@@ -657,7 +657,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.54';
+const APP_VERSION='3.55';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -972,9 +972,23 @@ function openLbox(id){
   img.onerror=function(){ img.onerror=null; img.src=c[7]; };
   img.src=bigArt(c[7]);
   $('lboxt').textContent=c[1]; $('lboxa').textContent=c[2]+(c[3]? ' ・ '+c[3]:'');
+  setLboxAction(null);
   $('lbox').classList.add('on');
 }
-function closeLbox(){ const b=$('lbox'); if(b) b.classList.remove('on'); }
+/* v3.55: the lightbox can carry one action button (#lboxact) — today
+   only the artist photo pool uses it (「サムネ写真にする」). Every other
+   opener clears it, and closeLbox clears it too, so the button never
+   leaks onto an unrelated image. A label with no fn renders disabled
+   (the 「いまのサムネ」 state). */
+let lboxActFn=null;
+function setLboxAction(label, fn){
+  lboxActFn=fn || null;
+  const b=$('lboxact'); if(!b) return;
+  if(label){ b.textContent=label; b.disabled=!fn; b.style.display=''; }
+  else { b.style.display='none'; b.disabled=false; }
+}
+function lboxAction(){ if(lboxActFn) lboxActFn(); }
+function closeLbox(){ const b=$('lbox'); if(b) b.classList.remove('on'); setLboxAction(null); }
 function starsHtml(id, cur){
   let h='<div class="stars" data-stars="'+id+'">';
   for(let i=1;i<=5;i++) h+='<button class="'+(cur>=i?'lit':'')+'" onclick="setRating(\''+id+'\',{stars:'+i+',s:\'heard\'})" aria-label="'+i+'つ星">★</button>';
@@ -1402,6 +1416,7 @@ function openArtistLbox(id){
   img.onerror=null; img.src=p;
   $('lboxt').textContent=rec.name_latin || a[1];
   $('lboxa').textContent=rec.name_kana || '';
+  setLboxAction(null);
   $('lbox').classList.add('on');
 }
 function layoutArtPage(){
@@ -1439,10 +1454,14 @@ function closeArtistPage(leaving){
    関係 (the v3.49 similar chips, unchanged) / インタビュー (only
    when the record carries interviews) / 公演 (only when CONCERTS
    has the artist). The page-end request button stays as before.
+   v3.55: a 写真 tab joins after 関係, present only when the record
+   carries a photo pool (photos: [{img, src}]); its cards ride the
+   same works-grid type, and a photo opened in the lightbox can be
+   promoted to the artist's thumbnail (portrait / portrait_src).
    The pager never free-scrolls (the zukan .dpager is
    overflow:hidden): tab taps jump it, and its height is fitted
    to the active panel. */
-const ART_DTABS = [['albums','アルバム'],['members','メンバー'],['relations','関係'],['interviews','インタビュー'],['concerts','公演']];
+const ART_DTABS = [['albums','アルバム'],['members','メンバー'],['relations','関係'],['photos','写真'],['interviews','インタビュー'],['concerts','公演']];
 const MODES = ['wide','def','compact','mini','micro'];
 const MODE_LABELS = { wide:'ワイド', def:'標準', compact:'コンパクト', mini:'ミニ', micro:'マイクロ' };
 function modeLabel(m){ return MODE_LABELS[m] || m; }
@@ -1460,6 +1479,7 @@ let artAlbumSort = 'old', artAlbumList = [];
 let artAlbumMode = 'def';
 try{ const mv = storeGet('music.albumMode'); if(MODES.indexOf(mv) >= 0) artAlbumMode = mv; }catch(e){}
 function worksListOf(rec){ return (Array.isArray(rec && rec.works_list)? rec.works_list: []).filter(w=>w && w.title); }
+function photosOf(rec){ return (Array.isArray(rec && rec.photos)? rec.photos: []).filter(p=>p && p.img); }
 function membersOf(rec){ return (Array.isArray(rec && rec.members)? rec.members: []).filter(m=>m && m.name); }
 function similarOf(rec){ return (Array.isArray(rec && rec.similar)? rec.similar: []).filter(s=>s && s.name); }
 function interviewsOf(rec){ return (Array.isArray(rec && rec.interviews)? rec.interviews: []).filter(x=>x && (typeof x === 'string'? x.trim(): (x.title || x.text || x.quote || x.url))); }
@@ -1507,6 +1527,75 @@ function buildAlbumsPanelHTML(rec, a){
   }
   return h;
 }
+/* v3.55: the 写真 tab — the record's photo pool in the albums tab's
+   works-grid type (same shelf form: mode seg + count row, figure.work
+   cards in the shared gallery). The card whose img is the current
+   portrait carries the いまのサムネ chip; tapping a card opens the
+   lightbox, where the photo can be promoted to the thumbnail. */
+let artPhotoList = [];
+function buildPhotosPanelHTML(rec){
+  const ph = photosOf(rec);
+  artPhotoList = ph;
+  const cur = String((rec && rec.portrait) || '');
+  let h = '<div class="worksreq shelf">'
+    + '<div class="wrrow"><span class="seg mini" role="group" aria-label="表示">'
+    + MODES.map(m=>'<button class="' + (artAlbumMode === m? 'on': '') + '" data-amode="' + m + '" aria-label="' + esc(modeLabel(m)) + '" onclick="artSetAlbumMode(\'' + m + '\')">' + modeIcon(m) + '</button>').join('')
+    + '</span><span class="wcount">写真 ' + ph.length + '枚</span></div>'
+    + '</div>';
+  h += '<div class="gallery wm-' + artAlbumMode + '" id="artPhotoGallery">'
+    + ph.map((p, i)=>{
+      const isCur = !!cur && p.img === cur;
+      const cap = (isCur || p.src)? '<figcaption><div class="nm">' + (p.src? esc(p.src): '') + (isCur? (p.src? ' ': '') + '<span class="mschip">いまのサムネ</span>': '') + '</div></figcaption>': '';
+      return '<figure class="work" onclick="openPhotoLbox(' + i + ')">'
+        + '<div class="ph"><img src="' + esc(p.img) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'"></div>'
+        + cap + '</figure>';
+    }).join('')
+    + '</div>';
+  return h;
+}
+function openPhotoLbox(i){
+  const p = artPhotoList[i]; if(!p || !p.img) return;
+  const img = $('lboximg'); if(!img) return;
+  img.onerror = null; img.src = p.img;
+  const a = artPageId? allArtists().find(x=>x[0]===artPageId): null;
+  const rec = Object.values(data.artists || {}).find(x=>x && x.id===artPageId) || {};
+  $('lboxt').textContent = a? a[1]: '';
+  $('lboxa').textContent = p.src || '';
+  if(rec.portrait && rec.portrait === p.img) setLboxAction('いまのサムネ', null);
+  else setLboxAction('サムネ写真にする', ()=>setArtistPortrait(i));
+  $('lbox').classList.add('on');
+}
+/* Promote a pooled photo to the artist's thumbnail. Same write path
+   as every other device-side edit (setRating and friends): mutate the
+   record in data.artists, bump its u so the item merge picks this
+   copy as the winner, saveLocal() — which schedules the Drive sync.
+   The detail page re-renders in place (same-artist open keeps the
+   reading position and the 写真 tab), and the index grid re-renders
+   from the same data when the page closes. */
+function setArtistPortrait(i){
+  const p = artPhotoList[i]; if(!p || !p.img || !artPageId) return;
+  const key = Object.keys(data.artists || {}).find(k=>{ const x = data.artists[k]; return x && x.id === artPageId; });
+  if(key == null) return;
+  const rec = data.artists[key];
+  rec.portrait = p.img;
+  rec.portrait_src = p.src || '';
+  rec.u = Date.now();
+  saveLocal();
+  closeLbox();
+  openArtist(artPageId);
+}
+function openMemberPhoto(i){
+  if(!artPageId) return;
+  const rec = Object.values(data.artists || {}).find(x=>x && x.id===artPageId) || {};
+  const m = membersOf(rec)[i]; if(!m || !m.img) return;
+  const img = $('lboximg'); if(!img) return;
+  img.onerror = null; img.src = m.img;
+  const a = allArtists().find(x=>x[0]===artPageId);
+  $('lboxt').textContent = m.name || '';
+  $('lboxa').textContent = ((a? a[1]: '') + (m.role? ' ・ ' + m.role: '')).trim();
+  setLboxAction(null);
+  $('lbox').classList.add('on');
+}
 function buildInterviewsPanelHTML(rec){
   return interviewsOf(rec).map(it=>{
     if(typeof it === 'string') return '<div class="areason" style="margin-bottom:10px">' + esc(it) + '</div>';
@@ -1522,8 +1611,9 @@ function buildInterviewsPanelHTML(rec){
 }
 function artPanelHTML(t, rec, a){
   if(t === 'albums') return buildAlbumsPanelHTML(rec, a);
-  if(t === 'members') return membersOf(rec).map(m=>'<div class="grow2"><span style="flex:1;min-width:0">' + esc(m.name) + '</span>' + (m.role? '<span class="ameta" style="margin-top:0">' + esc(m.role) + '</span>': '') + '</div>').join('');
+  if(t === 'members') return membersOf(rec).map((m, i)=>'<div class="grow2">' + (m.img? '<img src="' + esc(m.img) + '" alt="" loading="lazy" style="width:46px;height:46px;object-fit:cover;border-radius:10px;border:1px solid var(--line);flex:none;cursor:zoom-in" onclick="openMemberPhoto(' + i + ')" onerror="this.style.display=\'none\'">': '') + '<span style="flex:1;min-width:0">' + esc(m.name) + '</span>' + (m.role? '<span class="ameta" style="margin-top:0">' + esc(m.role) + '</span>': '') + '</div>').join('');
   if(t === 'relations') return '<div class="chiprow">' + similarOf(rec).map(s=>similarChipHtml(s.name)).join('') + '</div>';
+  if(t === 'photos') return buildPhotosPanelHTML(rec);
   if(t === 'interviews') return buildInterviewsPanelHTML(rec);
   if(t === 'concerts'){
     const con = CONCERTS.filter(x=>x.a===artPageId);
@@ -1540,6 +1630,7 @@ function openAlbumJacket(i){
   $('lboxt').textContent = w.title || '';
   const a = artPageId? allArtists().find(x=>x[0]===artPageId): null;
   $('lboxa').textContent = ((a? a[1]: '') + (w.year? ' ・ ' + w.year: '')).trim();
+  setLboxAction(null);
   $('lbox').classList.add('on');
 }
 function fitArtPager(){
@@ -1615,6 +1706,8 @@ function artSetAlbumMode(m){
   try{ storeSet('music.albumMode', m); }catch(e){}
   const g = $('artGallery');
   if(g) g.className = 'gallery wm-' + m;
+  const gp = $('artPhotoGallery');
+  if(gp) gp.className = 'gallery wm-' + m;
   const pg = $('artPager');
   if(pg && pg.querySelectorAll) pg.querySelectorAll('[data-amode]').forEach(b=>b.classList.toggle('on', b.getAttribute('data-amode') === m));
   scheduleArtFit();
@@ -1652,6 +1745,7 @@ function openArtist(id){
   if(worksListOf(rec).length || CATALOG.filter(c=>c[2]===a[1]).length || String(a[5] || '').trim()) present.push('albums');
   if(membersOf(rec).length) present.push('members');
   if(similarOf(rec).length) present.push('relations');
+  if(photosOf(rec).length) present.push('photos');
   if(interviewsOf(rec).length) present.push('interviews');
   if(CONCERTS.filter(x=>x.a===id).length) present.push('concerts');
   artTabsPresent = present;
@@ -1847,6 +1941,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.55','2026-11-29','アーティスト詳細に「写真」タブを追加（写真プールがある時だけ）。写真をタップで大きく見て、そのままサムネ写真に差し替えられる（今のサムネには「いまのサムネ」表示）。メンバータブでは個人写真があるメンバーに写真を表示。弾くタブの曲は、設定ポップアップから原曲キーを変更できるように（譜面のコードは移調されない）'],
  ['3.54','2026-11-29','アーティスト詳細「アルバム」タブの棚（並び順・大きさ切替・件数）が縦積みに崩れる問題を修正。詳細ページは開くたび先頭から表示。弾くタブの編集モードで、行頭の空コードスロットの周りに少し余白を追加。コード図のセーハのバーを細くし、フレット線が見えるように'],
  ['3.53','2026-11-29','アーティスト詳細を図鑑（v5.82.106）の型そのもので再構築：名前・プロフィールバンド（肖像＋事実表＋紹介文）を型から移植し、ピルタブ＋ページャ（アルバム／メンバー／関係／インタビュー／公演、データがあるものだけ表示）を導入。アルバムタブは図鑑の作品タブ型（並び替え・大きさ切替の棚＋グリッドカード＋必聴バッジ）'],
  ['3.52','2026-11-29','弾くタブの「曲を追加」を「曲をリクエスト」に変更：曲名・アーティスト・メモを送ると、Museが徹底的に調べてコード譜を作って届ける形に。曲リクエストは図鑑のリクエスト履歴とベルの通知にも並び、登録が完了した曲は履歴や通知からそのまま開ける'],
@@ -2633,14 +2728,25 @@ let tunerState={stream:null, src:null, raf:null, ctx:null, analyser:null, runnin
 function effectiveBpm(){ return Math.max(1, Math.round(playState.bpm*(playState.speedPct||100)/100)); }
 function effectiveScrollSpeed(){ return playState.scrollSpeed*(playState.speedPct||100)/100; }
 let metroTimer=null, metroBeat=0, metroCtx=null, scrollRaf=null, scrollLast=0, scrollPos=null, scrollLastWritten=null;
+/* v3.55: a built-in song's key can be corrected on the device; the
+   correction lives in songMeta as a key override and wins over the
+   shipped key — the same precedence songSections gives the body /
+   alignedBody overrides. Every reader goes through playSongById /
+   allPlaySongs, so the header meta, sounding key and diatonic row
+   all follow the corrected key. */
+function metaKeyOf(id){
+  const m=(data.songMeta||{})[id];
+  return (m && typeof m.key==='string' && m.key.trim())? m.key.trim(): '';
+}
 function allPlaySongs(){
   const out=[];
-  BUILTIN_SONGS.forEach(s=>out.push(Object.assign({}, s, {builtin:true})));
+  BUILTIN_SONGS.forEach(s=>{ const o=Object.assign({}, s, {builtin:true}); const mk=metaKeyOf(s.id); if(mk) o.key=mk; out.push(o); });
   Object.keys(data.songs||{}).forEach(id=>{ const s=data.songs[id]; if(s && !s.del) out.push(Object.assign({id:id}, s, {builtin:false})); });
   return out;
 }
 function playSongById(id){
-  const b=BUILTIN_SONGS.find(s=>s.id===id); if(b) return Object.assign({}, b, {builtin:true});
+  const b=BUILTIN_SONGS.find(s=>s.id===id);
+  if(b){ const o=Object.assign({}, b, {builtin:true}); const mk=metaKeyOf(id); if(mk) o.key=mk; return o; }
   const s=(data.songs||{})[id]; if(s && !s.del) return Object.assign({id:id}, s, {builtin:false});
   return null;
 }
@@ -3328,6 +3434,7 @@ function renderSong(){
   h+='<div class="ctlpop'+(ctlPopOpen?'':' off')+'" id="ctlPop">'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">カポ</span><span class="pstep"><button onclick="playAdjCapo(-1)">−</button><span class="pv"><b>'+playState.capo+'</b></span><button onclick="playAdjCapo(1)">＋</button></span></div>'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">かんたん</span><button class="ppill'+(playState.easy?' on':'')+'" onclick="playToggleEasy()">かんたん</button></div>'
+    +'<div class="ctlpop-row"><span class="ctlpop-lbl">原曲キー</span><button class="ppill" onclick="playOpenKeyPicker()">'+esc(song.key||'-')+'</button></div>'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">スクロール</span><input type="range" min="10" max="120" step="2" value="'+playState.scrollSpeed+'" oninput="playSetScrollSpeed(this.value)"></div>'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">Apple Music</span><a class="ppill ambtn" href="'+esc(playAmUrl(song))+'" target="_blank" rel="noopener" aria-label="Apple Musicで開く">♫</a></div>'
     +'</div>';
@@ -3346,6 +3453,40 @@ function renderSong(){
   if(insMarkCtx) showInsMark();
 }
 function playScrollToSec(i){ const wrap=$('sheetWrap'), t=$('psec-'+i); if(!wrap || !t) return; const wr=wrap.getBoundingClientRect(), r=t.getBoundingClientRect(); wrap.scrollTop=Math.max(0, wrap.scrollTop + (r.top - wr.top) - 6); if(playState.scrolling) scrollPos=wrap.scrollTop; }
+/* v3.55: correct the song's original key from the 設定 popup. This is
+   metadata only — the chart's chords are NOT transposed (that is what
+   移調 / カポ are for). Own songs update their data.songs record;
+   built-in songs store a songMeta key override (see metaKeyOf), which
+   the merge keeps like every other songMeta field. Either way the
+   write bumps u and rides saveLocal() into the Drive sync, and the
+   header meta / sounding key / diatonic row re-render from the new
+   key immediately. */
+const SONG_KEY_OPTIONS=[...NOTES, ...NOTES.map(n=>n+'m')];
+function playOpenKeyPicker(){
+  const song=playSongById(playState.openId); if(!song) return;
+  const cur=song.key||'';
+  const row=(label, keys)=>'<div class="playform"><label>'+label+'</label><div style="display:flex;flex-wrap:wrap;gap:6px">'+keys.map(k=>'<button class="ppill'+(cur===k?' on':'')+'" onclick="playSetSongKey(\''+k+'\')">'+k+'</button>').join('')+'</div></div>';
+  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">原曲キーを変更</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
+  h+='<div class="note" style="margin:6px 0 10px">キーはメタ情報の修正です。譜面のコードは移調されません（移調・カポとは別のものです）。</div>';
+  h+=row('メジャー', NOTES);
+  h+=row('マイナー', NOTES.map(n=>n+'m'));
+  openSheet(h);
+}
+function playSetSongKey(key){
+  const song=playSongById(playState.openId); if(!song) return;
+  const k=String(key||'').trim();
+  if(SONG_KEY_OPTIONS.indexOf(k)<0) return;
+  if(song.builtin){
+    const cur=(data.songMeta||{})[song.id]||{plays:0, last:0, u:0};
+    data.songMeta[song.id]=Object.assign({}, cur, {key:k, u:Date.now()});
+  }else{
+    const rec=(data.songs||{})[song.id]; if(!rec) return;
+    data.songs[song.id]=Object.assign({}, rec, {key:k, u:Date.now()});
+  }
+  saveLocal();
+  closeDetail();
+  renderSong();
+}
 function playAdjCapo(d){ playState.capo=Math.max(0, Math.min(7, playState.capo+d)); renderSong(); }
 function playToggleEasy(){ playState.easy=!playState.easy; renderSong(); }
 function playSetFont(v){ playState.font=+v; const sh=$('playSheet'); if(sh) sh.style.fontSize=(playState.font*16)+'px'; const l=$('fontLbl'); if(l) l.textContent=Math.round(playState.font*100)+'%'; }
