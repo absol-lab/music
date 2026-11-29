@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.64">
+<meta name="app-version" content="3.65">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -281,6 +281,8 @@ select.textin{ appearance:none; }
 .sec-bar-name{ color:#ece5d8; font-weight:800; font-size:.88em; letter-spacing:.06em; }
 .loopbtn{ appearance:none; border:1px solid #574c3a; background:#1e1a17; color:#a99e8c; border-radius:999px; padding:6px 13px; font-size:.75em; min-height:32px; cursor:pointer; font-weight:700; flex:none; }
 .loopbtn.on{ background:#d8a24a; border-color:#d8a24a; color:#1c1508; }
+.sec-bar-btns{ display:flex; align-items:center; gap:6px; flex:none; }
+.seccopybtn{ appearance:none; border:1px solid #574c3a; background:#1e1a17; color:#d8a24a; border-radius:999px; padding:6px 13px; font-size:.75em; min-height:32px; cursor:pointer; font-weight:700; flex:none; }
 .speedchip.on{ background:#d8a24a; color:#1c1508; border-color:#d8a24a; }
 .drillbig{ display:flex; flex-direction:column; align-items:center; padding:8px 0 4px; }
 .drilldiag{ background:#ffffff; border-radius:16px; padding:16px 18px; display:inline-block; }
@@ -696,7 +698,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.64';
+const APP_VERSION='3.65';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -1227,7 +1229,7 @@ function lev(a,b){
 }
 function artistSearchText(a){ return a[1]+' '+((ALIASES[a[0]]||[]).join(' '))+' '+a[3].join(' ')+' '+(a[5]||''); }
 function findArtistByName(name){ return allArtists().find(a=>a[1]===name) || null; }
-function closeDetail(){ const s=$('dsheet'); if(s){ s.classList.remove('on'); s.style.background=''; } document.body.style.overflow=''; const c=$('dcard'); if(c){ c.style.transform=''; c.style.transition=''; c.classList.remove('fbstable'); } if(typeof insMarkCtx!=='undefined' && insMarkCtx){ insMarkCtx=null; hideInsMark(); } if(typeof chordEditCtx!=='undefined') chordEditCtx=null; }
+function closeDetail(){ const s=$('dsheet'); if(s){ s.classList.remove('on'); s.style.background=''; } document.body.style.overflow=''; const c=$('dcard'); if(c){ c.style.transform=''; c.style.transition=''; c.classList.remove('fbstable'); } if(typeof insMarkCtx!=='undefined' && insMarkCtx){ insMarkCtx=null; hideInsMark(); } if(typeof chordEditCtx!=='undefined') chordEditCtx=null; if(typeof secCopyCtx!=='undefined') secCopyCtx=null; }
 function openSheet(h){ if(typeof closeCtlPop==='function') closeCtlPop(); $('dcard').innerHTML=h; $('dsheet').classList.add('on'); document.body.style.overflow='hidden'; $('dcard').scrollTop=0; }
 /* v3.49: similar-artist lookup — match a free-form name against registered
    artists by display name or latin name, case-insensitively (trimmed). */
@@ -1963,6 +1965,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.65','2026-11-29','譜面の編集モードでセクションを複製できるようにした：編集モードでは各セクションの見出しに「コピー」ボタンが出て、押すと名前を付ける小さな画面が開く（Aメロの次は Aメロ2 のように空き番号が自動で入る）。確定すると、そのセクションが中身ごとすぐ後ろにもう1つできる。Aメロと Bメロが同じ進行の時、収録曲の手入力でも打ち直さずに済む。コピーは実体なので、元のセクションを後で直してもコピー側は変わらない'],
  ['3.64','2026-11-29','曲の編集フォームに「セクションをコピー」ボタンを追加：本文にあるセクション名がチップで並び、選ぶと見出しごと中身が本文の末尾にコピーされる。Aメロと Bメロが同じ進行の時など、全部を打ち直さずに済む。コピーはテキストとして入るので、元のセクションを後で直してもコピー側は変わらない'],
  ['3.63','2026-11-29','指板で作った変形コードの理論名（造名）が候補にちゃんと出るようにした：候補欄の高さ固定（74px）をやめて候補が全部見えるようにし、理論名は「変形コード（理論名）」の専用セクションで近い候補より前に表示するようにした。例えば B の三和音に E が加わった押さえ方は、素の B でなく Badd11 として選んで保存できる'],
  ['3.62','2026-11-29','弾くタブの譜面で、コード図をタップするとそのコードの音が鳴るようにした（表示されている押さえ方のまま、カポ・移調・かんたん変換も反映して再生）。コード図以外の場所のタップは従来どおり自動スクロールの開始／停止。逆引きの大きなコード図もタップで音が鳴る'],
@@ -3509,7 +3512,7 @@ function renderSong(){
     const firstLn=sec.lines[0];
     if(firstLn && firstLn.type==='lyric') secStartIns='<button class="insbtn inscircle" onclick="playInsertChord(event,'+si+',0,0)" aria-label="先頭にコードを追加">＋</button>';
     else if(firstLn && firstLn.type==='bar') secStartIns=barInsHTML(si, 0, -1, 0, '先頭にコードを追加', true);
-    h+='<div class="sec-bar"><span class="sec-bar-left"><span class="sec-bar-name">'+(sec.name? esc(sec.name) : 'セクション '+(si+1))+'</span>'+secStartIns+'</span><button class="loopbtn'+(playState.loopSec===si?' on':'')+'" data-sec="'+si+'" onclick="playToggleLoop('+si+')">↻ ループ</button></div>';
+    h+='<div class="sec-bar"><span class="sec-bar-left"><span class="sec-bar-name">'+(sec.name? esc(sec.name) : 'セクション '+(si+1))+'</span>'+secStartIns+'</span><span class="sec-bar-btns">'+(playState.chordEdit? '<button class="seccopybtn" onclick="playCopySection(event,'+si+')">コピー</button>' : '')+'<button class="loopbtn'+(playState.loopSec===si?' on':'')+'" data-sec="'+si+'" onclick="playToggleLoop('+si+')">↻ ループ</button></span></div>';
     const lyrLines=(lyrMap[si]!=null? String(lyrMap[si]) : '').split('\n');
     let rowIdx=0;
     sec.lines.forEach((ln, li)=>{
@@ -4189,6 +4192,69 @@ function playResetSongEdits(){
   closeDetail();
   /* reset swaps the whole data source (override -> built-in body); like the
      edit operations it re-renders in full via renderSong. */
+  renderSong();
+}
+/* Section duplication in sheet edit mode (v3.65). v3.64 put section copy
+   in the song editor form, but that form is unreachable for built-in songs
+   (playEditSong is only linked for own songs) — and hand entry happens in
+   the sheet's edit mode, so the copy belongs here. The write-back goes
+   through the exact chord-edit path: songEditSource -> parseSongBody ->
+   serializeSongBody -> persistChordEdit (alignedBody when in use, else
+   the songMeta.body override, else the own-song body). The copy is a
+   materialised deep copy inserted right after the source section, so
+   later edits to the source never touch it. */
+let secCopyCtx=null;
+function nextCopyName(name, existing){
+  const taken=new Set(existing||[]);
+  let base=String(name||''), n=1;
+  const m=/^(.*?)(\d+)$/.exec(base);
+  if(m){ base=m[1]; n=parseInt(m[2],10); }
+  if(!base) base='セクション';
+  let cand=base+(n+1);
+  while(taken.has(cand)){ n++; cand=base+(n+1); }
+  return cand;
+}
+const SEC_COPY_CHIPS=['Aメロ','Bメロ','Cメロ','サビ','イントロ','アウトロ','間奏','ブリッジ','プレコーラス','ラスト'];
+function playCopySection(e, si){
+  if(!playState.chordEdit) return;
+  if(e && e.stopPropagation) e.stopPropagation();
+  const song=playSongById(playState.openId); if(!song) return;
+  const src=songEditSource(song);
+  const sections=parseSongBody(src.text);
+  const sec=sections[si]; if(!sec) return;
+  const def=nextCopyName(sec.name||'', sections.map(s=>s.name||''));
+  secCopyCtx={si:si, songId:song.id, srcKind:src.kind, sections:sections, consumed:false};
+  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">セクションをコピー</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
+  h+='<div class="note" style="margin:6px 0 2px">『'+esc(sec.name||('セクション '+(si+1)))+'』を、すぐ後ろにもう1つ作ります。新しい名前を付けてください。</div>';
+  h+='<div class="playform"><label>新しいセクション名</label><input class="textin" id="scName" value="'+escA(def)+'" oninput="secCopyNameInput()" autocomplete="off"></div>';
+  h+='<div class="note" id="scErr" style="color:#e5484d;display:none;margin-top:4px">名前を入れてください</div>';
+  h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px">'+SEC_COPY_CHIPS.map(c=>'<button class="ppill" onclick="secCopyPick(\''+c+'\')">'+c+'</button>').join('')+'</div>';
+  h+='<div class="btnrow"><button class="btn primary" id="scApplyBtn" onclick="playApplySectionCopy()">複製する</button><button class="btn" onclick="closeDetail()">キャンセル</button></div>';
+  openSheet(h);
+}
+function secCopyPick(name){ const inp=$('scName'); if(inp) inp.value=name; secCopyNameInput(); }
+function secCopyNameInput(){
+  const inp=$('scName'); const ok=!!(inp && String(inp.value||'').trim());
+  const b=$('scApplyBtn'); if(b) b.disabled=!ok;
+  const err=$('scErr'); if(err) err.style.display= ok? 'none' : '';
+}
+function playApplySectionCopy(){
+  const ctx=secCopyCtx; if(!ctx || ctx.consumed) return;
+  const inp=$('scName'); const name=inp? String(inp.value||'').trim() : '';
+  if(!name){ secCopyNameInput(); return; }
+  const sec=ctx.sections[ctx.si]; if(!sec) return;
+  /* one-shot, same rule as the chord editor: consume at the commit point
+     so a duplicated dispatch cannot duplicate the section twice. */
+  ctx.consumed=true;
+  const ab=$('scApplyBtn'); if(ab) ab.disabled=true;
+  const copy=JSON.parse(JSON.stringify(sec));
+  copy.name=name;
+  ctx.sections.splice(ctx.si+1, 0, copy);
+  const text=serializeSongBody(ctx.sections);
+  if(!persistChordEdit(ctx, text)) return;
+  closeDetail();
+  /* full re-render from persisted data, like every other sheet edit;
+     renderSong preserves the scroll position, and chordEdit stays on. */
   renderSong();
 }
 /* metronome (functional audio, independent of SOUND_MUTED / playTap) */
