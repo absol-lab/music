@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.52">
+<meta name="app-version" content="3.53">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -304,26 +304,104 @@ html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:no
    must never sit over a sub-page (it blurred the sub-page head on iOS and,
    whenever .songmode was dropped, the head scrolled away beneath it). */
 body.subpage header{ display:none !important; }
-/* artist page (v3.50): full-screen page in the writer-zukan format, hosted
-   in #v-art with the same fixed-layer + internal-scroller pattern as the
-   play sub-pages (.songmode). The head (back pill) sits OUTSIDE the
-   scroller; layoutArtPage() sets the scroller top from the head's rect,
-   clamped like the chart wrap (v3.48). */
+/* artist page: full-screen page hosted in #v-art with the same
+   fixed-layer + internal-scroller pattern as the play sub-pages
+   (.songmode). The head (back bar) sits OUTSIDE the scroller;
+   layoutArtPage() sets the scroller top from the head's rect,
+   clamped like the chart wrap (v3.48). v3.53: the page format is
+   the writer-zukan's own source type, ported (see the CSS block
+   below and the renderer comment at openArtist). */
 #v-art.artmode{ position:fixed; left:0; right:0; top:0; bottom:0; z-index:25; background:var(--bg); display:block; overflow:hidden; touch-action:pan-y; }
 html.artlock, body.artlock{ overflow:hidden !important; overscroll-behavior:none; }
 .aroot{ position:absolute; inset:0; padding:calc(8px + env(safe-area-inset-top)) 14px 0; box-sizing:border-box; }
 .ahead{ padding-bottom:4px; }
 .ascroll{ position:absolute; left:14px; right:14px; bottom:0; overflow-y:auto; touch-action:pan-y; padding-bottom:96px; box-sizing:border-box; }
-.aname-big{ font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho",serif; font-size:1.85em; font-weight:700; line-height:1.3; margin-top:10px; }
-.akana{ color:var(--sub); font-size:1.02em; margin-top:3px; }
-.aprof{ display:flex; gap:14px; background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:14px; margin-top:14px; }
-.aprof-img{ width:42%; flex:none; }
-.aprof-img img{ width:100%; aspect-ratio:4/4.7; object-fit:cover; border-radius:12px; display:block; border:1px solid var(--line); cursor:zoom-in; }
-.aprof-ph{ width:100%; aspect-ratio:4/4.7; border-radius:12px; background:var(--panel2); border:1px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:44px; color:var(--acc); font-weight:700; box-sizing:border-box; }
-.aprof-rows{ flex:1; min-width:0; display:flex; flex-direction:column; gap:9px; padding-top:2px; }
-.aprof-row{ display:flex; gap:10px; font-size:.93em; line-height:1.45; }
-.aprof-l{ color:var(--sub); flex:none; min-width:3.4em; }
-.aprof-v{ flex:1; min-width:0; }
+/* v3.53: artist page format PORTED from the writer-zukan source
+   (absol-lab/zukan artists/index.html v5.82.106) — .detailhead /
+   .dhbar / button.backbtn / .dname / .dlatin(row) / .dnwrap / .dfuri /
+   .mschip / .profband + .pfthumb + .pfrows + .pfintro / .reqiconbtn /
+   .dtabs / .dpager + .dpage / .worksreq.shelf + .wrrow + .seg /
+   figure.work / .gallery wm-* / h3.subhead / .empty, with the zukan
+   variables mapped onto Musilabo's (--card->--panel, --card2/--bg2->
+   --panel2, --text->--tx, --muted->--sub, --accent->--acc,
+   --lineStrong->--line, --serif->the Mincho stack, --sans->inherit).
+   Host adaptations: the sticky .dhbar/backbtn pinning and its fade
+   curtain are NOT ported (Musilabo's head sits outside the scroller,
+   so nothing ever passes under the bar), and the seg rules are
+   scoped to .aroot .worksreq because Musilabo already owns a .seg. */
+.detailhead{ padding:4px 0 0; }
+.dhbar{ display:flow-root; padding:0 0 6px; }
+button.backbtn{ background:var(--bg); border:1.5px solid var(--line); border-radius:999px; color:var(--sub); font-size:14.5px; font-family:inherit; padding:8px 16px; letter-spacing:.04em; display:inline-flex; align-items:center; min-height:44px; cursor:pointer; }
+.dname{ font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho",serif; font-size:26px; line-height:1.3; margin:6px 0 0; letter-spacing:.05em; }
+.mschip{ display:inline-block; border:1px solid var(--acc); color:var(--acc); background:color-mix(in srgb, var(--acc) 12%, transparent); border-radius:999px; padding:0 6px; font-size:10px; font-weight:700; letter-spacing:.08em; line-height:1.8; vertical-align:2px; white-space:nowrap; }
+.dname .mschip{ font-size:12px; padding:1px 9px; vertical-align:5px; }
+.dlatin{ font-size:14px; color:var(--sub); margin-top:2px; }
+.dlatinrow{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:2px; }
+.dlatinrow .dlatin{ margin-top:0; }
+.dlatinrow .dnwrap{ display:flex; align-items:baseline; gap:10px; min-width:0; }
+.dfuri{ font-size:16px; color:var(--sub); letter-spacing:.04em; }
+.profband{ display:flex; gap:10px; align-items:stretch; margin:9px 0 0; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:6px 10px; }
+.profband .reqiconbtn{ align-self:flex-end; }
+.profband.pfonly{ justify-content:flex-end; }
+.profband.hasintro{ flex-wrap:wrap; }
+.pfintro{ flex:1 1 100%; display:flex; gap:8px; border-top:1px solid var(--line); padding-top:6px; margin-top:2px; }
+.pfintrolb{ flex:none; font-size:10.5px; color:var(--sub); letter-spacing:.08em; padding-top:2px; white-space:nowrap; }
+.pfintrotxt{ flex:1; min-width:0; }
+.pfintrotxt .bodytext{ font-size:12px; line-height:1.55; background:none; border:none; border-radius:0; padding:0; margin:0; }
+.bioportraitbtn{ display:block; position:relative; width:100%; text-align:left; background:none; border:none; padding:0; font-family:inherit; cursor:zoom-in; }
+.biozoom{ position:absolute; right:6px; bottom:6px; width:22px; height:22px; border-radius:50%; background:rgba(20,14,8,.48); color:#fff; display:flex; align-items:center; justify-content:center; pointer-events:none; }
+.biozoom svg{ width:13px; height:13px; display:block; }
+.pfthumb{ flex:0 1 auto; min-width:0; max-width:45%; max-height:160px; aspect-ratio:4/5; min-height:50px; display:flex; position:relative; }
+.pfthumb .bioportraitbtn{ flex:1; height:100%; }
+.pfthumb .ph{ display:block; width:100%; height:100%; border-radius:7px; overflow:hidden; background:var(--panel2); border:1px solid var(--line); }
+.pfthumb img{ width:100%; height:100%; object-fit:contain; display:block; }
+.pfthumb .biozoom{ width:17px; height:17px; right:4px; bottom:4px; }
+.pfthumb .biozoom svg{ width:10px; height:10px; }
+.pfrows{ flex:1; min-width:0; display:grid; grid-template-columns:40px minmax(0,1fr); column-gap:8px; row-gap:1px; align-content:center; font-size:12px; line-height:1.45; }
+.pfk{ color:var(--sub); font-size:11px; letter-spacing:.05em; white-space:nowrap; }
+.pfv{ min-width:0; overflow-wrap:anywhere; }
+.aroot .reqiconbtn{ flex:none; display:inline-flex; align-items:center; justify-content:center; min-height:32px; padding:5px 13px; border-radius:999px; background:var(--panel2); border:1px solid var(--line); color:var(--tx); cursor:pointer; font-family:inherit; }
+.aroot .reqiconbtn svg{ width:17px; height:17px; display:block; }
+.aroot .reqiconbtn:disabled{ opacity:.5; cursor:default; }
+.aroot .reqiconbtn.sent{ border-color:var(--acc); color:var(--acc); }
+.dtabs{ display:flex; flex-wrap:nowrap; gap:6px; margin-top:10px; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; padding:2px; touch-action:pan-x; overscroll-behavior-x:contain; }
+.dtabs::-webkit-scrollbar{ display:none; }
+.dtabs.more{ mask-image:linear-gradient(to right, #000 84%, rgba(0,0,0,.3) 93%, transparent 99%); -webkit-mask-image:linear-gradient(to right, #000 84%, rgba(0,0,0,.3) 93%, transparent 99%); }
+.dtabs button{ flex:none; white-space:nowrap; background:var(--panel2); border:1px solid var(--line); color:var(--tx); border-radius:999px; font-family:inherit; font-size:12.5px; letter-spacing:.06em; padding:5px 12px; min-height:32px; cursor:pointer; }
+.dtabs button.on{ background:var(--acc); border-color:var(--acc); color:var(--bg); font-weight:600; }
+.dpager{ display:flex; overflow-x:hidden; overflow-y:hidden; align-items:flex-start; scrollbar-width:none; overscroll-behavior-x:contain; margin-top:2px; }
+.dpager::-webkit-scrollbar{ display:none; }
+.dpage{ flex:0 0 100%; width:100%; min-width:0; overflow:hidden; }
+.dpage[data-dtab="albums"] figure.work{ content-visibility:auto; contain-intrinsic-size:auto 200px; }
+.worksreq.shelf{ display:block; position:relative; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin:0 0 10px; }
+.wrrow{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.wrrow + .wrrow{ margin-top:9px; }
+.aroot .worksreq .seg{ display:inline-flex; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; gap:6px; }
+.aroot .worksreq .seg::-webkit-scrollbar{ display:none; }
+.aroot .worksreq .seg button{ flex:none; white-space:nowrap; background:var(--panel2); border:1px solid var(--line); color:var(--tx); letter-spacing:.06em; border-radius:999px; font-family:inherit; min-height:32px; padding:5px 11px; font-size:12.5px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
+.aroot .worksreq .seg button.on{ background:var(--acc); color:var(--bg); border-color:var(--acc); font-weight:600; }
+.aroot .worksreq .seg button svg{ width:17px; height:17px; display:block; }
+.aroot .worksreq .wcount{ flex:none; white-space:nowrap; font-size:11px; color:var(--sub); }
+figure.work{ margin:0; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:6px; cursor:pointer; overflow:hidden; }
+figure.work:active{ background:var(--panel2); }
+figure.work .ph{ position:relative; aspect-ratio:4/3; background:var(--panel2); display:flex; align-items:center; justify-content:center; overflow:hidden; border-radius:9px; }
+figure.work .ph img{ width:100%; height:100%; object-fit:cover; display:block; }
+figure.work .ph .noimg{ font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho",serif; font-size:11px; color:var(--sub); letter-spacing:.06em; padding:6px; text-align:center; line-height:1.5; }
+figure.work figcaption{ padding:7px 4px 3px; }
+figure.work .nm{ font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho",serif; font-size:14.5px; line-height:1.35; }
+figure.work .sub{ font-size:10.5px; color:var(--sub); line-height:1.4; margin-top:1px; }
+figure.work .yrs{ font-size:11px; color:var(--sub); letter-spacing:.03em; line-height:1.35; margin-top:1px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.gallery{ display:grid; grid-template-columns:1fr 1fr; gap:12px 9px; margin-top:14px; }
+.gallery.wm-wide{ grid-template-columns:1fr; }
+.gallery.wm-compact{ grid-template-columns:repeat(3, 1fr); gap:10px 7px; }
+.gallery.wm-mini{ grid-template-columns:repeat(4, 1fr); gap:8px 6px; }
+.gallery.wm-micro{ grid-template-columns:repeat(5, 1fr); gap:7px 5px; }
+.gallery.wm-mini figcaption .sub{ font-size:10.5px; line-height:1.35; }
+.gallery.wm-micro figcaption .sub{ font-size:10px; line-height:1.3; }
+.gallery figure.work .ph{ aspect-ratio:1/1; }
+h3.subhead{ font-size:13px; font-weight:600; letter-spacing:.14em; color:var(--sub); margin:22px 4px 0; }
+h3.subhead:first-child{ margin-top:8px; }
+.empty{ padding:40px 0; text-align:center; color:var(--sub); font-size:13.5px; letter-spacing:.06em; }
 .songhead{ flex:none; padding-bottom:4px; touch-action:none; }
 .stitle-row{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .pback{ min-height:30px; padding:4px 11px; font-size:.78em; flex:none; }
@@ -567,7 +645,7 @@ html.artlock, body.artlock{ overflow:hidden !important; overscroll-behavior:none
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.52';
+const APP_VERSION='3.53';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -1143,27 +1221,167 @@ async function sendSimilarRequest(btn, name){
    app header hides while the page is open (body.subpage) and the grid +
    its scroll position come back on close. */
 let artPageId=null, artSavedScroll=0;
-function artistProfileRows(rec, a){
-  const rows=[];
-  const yrs=String((rec && rec.years) || a[2] || '');
-  const m=yrs.match(/(\d{4})\s*[–—-]\s*(\d{4})?/);
-  const isBand=Array.isArray(rec && rec.members) && rec.members.length>0;
-  if(m){
-    const start=+m[1], end=m[2]? +m[2] : null;
-    if(isBand) rows.push(['結成', start+'年']);
-    else{
-      rows.push(['生年', start+'年']);
-      if(end){ rows.push(['没年', end+'年']); rows.push(['享年', (end-start)+'歳']); }
-    }
-  }
-  if(rec && rec.birthplace) rows.push(['出身', rec.birthplace]);
-  if(rec && rec.base) rows.push(['拠点', rec.base]);
-  const g=(rec && Array.isArray(rec.genres) && rec.genres.length)? rec.genres : (a[3]||[]);
-  if(g.length) rows.push(['ジャンル', g.join('・')]);
-  return rows;
+/* v3.53: name rules + profile band, PORTED from the writer-zukan
+   source (absol-lab/zukan artists/index.html v5.82.106: dispName /
+   subName / kanaName / detailNameLineHTML / deathAge /
+   profileBandHTML / proseHTML), with the data slots rebound to
+   Musilabo's record fields. Two slot adaptations, both forced by
+   Musilabo's data shape: (1) records store the Western name in
+   `name` itself (name === name_latin) and the reading in
+   name_kana, so the zukan swap never fires — kanaName keys the
+   furigana line off name_kana directly (a Japanese primary keeps
+   the zukan rule: no line); (2) there is no section/field split —
+   genres feeds the band's 分野 row, and regionOfSection is the
+   minimal stand-in the ported dispName calls. The band's request
+   button files through Musilabo's own request path
+   (sendBandRequest -> submitRequestEntry 'info'), not the zukan
+   outbox. */
+function regionOfSection(sec){ return /日本/.test(String(sec || ''))? '日本': ''; }
+function dispName(a){
+  if(!a) return '';
+  const nm = String(a.name || ''), lat = String(a.name_latin || '').trim();
+  if(!lat || lat === nm) return nm;
+  if(!/[぀-ヿ]/.test(nm) || /[㐀-鿿]/.test(nm)) return nm;
+  if(regionOfSection(a.section || '') === '日本') return nm;
+  return lat;
 }
-/* portrait lightbox: #lbox is album-shaped (openLbox looks the id up in
-   CATALOG), so the artist page fills the same box directly. */
+function subName(a){
+  if(!a) return '';
+  const nm = String(a.name || ''), lat = String(a.name_latin || '').trim(), nat = String(a.name_native || '').trim();
+  const pri = dispName(a);
+  const parts = [];
+  if(pri === nm){ if(lat && lat !== nm) parts.push(lat); }
+  else parts.push(nm);
+  if(nat && nat !== pri && parts.indexOf(nat) < 0) parts.push(nat);
+  return parts.join('　');
+}
+function isKanaOnly(s){ return /^[ぁ-んァ-ヶー・\s]+$/.test(s); }
+function kanaName(a){
+  if(!a) return '';
+  const pri = dispName(a);
+  if(pri === String(a.name || '')){
+    /* Musilabo slot adaptation (see the block comment): the stored
+       reading lives in name_kana while the primary IS the Western
+       name. A Japanese primary (kana/kanji) gets no line, exactly
+       as the zukan rule has it. */
+    if(/[぀-ヿ㐀-鿿]/.test(pri)) return '';
+    const k0 = String(a.name_kana || '').trim();
+    return (k0 && k0 !== pri && isKanaOnly(k0))? k0: '';
+  }
+  const k = String(a.name_kana || '').trim();
+  if(k && k !== pri && isKanaOnly(k)) return k;
+  const n = String(a.name || '').trim();
+  if(n && n !== pri && isKanaOnly(n)) return n;
+  return '';
+}
+function detailNameLineHTML(a){
+  const fk = kanaName(a);
+  if(fk){
+    const nat = String((a && a.name_native) || '').trim();
+    const showNat = nat && nat !== dispName(a) && nat !== fk;
+    return '<span class="dnwrap"><span class="dfuri">' + esc(fk) + '</span>' + (showNat? '<span class="dlatin">' + esc(nat) + '</span>': '') + '</span>';
+  }
+  return '<span class="dlatin">' + esc(subName(a)) + '</span>';
+}
+function fullDateOf(v){
+  if(!v) return null;
+  const s = String(v);
+  const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/) || s.match(/^(\d{4})年(\d{1,2})月(\d{1,2})日/);
+  if(!m) return null;
+  return { y: parseInt(m[1], 10), mo: parseInt(m[2], 10), d: parseInt(m[3], 10) };
+}
+function deathAge(a){
+  const y = String((a && a.years) || '');
+  const dm = y.match(/^(\d{3,4})\s*[–—-]\s*(\d{3,4})$/);
+  if(!dm) return null;
+  const b = parseInt(dm[1], 10), d = parseInt(dm[2], 10);
+  let age = d - b;
+  const bd = fullDateOf(a && a.birth_date), dd = fullDateOf(a && a.death_date);
+  if(bd && dd && bd.y === b && dd.y === d) age = dd.y - bd.y - ((dd.mo < bd.mo || (dd.mo === bd.mo && dd.d < bd.d))? 1: 0);
+  return (age >= 0 && age <= 110)? age: null;
+}
+function proseHTML(text){
+  const t = String(text == null? '': text);
+  return t.split(/\n\n+/).map(p=>{
+    const sents = p.split(/(?<=。)\s*/).filter(s=> s.length);
+    if(sents.length > 1 && p.length > 60) return '<div class="bodytext">' + sents.map(s=> '<span class="sline">'+esc(s)+'</span>').join('') + '</div>';
+    return '<div class="bodytext">' + esc(p) + '</div>';
+  }).join('');
+}
+/* ported from the zukan's phFit: mirror the portrait's natural
+   ratio (clamped 0.55..2.0) onto the band's thumb box, so the
+   portrait renders at its own proportions inside the band. */
+function artPfFit(img){
+  if(!img || !img.naturalWidth || !img.naturalHeight) return;
+  const r = img.naturalWidth / img.naturalHeight;
+  const clamped = Math.max(0.55, Math.min(2.0, r));
+  const pft = img.closest? img.closest('.pfthumb'): null;
+  if(pft) pft.style.aspectRatio = clamped.toFixed(3) + ' / 1';
+  scheduleArtFit();
+}
+function profileBandHTML(rec, portrait){
+  const a = rec || {};
+  const rows = [];
+  const yrs = String(a.years || '');
+  const isBand = Array.isArray(a.members) && a.members.length > 0;
+  const multi = /[／/]/.test(yrs);
+  const m = !multi && yrs.match(/(\d{3,4})\s*[–—\-〜~]\s*(\d{3,4})?/);
+  const bare = !multi && !m && yrs.match(/^(\d{3,4})$/);
+  if(isBand){
+    /* Musilabo slot: a band's years read as its formation. */
+    if(m) rows.push(['結成', m[1] + '年']);
+    else if(bare) rows.push(['結成', bare[1] + '年']);
+  } else {
+    if(m){ rows.push(['生年', m[1] + '年']); if(m[2]) rows.push(['没年', m[2] + '年']); }
+    else if(bare){ rows.push(['生年', bare[1] + '年']); }
+    const da = deathAge(a);
+    if(da != null) rows.push(['享年', da + '歳']);
+    else if((m && !m[2]) || bare){
+      const age = new Date().getFullYear() - parseInt((m || bare)[1], 10);
+      if(age >= 0 && age <= 110) rows.push(['年齢', age + '歳']);
+    }
+    if(!m && !bare && yrs) rows.push(['生没年', yrs]);
+  }
+  if(a.birthplace) rows.push(['出生地', a.birthplace]);
+  if(a.base) rows.push(['拠点', a.base]);
+  const g = Array.isArray(a.genres)? a.genres.filter(Boolean): [];
+  if(g.length) rows.push(['分野', g.join('、')]);
+  const hasPortrait = !!portrait;
+  const pend = reqPendingFor(a.name || '');
+  const reqBtn = '<button class="reqiconbtn' + (pend? ' sent': '') + '" onclick="sendBandRequest(this,\'' + esc(String(a.id || '')) + '\')" aria-label="アーティスト情報をリクエスト"' + (pend? ' disabled': '') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3.4"/><path d="M4.6 19.2c.6-3.1 2.7-4.7 5.4-4.7 1.1 0 2.2.3 3 .8"/><path d="M17.9 14.8v5.6M15.1 17.6h5.6"/></svg></button>';
+  const intro = String(a.intro || a.bio || '').trim();
+  const introHTML = intro? '<div class="pfintro"><span class="pfintrolb">紹介</span><div class="pfintrotxt">' + proseHTML(intro) + '</div></div>': '';
+  if(!hasPortrait && !rows.length){
+    if(!introHTML) return '<div class="profband pfonly">' + reqBtn + '</div>';
+    return '<div class="profband pfonly hasintro">' + reqBtn + introHTML + '</div>';
+  }
+  let h = '<div class="profband' + (introHTML? ' hasintro': '') + '">';
+  if(hasPortrait){
+    h += '<div class="pfthumb"><button class="bioportraitbtn" onclick="openArtistLbox(\'' + esc(String(a.id || '')) + '\')" aria-label="肖像写真を大きく見る"><span class="ph"><img src="' + esc(portrait) + '" alt="" loading="lazy" onload="artPfFit(this)" onerror="this.style.display=\'none\'"></span><span class="biozoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3L21 21"/><path d="M10.5 7.5v6M7.5 10.5h6"/></svg></span></button></div>';
+  }
+  if(rows.length){
+    h += '<div class="pfrows">' + rows.map(r => '<span class="pfk">' + r[0] + '</span><span class="pfv">' + esc(r[1]) + '</span>').join('') + '</div>';
+  }
+  return h + reqBtn + introHTML + '</div>';
+}
+/* the band's request icon: same 'info' filing as the page-end
+   button (sendArtistRequest), but the icon's markup is never
+   rewritten — state rides on disabled + .sent, and success is
+   mirrored onto the page-end button. */
+async function sendBandRequest(btn, id){
+  const a = allArtists().find(x=>x[0]===id); if(!a) return;
+  const name = a[1];
+  if(reqPendingFor(name)){ if(btn){ btn.disabled = true; btn.classList.add('sent'); } return; }
+  if(btn) btn.disabled = true;
+  const r = await submitRequestEntry('info', name, '');
+  if(r.ok){
+    if(btn){ btn.disabled = true; btn.classList.add('sent'); }
+    const eb = document.querySelector('#v-art [data-endreq]');
+    if(eb){ eb.disabled = true; eb.textContent = 'リクエスト済み'; }
+    renderReqHist();
+  }
+  else if(btn){ btn.disabled = false; }
+}
 function openArtistLbox(id){
   const a=allArtists().find(x=>x[0]===id); if(!a) return;
   const p=artistPortrait(a); if(!p) return;
@@ -1180,6 +1398,7 @@ function layoutArtPage(){
   if(!root || !head){ sc.style.top='64px'; return; }
   const rr=root.getBoundingClientRect(), hr=head.getBoundingClientRect();
   sc.style.top=Math.max(Math.round(hr.bottom - rr.top + 6), (head.offsetTop||0) + (head.offsetHeight||0) + 6)+'px';
+  fitArtPager();
 }
 function scheduleArtLayout(){
   layoutArtPage();
@@ -1197,53 +1416,250 @@ function closeArtistPage(leaving){
   renderArtists();
   if(!leaving) window.scrollTo(0, artSavedScroll);
 }
+/* v3.53: the artist page in the writer-zukan's format, ported
+   from its source (see the CSS block note): .detailhead with the
+   .dhbar back bar, the name block (dispName / detailNameLineHTML),
+   the profile band, then the pill tabs (.dtabs) + pager (.dpager)
+   in the zukan's fixed order — a tab exists only when its data
+   does. Music-side tab set: アルバム (works_list in the zukan
+   works-tab type: sort seg + size seg + count shelf, figure.work
+   gallery, CATALOG albums below under a subhead) / メンバー /
+   関係 (the v3.49 similar chips, unchanged) / インタビュー (only
+   when the record carries interviews) / 公演 (only when CONCERTS
+   has the artist). The page-end request button stays as before.
+   The pager never free-scrolls (the zukan .dpager is
+   overflow:hidden): tab taps jump it, and its height is fitted
+   to the active panel. */
+const ART_DTABS = [['albums','アルバム'],['members','メンバー'],['relations','関係'],['interviews','インタビュー'],['concerts','公演']];
+const MODES = ['wide','def','compact','mini','micro'];
+const MODE_LABELS = { wide:'ワイド', def:'標準', compact:'コンパクト', mini:'ミニ', micro:'マイクロ' };
+function modeLabel(m){ return MODE_LABELS[m] || m; }
+const MODE_GRIDS = { wide:1, def:2, compact:3, mini:4, micro:5 };
+function modeIcon(m){
+  const n = MODE_GRIDS[m] || 2;
+  const pad = 3, gap = 1.6, cell = (24 - pad * 2 - gap * (n - 1)) / n;
+  let r = '';
+  for(let y = 0; y < n; y++) for(let x = 0; x < n; x++)
+    r += '<rect x="' + (pad + x * (cell + gap)).toFixed(1) + '" y="' + (pad + y * (cell + gap)).toFixed(1) + '" width="' + cell.toFixed(1) + '" height="' + cell.toFixed(1) + '" rx="1"/>';
+  return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + r + '</svg>';
+}
+let artTab = null, artTabFor = null, artTabsPresent = [];
+let artAlbumSort = 'old', artAlbumList = [];
+let artAlbumMode = 'def';
+try{ const mv = storeGet('music.albumMode'); if(MODES.indexOf(mv) >= 0) artAlbumMode = mv; }catch(e){}
+function worksListOf(rec){ return (Array.isArray(rec && rec.works_list)? rec.works_list: []).filter(w=>w && w.title); }
+function membersOf(rec){ return (Array.isArray(rec && rec.members)? rec.members: []).filter(m=>m && m.name); }
+function similarOf(rec){ return (Array.isArray(rec && rec.similar)? rec.similar: []).filter(s=>s && s.name); }
+function interviewsOf(rec){ return (Array.isArray(rec && rec.interviews)? rec.interviews: []).filter(x=>x && (typeof x === 'string'? x.trim(): (x.title || x.text || x.quote || x.url))); }
+function sortedWorksList(rec){
+  const wl = worksListOf(rec).slice();
+  const yr = w=>{ const y = parseInt(w && w.year, 10); return isNaN(y)? null: y; };
+  wl.sort((x, y)=>{
+    const a = yr(x), b = yr(y);
+    if(a == null && b == null) return 0;
+    if(a == null) return 1;
+    if(b == null) return -1;
+    return artAlbumSort === 'new'? b - a: a - b;
+  });
+  return wl;
+}
+function buildAlbumsPanelHTML(rec, a){
+  const wl = sortedWorksList(rec);
+  artAlbumList = wl;
+  const alb = CATALOG.filter(c=>c[2]===a[1]);
+  let h = '';
+  if(wl.length){
+    h += '<div class="worksreq shelf">'
+      + '<div class="wrrow"><span class="seg mini" role="group" aria-label="並び替え">'
+      + '<button class="' + (artAlbumSort === 'old'? 'on': '') + '" onclick="artSetAlbumSort(\'old\')">年順</button>'
+      + '<button class="' + (artAlbumSort === 'new'? 'on': '') + '" onclick="artSetAlbumSort(\'new\')">新しい順</button>'
+      + '</span></div>'
+      + '<div class="wrrow"><span class="seg mini" role="group" aria-label="表示">'
+      + MODES.map(m=>'<button class="' + (artAlbumMode === m? 'on': '') + '" data-amode="' + m + '" aria-label="' + esc(modeLabel(m)) + '" onclick="artSetAlbumMode(\'' + m + '\')">' + modeIcon(m) + '</button>').join('')
+      + '</span><span class="wcount">アルバム ' + wl.length + '枚</span></div>'
+      + '</div>';
+    h += '<div class="gallery wm-' + artAlbumMode + '" id="artGallery">'
+      + wl.map((w, i)=>'<figure class="work"' + (w.img? ' onclick="openAlbumJacket(' + i + ')"': '') + '>'
+        + '<div class="ph">' + (w.img? '<img src="' + esc(w.img) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">': '<span class="noimg">' + esc(w.title) + '</span>') + '</div>'
+        + '<figcaption><div class="nm">' + esc(w.title) + (w.essential? ' <span class="mschip">必聴</span>': '') + '</div>'
+        + (w.year? '<div class="yrs">' + esc(String(w.year)) + '</div>': '')
+        + '</figcaption></figure>').join('')
+      + '</div>';
+  }
+  if(alb.length){
+    if(wl.length) h += '<h3 class="subhead">収録アルバム</h3>';
+    h += albumRows(alb);
+  }
+  if(!wl.length && !alb.length && String(a[5] || '').trim()){
+    h += '<div class="note">' + esc(a[5]) + '</div>';
+  }
+  return h;
+}
+function buildInterviewsPanelHTML(rec){
+  return interviewsOf(rec).map(it=>{
+    if(typeof it === 'string') return '<div class="areason" style="margin-bottom:10px">' + esc(it) + '</div>';
+    let h = '<div class="card" style="margin-bottom:10px">';
+    if(it.title) h += '<div style="font-weight:700;font-size:.98em">' + esc(it.title) + '</div>';
+    const meta = [it.date, it.source].filter(Boolean).join(' ・ ');
+    if(meta) h += '<div class="ameta">' + esc(meta) + '</div>';
+    if(it.text) h += '<div class="areason" style="margin-top:8px">' + esc(it.text) + '</div>';
+    if(it.quote) h += '<div class="areason" style="margin-top:8px">' + esc(it.quote) + '</div>';
+    if(it.url) h += '<div class="btnrow"><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="' + esc(it.url) + '" target="_blank" rel="noopener">開く</a></div>';
+    return h + '</div>';
+  }).join('');
+}
+function artPanelHTML(t, rec, a){
+  if(t === 'albums') return buildAlbumsPanelHTML(rec, a);
+  if(t === 'members') return membersOf(rec).map(m=>'<div class="grow2"><span style="flex:1;min-width:0">' + esc(m.name) + '</span>' + (m.role? '<span class="ameta" style="margin-top:0">' + esc(m.role) + '</span>': '') + '</div>').join('');
+  if(t === 'relations') return '<div class="chiprow">' + similarOf(rec).map(s=>similarChipHtml(s.name)).join('') + '</div>';
+  if(t === 'interviews') return buildInterviewsPanelHTML(rec);
+  if(t === 'concerts'){
+    const con = CONCERTS.filter(x=>x.a===artPageId);
+    let h = con.map(x=>'<div class="grow2"><div style="flex:1;min-width:0"><div style="font-size:.92em">' + x.date + '　' + esc(x.venue) + '（' + esc(x.city) + '）</div><div class="ameta">' + esc(x.title) + '</div></div><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="' + x.url + '" target="_blank" rel="noopener">公式</a></div>').join('');
+    h += '<div class="btnrow"><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="https://www.songkick.com/search?query=' + encodeURIComponent(a[1]) + '" target="_blank" rel="noopener">Songkickで公演を探す</a></div>';
+    return h;
+  }
+  return '';
+}
+function openAlbumJacket(i){
+  const w = artAlbumList[i]; if(!w || !w.img) return;
+  const img = $('lboximg'); if(!img) return;
+  img.onerror = null; img.src = w.img;
+  $('lboxt').textContent = w.title || '';
+  const a = artPageId? allArtists().find(x=>x[0]===artPageId): null;
+  $('lboxa').textContent = ((a? a[1]: '') + (w.year? ' ・ ' + w.year: '')).trim();
+  $('lbox').classList.add('on');
+}
+function fitArtPager(){
+  const pg = $('artPager'); if(!pg || !pg.querySelector) return;
+  const panel = pg.querySelector('.dpage[data-dtab="' + artTab + '"]');
+  if(!panel) return;
+  const h = panel.offsetHeight || 0;
+  if(h > 0) pg.style.height = h + 'px';
+}
+let artFitQueued = false;
+function scheduleArtFit(){
+  fitArtPager();
+  if(artFitQueued) return;
+  artFitQueued = true;
+  if(window.requestAnimationFrame) requestAnimationFrame(()=>{ artFitQueued = false; fitArtPager(); });
+  setTimeout(()=>{ artFitQueued = false; fitArtPager(); }, 350);
+}
+function artTabsFade(){
+  const bar = $('artTabs'); if(!bar) return;
+  const more = bar.scrollWidth > bar.clientWidth + 2 && bar.scrollLeft < bar.scrollWidth - bar.clientWidth - 2;
+  bar.classList.toggle('more', !!more);
+}
+function artTabHighlight(){
+  const bar = $('artTabs'); if(!bar || !bar.querySelectorAll) return;
+  bar.querySelectorAll('button').forEach(b=>{
+    const on = b.getAttribute('data-tab') === artTab;
+    b.classList.toggle('on', on);
+    if(on){
+      const bl = b.offsetLeft || 0, bw = b.offsetWidth || 0;
+      if(bl < bar.scrollLeft || bl + bw > bar.scrollLeft + (bar.clientWidth || 0)) bar.scrollLeft = Math.max(0, bl - 30);
+    }
+  });
+  artTabsFade();
+}
+function artSetTab(t){
+  if(artTabsPresent.indexOf(t) < 0) t = artTabsPresent[0];
+  if(!t) return;
+  artTab = t;
+  const pg = $('artPager'); if(!pg) return;
+  const idx = artTabsPresent.indexOf(t);
+  const w = pg.clientWidth || 0;
+  if(w > 0){ if(pg.scrollTo) pg.scrollTo({left: idx * w, behavior: 'auto'}); else pg.scrollLeft = idx * w; }
+  artTabHighlight();
+  scheduleArtFit();
+}
+function placeArtPager(){
+  const pg = $('artPager'); if(!pg) return;
+  const idx = artTabsPresent.indexOf(artTab);
+  if(idx > 0){
+    const place = ()=>{
+      const w = pg.clientWidth || 0;
+      if(w > 0){ if(pg.scrollTo) pg.scrollTo({left: idx * w, behavior: 'auto'}); else pg.scrollLeft = idx * w; }
+      return w > 0;
+    };
+    if(!place() && window.requestAnimationFrame) requestAnimationFrame(place);
+  }
+  artTabHighlight();
+  scheduleArtFit();
+}
+function wireArtPanelImages(){
+  const pg = $('artPager'); if(!pg || !pg.querySelectorAll) return;
+  pg.querySelectorAll('img').forEach(im=>{ if(im && !im.complete && im.addEventListener) im.addEventListener('load', scheduleArtFit); });
+}
+function artSetAlbumSort(mode){
+  if(mode !== 'old' && mode !== 'new') return;
+  if(artAlbumSort === mode) return;
+  artAlbumSort = mode;
+  refreshArtAlbumsPanel();
+}
+function artSetAlbumMode(m){
+  if(MODES.indexOf(m) < 0) return;
+  artAlbumMode = m;
+  try{ storeSet('music.albumMode', m); }catch(e){}
+  const g = $('artGallery');
+  if(g) g.className = 'gallery wm-' + m;
+  const pg = $('artPager');
+  if(pg && pg.querySelectorAll) pg.querySelectorAll('[data-amode]').forEach(b=>b.classList.toggle('on', b.getAttribute('data-amode') === m));
+  scheduleArtFit();
+}
+function refreshArtAlbumsPanel(){
+  if(!artPageId) return;
+  const pg = $('artPager'); if(!pg || !pg.querySelector) return;
+  const panel = pg.querySelector('.dpage[data-dtab="albums"]'); if(!panel) return;
+  const a = allArtists().find(x=>x[0]===artPageId); if(!a) return;
+  const rec = Object.values(data.artists || {}).find(x=>x && x.id===artPageId) || {};
+  panel.innerHTML = buildAlbumsPanelHTML(rec, a);
+  wireArtPanelImages();
+  if(artTab === 'albums') scheduleArtFit();
+}
 function openArtist(id){
-  const a=allArtists().find(x=>x[0]===id); if(!a) return;
-  const rec=Object.values(data.artists||{}).find(x=>x && x.id===id) || {};
+  const a = allArtists().find(x=>x[0]===id); if(!a) return;
+  const rec = Object.values(data.artists || {}).find(x=>x && x.id===id) || {};
   /* opened from the album sheet: close it before the page takes over */
-  const ds=$('dsheet'); if(ds && ds.classList.contains('on')) closeDetail();
-  if(curView!=='art') go('art');
-  if(!artPageId) artSavedScroll=window.scrollY||0;
-  artPageId=id;
-  const va=$('v-art'); if(va) va.classList.add('artmode');
+  const ds = $('dsheet'); if(ds && ds.classList.contains('on')) closeDetail();
+  if(curView !== 'art') go('art');
+  if(!artPageId) artSavedScroll = window.scrollY || 0;
+  artPageId = id;
+  const va = $('v-art'); if(va) va.classList.add('artmode');
   document.documentElement.classList.add('artlock');
   if(document.body) document.body.classList.add('artlock');
   setAppHeaderHidden(true);
-  const p=artistPortrait(a);
-  let h='<div class="aroot"><div class="ahead"><button class="ppill pback" onclick="closeArtistPage()">‹ 一覧へ戻る</button></div>'
-    +'<div class="ascroll" id="artScroll">'
-    +'<div class="aname-big">'+esc(rec.name_latin || a[1])+'</div>'
-    +(rec.name_kana? '<div class="akana">'+esc(rec.name_kana)+'</div>' : '');
-  /* profile card: portrait left, label/value table right */
-  h+='<div class="aprof"><div class="aprof-img">'
-    +(p? '<img src="'+p+'" alt="" onclick="openArtistLbox(\''+id+'\')" onerror="this.parentNode.innerHTML=\'<div class=&quot;aprof-ph&quot;>'+esc(a[1].slice(0,1))+'</div>\'">'
-       : '<div class="aprof-ph">'+esc(a[1].slice(0,1))+'</div>')
-    +'</div><div class="aprof-rows">'
-    +artistProfileRows(rec, a).map(r=>'<div class="aprof-row"><span class="aprof-l">'+esc(r[0])+'</span><span class="aprof-v">'+esc(r[1])+'</span></div>').join('')
-    +'</div></div>';
-  if(a[4]) h+='<div class="areason" style="margin-top:14px">'+esc(a[4])+'</div>';
-  if(a[5]) h+='<div class="ameta" style="margin-top:8px">代表作：'+esc(a[5])+'</div>';
-  const mem=(Array.isArray(rec.members)? rec.members : []).filter(m=>m && m.name);
-  if(mem.length) h+='<div class="gseclbl">メンバー</div>'+mem.map(m=>'<div class="grow2"><span style="flex:1;min-width:0">'+esc(m.name)+'</span>'+(m.role? '<span class="ameta" style="margin-top:0">'+esc(m.role)+'</span>':'')+'</div>').join('');
-  /* v3.50: essential albums now carry their jacket (works_list img) */
-  const ess=(Array.isArray(rec.works_list)? rec.works_list : []).filter(w=>w && w.essential && w.title);
-  if(ess.length) h+='<div class="gseclbl">必聴アルバム</div>'+ess.map(w=>'<div class="grow2">'+(w.img? '<img src="'+esc(w.img)+'" alt="" loading="lazy" style="width:54px;height:54px;flex:none;border-radius:9px;object-fit:cover;border:1px solid var(--line)" onerror="this.style.display=\'none\'">':'')+'<span style="flex:1;min-width:0;font-size:.95em">'+esc(w.title)+'</span>'+(w.year? '<span class="ameta" style="margin-top:0">'+esc(String(w.year))+'</span>':'')+'</div>').join('');
-  const alb=CATALOG.filter(c=>c[2]===a[1]);
-  if(alb.length) h+='<div class="gseclbl">収録アルバム</div>'+albumRows(alb);
-  const con=CONCERTS.filter(x=>x.a===id);
-  h+='<div class="gseclbl">公演</div>';
-  if(con.length) h+=con.map(x=>'<div class="grow2"><div style="flex:1;min-width:0"><div style="font-size:.92em">'+x.date+'　'+esc(x.venue)+'（'+esc(x.city)+'）</div><div class="ameta">'+esc(x.title)+'</div></div><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="'+x.url+'" target="_blank" rel="noopener">公式</a></div>').join('');
-  else h+='<div class="note">現在、確認済みの日本の公演はありません。</div>';
-  h+='<div class="btnrow"><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="https://www.songkick.com/search?query='+encodeURIComponent(a[1])+'" target="_blank" rel="noopener">Songkickで公演を探す</a></div>';
-  /* v3.49: similar artists close the page — dig onward from here */
-  const sim=(Array.isArray(rec.similar)? rec.similar : []).filter(s=>s && s.name);
-  if(sim.length) h+='<div class="gseclbl">類似アーティスト</div><div class="chiprow">'+sim.map(s=>similarChipHtml(s.name)).join('')+'</div>';
-  if(reqPendingFor(a[1])) h+='<div class="btnrow" style="margin-top:14px"><button class="btn small" disabled>リクエスト済み</button></div>';
-  else h+='<div class="btnrow" style="margin-top:14px"><button class="btn small" onclick="sendArtistRequest(this,\''+esc(a[1]).replace(/'/g,"\\'")+'\')">この人の情報をリクエスト</button><span class="note" id="artistreqmsg"></span></div>';
-  h+='</div></div>';
-  if(va) va.innerHTML=h;
+  /* tabs: fixed order, present only when their data exists */
+  const present = [];
+  if(worksListOf(rec).length || CATALOG.filter(c=>c[2]===a[1]).length || String(a[5] || '').trim()) present.push('albums');
+  if(membersOf(rec).length) present.push('members');
+  if(similarOf(rec).length) present.push('relations');
+  if(interviewsOf(rec).length) present.push('interviews');
+  if(CONCERTS.filter(x=>x.a===id).length) present.push('concerts');
+  artTabsPresent = present;
+  if(artTabFor !== id || !artTab || present.indexOf(artTab) < 0) artTab = present[0] || null;
+  artTabFor = id;
+  const p = artistPortrait(a);
+  let h = '<div class="aroot"><div class="ahead"><div class="dhbar"><button class="backbtn" onclick="closeArtistPage()">‹ 一覧へ戻る</button></div></div>'
+    + '<div class="ascroll" id="artScroll"><div class="detailhead">'
+    + '<h2 class="dname">' + esc(dispName(rec)) + '</h2>';
+  if(subName(rec) || kanaName(rec)) h += '<div class="dlatinrow">' + detailNameLineHTML(rec) + '</div>';
+  h += profileBandHTML(rec, p);
+  if(present.length){
+    h += '<div class="dtabs" id="artTabs" role="tablist">' + ART_DTABS.map(t=>'<button data-tab="' + t[0] + '" role="tab" class="' + (artTab === t[0]? 'on': '') + '"' + (present.indexOf(t[0]) < 0? ' style="display:none"': '') + ' onclick="artSetTab(\'' + t[0] + '\')">' + t[1] + '</button>').join('') + '</div>';
+    h += '<div class="dpager" id="artPager">' + present.map(t=>'<div class="dpage" data-dtab="' + t + '">' + artPanelHTML(t, rec, a) + '</div>').join('') + '</div>';
+  }
+  h += '</div>';
+  if(reqPendingFor(a[1])) h += '<div class="btnrow" style="margin-top:18px"><button class="btn small" data-endreq="1" disabled>リクエスト済み</button></div>';
+  else h += '<div class="btnrow" style="margin-top:18px"><button class="btn small" data-endreq="1" onclick="sendArtistRequest(this,\'' + esc(a[1]).replace(/'/g, "\\'") + '\')">この人の情報をリクエスト</button><span class="note" id="artistreqmsg"></span></div>';
+  h += '</div></div>';
+  if(va) va.innerHTML = h;
+  const bar = $('artTabs'); if(bar && bar.addEventListener) bar.addEventListener('scroll', artTabsFade, {passive: true});
+  wireArtPanelImages();
+  placeArtPager();
   scheduleArtLayout();
 }
+
 function openAlbum(id){
   const c=catById(id); if(!c) return;
   const r=ratingOf(id); const t=targetProfile(); const sc=scoreOf(c,t);
@@ -1333,7 +1749,7 @@ async function sendArtistRequest(btn, name){
   if(reqPendingFor(name)){ if(btn){ btn.disabled=true; btn.textContent='リクエスト済み'; } return; }
   if(btn){ btn.disabled=true; btn.textContent='送信中…'; }
   const r=await submitRequestEntry('info', name, '');
-  if(r.ok){ if(btn){ btn.disabled=true; btn.textContent='リクエスト済み'; } const m=$('artistreqmsg'); if(m) m.textContent=''; renderReqHist(); }
+  if(r.ok){ if(btn){ btn.disabled=true; btn.textContent='リクエスト済み'; } const m=$('artistreqmsg'); if(m) m.textContent=''; const bb=document.querySelector('#v-art .reqiconbtn'); if(bb){ bb.disabled=true; bb.classList.add('sent'); } renderReqHist(); }
   else { if(btn){ btn.disabled=false; btn.textContent='この人の情報をリクエスト'; } const m=$('artistreqmsg'); if(m) m.textContent=r.err||'送信に失敗しました'; }
 }
 function albumRows(list){
@@ -1412,6 +1828,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.53','2026-11-29','アーティスト詳細を図鑑（v5.82.106）の型そのもので再構築：名前・プロフィールバンド（肖像＋事実表＋紹介文）を型から移植し、ピルタブ＋ページャ（アルバム／メンバー／関係／インタビュー／公演、データがあるものだけ表示）を導入。アルバムタブは図鑑の作品タブ型（並び替え・大きさ切替の棚＋グリッドカード＋必聴バッジ）'],
  ['3.52','2026-11-29','弾くタブの「曲を追加」を「曲をリクエスト」に変更：曲名・アーティスト・メモを送ると、Museが徹底的に調べてコード譜を作って届ける形に。曲リクエストは図鑑のリクエスト履歴とベルの通知にも並び、登録が完了した曲は履歴や通知からそのまま開ける'],
  ['3.51','2026-11-29','ベルのお知らせを作家図鑑の通知ページ形式に作り替え：全画面の「通知」ページに、通知／更新履歴の2つのタブを用意。通知はサムネイルつきのカードで並び、タップでそのアーティストの詳細へ。更新履歴は版ごとに「確認した」で既読にでき、›で変更内容を開いて読める'],
  ['3.50','2026-11-29','アーティスト詳細を作家図鑑のフォーマットに：全画面ページで、明朝の大きな名前とプロフィールカード（肖像＋生年・出身・ジャンルなどの表）を表示。必聴アルバムにジャケットを追加。コード図の黒丸に指番号を表示。コード表は図の白枠タップで再生、名前タップで詳細に。逆引きページに「耳でコードを探る方法」のガイドを追加。「設定」タブを「その他」に改名し、更新履歴はベルのお知らせに一本化'],
