@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.77">
+<meta name="app-version" content="3.79">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -20,7 +20,7 @@ h1{ font-size:1.06em; margin:0; letter-spacing:.14em; font-weight:700; }
 h1 .en{ color:var(--acc); font-size:.72em; letter-spacing:.22em; margin-left:8px; }
 /* sync dot in title line: 9px visual, ~29px hit area via padding + background-clip */
 #syncdot{ display:inline-block; width:8px; height:8px; border-radius:50%; margin-left:3px; background:#e5484d; vertical-align:2px; flex:none; cursor:pointer; }
-main{ padding:12px 14px 0; max-width:640px; margin:0 auto; }
+main{ padding:12px 14px 96px; max-width:640px; margin:0 auto; }
 .view{ display:none; touch-action:pan-y; }
 .view.on{ display:block; }
 .view.on.fwd{ animation:vinR .28s ease; }
@@ -28,6 +28,13 @@ main{ padding:12px 14px 0; max-width:640px; margin:0 auto; }
 @keyframes vinR{ from{ opacity:0; transform:translateX(44px);} to{ opacity:1; transform:none;} }
 @keyframes vinL{ from{ opacity:0; transform:translateX(-44px);} to{ opacity:1; transform:none;} }
 .secttl{ font-size:1em; margin:16px 2px 8px; letter-spacing:.06em; }
+/* v3.78: the おすすめ head (title + pill tabs) sticks under the app
+   header — the pills used to ride the window scroll and land at a
+   different height on every visit. The sticky top is the header's
+   own height: safe-area + 16 top pad + 42 hrow + 8 bottom pad + 1
+   border = safe-area + 67. The opaque bg keeps content from showing
+   through while it passes underneath. */
+.rechead{ position:sticky; top:calc(env(safe-area-inset-top, 0px) + 67px); z-index:15; background:var(--bg); padding:8px 0 6px; margin:-4px 0 4px; }
 .note{ color:var(--sub); font-size:.83em; line-height:1.65; }
 .card{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px; margin-bottom:10px; }
 .recrow{ display:flex; gap:12px; align-items:flex-start; }
@@ -228,11 +235,12 @@ svg .node.sel text{ fill:#141210; font-weight:700; }
    every tab box is the same width no matter which tab is active and nothing
    shifts when switching (zukan behaviour). The .on rule changes only paint
    (color / background / shadow) — never geometry or text metrics. */
-#nav{ position:fixed; left:50%; transform:translateX(-50%) translateZ(0); bottom:15px; width:calc(100vw - 24px); max-width:560px; height:56px; background:rgba(30,26,23,.9); backdrop-filter:blur(10px); border:1px solid var(--line); border-radius:999px; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:2px; padding:4px; box-sizing:border-box; z-index:30; overflow:hidden; }
+#nav{ position:fixed; left:50%; transform:translateX(-50%) translateZ(0); bottom:15px; width:calc(100vw - 24px); max-width:560px; height:56px; background:rgba(30,26,23,.9); backdrop-filter:blur(10px); border:1px solid var(--line); border-radius:999px; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px; padding:4px; box-sizing:border-box; z-index:30; overflow:hidden; }
 #nav button{ min-width:0; background:none; border:none; border-radius:999px; color:var(--sub); height:100%; cursor:pointer; white-space:nowrap; padding:0 1px; font-size:10px; line-height:1.15; transition:background .25s; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; }
 #nav button svg{ width:21px; height:21px; flex:none; }
 #nav button.on{ color:var(--tx); background:rgba(216,162,74,.22); box-shadow:inset 0 0 0 1px rgba(216,162,74,.55); }
-#verBadge{ position:fixed; top:calc(env(safe-area-inset-top, 0px) + 2px); left:50%; transform:translateX(-50%); font-size:11px; letter-spacing:.03em; color:var(--sub); opacity:.85; z-index:39; pointer-events:none; white-space:nowrap; }
+#verBadge{ position:fixed; top:calc(env(safe-area-inset-top, 0px) + 2px); left:50%; transform:translateX(-50%); font-size:11px; letter-spacing:.03em; color:var(--sub); opacity:.85; z-index:39; pointer-events:none; white-space:nowrap; transition:opacity .6s ease, visibility .6s; }
+#verBadge.hide{ opacity:0; visibility:hidden; }
 .hrow{ display:flex; align-items:center; gap:10px; }
 .hrow h1{ flex:1; min-width:0; }
 #bell{ position:relative; flex:none; width:42px; height:42px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--tx); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
@@ -578,7 +586,7 @@ h3.subhead:first-child{ margin-top:8px; }
    add-chord panel is open — a dashed gold slot at the exact landing spot. */
 .insmark{ display:inline-block; width:24px; min-height:46px; align-self:center; flex:none; border:2px dashed #d8a24a; border-radius:8px; background:rgba(216,162,74,.13); margin:0 2px; vertical-align:bottom; }
 .cetabs{ display:flex; gap:6px; margin:12px 0 4px; }
-.cetab{ appearance:none; flex:1; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:999px; padding:7px 10px; min-height:36px; font-size:.85em; cursor:pointer; font-family:inherit; font-weight:700; }
+.cetab{ appearance:none; flex:1 1 0; min-width:0; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:999px; padding:7px 10px; min-height:36px; font-size:.85em; cursor:pointer; font-family:inherit; font-weight:700; }
 .cetab.on{ background:#d8a24a; border-color:#d8a24a; color:#1c1508; }
 .fretboard{ margin-top:8px; overflow-x:auto; overflow-y:hidden; padding-bottom:2px; scrollbar-gutter:stable; }
 /* fretboard input stability (v3.21): the areas whose contents change on every tap
@@ -718,15 +726,20 @@ h3.subhead:first-child{ margin-top:8px; }
 .fchip.src{ color:var(--acc); border-color:rgba(216,162,74,.5); }
 .feedlinks{ display:flex; gap:6px; margin-top:9px; }
 .feedlinks .fchip{ font-size:.74em; padding:4px 11px; color:var(--acc); border-color:rgba(216,162,74,.5); }
-/* v3.77: feed detail page — a full-screen sub-page in the #bellpage
-   pattern (fixed layer, app header hidden, .dhbar back pill), opened
-   from a feed card instead of jumping straight to the source.
-   Source buttons and card chips carry the outlets' real site icons
+/* v3.77: feed detail page — a full-screen sub-page opened from a
+   feed card instead of jumping straight to the source. Source
+   buttons and card chips carry the outlets' real site icons
    (favicons embedded as data URIs below — never hotlinked), cropped
-   round as the button's face, with the outlet name small beside it. */
+   round as the button's face, with the outlet name small beside it.
+   v3.78: the page is now built EXACTLY like #bellpage / the artist
+   page — the fixed layer itself never scrolls (overflow:hidden);
+   the head (back pill) sits in .aroot/.ahead OUTSIDE the scroller
+   and stays resident at the top, and .ascroll (id feedScroll, top
+   set by layoutFeedPage) does the scrolling. The v3.77 form — the
+   fixed element itself as the scroller — froze on the user's
+   iPhone and carried the back bar away with the content. */
 #feedpage{ display:none; }
-#feedpage.on{ display:block; position:fixed; inset:0; z-index:45; background:var(--bg); overflow-y:auto; -webkit-overflow-scrolling:touch; }
-.fpwrap{ padding:14px 16px 44px; max-width:640px; margin:0 auto; }
+#feedpage.on{ display:block; position:fixed; inset:0; z-index:45; background:var(--bg); overflow:hidden; touch-action:pan-y; }
 .feedbigimg{ width:100%; aspect-ratio:1/1; object-fit:cover; border-radius:12px; border:1px solid var(--line); background:var(--panel2); display:block; }
 .feedbigimg.wide{ aspect-ratio:16/9; }
 .srcbtn{ display:inline-flex; align-items:center; gap:9px; text-decoration:none; padding:7px 16px 7px 8px; }
@@ -759,7 +772,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.77';
+const APP_VERSION='3.79';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -1100,8 +1113,10 @@ function recSetTab(t){
   if(recTab==='feed') loadFeed();
 }
 function recHeadHtml(){
-  return '<div class="secttl">おすすめ</div>'
-    +'<div class="cetabs" style="margin:2px 0 10px"><button class="cetab'+(recTab==='mine'?' on':'')+'" onclick="recSetTab(\'mine\')">おすすめ</button><button class="cetab'+(recTab==='feed'?' on':'')+'" onclick="recSetTab(\'feed\')">Pitchfork × RYM</button></div>';
+  /* v3.78: title + pill tabs ride in one sticky head (.rechead) so
+     the pills always sit at the same height under the app header. */
+  return '<div class="rechead"><div class="secttl" style="margin:0 2px 6px">おすすめ</div>'
+    +'<div class="cetabs" style="margin:0"><button class="cetab'+(recTab==='mine'?' on':'')+'" onclick="recSetTab(\'mine\')">おすすめ</button><button class="cetab'+(recTab==='feed'?' on':'')+'" onclick="recSetTab(\'feed\')">Pitchfork × RYM</button></div></div>';
 }
 function renderRec(){
   if(recTab==='feed'){ const el=$('v-rec'); if(el) el.innerHTML=recHeadHtml()+feedBodyHtml(); return; }
@@ -2096,20 +2111,43 @@ function feedDetailHtml(it){
   }
   if(it.summary_ja) h+='<div class="areason" style="margin-top:14px">'+esc(it.summary_ja)+'</div>';
   if(it.summary && it.summary!==it.summary_ja) h+='<div class="feedsumen">'+esc(it.summary)+'</div>';
+  /* v3.78: long-form fields arrive with the feed data (artist_about
+     = the artist write-up, detail_ja = the work write-up). Rendered
+     only when the item actually carries them; the cards are
+     unchanged either way. */
+  if(it.artist_about) h+='<h3 class="subhead">アーティスト</h3><div class="areason" style="white-space:pre-wrap">'+esc(it.artist_about)+'</div>';
+  if(it.detail_ja) h+='<h3 class="subhead">この作品</h3><div class="areason" style="white-space:pre-wrap">'+esc(it.detail_ja)+'</div>';
   const btns=[];
   if(pfUrl) btns.push('<a class="btn primary srcbtn" href="'+escA(pfUrl)+'" target="_blank" rel="noopener">'+feedSrcIcon('pf')+'<span>Pitchforkで読む</span></a>');
   if(rymUrl) btns.push('<a class="btn srcbtn" href="'+escA(rymUrl)+'" target="_blank" rel="noopener">'+feedSrcIcon('rym')+'<span>RYMで見る</span></a>');
   if(btns.length) h+='<div class="btnrow" style="margin-top:18px">'+btns.join('')+'</div>';
   return h;
 }
+/* v3.78: same layout discipline as layoutBellPage — the scroller's
+   top is measured from the resident head's rect once the layer is
+   laid out (immediately, next frame, after fonts settle). */
+function layoutFeedPage(){
+  const sc=$('feedScroll'); if(!sc) return;
+  const root=sc.parentElement, head=root? root.querySelector('.ahead') : null;
+  if(!root || !head){ sc.style.top='64px'; return; }
+  const rr=root.getBoundingClientRect(), hr=head.getBoundingClientRect();
+  sc.style.top=Math.max(Math.round(hr.bottom - rr.top + 6), (head.offsetTop||0) + (head.offsetHeight||0) + 6)+'px';
+}
+function scheduleFeedLayout(){
+  layoutFeedPage();
+  if(window.requestAnimationFrame) requestAnimationFrame(layoutFeedPage);
+  setTimeout(layoutFeedPage, 350);
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>layoutFeedPage());
+}
 function openFeedDetail(i){
   const it=feedList[i]; if(!it) return;
   feedPageIdx=i; feedSavedScroll=window.scrollY||0;
   const fp=$('feedpage'); if(!fp) return;
-  fp.innerHTML='<div class="fpwrap"><div class="dhbar"><button class="backbtn" onclick="closeFeedPage()">‹ 一覧へ戻る</button></div><div style="margin-top:12px">'+feedDetailHtml(it)+'</div></div>';
-  fp.classList.add('on'); fp.scrollTop=0;
+  fp.innerHTML='<div class="aroot"><div class="ahead"><div class="dhbar"><button class="backbtn" onclick="closeFeedPage()">‹ 一覧へ戻る</button></div></div><div class="ascroll" id="feedScroll">'+feedDetailHtml(it)+'</div></div>';
+  fp.classList.add('on');
   document.body.style.overflow='hidden';
   setAppHeaderHidden(true);
+  scheduleFeedLayout();
 }
 function closeFeedPage(){
   if(feedPageIdx<0) return;
@@ -2269,6 +2307,8 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.79','2026-11-29','セクションの「既存のセクションに貼る」はコードだけを移すようにした：貼り付け先の歌詞は一切変わらず、行ごとにコードだけがコピー元から移る。小節だけの行は丸ごと移り、×N の繰り返しもコードと一緒に移る。行数が食い違う場合は短い方に合わせ、余った行はそのまま残る。「新しく作る」複製は今までどおり歌詞ごとコピーする'],
+ ['3.78','2026-11-29','フィードの詳細ページが固まる問題を修正：ページの作りを通知ページと同じ方式（戻るバーは画面上部に固定、内側だけがスクロール）に作り替えた。あわせて、おすすめのピルタブのズレ（下部ナビの幅配分、本文がナビの下に透ける、版バッジの残像）を直し、ピルタブの並びがスクロールで動かないようにした。セクションコピーの確認画面でボタンの行が二重に出る問題と、切替の並び（左＝既存に貼る／右＝新しく作る）も直し、曲の情報行から「実効」の表示を外した。フィードの詳細ページは、データにアーティスト紹介と作品の詳しい説明が入ると見出しつきで表示する'],
  ['3.77','2026-11-29','フィードのカードをタップすると詳細ページが開くようにした：大きなジャケット、Pitchfork と RYM の評価、説明タグ、日英の要約をまとめて見られる。元記事へは、媒体のアイコンつきボタン（Pitchfork／RYM）から飛ぶ'],
  ['3.76','2026-11-29','おすすめの並び替え・ジャンルの絞り込みをコンパクトにした：大きなピルの折り返しをやめ、小さいチップの横スクロール1行ずつにしたので、開いてすぐ最初のアルバムが見える。選べる項目と絞り込みの動きは今までどおり'],
  ['3.75','2026-11-29','「読む」タブを廃止して「おすすめ」に統合した：おすすめページ上部のタブで「おすすめ」（これまでの盤の紹介）と「Pitchfork × RYM」（新着レビューのフィード）を切り替える。下部ナビは4つに戻った'],
@@ -3883,7 +3923,7 @@ function renderSong(){
   let h='<div class="songroot">';
   h+='<div class="songhead"><div class="stitle-row"><button class="ppill pback" onclick="backToPlayList()">← 一覧</button>'
     +'<div class="stitle-main"><span class="stitle">'+esc(song.title||'無題')+'</span>'+(song.artist? '<span class="sartist">'+esc(song.artist)+'</span>':'')+'</div>'
-    +'<div class="smeta">原曲キー '+esc(song.key||'-')+' ・ BPM <span id="bpmLbl">'+playState.bpm+'</span> ・ 実効 <span id="effBpmLbl">'+effectiveBpm()+'</span> ・ 実音キー <b>'+esc(soundingKey(song))+'</b> ・ カポ '+playState.capo+'</div>'
+    +'<div class="smeta">原曲キー '+esc(song.key||'-')+' ・ BPM <span id="bpmLbl">'+playState.bpm+'</span> ・ 実音キー <b>'+esc(soundingKey(song))+'</b> ・ カポ '+playState.capo+'</div>'
     +diatonicRowHtml(song)
     +'</div>';
   h+='<div class="sheetwrap'+(playState.chordEdit?' editing':'')+'" id="sheetWrap" onclick="sheetTap(event)" onscroll="onSheetScroll()"><div class="sheet" id="playSheet" style="font-size:'+(playState.font*16)+'px">';
@@ -4824,14 +4864,19 @@ function playCopySection(e, si){
   const sec=sections[si]; if(!sec) return;
   const def=nextCopyName(sec.name||'', sections.map(s=>s.name||''));
   /* v3.73: mode 'new' (duplicate right after, the original behaviour) or
-     'paste' (replace an EXISTING section's contents with this one's,
-     keeping the target's name). targetSi/targetName anchor the paste
-     target for the commit-time freshness check, same as secName does
-     for the source. */
+     'paste' (into an EXISTING section, keeping the target's name).
+     targetSi/targetName anchor the paste target for the commit-time
+     freshness check, same as secName does for the source.
+     v3.79: paste moves CHORDS ONLY — the target's lyrics never
+     change (see applyChordsOnlyPaste). 'new' still copies the whole
+     section, lyrics included. */
   secCopyCtx={si:si, songId:song.id, srcKind:src.kind, sections:sections, consumed:false, srcText:src.text, secName:(sec.name||''), mode:'new', targetSi:-1, targetName:'', confirming:false};
   const srcLabel=esc(sec.name||('セクション '+(si+1)));
   let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">セクションをコピー</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
-  h+='<div class="cetabs"><button class="cetab on" id="scModeNew" onclick="secCopyMode(\'new\')">新しく作る</button><button class="cetab" id="scModePaste" onclick="secCopyMode(\'paste\')">既存のセクションに貼る</button></div>';
+  /* v3.78: paste sits on the LEFT, new on the RIGHT (the user's
+     screenshot call). The default mode is unchanged ('new'), so the
+     lit pill is the right-hand one. */
+  h+='<div class="cetabs"><button class="cetab" id="scModePaste" onclick="secCopyMode(\'paste\')">既存のセクションに貼る</button><button class="cetab on" id="scModeNew" onclick="secCopyMode(\'new\')">新しく作る</button></div>';
   h+='<div id="scNewPane">';
   h+='<div class="note" style="margin:6px 0 2px">『'+srcLabel+'』を、すぐ後ろにもう1つ作ります。新しい名前を付けてください。</div>';
   h+='<div class="playform"><label>新しいセクション名</label><input class="textin" id="scName" value="'+escA(def)+'" oninput="secCopyNameInput()" autocomplete="off"></div>';
@@ -4839,7 +4884,7 @@ function playCopySection(e, si){
   h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px">'+SEC_COPY_CHIPS.map(c=>'<button class="ppill" onclick="secCopyPick(\''+c+'\')">'+c+'</button>').join('')+'</div>';
   h+='</div>';
   h+='<div id="scPastePane" style="display:none">';
-  h+='<div class="note" style="margin:6px 0 2px">『'+srcLabel+'』の中身を、貼り付け先のセクションに上書きします（名前は貼り付け先のまま変わりません）。</div>';
+  h+='<div class="note" style="margin:6px 0 2px">『'+srcLabel+'』のコードだけを、貼り付け先のセクションに移します。貼り付け先の歌詞はそのまま残ります。</div>';
   if(sections.length<2){
     h+='<div class="note" style="margin-top:6px">貼り付け先のセクションがありません。</div>';
   }else{
@@ -4851,14 +4896,18 @@ function playCopySection(e, si){
   }
   h+='<div class="note" id="scPasteErr" style="color:#e5484d;display:none;margin-top:4px">貼り付け先を選んでください</div>';
   h+='</div>';
-  h+='<div id="scConfirm" style="display:none;margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><div class="note" id="scConfirmText" style="margin-bottom:8px"></div><div class="btnrow"><button class="btn primary" id="scConfirmBtn" onclick="playConfirmSectionPaste()">上書きする</button><button class="btn" onclick="secCopyCancelConfirm()">やめる</button></div></div>';
-  h+='<div class="btnrow"><button class="btn primary" id="scApplyBtn" onclick="playApplySectionCopy()">複製する</button><button class="btn" onclick="closeDetail()">キャンセル</button></div>';
+  h+='<div id="scConfirm" style="display:none;margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><div class="note" id="scConfirmText" style="margin-bottom:8px"></div><div class="btnrow"><button class="btn primary" id="scConfirmBtn" onclick="playConfirmSectionPaste()">コードを移す</button><button class="btn" onclick="secCopyCancelConfirm()">やめる</button></div></div>';
+  /* v3.78: the apply row carries an id so the confirmation state can
+     hide it — the panel used to show BOTH button rows at once
+     （上書きする／やめる above 貼り付ける／キャンセル）. */
+  h+='<div class="btnrow" id="scApplyRow"><button class="btn primary" id="scApplyBtn" onclick="playApplySectionCopy()">複製する</button><button class="btn" onclick="closeDetail()">キャンセル</button></div>';
   openSheet(h);
 }
 function secCopyMode(m){
   const ctx=secCopyCtx; if(!ctx) return;
   ctx.mode=m; ctx.confirming=false;
   const conf=$('scConfirm'); if(conf) conf.style.display='none';
+  const ar=$('scApplyRow'); if(ar) ar.style.display='';
   const bn=$('scModeNew'), bp=$('scModePaste');
   if(bn) bn.classList.toggle('on', m==='new');
   if(bp) bp.classList.toggle('on', m==='paste');
@@ -4881,6 +4930,7 @@ function secCopyTarget(j){
 function secCopyCancelConfirm(){
   const ctx=secCopyCtx; if(ctx) ctx.confirming=false;
   const conf=$('scConfirm'); if(conf) conf.style.display='none';
+  const ar=$('scApplyRow'); if(ar) ar.style.display='';
 }
 function secCopyPick(name){ const inp=$('scName'); if(inp) inp.value=name; secCopyNameInput(); }
 function secCopyNameInput(){
@@ -4897,8 +4947,10 @@ function playApplySectionCopy(){
     const tgt=ctx.sections[ctx.targetSi]; if(!tgt) return;
     ctx.confirming=true;
     const ct=$('scConfirmText');
-    if(ct) ct.innerHTML='『<b>'+esc(tgt.name||('セクション '+(ctx.targetSi+1)))+'</b>』の中身を、コピー元『<b>'+esc(ctx.secName||('セクション '+(ctx.si+1)))+'</b>』の中身で上書きします。名前は『'+esc(tgt.name||('セクション '+(ctx.targetSi+1)))+'』のまま変わりません。';
+    if(ct) ct.innerHTML='『<b>'+esc(tgt.name||('セクション '+(ctx.targetSi+1)))+'</b>』のコードを、コピー元『<b>'+esc(ctx.secName||('セクション '+(ctx.si+1)))+'</b>』のコードに置き換えます。『'+esc(tgt.name||('セクション '+(ctx.targetSi+1)))+'』の歌詞はそのまま残ります。';
     const conf=$('scConfirm'); if(conf) conf.style.display='';
+    /* v3.78: while confirming, ONLY the confirmation row shows. */
+    const ar=$('scApplyRow'); if(ar) ar.style.display='none';
     return;
   }
   const inp=$('scName'); const name=inp? String(inp.value||'').trim() : '';
@@ -4931,14 +4983,81 @@ function playApplySectionCopy(){
      renderSong preserves the scroll position, and chordEdit stays on. */
   renderSong();
 }
-/* v3.73: paste commit — replace the target section's LINES with a deep
-   copy of the source section's lines; the target keeps its own name.
-   Same commit discipline as the duplicate path and the chord editor
-   (v3.68): one-shot consumption, commit-time freshness — if the text
-   moved while the panel was open, re-base onto a fresh parse only
-   after BOTH the source section (name at si) and the target section
-   (name at targetSi) verify as the ones the panel opened on; abort
-   without writing otherwise. Self-paste is a no-op guard. */
+/* v3.79: chords-only paste. The target section keeps its lyrics
+   byte-for-byte; only its chords are replaced, line by line, from
+   the source section. Alignment is by line index (blank lines
+   included) up to the SHORTER section — extra target lines keep
+   their chords, extra source lines are ignored.
+   - bar line target: the whole chord content moves (parts, per-part
+     ×N and the whole-line ×N), exactly as the v3.73 paste did.
+   - lyric line target: the source line's chord sequence (a bar
+     line's parts flattened in order) is laid onto the target's
+     lyric text. When the counts match, the target's existing anchor
+     positions are kept and only the chord names change; otherwise
+     the chords are redistributed from the line head over the
+     target's own segment boundaries, in source order. The lyric
+     text is never touched: the concatenation of segment texts is
+     identical before and after. A whole-line ×N follows the chords;
+     a bar line's per-part ×N has no lyric-line form and stays
+     behind.
+   - a source line with no chords transfers nothing (the target line
+     is left alone), and blank lines never move anything. */
+function secLineChords(ln){
+  if(!ln) return null;
+  if(ln.type==='bar'){
+    const parts=barLineTokens(ln.raw);
+    const flat=[]; parts.forEach(p=>p.forEach(t=>flat.push(t)));
+    return { flat:flat, parts:parts, repParts:ln.repParts||null, repLine:ln.repLine||0 };
+  }
+  if(ln.type==='lyric'){
+    const chords=(ln.segs||[]).filter(sg=>sg.chord).map(sg=>sg.chord);
+    return { flat:chords, parts:null, repParts:null, repLine:ln.repeat||0 };
+  }
+  return null;
+}
+function secLyricRaw(segs){
+  return (segs||[]).map(sg=> sg.chord? ('['+sg.chord+']'+sg.text) : sg.text).join('');
+}
+function applyChordsOnlyPaste(srcSec, tgtSec){
+  const sLines=(srcSec&&srcSec.lines)||[], tLines=(tgtSec&&tgtSec.lines)||[];
+  const n=Math.min(sLines.length, tLines.length);
+  for(let i=0;i<n;i++){
+    const s=sLines[i], t=tLines[i];
+    if(!s || !t || s.type==='blank' || t.type==='blank') continue;
+    const sc=secLineChords(s);
+    if(!sc || !sc.flat.length) continue;
+    if(t.type==='bar'){
+      const parts= sc.parts? JSON.parse(JSON.stringify(sc.parts)) : [sc.flat.slice()];
+      t.raw=barLineJoin(parts);
+      if(sc.repParts && Object.keys(sc.repParts).length) t.repParts=JSON.parse(JSON.stringify(sc.repParts)); else delete t.repParts;
+      if(sc.repLine) t.repLine=sc.repLine; else delete t.repLine;
+      continue;
+    }
+    if(t.type==='lyric'){
+      const anchors=[];
+      (t.segs||[]).forEach((sg,si)=>{ if(sg.chord) anchors.push(si); });
+      if(anchors.length && anchors.length===sc.flat.length){
+        anchors.forEach((si,k)=>{ t.segs[si].chord=sc.flat[k]; });
+      }else{
+        const texts=(t.segs||[]).map(sg=>sg.text);
+        const m=Math.max(texts.length, sc.flat.length);
+        const segs=[];
+        for(let k=0;k<m;k++) segs.push({ chord: k<sc.flat.length? sc.flat[k] : null, text: k<texts.length? texts[k] : '' });
+        t.segs=segs;
+      }
+      if(sc.repLine) t.repeat=sc.repLine; else delete t.repeat;
+      t.raw=secLyricRaw(t.segs);
+    }
+  }
+}
+/* v3.73: paste commit — (v3.79: chords only, see above; the target
+   keeps its name AND its lyrics.) Same commit discipline as the
+   duplicate path and the chord editor (v3.68): one-shot consumption,
+   commit-time freshness — if the text moved while the panel was
+   open, re-base onto a fresh parse only after BOTH the source
+   section (name at si) and the target section (name at targetSi)
+   verify as the ones the panel opened on; abort without writing
+   otherwise. Self-paste is a no-op guard. */
 function playConfirmSectionPaste(){
   const ctx=secCopyCtx; if(!ctx || ctx.consumed || !ctx.confirming) return;
   if(ctx.targetSi<0 || ctx.targetSi===ctx.si) return;
@@ -4955,7 +5074,7 @@ function playConfirmSectionPaste(){
   }
   const secF=ctx.sections[ctx.si]; const tgt=ctx.sections[ctx.targetSi];
   if(!secF || !tgt) return;
-  tgt.lines=JSON.parse(JSON.stringify(secF.lines));
+  applyChordsOnlyPaste(secF, tgt);
   const text=serializeSongBody(ctx.sections);
   if(!persistChordEdit(ctx, text)) return;
   closeDetail();
@@ -5302,7 +5421,15 @@ function initSwipe(){
   document.addEventListener('pointerdown', e=>{
     if(tabDrag) return;
     const sh=$('dsheet'); if(sh && sh.classList.contains('on')) return;
-    if(e.target && e.target.closest && e.target.closest('#nav, header, #dsheet, #lbox, input, textarea, select')) return;
+    /* v3.78 audit: while a full-screen sub-page is open (bell /
+       feed detail), the edge swipe must not start at all — a scroll
+       inside the page that begins near the left edge could lock
+       into 'h', drag the hidden view behind the layer and fire
+       backTab() under the user's finger. The pages carry their own
+       back pills; go() still closes them on nav taps. */
+    if(typeof bellPageOpen!=='undefined' && bellPageOpen) return;
+    if(typeof feedPageIdx!=='undefined' && feedPageIdx>=0) return;
+    if(e.target && e.target.closest && e.target.closest('#nav, header, #dsheet, #lbox, #bellpage, #feedpage, input, textarea, select')) return;
     if(e.clientX>28) return;
     if(e.pointerType==='mouse' && e.button!==0) return;
     tabDrag={id:e.pointerId, x0:e.clientX, y0:e.clientY, dx:0, mode:null};
@@ -5439,6 +5566,10 @@ function selfUpdate(fromFg){
 }
 function boot(){
   $('verBadge').textContent='v'+APP_VERSION;
+  /* v3.78: the badge is a boot/update confirmation, not furniture —
+     it used to sit at opacity .85 forever and ghosted over every
+     page's header. Fade it out shortly after boot. */
+  setTimeout(()=>{ const vb=$('verBadge'); if(vb) vb.classList.add('hide'); }, 3000);
   applyUi(); renderBell(); initSwipe(); initSheetSwipe();
   renderRec(); renderSet(); renderArtists(); renderSyncStatus(); try{ renderPlay(); }catch(e){}
   loadRequests(); /* v3.47: fetch requests at boot too, so the bell badge/panel can show completions (zukan-style notifications) */
