@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.91">
+<meta name="app-version" content="3.92">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -564,6 +564,13 @@ h3.subhead:first-child{ margin-top:8px; }
    fixed ghost; the drop slot under the finger lights up. */
 .dragghost{ position:fixed; z-index:1200; pointer-events:none; opacity:.94; transform:translate(-50%,-50%) scale(1.07); filter:drop-shadow(0 12px 24px rgba(0,0,0,.6)); }
 .insbtn.draghit{ outline:2px solid #d8a24a; outline-offset:1px; background:rgba(216,162,74,.4); }
+/* v3.92: a long press on the score means drag / mini menu, never
+   copy — suppress the iOS text-selection callout and the selection
+   highlight on the sheet and on the edit-mode controls. Form
+   fields are NOT covered by these selectors: inputs and textareas
+   (song / lyric edit forms) never live under the sheet, and they
+   keep their native selection behaviour. */
+#sheetWrap, #sheetWrap .sheet, .insbtn, .ced, .lpmenu, .reppop{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
 #sheetWrap.dragging{ user-select:none; -webkit-user-select:none; }
 /* v3.91: the head slot (before a line's first chord) mirrors the
    after-slot's 10px gap on its other side: no left margin of its
@@ -840,7 +847,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.91';
+const APP_VERSION='3.92';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 /* v3.80: toast, transplanted from the zukan app — same mechanism:
@@ -2387,6 +2394,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.92','2026-11-29','ドラッグの影（ゴースト）を直した：持ち上げたコードについてくるのはコード図とコード名だけにして、＋スロットの空ボックスが付いてこないようにした（スロットは元の場所にだけ残る）。あわせて、譜面を長押しした時に iOS のコピー／選択が出ないようにした。長押しはドラッグと小メニューだけに効く（入力欄の文字選択は今までどおりできる）'],
  ['3.91','2026-11-29','コードの移動と直しをまとめて改善。行の先頭コードの前にも＋スロットを置いて、ドラッグでもタップでも行頭に入れられるようにした。ドラッグ中は元のコードを透明なまま場所に残して、譜面のレイアウトが動かないようにした。コードを長押しすると「改行する（行の先頭のコードでは『前の行とつなぐ』）」と「削除する」の小メニューが出るようにした（指を動かせばメニューは消えてドラッグが優先、削除はいままで通り2回タップで確定）。行末の×ボタンは消して、編集モードで行の空きスペースを押すと、その場に繰り返し設定のポップアップが出るようにした（×のバッジ表示はそのまま）。コード入力の指板では、弦を押さえたらその弦の音が鳴るようにした'],
  ['3.90','2026-11-29','スクロール速度のバーを右上に固定して出しっぱなしにした。その真下に設定ボタンを小さくして移した。設定ポップアップと譜面の中にあった重複スライダーは消して、バーは1つだけにした'],
  ['3.89','2026-11-29','編集モードでコードを長押しするとドラッグで移動できるようにした。指にコードがついてきて、＋のスロットに近づくと光る。離したスロットの位置へコードだけが移り、歌詞は元の場所に残る。同じ行の中でも、別の行へも移せる'],
@@ -5287,11 +5295,28 @@ function activateChordDrag(ced){
   ghost.className='dragghost';
   const clone=ced.cloneNode(true);
   clone.removeAttribute('onclick'); clone.removeAttribute('data-mv');
+  /* v3.92: the ghost is the chord ALONE — diagram + name. The source
+     subtree carries the edit-mode insert slots inside .seg-row (the
+     after-slot on every chord, plus the v3.91 headslot on a line's
+     first chord), and the deep clone dragged those dashed empty
+     boxes along with the finger. Strip every slot / edit affordance
+     from the clone; the originals stay in the sheet, where the
+     frozen placeholder keeps them. (.draghit never rode the ghost
+     either: it is only ever added to real slots inside #sheetWrap,
+     and the ghost is pointer-events:none and lives on body.) */
+  const junk=clone.querySelectorAll('.insbtn, [data-slot], .lpmenu');
+  for(let i=0;i<junk.length;i++){ const el=junk[i]; if(el.parentNode) el.parentNode.removeChild(el); }
   ghost.appendChild(clone);
-  const r=ced.getBoundingClientRect();
-  ghost.style.width=r.width+'px';
-  ghost.style.left=dc.x0+'px'; ghost.style.top=dc.y0+'px';
   document.body.appendChild(ghost);
+  /* the pinned width is measured on the STRIPPED clone (the
+     source's width included the slot boxes, which would leave the
+     diagram off-centre under the finger), with the ghost's own
+     transform briefly off so the rect is in layout pixels. */
+  ghost.style.transform='none';
+  const gr=clone.getBoundingClientRect();
+  ghost.style.width=gr.width+'px';
+  ghost.style.transform='';
+  ghost.style.left=dc.x0+'px'; ghost.style.top=dc.y0+'px';
   dc.ghost=ghost;
   /* v3.91: freeze the sheet layout for the whole drag. The source
      element is NOT removed or display:none'd — it stays in flow as
@@ -5482,6 +5507,14 @@ function initChordDrag(){
   document.addEventListener('touchmove', e=>{
     if(chordDrag && chordDrag.active) e.preventDefault();
   }, {passive:false});
+  /* v3.92: the sheet's long press is ours (drag / mini menu), so a
+     browser context menu over the sheet would double-fire on top of
+     it — the sheet area swallows contextmenu outright. Form fields
+     live outside #sheetWrap and keep their own menus. */
+  document.addEventListener('contextmenu', e=>{
+    const sw=$('sheetWrap'); if(!sw) return;
+    if(e.target && sw.contains && sw.contains(e.target)) e.preventDefault();
+  });
   const end=e=>{
     if(!chordDrag || e.pointerId!==chordDrag.id) return;
     const dc=chordDrag; chordDrag=null;
