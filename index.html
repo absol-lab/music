@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.90">
+<meta name="app-version" content="3.91">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -541,12 +541,11 @@ h3.subhead:first-child{ margin-top:8px; }
    entering edit mode (playToggleChordEdit) never re-renders the sheet. */
 .sheetwrap:not(.editing) .seccopybtn{ display:none; }
 /* v3.72: repeat marks — the ×N badge is data (always shown, folded
-   display); the per-line setting button rides the same edit-mode gate
-   as the section copy button. */
+   display). v3.91: the per-line × setting BUTTON is gone — in edit
+   mode, tapping a line unit's empty space opens the repeat popup
+   (.reppop) right there instead, so the badge now shows in BOTH
+   modes as the current-value indicator. */
 .repbadge{ display:inline-flex; align-items:center; background:#d8a24a; color:#1c1508; font-weight:800; border-radius:999px; padding:2px 8px; font-size:.72em; margin-left:8px; vertical-align:middle; flex:none; align-self:center; }
-.repbtn{ appearance:none; border:1px solid #574c3a; background:#1e1a17; color:#a99e8c; border-radius:999px; padding:4px 11px; font-size:.75em; min-height:30px; cursor:pointer; font-weight:700; flex:none; margin-left:8px; vertical-align:middle; }
-.repbtn.on{ background:#d8a24a; border-color:#d8a24a; color:#1c1508; }
-.sheetwrap:not(.editing) .repbtn{ display:none; }
 /* v3.80: line tails — the repeat badge and the × setting button ride
    INSIDE the chord row, immediately right of the last chord (after
    its ＋ slot), centred on the diagram band, instead of wrapping
@@ -566,15 +565,19 @@ h3.subhead:first-child{ margin-top:8px; }
 .dragghost{ position:fixed; z-index:1200; pointer-events:none; opacity:.94; transform:translate(-50%,-50%) scale(1.07); filter:drop-shadow(0 12px 24px rgba(0,0,0,.6)); }
 .insbtn.draghit{ outline:2px solid #d8a24a; outline-offset:1px; background:rgba(216,162,74,.4); }
 #sheetWrap.dragging{ user-select:none; -webkit-user-select:none; }
-/* v3.86: one × per line per mode. The badge and the setting button
-   both live in the tail markup (toggling edit mode never re-renders
-   the sheet), so edit mode hides the tail's BADGE and keeps the
-   button — before this, a folded line showed ×2 twice side by side
-   in edit mode (badge + button, the user's screenshot). View mode
-   already hides the button (.sheetwrap:not(.editing) .repbtn), so
-   each mode shows exactly one. Bar PART badges are not inside the
-   tail and keep showing in both modes. */
-.sheetwrap.editing .segtail .repbadge, .sheetwrap.editing .bartail .repbadge{ display:none; }
+/* v3.91: the head slot (before a line's first chord) mirrors the
+   after-slot's 10px gap on its other side: no left margin of its
+   own, 10px between the slot and the diagram it precedes. */
+.seg-row .insbtn.headslot{ margin-left:0; margin-right:10px; }
+.bar-row>.insbtn.headslot{ margin-left:0; margin-right:10px; }
+/* v3.91: long-press mini menu (split/join + delete) and the repeat
+   popup — both float above the sheet; neither touches sheet layout. */
+.lpmenu{ position:fixed; z-index:1300; display:flex; gap:6px; padding:6px; background:var(--panel); border:1px solid var(--line); border-radius:12px; box-shadow:0 10px 28px rgba(0,0,0,.55); }
+.lpmenu button{ appearance:none; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:999px; padding:8px 14px; min-height:36px; font-size:.85em; font-weight:700; cursor:pointer; font-family:inherit; white-space:nowrap; }
+.lpmenu button.armed{ background:#e5484d; border-color:#e5484d; color:#fff; }
+.reppop{ position:fixed; z-index:1300; display:flex; flex-direction:column; gap:8px; padding:10px; background:var(--panel); border:1px solid var(--line); border-radius:12px; box-shadow:0 10px 28px rgba(0,0,0,.55); }
+.reppop-row{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.reppop-lbl{ font-size:.78em; color:var(--sub); font-weight:700; margin-right:2px; }
 .sheetwrap.editing .ced{ cursor:pointer; }
 .sheetwrap.editing .ced .cname{ text-decoration:underline dashed #d8a24a; text-underline-offset:3px; }
 .sheetwrap.editing .ced .dgchip{ outline:1px dashed rgba(216,162,74,.7); outline-offset:1px; }
@@ -837,7 +840,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.90';
+const APP_VERSION='3.91';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 /* v3.80: toast, transplanted from the zukan app — same mechanism:
@@ -2384,6 +2387,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.91','2026-11-29','コードの移動と直しをまとめて改善。行の先頭コードの前にも＋スロットを置いて、ドラッグでもタップでも行頭に入れられるようにした。ドラッグ中は元のコードを透明なまま場所に残して、譜面のレイアウトが動かないようにした。コードを長押しすると「改行する（行の先頭のコードでは『前の行とつなぐ』）」と「削除する」の小メニューが出るようにした（指を動かせばメニューは消えてドラッグが優先、削除はいままで通り2回タップで確定）。行末の×ボタンは消して、編集モードで行の空きスペースを押すと、その場に繰り返し設定のポップアップが出るようにした（×のバッジ表示はそのまま）。コード入力の指板では、弦を押さえたらその弦の音が鳴るようにした'],
  ['3.90','2026-11-29','スクロール速度のバーを右上に固定して出しっぱなしにした。その真下に設定ボタンを小さくして移した。設定ポップアップと譜面の中にあった重複スライダーは消して、バーは1つだけにした'],
  ['3.89','2026-11-29','編集モードでコードを長押しするとドラッグで移動できるようにした。指にコードがついてきて、＋のスロットに近づくと光る。離したスロットの位置へコードだけが移り、歌詞は元の場所に残る。同じ行の中でも、別の行へも移せる'],
  ['3.88','2026-11-29','コード編集パネルなどの使い方の説明文を全部消した（削除・改行・リセットのボタン下、繰り返しパネル、セクションコピー、歌詞を貼る画面）。ボタンと機能はそのまま'],
@@ -3961,7 +3965,7 @@ function closeCtlPop(){
   const p=$('ctlPop'); if(p) p.classList.add('off');
 }
 function sheetTap(e){
-  if(typeof playState!=='undefined' && playState.chordEdit) return;
+  if(typeof playState!=='undefined' && playState.chordEdit){ sheetEditTap(e); return; }
   const t=e&&e.target;
   /* v3.62: a tap on a chord diagram strums that chord — the fingering
      exactly as displayed (capo / transpose / easy already applied,
@@ -3977,6 +3981,65 @@ function sheetTap(e){
   }
   if(t && t.closest && t.closest('button,a,input,textarea,select,.strumstrip,.sheetctl,.secchips')) return;
   toggleScroll();
+}
+/* v3.91: in edit mode, a plain tap on a line unit's EMPTY space —
+   not a chord, not lyric text, not a ＋ slot, not any button —
+   opens the repeat popup (.reppop) at the tap point for that line.
+   This replaces the removed line-tail × button. The press-time
+   gate keeps long presses (and the tail of a scroll or drag) from
+   counting as taps; a finished drag's click never reaches here at
+   all (swallowClick eats it in the capture phase). */
+let sheetPressT=0;
+function sheetEditTap(e){
+  if(sheetPressT && Date.now()-sheetPressT>450) return;
+  const t=e&&e.target;
+  if(!t || !t.closest) return;
+  if(t.closest('.ced, .insbtn, button, a, input, textarea, select, .sec-bar, .strumstrip, .sheetctl, .secchips, .lpmenu, .reppop, #ctlStack, #ctlPop, .seg-lyr, .segrun-lyr')) return;
+  const lineEl=t.closest('.lyr-line, .bar-row'); if(!lineEl) return;
+  const secEl=t.closest('.sheet-sec'); if(!secEl || !secEl.id || secEl.id.indexOf('psec-')!==0) return;
+  const si=+secEl.id.slice(5), li=+lineEl.getAttribute('data-li');
+  if(isNaN(si) || isNaN(li)) return;
+  openRepPop(si, li, (e&&e.clientX)||0, (e&&e.clientY)||0);
+}
+/* v3.91: the repeat popup — the playLineRepeat sheet's chips as a
+   small floating panel at the tap point. It sets up the same
+   repCtx and commits through the same playSetLineRepeat, so the
+   line-wide mark and (bar lines) the last part's mark behave
+   exactly as before; only the entry point moved. */
+let repPop=null;
+function hideRepPop(){
+  if(typeof repPop==='undefined' || !repPop) return;
+  if(repPop.el && repPop.el.parentNode) repPop.el.parentNode.removeChild(repPop.el);
+  repPop=null;
+}
+function openRepPop(si, li, x, y){
+  hideRepPop();
+  const song=playSongById(playState.openId); if(!song) return;
+  const src=songEditSource(song);
+  const sections=parseSongBody(src.text);
+  const sec=sections[si]; if(!sec) return;
+  const ln=sec.lines[li]; if(!ln || (ln.type!=='bar' && ln.type!=='lyric')) return;
+  repCtx={si:si, li:li, songId:song.id, srcKind:src.kind, srcText:src.text, type:ln.type, consumed:false};
+  const isBar=ln.type==='bar';
+  const curLine=isBar? (ln.repLine||0) : (ln.repeat||0);
+  let curPart=0;
+  if(isBar){ const parts=barLineTokens(ln.raw); curPart=(ln.repParts && parts.length)? (ln.repParts[parts.length-1]||0) : 0; }
+  const chips=(kind, cur)=>[0,2,3,4].map(n=>'<button class="ppill'+(cur===n?' on':'')+'" onclick="repPopSet(\''+kind+'\','+n+')">'+(n===0? 'なし' : '×'+n)+'</button>').join('');
+  let h='<div class="reppop-row"><span class="reppop-lbl">'+(isBar? '行全体の繰り返し' : 'この行の繰り返し')+'</span>'+chips('line', curLine)+'</div>';
+  if(isBar) h+='<div class="reppop-row"><span class="reppop-lbl">最後の小節の繰り返し</span>'+chips('part', curPart)+'</div>';
+  const el=document.createElement('div');
+  el.className='reppop';
+  el.innerHTML=h;
+  document.body.appendChild(el);
+  const pw=el.offsetWidth||260, ph=el.offsetHeight||64;
+  let px=Math.min(Math.max(8, x-16), Math.max(8, window.innerWidth-pw-8));
+  let py=y+14; if(py+ph>window.innerHeight-8) py=Math.max(8, y-ph-10);
+  el.style.left=px+'px'; el.style.top=py+'px';
+  repPop={el:el};
+}
+function repPopSet(kind, n){
+  hideRepPop();
+  playSetLineRepeat(kind, n);
 }
 function playToggleStrum(){
   playState.strumOpen=!playState.strumOpen;
@@ -3995,6 +4058,9 @@ function playAmUrl(song){
 }
 function renderSong(){
   const el=$('v-play'); if(!el) return;
+  /* v3.91: a re-render invalidates the floating panels' baked
+     indices (long-press menu / repeat popup) — close them first. */
+  hideLpMenu(); hideRepPop();
   const song=playSongById(playState.openId); if(!song){ backToPlayList(); return; }
   /* v3.33: a legitimate full re-render (capo / かんたん / lyrics save / reset /
      chord edit operations since v3.37) rebuilds #sheetWrap from scratch, and a fresh scroller
@@ -4039,18 +4105,24 @@ function renderSong(){
       if(ln.type==='blank'){ h+='<div style="height:5px"></div>'; return; }
       if(ln.type==='bar'){
         let row='<div class="bar-row" data-li="'+li+'">';
+        /* v3.91: every bar row gets a head slot before its first cell
+           (pi=-1) — the same landing spot the section bar's circle
+           offers for the first line, now on every line, as a tap
+           insert and a drag drop target. */
+        row+=barInsHTML(si, li, -1, 0, 'この行の先頭にコードを追加');
         const bparts=barLineTokens(ln.raw);
         bparts.forEach((toks, pi)=>{
           toks.forEach((tok, ti)=>{ row+=barCellHTML(si, li, pi, ti, tok); });
           if(ln.repParts && ln.repParts[pi]) row+='<span class="repbadge">×'+ln.repParts[pi]+'</span>';
           row+=barInsHTML(si, li, pi, toks.length, 'このセルの後にコードを追加');
         });
-        /* v3.80: the whole-line badge + × button ride in a .bartail
-           at the end of the row, aligned with the diagrams. */
+        /* v3.80: the whole-line badge rides in a .bartail at the end
+           of the row, aligned with the diagrams.
+           v3.91: badge only — the × setting button is gone (the
+           repeat popup opens from an empty-space tap instead). */
         let btail='';
-        if(ln.repLine) btail+='<span class="repbadge">×'+ln.repLine+'</span>';
-        btail+=repBtnHTML(si, li, ln);
-        row+='<span class="bartail">'+btail+'</span>';
+        if(ln.repLine) btail='<span class="repbadge">×'+ln.repLine+'</span>';
+        if(btail) row+='<span class="bartail">'+btail+'</span>';
         row+='</div>'; h+=row;
         if(song.builtin && !aligned){ const lt=(lyrLines[rowIdx]||'').trim(); if(lt) h+='<div class="sheet-lyr">'+esc(lt)+'</div>'; }
         rowIdx++;
@@ -4351,7 +4423,7 @@ function lyrLineHTML(si, li, segs, ln){
   const n=segs.length;
   const isEmptyChord=sg=>!!sg.chord && !String(sg.text||'').trim();
   let i=0;
-  /* v3.86: the line tail (×N badge + × setting button) is built ONCE
+  /* v3.86: the line tail (×N badge; v3.91: badge only) is built ONCE
      here and placed by a single rule at the end of this function:
      INSIDE the run when the line ends in a chord run — the tail
      becomes the run's last flex item, in the chord row itself,
@@ -4364,13 +4436,14 @@ function lyrLineHTML(si, li, segs, ln){
      lost on the device. A run is therefore held back in pendRun
      (like its lyric in pendLyr) and flushed, tail included, only
      when its place in the line is final. */
+  /* v3.91: the tail is the repeat BADGE only — the × setting button
+     is gone (edit mode opens the repeat popup from an empty-space
+     tap on the line instead, see sheetEditTap). */
   let tailHTML='';
-  if(ln){
-    let tail='';
-    if(ln.repeat) tail+='<span class="repbadge">×'+ln.repeat+'</span>';
-    tail+=repBtnHTML(si, li, ln);
-    tailHTML='<span class="segtail"><span class="segtail-top">'+tail+'</span></span>';
+  if(ln && ln.repeat){
+    tailHTML='<span class="segtail"><span class="segtail-top"><span class="repbadge">×'+ln.repeat+'</span></span></span>';
   }
+  const firstChordIdx=segs.findIndex(sg=>!!sg.chord);
   /* v3.87: a line containing a chord RUN renders in two bands —
      every chord unit in segment order inside one .segrun row, then
      ONE lyric block holding the line's texts concatenated in
@@ -4398,7 +4471,7 @@ function lyrLineHTML(si, li, segs, ln){
   }
   if(hasRun){
     let band='<span class="segrun">';
-    for(let k=0;k<n;k++){ if(segs[k].chord) band+=segHTML(si, li, k, segs[k], true); }
+    for(let k=0;k<n;k++){ if(segs[k].chord) band+=segHTML(si, li, k, segs[k], true, k===firstChordIdx? firstChordIdx : null); }
     band+=tailHTML;
     band+='</span>';
     lh+=band;
@@ -4420,7 +4493,7 @@ function lyrLineHTML(si, li, segs, ln){
       if(j<n && segs[j].chord) end=j+1;
       if(end-i>=2){
         let run='<span class="segrun">';
-        for(let k=i;k<end;k++) run+=segHTML(si, li, k, segs[k], true);
+        for(let k=i;k<end;k++) run+=segHTML(si, li, k, segs[k], true, k===firstChordIdx? firstChordIdx : null);
         run+='</span>';
         pendRun=run;
         /* v3.41: the run's lyric is a sibling block after the row, never
@@ -4431,7 +4504,7 @@ function lyrLineHTML(si, li, segs, ln){
         continue;
       }
     }
-    lh+=segHTML(si, li, i, segs[i]);
+    lh+=segHTML(si, li, i, segs[i], false, i===firstChordIdx? firstChordIdx : null);
     i++;
   }
   if(pendRun){
@@ -4446,23 +4519,24 @@ function lyrLineHTML(si, li, segs, ln){
   lh+='</div>';
   return lh;
 }
-/* v3.72: the per-line repeat setting button (edit mode only via CSS).
-   The label shows the line's current mark: the line repeat if set,
-   else the first part repeat on a bar line, else a bare ×. */
-function repBtnHTML(si, li, ln){
-  let cur='×';
-  if(ln){
-    if(ln.type==='lyric'){ if(ln.repeat) cur='×'+ln.repeat; }
-    else if(ln.repLine) cur='×'+ln.repLine;
-    else if(ln.repParts){ const ks=Object.keys(ln.repParts); if(ks.length) cur='×'+ln.repParts[ks[0]]; }
-  }
-  return '<button class="repbtn'+(cur!=='×'?' on':'')+'" onclick="playLineRepeat(event,'+si+','+li+')" aria-label="繰り返しを設定">'+cur+'</button>';
-}
-function segHTML(si, li, sgi, sg, inRun){
+/* v3.91: repBtnHTML (the per-line × setting button) is removed —
+   the repeat setting now opens as a popup from an empty-space tap
+   on the line (sheetEditTap / openRepPop), reusing repCtx and
+   playSetLineRepeat. playLineRepeat's sheet is no longer reachable
+   from the sheet UI and is kept only as the popup's model. */
+function segHTML(si, li, sgi, sg, inRun, headAt){
   if(!sg.chord) return '<span class="seg plain" data-idx="'+sgi+'"><span class="seg-top"></span><span class="seg-lyr">'+esc(sg.text)+'</span></span>';
   const cd=chordDiagram(sg.chord, 48), dc=cd.name;
   const ins='<button class="insbtn insslot" data-slot="seg" data-si="'+si+'" data-li="'+li+'" data-at="'+(sgi+1)+'" onclick="playInsertChord(event,'+si+','+li+','+(sgi+1)+')" aria-label="'+esc(dc)+'の後にコードを追加">＋</button>';
-  const top='<span class="seg-row"><span class="dgchip" data-frets="'+cd.frets.join(',')+'">'+cd.svg+'</span>'+ins+'</span><span class="cname">'+esc(dc)+'</span>';
+  /* v3.91: the line's FIRST chord also carries a slot on its left —
+     until now a chord could be inserted/dropped only AFTER an
+     existing chord, so the head of a chord-first line had no landing
+     spot at all (the user's drag video: Bmaj7 could not be dropped
+     before the next line's B). The slot rides the existing insert
+     flow (playInsertChord at = the first chord's segment index) and
+     doubles as a drag drop target via data-slot. */
+  const pre=(headAt!=null)? '<button class="insbtn insslot headslot" data-slot="seg" data-si="'+si+'" data-li="'+li+'" data-at="'+headAt+'" onclick="playInsertChord(event,'+si+','+li+','+headAt+')" aria-label="この行の先頭にコードを追加">＋</button>' : '';
+  const top='<span class="seg-row">'+pre+'<span class="dgchip" data-frets="'+cd.frets.join(',')+'">'+cd.svg+'</span>'+ins+'</span><span class="cname">'+esc(dc)+'</span>';
   /* v3.41: inside a .segrun row the unit is diagram + name (+ slot) only;
      the lyric is emitted by lyrLineHTML as a block after the row. */
   return '<span class="seg" data-idx="'+sgi+'"><span class="seg-top ced" data-mv="seg" data-si="'+si+'" data-li="'+li+'" data-idx="'+sgi+'" onclick="playEditChord(event,'+si+','+li+','+sgi+')">'+top+'</span>'+(inRun? '' : '<span class="seg-lyr">'+esc(sg.text)+'</span>')+'</span>';
@@ -4474,8 +4548,10 @@ function barCellHTML(si, li, pi, ti, tok){
 }
 function barInsHTML(si, li, pi, ti, label, head){
   /* v3.39: in-row inserts are diagram-sized slots; the section-head insert
-     (head=true) keeps the small circle. */
-  return '<button class="insbtn '+(head? 'inscircle' : 'insslot sm')+'" data-slot="bar" data-si="'+si+'" data-li="'+li+'" data-pi="'+pi+'" data-ti="'+ti+'" onclick="playInsertChordBar(event,'+si+','+li+','+pi+','+ti+')" aria-label="'+label+'">＋</button>';
+     (head=true) keeps the small circle.
+     v3.91: the in-row line-head slot (pi=-1, not the section-head
+     circle) carries .headslot for its mirrored margins. */
+  return '<button class="insbtn '+(head? 'inscircle' : 'insslot sm')+((!head && pi<0)? ' headslot' : '')+'" data-slot="bar" data-si="'+si+'" data-li="'+li+'" data-pi="'+pi+'" data-ti="'+ti+'" onclick="playInsertChordBar(event,'+si+','+li+','+pi+','+ti+')" aria-label="'+label+'">＋</button>';
 }
 function sheetLineEl(si, li, cls){
   const sec=$('psec-'+si); if(!sec) return null;
@@ -4532,6 +4608,9 @@ function hideInsMark(){
   if(mk && mk.parentNode) mk.parentNode.removeChild(mk);
 }
 function playToggleChordEdit(){
+  /* v3.91: the floating edit panels belong to edit mode — toggling
+     it (either way) closes them without a re-render. */
+  hideLpMenu(); hideRepPop();
   playState.chordEdit=!playState.chordEdit;
   if(playState.chordEdit) stopScroll();
   const w=$('sheetWrap'); if(w) w.classList.toggle('editing', playState.chordEdit);
@@ -4715,10 +4794,24 @@ function fbRender(id){
   if(sn) sn.innerHTML= sess.sel? '選択中：<b>'+esc(sess.sel)+'</b>' : '';
   fbRestoreScroll(scrollSnap);
 }
+/* v3.91: editor feedback — when a string is SET in the chord
+   editor's fretboard, sound that string at that fret through the
+   same Karplus-Strong chart voice as diagram playback
+   (playChartFingering). The board's frets are capo-relative
+   display frets, so the capo is passed along and the pitch the
+   user hears is the pitch the saved fingering will make. Only
+   the tapped string sounds (the rest of the array is muted);
+   toggling a string off or muting it stays silent. */
+function fbPlayString(strIdx, fret){
+  const frets=[-1,-1,-1,-1,-1,-1];
+  frets[strIdx]=fret;
+  playChartFingering(frets, null, (typeof playState!=='undefined' && playState)? playState.capo : 0);
+}
 function fbTap(id, strIdx, fret){
   const sess=fbSessions[id]; if(!sess) return;
   sess.strings[strIdx]=(sess.strings[strIdx]===fret)? null : fret;
   sess.sel=null;
+  if(id==='ce' && typeof sess.strings[strIdx]==='number') fbPlayString(strIdx, sess.strings[strIdx]);
   fbRender(id); if(id==='rc') renderRevResult();
 }
 function fbMark(id, strIdx){
@@ -4726,6 +4819,7 @@ function fbMark(id, strIdx){
   const cur=sess.strings[strIdx];
   sess.strings[strIdx]=(cur==null || typeof cur==='number')? 'o' : (cur==='o')? 'x' : null;
   sess.sel=null;
+  if(id==='ce' && sess.strings[strIdx]==='o') fbPlayString(strIdx, 0);
   fbRender(id); if(id==='rc') renderRevResult();
 }
 function fbClear(id){
@@ -5199,6 +5293,18 @@ function activateChordDrag(ced){
   ghost.style.left=dc.x0+'px'; ghost.style.top=dc.y0+'px';
   document.body.appendChild(ghost);
   dc.ghost=ghost;
+  /* v3.91: freeze the sheet layout for the whole drag. The source
+     element is NOT removed or display:none'd — it stays in flow as
+     a same-size placeholder with only its paint hidden
+     (visibility), so no slot, chord or lyric can shift while the
+     finger moves (the user's "the empty slots shouldn't move").
+     Highlighting is class-only (.draghit), and nothing re-renders
+     until the drop commits in playMoveChord. */
+  dc.srcEl=ced;
+  ced.style.visibility='hidden';
+  /* v3.91: the long-press mini menu (split/join + delete) appears
+     with the lift; it floats, so it moves nothing either. */
+  showLpMenu(ced, dc.src);
 }
 function moveChordDrag(e){
   const dc=chordDrag; if(!dc || !dc.ghost) return;
@@ -5219,6 +5325,7 @@ function moveChordDrag(e){
 }
 function finishChordDrag(dc){
   if(dc.ghost && dc.ghost.parentNode) dc.ghost.parentNode.removeChild(dc.ghost);
+  if(dc.srcEl) dc.srcEl.style.visibility='';
   if(dc.hit) dc.hit.classList.remove('draghit');
   const sw=$('sheetWrap');
   if(sw){ sw.style.overflow=dc.oldOverflow||''; sw.classList.remove('dragging'); }
@@ -5229,6 +5336,109 @@ function finishChordDrag(dc){
     const dst=dragDstOf(dc.hit);
     if(dst) playMoveChord(dc.src, dst);
   }
+}
+/* ============ long-press mini menu (v3.91) ============
+   A long-press on a chord in edit mode lifts it into the drag
+   (v3.89) AND opens this small floating menu beside the chord:
+   改行する — or 前の行とつなぐ when the chord sits at its line's
+   head (the editor panel's split/join conditions, made exclusive
+   so the menu never shows both) — and 削除する. Moving the finger
+   starts the drag and dismisses the menu (the move wins);
+   releasing the finger leaves the menu up for tapping. Delete
+   rides the panel's existing two-step flow: the menu builds the
+   same ctx openChordEditor uses and calls playDeleteChord, so
+   the first tap arms (the menu button turns into 本当に削除する)
+   and the second executes, 800ms echo guard included. The menu
+   is a fixed overlay — showing or hiding it moves nothing in
+   the sheet, so it coexists with the drag's layout freeze. */
+let lpMenu=null;
+function hideLpMenu(){
+  if(typeof lpMenu==='undefined' || !lpMenu) return;
+  if(lpMenu.el && lpMenu.el.parentNode) lpMenu.el.parentNode.removeChild(lpMenu.el);
+  lpMenu=null;
+}
+function lpBuildCtx(src){
+  const song=playSongById(playState.openId); if(!song) return null;
+  const srcEnt=songEditSource(song); if(!srcEnt || !srcEnt.text) return null;
+  const sections=parseSongBody(srcEnt.text);
+  const sec=sections[src.si]; if(!sec) return null;
+  const ln=sec.lines[src.li]; if(!ln) return null;
+  let cur=null;
+  if(src.kind==='seg'){
+    if(!ln.segs || !ln.segs[src.idx] || !ln.segs[src.idx].chord) return null;
+    cur=ln.segs[src.idx].chord;
+  }else if(src.kind==='bar'){
+    if(ln.type!=='bar') return null;
+    const parts=barLineTokens(ln.raw);
+    if(!parts[src.pi] || parts[src.pi][src.ti]==null) return null;
+    cur=parts[src.pi][src.ti];
+  }else return null;
+  return { kind:src.kind, si:src.si, li:src.li, idx:src.idx, pi:src.pi, ti:src.ti,
+    sections:sections, srcKind:srcEnt.kind, songId:song.id, tab:'name', mode:'edit',
+    delArmed:false, consumed:false, srcText:srcEnt.text, origToken:cur };
+}
+function lpMenuOps(ctx){
+  const out={split:false, join:false};
+  const sec=ctx.sections[ctx.si]; if(!sec) return out;
+  const ln=sec.lines[ctx.li]; if(!ln) return out;
+  const prev=ctx.li>0? sec.lines[ctx.li-1] : null;
+  if(ctx.kind==='seg'){
+    const fc=(ln.segs||[]).findIndex(sg=>!!sg.chord);
+    if(ctx.idx===fc && prev && prev.type==='lyric') out.join=true;
+    else if(ctx.idx>0) out.split=true;
+  }else if(ctx.kind==='bar'){
+    if(ctx.pi===0 && ctx.ti===0 && prev && prev.type==='bar') out.join=true;
+    else if(ctx.pi>0) out.split=true;
+  }
+  return out;
+}
+function showLpMenu(ced, src){
+  hideLpMenu();
+  const ctx=lpBuildCtx(src); if(!ctx) return;
+  const ops=lpMenuOps(ctx);
+  const el=document.createElement('div');
+  el.className='lpmenu';
+  let h='';
+  if(ops.split) h+='<button onclick="lpMenuSplit()">改行する</button>';
+  else if(ops.join) h+='<button onclick="lpMenuJoin()">前の行とつなぐ</button>';
+  h+='<button class="lpdel" onclick="lpMenuDelete()">削除する</button>';
+  el.innerHTML=h;
+  document.body.appendChild(el);
+  const r=ced.getBoundingClientRect();
+  const mw=el.offsetWidth||180, mh=el.offsetHeight||48;
+  let x=Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth-mw-8));
+  let y=r.top-mh-10; if(y<8) y=r.bottom+10;
+  if(y+mh>window.innerHeight-8) y=Math.max(8, window.innerHeight-mh-8);
+  el.style.left=x+'px'; el.style.top=y+'px';
+  const delBtn=(el.querySelector)? el.querySelector('.lpdel') : null;
+  lpMenu={el:el, src:{kind:src.kind, si:src.si, li:src.li, idx:src.idx, pi:src.pi, ti:src.ti}, armed:false, armAt:0, delBtn:delBtn};
+}
+function lpMenuDelete(){
+  const m=lpMenu; if(!m) return;
+  const ctx=lpBuildCtx(m.src); if(!ctx){ hideLpMenu(); return; }
+  if(m.armed){ ctx.delArmed=true; ctx.delArmAt=m.armAt; }
+  chordEditCtx=ctx;
+  playDeleteChord();
+  if(ctx.consumed){ hideLpMenu(); return; }
+  if(ctx.delArmed && !m.armed){
+    m.armed=true; m.armAt=ctx.delArmAt||Date.now();
+    if(m.delBtn){ m.delBtn.textContent='本当に削除する'; m.delBtn.classList.add('armed'); }
+  }
+  /* a commit-time failure inside playDeleteChord re-renders the
+     sheet, and renderSong's hook closes the menu; an echo-guarded
+     tap leaves it open and armed for the real second tap. */
+}
+function lpMenuSplit(){
+  const m=lpMenu; if(!m) return;
+  const ctx=lpBuildCtx(m.src); hideLpMenu(); if(!ctx) return;
+  chordEditCtx=ctx;
+  playSplitLine();
+}
+function lpMenuJoin(){
+  const m=lpMenu; if(!m) return;
+  const ctx=lpBuildCtx(m.src); hideLpMenu(); if(!ctx) return;
+  chordEditCtx=ctx;
+  playJoinLine();
 }
 function initChordDrag(){
   document.addEventListener('pointerdown', e=>{
@@ -5253,8 +5463,21 @@ function initChordDrag(){
       }
       return;
     }
+    /* v3.91: once the finger actually travels, the drag wins and
+       the long-press menu steps aside. */
+    if(Math.hypot(e.clientX-chordDrag.x0, e.clientY-chordDrag.y0)>10) hideLpMenu();
     moveChordDrag(e);
   }, {passive:true});
+  /* v3.91: press timing for sheetEditTap's plain-tap gate, and
+     outside-tap dismissal for the two floating panels (long-press
+     menu / repeat popup). Capture phase, so a dismissal lands
+     before the tap's own handler runs; taps inside a panel are
+     left alone. */
+  document.addEventListener('pointerdown', e=>{
+    if(e.target && e.target.closest && e.target.closest('#sheetWrap')) sheetPressT=Date.now();
+    if(e.target && (!lpMenu || !lpMenu.el || !lpMenu.el.contains(e.target))) hideLpMenu();
+    if(e.target && (!repPop || !repPop.el || !repPop.el.contains(e.target))) hideRepPop();
+  }, true);
   /* while a drag is active the sheet must not scroll under the finger */
   document.addEventListener('touchmove', e=>{
     if(chordDrag && chordDrag.active) e.preventDefault();
