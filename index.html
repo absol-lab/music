@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.59">
+<meta name="app-version" content="3.60">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -674,7 +674,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.59';
+const APP_VERSION='3.60';
 const $=id=>document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escA(s){ return esc(s); }
@@ -1941,6 +1941,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.60','2026-11-29','画面の使い方を説明する文章を取り除いた：逆引きページ冒頭の説明文と、指板の下に出ていたヒント文、コード編集パネルの操作説明を削除。指板・候補・編集の動きは従来どおり'],
  ['3.59','2026-11-29','通知ページの文字かぶりを解消：通知カードは名前と種別ラベルを別の行に分けて、長い名前でも重ならないようにした。更新履歴は「確認した」を押した時に画面全体を作り直さずその行だけを書き換えるようにし、スクロール中の残像や同じ版の二重表示が出ないようにした。あわせて図鑑の一覧を作家図鑑と同じカード型に変更：写真＋名前（明朝）＋年・ジャンルのメタ行のカードを3列で表示し、写真のない人は専用のプレート表示にした'],
  ['3.58','2026-11-29','弾くタブの編集モードで、コードのない歌詞行の行頭に出る空スロット（点線の＋枠）の上下の余白を少し広げた。前の行の歌詞や、その行の歌詞と詰まって見えないように。スロット自体の大きさや、通常表示の行間は変更なし'],
  ['3.57','2026-11-29','ピルタブの位置ずれを全箇所で解消：選択時に太字になって幅が変わるのをやめ、通知ページのタブは均等幅＋件数バッジを右端に固定。コード図のセーハは、丸く膨らまない真っ直ぐな棒だけに。コード系を1ページに統合：弾くタブの入口は「コード」1つにし、コード表／逆引き／コードの見つけ方／コード練習をピルで切り替える（最初はコード表）。チューナーとマイ記録（星評価・聞いた／気になる・カタログ外の盤の追加）は削除。おすすめの「今日の必聴アルバム」はジャケットを小さくしてカード全体をコンパクトにした'],
@@ -2942,9 +2943,7 @@ function chartPanelHTML(){
    moved to the コードの見つけ方 tab). */
 function revPanelHTML(){
   let h='';
-  h+='<div class="gnote">指板をタップして押さえ方を作ると、コード名の候補が適合度順に出ます。左端のボタンで開放（○）とミュート（×）を切り替えます。分かる弦だけでも大丈夫です。候補をタップすると大きな図で確認できます。</div>';
-  /* v3.50 Item H: how to hunt a chord by ear — read it as the difference
-     from the plain triad (the B case is the worked example). */
+  /* v3.60: no usage-explanation paragraph — the board opens the panel. */
   h+='<div id="rcBoard"></div><div class="fbnotes" id="rcNotes"></div><div class="fbcands" id="rcCands"></div>';
   h+='<div style="margin-top:10px"><button class="btn small" onclick="fbClear(\'rc\')">クリア</button></div>';
   h+='<div id="rcResult"></div>';  return h;
@@ -3808,7 +3807,7 @@ function fbRender(id){
   const b=$(id+'Board'); if(b) b.innerHTML=fbBoardHTML(id, sess);
   const info=fbPitchInfo(sess);
   const n=$(id+'Notes');
-  if(n) n.innerHTML= info.names.length? '構成音：<b>'+info.names.join('・')+'</b>' : '弦をタップして押さえ方を作ると、コード名の候補が出ます。';
+  if(n) n.innerHTML= info.names.length? '構成音：<b>'+info.names.join('・')+'</b>' : '';
   const c=$(id+'Cands');
   if(c){
     if(!info.pcs.size){ c.innerHTML=''; }
@@ -3847,7 +3846,7 @@ function fbRender(id){
     }
   }
   const sn=$(id+'Sel');
-  if(sn) sn.innerHTML='選択中：'+(sess.sel? '<b>'+esc(sess.sel)+'</b>' : '候補をタップしてください');
+  if(sn) sn.innerHTML= sess.sel? '選択中：<b>'+esc(sess.sel)+'</b>' : '';
   fbRestoreScroll(scrollSnap);
 }
 function fbTap(id, strIdx, fret){
@@ -3957,9 +3956,7 @@ function openChordEditor(ctx){
     sess.sel=disp;
   }
   let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">'+(isAdd? addTitle : 'コードを変更')+'</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
-  h+= isAdd
-    ? '<div class="note" style="margin:6px 0 2px">タップした位置に新しいコードを差し込みます。名前を打つか、指板で押さえ方を作ってください。</div>'
-    : '<div class="note" style="margin:6px 0 2px">いまのコード：<b>'+esc(disp)+'</b>（タップした位置のコードだけを変更します。表示されている名前のまま編集できます）</div>';
+  if(!isAdd) h+='<div class="note" style="margin:6px 0 2px">いまのコード：<b>'+esc(disp)+'</b></div>';
   h+='<div class="cetabs"><button class="cetab on" id="ceTabBtnName" onclick="chordEditTab(\'name\')">名前</button><button class="cetab" id="ceTabBtnBoard" onclick="chordEditTab(\'board\')">指板</button></div>';
   /* name tab */
   h+='<div id="ceTabName">';
