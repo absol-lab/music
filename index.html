@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.109">
+<meta name="app-version" content="3.110">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -378,7 +378,17 @@ select.textin{ appearance:none; }
 .sheet-secname{ font-weight:800; font-size:.92em; color:#d8a24a; border-bottom:2px solid #453b2f; padding-bottom:5px; margin-bottom:8px; letter-spacing:.06em; }
 .bar-row{ display:flex; flex-wrap:wrap; align-items:flex-start; padding-bottom:8px; margin-bottom:20px; border-bottom:1px solid rgba(236,229,216,.07); }
 .bar-cell{ display:flex; flex-direction:column; align-items:center; width:60px; padding:1px 2px 3px; border-left:1px solid #453b2f; }
-.bar-cell:first-child{ border-left:none; }
+.barpart:first-child .bar-cell:first-child{ border-left:none; }
+/* v3.110: each bar (part) of a bar row is a fixed four-beat
+   frame — four 60px slots (the .bar-cell width) that never
+   change as chords come and go, the bar-row form of the run
+   grid's fixed-width rule. Empty beats render as .barslot
+   tabs (edit mode only, via the .insbtn gate); the frame
+   holds its width in view mode too, so the beats keep their
+   places. The tab matches the 45px diagram band, like
+   .bartail. */
+.barpart{ display:grid; grid-template-columns:repeat(4,60px); align-items:start; flex:none; }
+.barpart .insbtn.barslot{ width:100%; height:45px; align-self:start; margin:0; }
 .bar-cell .cname{ font-weight:800; font-size:.92em; color:#d8a24a; margin-top:2px; line-height:1.2; text-align:center; }
 .lyr-line{ line-height:1.25; padding-bottom:8px; margin-bottom:20px; border-bottom:1px solid rgba(236,229,216,.07); word-break:break-all; }
 /* v3.85: line units (a chord row + the lyric directly under it = one
@@ -482,6 +492,12 @@ html.artlock, body.artlock{ overflow:hidden !important; overscroll-behavior:none
 button.backbtn{ background:var(--bg); border:1.5px solid var(--line); border-radius:999px; color:var(--sub); font-size:14.5px; font-family:inherit; padding:8px 16px; letter-spacing:.04em; display:inline-flex; align-items:center; min-height:44px; cursor:pointer; }
 .dname{ font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho",serif; font-size:26px; line-height:1.3; margin:6px 0 0; letter-spacing:.05em; }
 .mschip{ display:inline-block; border:1px solid var(--acc); color:var(--acc); background:color-mix(in srgb, var(--acc) 12%, transparent); border-radius:999px; padding:0 6px; font-size:10px; font-weight:700; letter-spacing:.08em; line-height:1.8; vertical-align:2px; white-space:nowrap; }
+/* v3.110: the 必聴 badge rides ON the jacket — top-right corner
+   overlay of the card's .ph (which is position:relative with
+   overflow hidden, so the pill tucks into the rounded corner).
+   Same gold pill, but on a mostly-opaque dark backing so it
+   stays legible over bright artwork. */
+.mschip.onimg{ position:absolute; top:6px; right:6px; z-index:2; background:rgba(24,19,12,.88); vertical-align:baseline; box-shadow:0 2px 8px rgba(0,0,0,.35); }
 .dname .mschip{ font-size:12px; padding:1px 9px; vertical-align:5px; }
 .dlatin{ font-size:14px; color:var(--sub); margin-top:2px; }
 .dlatinrow{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:2px; }
@@ -558,14 +574,45 @@ figure.work .nm{ font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mi
    marquee in the Apple Music manner: hold at the head, drift
    right-to-left at a readable pace until the tail is fully in
    view, hold, loop. Transform-only, measured per card by
-   wireArtMarquees (--mqx = the overflow distance, --mqdur
-   scales with it). Backgrounding the app pauses CSS animation
-   on its own, and the reduced-motion rule above stills it. */
-.gallery figure.work .nm{ display:flex; align-items:baseline; gap:5px; }
-.gallery figure.work .nmwrap{ flex:1 1 auto; min-width:0; overflow:hidden; white-space:nowrap; }
-.gallery figure.work .nmtx{ display:inline-block; white-space:nowrap; will-change:transform; }
-.gallery figure.work .nmtx.mq{ animation:nmmq var(--mqdur,6s) linear infinite; }
-@keyframes nmmq{ 0%,16%{ transform:translateX(0); } 84%,100%{ transform:translateX(var(--mqx,0px)); } }
+   wireArtMarquees (--mqx = the overflow distance). The cycle
+   itself is rebuilt in v3.110 — see the .nmtx.mq rule below.
+   Backgrounding the app pauses CSS animation on its own, and
+   the reduced-motion rule above stills it. */
+/* v3.110: the one-line name treatment (and its marquee) also
+   covers the encyclopedia grid and the members grid — the
+   same figure.work card family: names never wrap (a four-line
+   name made card heights ragged, worst in the small modes),
+   an overflowing name flows with the shared cycle below, and
+   every card's name row is the same height. */
+.gallery figure.work .nm, .grid figure.work .nm{ display:flex; align-items:baseline; gap:5px; }
+.gallery figure.work .nmwrap, .grid figure.work .nmwrap{ flex:1 1 auto; min-width:0; overflow:hidden; white-space:nowrap; }
+.gallery figure.work .nmtx, .grid figure.work .nmtx{ display:inline-block; white-space:nowrap; will-change:transform; }
+/* v3.110: the marquee cycle is rebuilt to the user's original
+   spec, after the v3.106 form failed on device: its holds were
+   proportional (16% of a short, per-card duration — under half
+   a second of stillness for a small overflow), the tail snapped
+   back in a hard jump at the loop point, and every card ran a
+   different duration, so the page shimmered out of phase. Now
+   ONE fixed 10s cycle serves every marquee: hold at the head
+   (0–14%, ~1.4s — an absolute, readable pause), drift slowly
+   to the tail (14–68%, ~5.4s, ease-in-out so it starts and
+   lands gently), hold at the tail (68–80%), then FADE out,
+   rewind while invisible, and fade back in at the head — the
+   return is never a visible jump. Phase is unified too:
+   wireArtMarquees sets a negative animation-delay from a
+   shared epoch, so every marquee on screen breathes in the
+   same rhythm whenever it was armed. */
+.gallery figure.work .nmtx.mq, .grid figure.work .nmtx.mq{ animation:nmmq 10s linear infinite; }
+@keyframes nmmq{
+  0%{ transform:translateX(0); opacity:1; }
+  14%{ transform:translateX(0); opacity:1; animation-timing-function:ease-in-out; }
+  68%{ transform:translateX(var(--mqx,0px)); opacity:1; }
+  80%{ transform:translateX(var(--mqx,0px)); opacity:1; }
+  86%{ transform:translateX(var(--mqx,0px)); opacity:0; }
+  87%{ transform:translateX(0); opacity:0; }
+  94%{ transform:translateX(0); opacity:1; }
+  100%{ transform:translateX(0); opacity:1; }
+}
 figure.work .sub{ font-size:10.5px; color:var(--sub); line-height:1.4; margin-top:1px; }
 figure.work .yrs{ font-size:11px; color:var(--sub); letter-spacing:.03em; line-height:1.35; margin-top:1px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 /* v3.107: the encyclopedia list format, ported wholesale from the
@@ -606,6 +653,15 @@ figure.work .yrs{ font-size:11px; color:var(--sub); letter-spacing:.03em; line-h
 .sortseg button.on{ background:var(--acc); color:var(--bg); border-color:var(--acc); font-weight:600; }
 .sortseg button svg{ width:15px; height:15px; }
 .sortseg .clkdir{ font-size:10px; margin-left:3px; }
+/* v3.110: the region segment, transplanted from the writer
+   zukan's .regseg (same construction: one joined box, hairline
+   dividers, the selected segment marked by an inset accent
+   underline) in this app's variables; it rides in the sort
+   row, right of the sort segment, as the type places it. */
+.regseg{ display:inline-flex; background:var(--panel2); border:1px solid var(--line); border-radius:12px; overflow:hidden; flex:none; }
+.regseg button{ background:none; border:none; border-left:1px solid var(--line); padding:0 8px; min-height:36px; font-size:12.5px; letter-spacing:.06em; color:var(--sub); font-family:inherit; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; white-space:nowrap; }
+.regseg button:first-child{ border-left:none; }
+.regseg button.on{ color:var(--tx); font-weight:600; box-shadow:inset 0 -3px 0 var(--acc); }
 .listcnt{ font-size:12.5px; color:var(--sub); letter-spacing:.06em; white-space:nowrap; }
 .grid{ display:grid; gap:10px; margin-top:8px; align-items:start; }
 .grid.wide{ grid-template-columns:1fr; }
@@ -656,11 +712,19 @@ h3.subhead:first-child{ margin-top:8px; }
 .stitle-main .sartist{ color:var(--acc2); font-size:.8em; margin-left:7px; }
 .smeta{ font-size:.72em; color:var(--sub); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1 1 100%; order:3; }
 .smeta b{ color:var(--acc); }
-.diatrow{ flex:1 1 100%; order:4; display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-top:4px; }
-.dialbl{ font-size:.68em; color:var(--sub); flex:none; }
-.diachip{ display:inline-flex; align-items:baseline; gap:4px; border:1px solid var(--line); background:var(--panel); border-radius:999px; padding:2px 8px; font-size:.72em; }
-.diachip b{ color:var(--acc); font-weight:700; }
-.diachip .dianum{ color:var(--sub); font-size:.82em; }
+/* v3.110: the diatonic row is seven diagram cells in ONE row,
+   never wrapping: each cell is the standard horizontal diagram
+   (the engine's main fingering for the name shown) with the
+   chord name + degree directly under it. The diagram width is
+   computed in diatonicRowHtml so the seven cells and their
+   gaps fill the row's width exactly; space-between absorbs
+   any sub-pixel remainder. */
+.diatrow{ flex:1 1 100%; order:4; display:flex; align-items:flex-start; gap:5px; flex-wrap:nowrap; justify-content:space-between; margin-top:5px; }
+.diacell{ display:flex; flex-direction:column; align-items:center; gap:2px; flex:none; }
+.diacell .dgchip{ cursor:pointer; }
+.dianame{ font-size:11px; line-height:1.25; white-space:nowrap; letter-spacing:0; }
+.dianame b{ color:var(--acc); font-weight:700; }
+.dianame .dianum{ color:var(--sub); font-size:.85em; margin-left:3px; }
 .pctl{ flex:none; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:6px 8px; touch-action:none; }
 .prow{ display:flex; align-items:center; gap:6px; flex-wrap:nowrap; margin-top:5px; overflow-x:auto; scrollbar-width:none; touch-action:pan-x; }
 .prow::-webkit-scrollbar{ display:none; }
@@ -789,9 +853,29 @@ h3.subhead:first-child{ margin-top:8px; }
    lyric now renders as a full-width block AFTER the row (.segrun-lyr), and
    run units are pinned non-stretch (flex:0 0 auto) so only the diagrams
    and names decide the row's width. */
-.segrun{ display:inline-flex; flex-wrap:wrap; gap:10px; align-items:flex-start; vertical-align:top; margin-bottom:8px; }
-.segrun .seg{ margin-bottom:0; flex:0 0 auto; width:auto; }
+/* v3.110: a run row is a FIXED four-slot grid — the row's width
+   is quartered and a slot's width never depends on how many
+   chords the row holds, so adding or removing a chord in edit
+   mode moves nothing (the user's fixed-width rule). The v3.39
+   inline-flex packing is gone; the run's lyric has been a
+   sibling block since v3.41, so nothing here can be widened by
+   lyric text. Empty slots render as .runslot tabs (edit mode
+   only, via the .insbtn gate); in view mode the tabs vanish and
+   the chords keep their grid cells. A row carrying the ×N tail
+   gains one auto column for it (.hastail), so the tail stays in
+   the row without stealing a slot. */
+.segrun{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; align-items:start; width:100%; box-sizing:border-box; margin-bottom:8px; }
+.segrun.hastail{ grid-template-columns:repeat(4,1fr) auto; }
+.segrun .seg{ margin-bottom:0; width:auto; justify-self:center; }
+.segrun .segtail{ align-self:start; }
 .segrun-lyr{ display:block; }
+/* v3.110: the empty tab inside a run row fills its grid slot
+   (the same width as every other slot in the row) and matches
+   the unit band's height — 64px, the 48px diagram over its
+   name row — so it sits level with the chord chips beside it
+   instead of floating small above them (the old 52x48 end slot
+   did, in the user's video). */
+.insbtn.insslot.runslot{ width:100%; height:64px; align-self:start; margin:0; }
 /* v3.39 (change 2): the insert affordance is an empty chord SLOT — a dashed
    placeholder with the same outer size as the diagram chip beside it
    (segment chip 52x48, bar chip 48x45) and the same dashed gold as the
@@ -1124,7 +1208,7 @@ h3.subhead:first-child{ margin-top:8px; }
 
 <script>
 "use strict";
-const APP_VERSION='3.109';
+const APP_VERSION='3.110';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -1339,6 +1423,10 @@ function mergeData(a,b){
     // record predates them, instead of dropping them wholesale.
     const merged=Object.assign({}, lose, win);
     if(!win.del) delete merged.del;
+    /* v3.110: region ('jp' | 'intl') is an accepted artist
+       field — the same explicit acceptance as portrait_pos
+       below, so a stale winning copy can never drop it. */
+    if(!merged.region && lose.region) merged.region=lose.region;
     /* v3.104: portrait_pos (the grid plate's per-artist crop
        override) is an accepted artist field. Object.assign above
        already carries it whenever either side has it; naming it
@@ -1435,7 +1523,7 @@ function go(v, isBack){
   el.classList.add((isBack || VIEW_ORDER.indexOf(v)<VIEW_ORDER.indexOf(prev))? 'bwd':'fwd');
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
   viewScrollTo(0);
-  if(v==='art') loadRequests();
+  if(v==='art'){ loadRequests(); if(typeof wireArtMarquees==='function') wireArtMarquees(); }
   if(v==='rec') loadFeed();
 }
 function backTab(){ if(!tabHist.length) return false; const v=tabHist.pop(); go(v, true); return true; }
@@ -1666,15 +1754,41 @@ function jumpArtist(id){ openArtist(id); }
    （登録順 / 年代別 + the clock flip) and five-stop modebar.
    Kept across visits in localStorage, as the type keeps them. */
 let artSort='reg', artSortRev=false, artGridMode='compact';
+/* v3.110: the region segment （世界 / 日本 / 海外）, the
+   writer-zukan .regseg transplanted — one filter over the
+   whole encyclopedia view, kept in the same UI store. The
+   record field is region:'jp'|'intl'; a record without it
+   counts as 'intl' (see the allArtists tuple). */
+let artRegion='all';
 try{
   const savedArtUi=JSON.parse(localStorage.getItem('music.artui.v1')||'null');
   if(savedArtUi){
     if(savedArtUi.sort==='era' || savedArtUi.sort==='reg') artSort=savedArtUi.sort;
     artSortRev=!!savedArtUi.rev;
     if(['wide','def','compact','mini','micro'].indexOf(savedArtUi.mode)>=0) artGridMode=savedArtUi.mode;
+    if(savedArtUi.region==='jp' || savedArtUi.region==='intl') artRegion=savedArtUi.region;
   }
 }catch(e){}
-function artUiSave(){ try{ localStorage.setItem('music.artui.v1', JSON.stringify({sort:artSort, rev:artSortRev, mode:artGridMode})); }catch(e){} }
+function artUiSave(){ try{ localStorage.setItem('music.artui.v1', JSON.stringify({sort:artSort, rev:artSortRev, mode:artGridMode, region:artRegion})); }catch(e){} }
+function artRegionOk(a){ return artRegion==='all' || (a[7]||'intl')===artRegion; }
+/* the encyclopedia view's population: every list, facet
+   count, ranking base and search on this view reads through
+   artPop(), so the region filter applies to all of them at
+   once. By-id lookups (detail pages, name matching) keep
+   using allArtists() — the filter never hides an open page. */
+function artPop(){ return allArtists().filter(artRegionOk); }
+function artRegionSegHtml(){
+  const b=(r, label)=>'<button type="button" data-r="'+r+'" class="'+(artRegion===r? 'on':'')+'" aria-pressed="'+(artRegion===r)+'" onclick="artSetRegion(\''+r+'\')">'+label+'</button>';
+  return b('all','世界')+b('jp','日本')+b('intl','海外');
+}
+function artSetRegion(r){
+  if(r!=='jp' && r!=='intl') r='all';
+  if(artRegion===r) return;
+  artRegion=r; artUiSave();
+  /* a filter change, like the type's setListRegion: re-render
+     in place, no scroll jump. */
+  refreshArtResults();
+}
 function artSetSort(m){ artSort=m; artUiSave(); refreshArtResults(); }
 function artToggleSortRev(){ artSortRev=!artSortRev; artUiSave(); refreshArtResults(); }
 function artSetGridMode(m){ artGridMode=m; artUiSave(); refreshArtResults(); }
@@ -1732,7 +1846,7 @@ const GENRE_EN={'アート・ロック':'Art Rock','アートロック':'Art Roc
 function artFacetPanelHtml(){
   if(artBrowse==='genre'){
     const counts=new Map();
-    allArtists().forEach(a=>{ (a[3]||[]).forEach(g=>{ if(g) counts.set(g, (counts.get(g)||0)+1); }); });
+    artPop().forEach(a=>{ (a[3]||[]).forEach(g=>{ if(g) counts.set(g, (counts.get(g)||0)+1); }); });
     artGenreList=[...counts.entries()].map(([name,n])=>({name:name, n:n})).sort((x,y)=> (y.n-x.n) || x.name.localeCompare(y.name, 'ja'));
     if(!artGenreList.length) return '';
     return '<div class="taggrouprow">'
@@ -1755,7 +1869,16 @@ function artFacetPanelHtml(){
   return '';
 }
 function artSetBrowse(k){
-  if(artBrowse===k) return;
+  /* v3.110: the facets toggle — tapping the OPEN facet
+     (ジャンル / 年代 / 関連) again closes it and returns to
+     the plain artist list, its selection cleared (the count
+     badge on the bar is driven by the selection, so it goes
+     with it). アーティスト is the base state and never
+     toggles. */
+  if(artBrowse===k){
+    if(k==='list') return;
+    k='list';
+  }
   artBrowse=k; artGenreSel=null; artEraSel=null;
   if(artQuery){ artQuery=''; const inp=$('artq'); if(inp) inp.value=''; syncArtClear(); }
   refreshArtResults(); viewScrollTo(0);
@@ -1781,6 +1904,12 @@ function artRelHtml(){
   const counts=new Map();
   Object.values(data.artists||{}).forEach(x=>{
     if(!x || x.del || !x.name) return;
+    /* v3.110: the ranking's population is region-filtered
+       like every other facet — mentions by artists outside
+       the selected region do not count. (The registered-name
+       exclusion below stays global: a registered artist is
+       never "not yet added", whichever region is showing.) */
+    if(artRegion!=='all' && ((x.region==='jp')? 'jp':'intl')!==artRegion) return;
     similarOf(x).forEach(s=>{ counts.set(s.name, (counts.get(s.name)||0)+1); });
   });
   const ranked=[...counts.entries()].map(([name,n])=>({name:name, n:n}))
@@ -1793,8 +1922,8 @@ function artRelHtml(){
    the filter; here the grid is simply the filtered, sorted
    cards. No selection = the whole roster. */
 function artGenreListFiltered(){
-  if(artGenreSel==null) return allArtists();
-  return allArtists().filter(a=>(a[3]||[]).indexOf(artGenreSel)>=0);
+  if(artGenreSel==null) return artPop();
+  return artPop().filter(a=>(a[3]||[]).indexOf(artGenreSel)>=0);
 }
 function artSetGenreIdx(i){ artGenreSel=(i==null || i<0 || !artGenreList[i])? null : artGenreList[i].name; refreshArtResults(); }
 /* 年代: artists bucketed by the decade their years begin in
@@ -1803,7 +1932,7 @@ function artSetGenreIdx(i){ artGenreSel=(i==null || i<0 || !artGenreList[i])? nu
 function artStartYear(a){ const m=String((a && a[2]) || '').match(/(\d{4})/); return m? parseInt(m[1], 10) : null; }
 function artEraBuckets(){
   const buckets=new Map();
-  allArtists().forEach(a=>{
+  artPop().forEach(a=>{
     const y=artStartYear(a);
     const key=(y==null)? 'x' : String(Math.floor(y/10)*10);
     if(!buckets.has(key)) buckets.set(key, []);
@@ -1813,7 +1942,7 @@ function artEraBuckets(){
 }
 function artEraKeys(buckets){ return [...buckets.keys()].sort((x,y)=>{ if(x==='x') return 1; if(y==='x') return -1; return (+x)-(+y); }); }
 function artEraListFiltered(){
-  if(artEraSel==null) return allArtists();
+  if(artEraSel==null) return artPop();
   return artEraBuckets().get(artEraSel) || [];
 }
 function artSetEraIdx(i){ artEraSel=(i==null || i<0 || !artEraList[i])? null : artEraList[i]; refreshArtResults(); }
@@ -1823,6 +1952,7 @@ function refreshArtResults(){
   const fp=$('artfacet'); if(fp) fp.innerHTML=artFacetPanelHtml();
   const mb=$('artmodes'); if(mb) mb.innerHTML=artModeBarHtml();
   const ss=$('artsortseg'); if(ss) ss.innerHTML=artSortSegHtml();
+  const rs2=$('artregseg'); if(rs2) rs2.innerHTML=artRegionSegHtml();
   const sr=$('artsortrow'), cntEl=$('artcnt');
   if(!normText(artQuery) && artBrowse!=='list'){
     if(lb) lb.innerHTML='';
@@ -1839,6 +1969,7 @@ function refreshArtResults(){
     /* the 関連 ranking IS its own order — the sort row steps aside */
     if(sr) sr.style.display=(artBrowse==='rel')? 'none' : '';
     if(cntEl) cntEl.textContent=(cnt==null)? '' : cnt+'名';
+    wireArtMarqueesIn($('v-art'));
     return;
   }
   if(sr) sr.style.display='';
@@ -1848,22 +1979,23 @@ function refreshArtResults(){
   if(al) al.innerHTML=artAlbumHtml();
   if(cntEl){
     const q=normText(artQuery);
-    cntEl.textContent=allArtists().filter(a=>!q || normText(artistSearchText(a)).includes(q)).length+'名';
+    cntEl.textContent=artPop().filter(a=>!q || normText(artistSearchText(a)).includes(q)).length+'名';
   }
+  wireArtMarqueesIn($('v-art'));
 }
 /* v3.38: query changes (typing or clear) refresh results, toggle the
    in-field clear button, and bring the list back to the top. */
 function onArtQueryInput(el){ artQuery=el.value; refreshArtResults(); syncArtClear(); viewScrollTo(0); }
 function syncArtClear(){ const b=$('artqx'); if(!b || !b.classList) return; b.classList.toggle('hidden', !artQuery); }
 function clearArtQuery(){ const inp=$('artq'); artQuery=''; if(inp) inp.value=''; refreshArtResults(); syncArtClear(); viewScrollTo(0); if(inp) inp.focus({preventScroll:true}); }
-function artGridHtml(){ const q=normText(artQuery); const all=allArtists(); const list=all.filter(a=>!q || normText(artistSearchText(a)).includes(q)); if(!list.length){ if(!all.length && !q) return '<div class="note">まだ誰も登録されていません。追加したい人は、上の検索欄に名前を入れるとそのままリクエストできます。</div>'; return ''; } return artistTiles(artSorted(list)); }
+function artGridHtml(){ const q=normText(artQuery); const all=artPop(); const list=all.filter(a=>!q || normText(artistSearchText(a)).includes(q)); if(!list.length){ if(!all.length && !q) return '<div class="note">まだ誰も登録されていません。追加したい人は、上の検索欄に名前を入れるとそのままリクエストできます。</div>'; return ''; } return artistTiles(artSorted(list)); }
 function artAlbumHtml(){ const q=normText(artQuery); if(!q) return ''; const list=CATALOG.filter(c=>normText(c[1]+' '+c[2]).includes(q)); if(!list.length) return ''; return '<div class="gseclbl">アルバム</div>'+albumRows(list); }
 function artSuggestHtml(){
   const q=normText(artQuery); if(!q) return '';
-  const hit=allArtists().some(a=>normText(artistSearchText(a)).includes(q));
+  const hit=artPop().some(a=>normText(artistSearchText(a)).includes(q));
   if(hit) return '';
   let h='';
-  const cand=allArtists().map(a=>{ const names=[a[1]].concat(ALIASES[a[0]]||[]); return {a:a, d:Math.min.apply(null, names.map(n=>lev(q, normText(n))))}; })
+  const cand=artPop().map(a=>{ const names=[a[1]].concat(ALIASES[a[0]]||[]); return {a:a, d:Math.min.apply(null, names.map(n=>lev(q, normText(n))))}; })
     .filter(x=>x.d<=Math.max(2, Math.floor(q.length/2))).sort((x,y)=>x.d-y.d).slice(0,3);
   if(cand.length) h+='<div class="note">もしかして：</div><div class="chiprow">'+cand.map(x=>'<button class="tagchip" onclick="artQuery=\''+x.a[1]+'\';renderArtists()">'+esc(x.a[1])+'</button>').join('')+'</div>';
   h+=reqPanelHtml();
@@ -1906,7 +2038,7 @@ function renderArtists(){
    +'<div class="facetbar" id="artbrowse"></div>'
    +'<div class="facetpanel" id="artfacet"></div>'
    +'<div class="moderow"><div class="modebar" id="artmodes"></div></div>'
-   +'<div class="sortrow" id="artsortrow"><span class="sortseg" id="artsortseg" role="group" aria-label="並び替え"></span><span class="listcnt" id="artcnt"></span></div>'
+   +'<div class="sortrow" id="artsortrow"><span class="sortseg" id="artsortseg" role="group" aria-label="並び替え"></span><span class="regseg" id="artregseg" role="group" aria-label="表示する地域"></span><span class="listcnt" id="artcnt"></span></div>'
    +'</div>'
    +'<div id="artlbl"></div><div id="artsugg"></div><div id="artgrid"></div><div id="artalbums"></div>';
   refreshArtResults();
@@ -1922,7 +2054,7 @@ function allArtists(){
      The built-in ARTISTS roster is intentionally no longer merged in, so
      unregistered people never surface as content anywhere. */
   const map=new Map();
-  Object.values(data.artists||{}).forEach(x=>{ if(x && x.id && !x.del && x.name) map.set(x.id, [x.id, x.name, x.years||'', x.genres||[], x.bio||'', x.works||'', x.portrait||'']); });
+  Object.values(data.artists||{}).forEach(x=>{ if(x && x.id && !x.del && x.name) map.set(x.id, [x.id, x.name, x.years||'', x.genres||[], x.bio||'', x.works||'', x.portrait||'', (x.region==='jp')? 'jp' : 'intl']); });
   return [...map.values()];
 }
 function artistPortrait(a){ return (a && a[6]) || PORTRAITS[a[0]] || ''; }
@@ -2493,8 +2625,8 @@ function buildAlbumsPanelHTML(rec, a){
         const tap = cat? ' onclick="openAlbum(\'' + cat[0] + '\')"'
           : (w.note? ' onclick="openWorkDetail(' + i + ')"' : '');
         return '<figure class="work"' + tap + '>'
-        + '<div class="ph"' + (w.img? ' onclick="event.stopPropagation();openWorkJacketAM(' + i + ')" style="cursor:pointer"': '') + '>' + (w.img? '<img src="' + esc(w.img) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">': '<span class="noimg">' + esc(w.title) + '</span>') + '</div>'
-        + '<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">' + esc(w.title) + '</span></span>' + (w.essential? '<span class="mschip">必聴</span>': '') + '</div>'
+        + '<div class="ph"' + (w.img? ' onclick="event.stopPropagation();openWorkJacketAM(' + i + ')" style="cursor:pointer"': '') + '>' + (w.img? '<img src="' + esc(w.img) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">': '<span class="noimg">' + esc(w.title) + '</span>') + (w.essential? '<span class="mschip onimg">必聴</span>': '') + '</div>'
+        + '<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">' + esc(w.title) + '</span></span></div>'
         + (w.year? '<div class="yrs">' + esc(String(w.year)) + '</div>': '')
         + '</figcaption></figure>';
       }).join('')
@@ -2610,7 +2742,7 @@ function buildMembersPanelHTML(rec){
        detail page (openMemberPage); the photo alone used to be
        the tap target, and only to enlarge it. */
     return '<figure class="work" role="button" tabindex="0" onclick="openMemberPage(' + i + ')">' + ph
-      + '<figcaption><div class="nm">' + esc(m.name) + '</div>'
+      + '<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">' + esc(m.name) + '</span></span></div>'
       + (meta? '<div class="yrs">' + esc(meta) + '</div>': '')
       + '</figcaption></figure>';
   }).join('') + '</div>';
@@ -2756,21 +2888,37 @@ function wireArtPanelImages(){
 /* v3.106: measure the gallery card titles and arm the marquee
    on the ones that overflow their one line (see the .nmtx CSS).
    A title that fits is left perfectly still. Re-run whenever a
-   panel is (re)built or the column mode changes the card width. */
-function wireArtMarquees(){
-  const pg = $('artPager'); if(!pg || !pg.querySelectorAll) return;
-  pg.querySelectorAll('.nmwrap').forEach(w=>{
+   panel is (re)built or the column mode changes the card width.
+   v3.110: the cycle is a fixed 10s for every marquee (see the
+   keyframes), and each armed title gets a negative delay from
+   the shared 10s epoch, so all marquees on screen share one
+   phase — the head hold, the drift and the fade land together,
+   whenever each card happened to be armed. */
+function wireArtMarqueesIn(root){
+  if(!root || !root.querySelectorAll) return;
+  root.querySelectorAll('.nmwrap').forEach(w=>{
     const tx = w.querySelector? w.querySelector('.nmtx') : null;
     if(!tx || !tx.classList) return;
     tx.classList.remove('mq');
-    if(tx.style && tx.style.removeProperty){ tx.style.removeProperty('--mqx'); tx.style.removeProperty('--mqdur'); }
+    if(tx.style && tx.style.removeProperty){ tx.style.removeProperty('--mqx'); }
     const over = (tx.scrollWidth || 0) - (w.clientWidth || 0);
     if(over > 4 && tx.style && tx.style.setProperty){
       tx.style.setProperty('--mqx', (-over - 2) + 'px');
-      tx.style.setProperty('--mqdur', (2.4 + over / 42).toFixed(2) + 's');
+      tx.style.animationDelay = (-((Date.now() % 10000) / 1000)).toFixed(3) + 's';
       tx.classList.add('mq');
     }
   });
+}
+/* v3.110: the wiring covers the artist page's pager (albums /
+   photos / members) AND the encyclopedia view (the artist
+   grid) — one scan each, same shared-epoch phase, so a screen
+   mixing both still breathes in one rhythm. Called whenever
+   either surface (re)builds, and on entering the art view
+   (a grid built while its view was hidden measures zero and
+   would otherwise stay unarmed until the next rebuild). */
+function wireArtMarquees(){
+  wireArtMarqueesIn($('artPager'));
+  wireArtMarqueesIn($('v-art'));
 }
 function artSetAlbumSort(mode){
   if(mode !== 'old' && mode !== 'new') return;
@@ -3242,7 +3390,7 @@ function artistTiles(list){
       : '<div class="ph noplate">'+artNoPhotoHTML()+'</div>';
     const yrs=[a[2], (a[3]&&a[3].length)? a[3].join('／') : ''].filter(Boolean).join(' ・ ');
     return '<figure class="work" role="button" tabindex="0" onclick="openArtist(\''+a[0]+'\')">'+ph
-      +'<figcaption><div class="nm">'+esc(a[1])+'</div>'
+      +'<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">'+esc(a[1])+'</span></span></div>'
       +(yrs? '<div class="yrs">'+esc(yrs)+'</div>' : '')
       +'</figcaption></figure>';
   }).join('')+'</div>';
@@ -3287,6 +3435,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.110','2026-11-30','まとめて5件。①ドラッグのドロップ先がずれる問題を修正：編集モードでコードをドラッグしている途中に画面がスクロールすると、ドロップ先のマーカーが実際のスロットから外れて表示されていた。候補の位置を「基準の要素」から毎回測り直す方式に変え、スクロールしてもマーカーとスロットが常に本物の位置に重なるようにした。②編集モードのラン（コードの横並び）を固定幅の4スロットに：1行を4等分した幅はコードの有無・個数で一切変わらず、空いているスロットは空タブとして全部表示される（タップで挿入、ドラッグの落下先にもなる）。小節行も同じ考え方で、1小節＝4拍の枠を全部表示し、空き拍は空タブにした。あわせてラン末尾の＋タブが小さく浮いて見えた問題も、タブをコードチップと同じ高さ・幅に揃えて解消。③曲ページ上部のダイアトニック表示を作り替え：テキストのチップをやめ、各コードを小さなコード図（横向きダイアグラム）で描き、真下にコード名と度数を置いた。7つが一列に、画面の横幅ぴったりに収まる大きさで並ぶ。タップするとその運指の音が鳴る。④アーティスト詳細のアルバムで、「必聴」バッジをタイトルの横からジャケット画像の右上コーナーへ移動（重ね表示）。タイトルがバッジの下に隠れることもなくなった。⑤長いタイトルのマーキー（横流れ）を作り直し：冒頭で1秒以上しっかり止まってから、ゆっくり流れて末尾を全部見せ、少し止まって、フェードで冒頭に戻るサイクルにした（カクッとしたジャンプはしない）。同じ画面のマーキーは全部、開始のタイミングを揃えて同じリズムで動く。はみ出さないタイトルは今までどおり静止。⑥図鑑グリッドのアーティスト名も、アルバムタイトルと同じ扱いに：名前は常に1行（折り返してカードの高さがバラバラになるのを解消）。はみ出す長い名前だけ、⑤と同じサイクルのマーキーで流れる。全グリッドモード共通。⑦図鑑に地域タブ（世界／日本／海外）を追加。作家図鑑の地域セグメントと同じ作りで、一覧・ジャンル／年代／関連の母数・検索の全部に効く。選択は保持される。⑧ジャンル／年代／関連のファセットは、開いているものをもう一度押すと閉じて素の一覧に戻る（選択も解除）。⑨「確認した」を版ごとに効くようにした：押した版だけが確認済みになる（前は1つ押すとそれ以前が全部確認済みになった）。通知も同じく1件ごと：カードを開くとその1件だけ既読になる。全件まとめて確認済みにできるのは、「通知」「更新履歴」のピルを2回続けて押した時だけ（ページを開いただけでは何も既読にならないよう、開いた瞬間に進んでいた内部の目印も撤去）。⑩自動スクロールの速度バーを5段階の切り替え式にした（遅い／やや遅い／普通／やや速い／速い）。一番速い段でも前の最大よりはっきり遅く、真ん中の「普通」は今までのデフォルトと同じ速さ。'],
  ['3.109','2026-11-30','図鑑まわりを3点。①「関連」の中身は、まだ図鑑に追加していない名前だけに（登録済みは「アーティスト」の一覧にいるので出さない）。並びは多くのアーティストから挙げられている順のまま、表示はカード式をやめて、アーティストのページの中にある関連チップと同じ名前だけのチップにした（タップで追加リクエスト、長押しで♫、リクエスト済みは「順番待ち」表示）。②ジャンルと年代の中身を英語表記に：ジャンルは Art Rock / Alternative のような英語名、年代は 90s / 00s の形にした。③図鑑のツールバー周りの余白を詰めた（絞り込みチップとバーの高さ・間隔を圧縮）。'],
  ['3.108','2026-11-30','図鑑の入口タブの並びを変更：「関連」を一番右へ（アーティスト／ジャンル／年代／関連）。'],
  ['3.107','2026-11-30','土台と図鑑を、作家図鑑アプリと同じ作りに総入れ替え。①下部ナビの浮き・沈み・タップずれ・二重表示の対策：独自の画面サイズ同期を全廃し、図鑑アプリのシェル構造（画面全体がスクロールし、ナビはCSSだけで下端に固定）をそのまま移植した。位置を書き換える処理は無くなったので、表示とタップ判定がずれる構造自体が消えた。②図鑑ビューも図鑑の型に統一：検索バーの下にファセット段（アーティスト／関連／ジャンル／年代。ジャンルと年代はチップで選ぶとその場で絞り込み）、カードの大きさ切替（5段階）、並び替え（登録順／年代別＋古い順・新しい順の切替）、件数表示（◯名）。並び替えと大きさは次回も覚えている。図鑑側の地域（日本／西洋）・お気に入り★・Instagramボタンは、対応するデータが無いので入れていない。③逆引きのストラム：デフォルトパターンの名前を「デフォルト」に変更。あわせて、ループOFFで「全弦」を押すとデフォルトが4回鳴っていたのを1回だけに直した（他のパターンもループなしでは1小節で止まる）。④指板の発光を作り直し：盤面全体ではなく、鳴っている弦の押さえている丸だけが一番明るく光り、横のマスへ少しだけ光が滲んで消えていく形にした。開放弦は光らない。⑤音が出なくなる問題への追加対策：再生ボタンのタップの中で音声の土台の目覚ましを同期的に済ませるようにし（無音のバッファをその場で流す）、「動いている表示なのに時計が止まっている」土台は検出して作り直すようにした。作り直しの時は土台だけでなく音の通り道（マスター音量など）も全部新しくなる。'],
@@ -3409,16 +3558,56 @@ const HISTORY=[
 ];
 const LS_BELL='music.bell.seen';
 const LS_BELL_REQ='music.bell.reqseen';
+/* v3.110: read state is a SET, per item — the pre-v3.110
+   watermarks (one version number / one timestamp, where
+   confirming one entry silently confirmed everything older)
+   are gone. bellAckedSet() holds the confirmed version
+   strings; bellReqAckedSet() the confirmed request ids. Each
+   row/card consults the set for itself alone, so confirming
+   one entry can never confirm another. The ONLY bulk path is
+   the pill double-tap (markAllHistoryRead /
+   markAllRequestsRead, called solely from bellPillTap) — an
+   audit for this build confirmed no other writer remains:
+   opening the page no longer advances anything (the old
+   openHistory watermark jump is removed), and single ack
+   functions add exactly one member to one set. First use
+   migrates the legacy watermarks: everything they covered
+   starts out in the set, so nothing already read re-lights. */
+const LS_BELL_ACK='music.bell.acked.v1';
+const LS_BELL_REQACK='music.bell.reqacked.v1';
+let bellAckCache=null, bellReqAckCache=null;
+function bellAckedSet(){
+  if(bellAckCache) return bellAckCache;
+  let s=null;
+  const raw=storeGet(LS_BELL_ACK);
+  if(raw!=null){ try{ const a=JSON.parse(raw); if(Array.isArray(a)) s=new Set(a); }catch(e){} }
+  if(!s){
+    const wm=storeGet(LS_BELL)||'0';
+    s=new Set(HISTORY.filter(h=>verCmp(h[0], wm)<=0).map(h=>h[0]));
+    storeSet(LS_BELL_ACK, JSON.stringify([...s]));
+  }
+  bellAckCache=s; return s;
+}
+function bellReqAckedSet(){
+  if(bellReqAckCache) return bellReqAckCache;
+  let s=null;
+  const raw=storeGet(LS_BELL_REQACK);
+  if(raw!=null){ try{ const a=JSON.parse(raw); if(Array.isArray(a)) s=new Set(a); }catch(e){} }
+  if(!s){
+    const wm=Number(storeGet(LS_BELL_REQ)||0)||0;
+    s=new Set(reqDoneList().filter(r=>(r.updatedAt||0)<=wm).map(r=>r.id));
+    storeSet(LS_BELL_REQACK, JSON.stringify([...s]));
+  }
+  bellReqAckCache=s; return s;
+}
+function bellHistUnread(){ const s=bellAckedSet(); return HISTORY.filter(h=>!s.has(h[0])).length; }
+function bellReqUnread(){ const s=bellReqAckedSet(); return reqDoneList().filter(r=>!s.has(r.id)).length; }
 function verCmp(a,b){ const x=String(a).split('.').map(Number), y=String(b).split('.').map(Number); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; }
 /* v3.47: completed requests (done / declined) are notifications too, in the
    zukan format — kind chip, name, completion note, resolved date/time. */
 function reqDoneList(){ return reqCache.filter(r=>r && (r.status==='done' || r.status==='declined')); }
 function bellUnread(){
-  const seen=storeGet(LS_BELL)||'0';
-  const v=HISTORY.filter(h=>verCmp(h[0], seen)>0).length;
-  const rs=Number(storeGet(LS_BELL_REQ)||0)||0;
-  const rq=reqDoneList().filter(r=>(r.updatedAt||0)>rs).length;
-  return v+rq;
+  return bellHistUnread()+bellReqUnread();
 }
 function renderBell(){ const b=$('bellbdg'); if(!b) return; const n=bellUnread(); b.textContent=n>0? n:''; b.classList.toggle('on', n>0); }
 function fmtReqDate(ms){ const d=new Date(ms||0); const p=n=>String(n).padStart(2,'0'); return (d.getMonth()+1)+'月'+d.getDate()+'日 '+p(d.getHours())+':'+p(d.getMinutes()); }
@@ -3426,11 +3615,12 @@ function fmtReqDate(ms){ const d=new Date(ms||0); const p=n=>String(n).padStart(
    Two pill tabs: 通知 (completed requests as thumbnail cards; tapping a card
    whose name matches a registered artist opens that artist) and 更新履歴
    (one row per version; NEW + 確認した until acked, › expands the entry).
-   Request unread state is snapshotted BEFORE the seen marker advances, so
-   NEW badges show for this visit while the bell badge still clears; version
-   unread state is NOT auto-cleared — each version is acked explicitly via
-   ackVersion(), which advances the same LS_BELL watermark bellUnread()
-   counts from. */
+   v3.110: read state on BOTH tabs is a per-item set (see
+   bellAckedSet / bellReqAckedSet) — each version is acked via
+   ackVersion(), each notification via its own card tap, and
+   nothing is ever auto-cleared or bulk-cleared outside the
+   pill double-tap. (bellReqSeenSnap is retired; the field
+   stays declared for stale callers in saved state only.) */
 let bellPageOpen=false, bellTab='nt', bellReqSeenSnap=0, bellResetScroll=false;
 const bellHistOpen={};
 function fmtNtDate(ms){ const d=new Date(ms||0); const p=n=>String(n).padStart(2,'0'); return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+p(d.getHours())+':'+p(d.getMinutes()); }
@@ -3463,15 +3653,21 @@ function ntCardHtml(r){
     if(p) thumb='<img class="ntthumb" src="'+esc(p)+'" alt="" loading="lazy" data-init="'+init+'" onerror="ntThumbErr(this)">';
   }
   if(!thumb) thumb='<div class="ntthumb ntph">'+init+'</div>';
-  const isNew=(r.updatedAt||0)>bellReqSeenSnap;
-  const tapAttr=aid? ' onclick="bellOpenArtist(\''+esc(aid)+'\')"' : (song? ' onclick="bellOpenSong(\''+esc(song.id)+'\')"' : '');
+  /* v3.110: NEW is per-request — a completed request is new
+     until IT is confirmed (tapping its card confirms just it,
+     via bellOpenArtist / bellOpenSong / ackRequest). There is
+     no visit snapshot any more: the old snapshot + open-time
+     watermark advance was exactly why an individual
+     notification could never be marked read on its own. */
+  const isNew=!open1 && !bellReqAckedSet().has(r.id);
+  const tapAttr=aid? ' onclick="bellOpenArtist(\''+esc(aid)+'\',\''+esc(r.id)+'\')"' : (song? ' onclick="bellOpenSong(\''+esc(song.id)+'\',\''+esc(r.id)+'\')"' : (isNew? ' onclick="ackRequest(\''+esc(r.id)+'\')"' : ''));
   /* v3.59: line 1 is name + status chip + NEW, nothing else. The kind
      label (and the song's artist) moved to their own block line
      (.ntkind) under the name — sharing one flex row, the kind was
      crushed into a narrow column and the name's unbreakable word
      overflowed its shrunk flex item and painted over it. Everything
      in the card now stacks in plain block flow inside .ntmain. */
-  return '<div class="ntcard'+((aid||song)?' tap':'')+'"'+tapAttr+'>'
+  return '<div class="ntcard'+((aid||song||isNew)?' tap':'')+'" data-reqid="'+esc(r.id)+'"'+tapAttr+'>'
     +thumb
     +'<div class="ntmain"><div class="ntline1"><span class="ntname">'+esc(r.name||'')+'</span>'
     +'<span class="ntchip'+(dec?' dec':'')+'">'+chip+'</span>'
@@ -3484,8 +3680,9 @@ function ntCardHtml(r){
     +'<span class="ntchev">›</span></div>';
 }
 function hvRowHtml(x){
-  const seen=storeGet(LS_BELL)||'0';
-  const unread=verCmp(x[0], seen)>0;
+  /* v3.110: this row's own membership in the acked set decides
+     — never a comparison against a shared watermark. */
+  const unread=!bellAckedSet().has(x[0]);
   const key=x[0].replace(/\./g,'');
   const open=!!bellHistOpen[x[0]];
   /* v3.59: the wrap carries data-ver so ackVersion can patch rows in
@@ -3516,8 +3713,7 @@ function renderBellPage(){
      pill badge above still counts completed ones (done) and the bell
      badge (bellUnread) is unchanged. */
   const allReq=reqCache.filter(r=>r).slice().sort((a,b)=>((b.updatedAt||b.createdAt||0))-((a.updatedAt||a.createdAt||0)));
-  const seenV=storeGet(LS_BELL)||'0';
-  const vUnread=HISTORY.filter(h=>verCmp(h[0], seenV)>0).length;
+  const vUnread=bellHistUnread();
   let h='<div class="aroot"><div class="ahead nt-head"><button class="ppill pback" onclick="closeBellPage()">‹ 戻る</button><div class="nt-title">通知</div></div>'
     +'<div class="ascroll" id="bellScroll">'
     +'<div class="nttabs">'
@@ -3551,42 +3747,65 @@ function bellHistToggle(v){
   if(b) b.style.display=bellHistOpen[v]? 'block':'none';
   if(c) c.classList.toggle('open', !!bellHistOpen[v]);
 }
+/* v3.59: patch a row in place instead of re-rendering the whole
+   page. The old full innerHTML rebuild destroyed and recreated the
+   momentum scroller mid-gesture and then restored scrollTop — on
+   iOS that repaint is exactly what left stale, doubled rows behind
+   (the "same version drawn several times" report). Scroll position
+   is never touched. */
+function patchAckRow(wrap){
+  const b=wrap.querySelector('.hvack');
+  if(b && b.parentNode){
+    const s=document.createElement('span');
+    s.className='hvacked'; s.textContent='確認済み';
+    b.parentNode.replaceChild(s, b);
+  }
+  const nb=wrap.querySelector('.hvnew');
+  if(nb && nb.parentNode) nb.parentNode.removeChild(nb);
+}
 function ackVersion(v){
-  const seen=storeGet(LS_BELL)||'0';
-  if(verCmp(v, seen)>0) storeSet(LS_BELL, v);
-  /* v3.59: patch the rows in place instead of re-rendering the whole
-     page. The old full innerHTML rebuild destroyed and recreated the
-     momentum scroller mid-gesture and then restored scrollTop — on
-     iOS that repaint is exactly what left stale, doubled rows behind
-     (the "same version drawn several times" report). The watermark
-     above is the source of truth; here we only swap the ack button
-     for the 確認済み label and drop the NEW badges on every row the
-     new watermark covers, then refresh the pill badge and the bell.
-     Scroll position is never touched. */
+  /* v3.110: confirms THIS version only — it joins the acked set;
+     no other row's state changes (the pre-v3.110 watermark made
+     one tap confirm every older version too). */
+  const s=bellAckedSet();
+  if(!s.has(v)){ s.add(v); storeSet(LS_BELL_ACK, JSON.stringify([...s])); }
   const wraps=document.querySelectorAll('#bellBody .hvwrap');
   for(let i=0;i<wraps.length;i++){
-    const dv=wraps[i].getAttribute('data-ver');
-    if(!dv || verCmp(dv, v)>0) continue;
-    const b=wraps[i].querySelector('.hvack');
-    if(b && b.parentNode){
-      const s=document.createElement('span');
-      s.className='hvacked'; s.textContent='確認済み';
-      b.parentNode.replaceChild(s, b);
-    }
-    const nb=wraps[i].querySelector('.hvnew');
-    if(nb && nb.parentNode) nb.parentNode.removeChild(nb);
+    if(wraps[i].getAttribute('data-ver')===v) patchAckRow(wraps[i]);
   }
-  const left=HISTORY.filter(h=>verCmp(h[0], v)>0).length;
+  const left=bellHistUnread();
   const bd=$('ntHistBdg');
   if(bd){ if(left>0) bd.textContent=String(left); else if(bd.parentNode) bd.parentNode.removeChild(bd); }
   renderBell();
 }
-function bellOpenArtist(id){ closeBellPage(); openArtist(id); }
-function bellOpenSong(id){ closeBellPage(); reqOpenSong(id); }
+/* v3.110: the request twin of ackVersion — confirms THIS
+   notification only (its card's NEW badge goes out in place).
+   Called from the card's own tap (directly, or via
+   bellOpenArtist / bellOpenSong on the way out). */
+function ackRequest(id){
+  if(!id) return;
+  const s=bellReqAckedSet();
+  if(!s.has(id)){ s.add(id); storeSet(LS_BELL_REQACK, JSON.stringify([...s])); }
+  const cards=document.querySelectorAll('#bellBody .ntcard');
+  for(let i=0;i<cards.length;i++){
+    if(cards[i].getAttribute('data-reqid')===id){
+      const nb=cards[i].querySelector('.newbdg');
+      if(nb && nb.parentNode) nb.parentNode.removeChild(nb);
+    }
+  }
+  renderBell();
+}
+/* v3.110: opening a notification confirms THAT notification
+   (its id joins the request acked set) as the page closes —
+   and nothing else. */
+function bellOpenArtist(id, reqId){ if(reqId) ackRequest(reqId); closeBellPage(); openArtist(id); }
+function bellOpenSong(id, reqId){ if(reqId) ackRequest(reqId); closeBellPage(); reqOpenSong(id); }
 function openHistory(){
-  bellReqSeenSnap=Number(storeGet(LS_BELL_REQ)||0)||0;
-  const done=reqDoneList();
-  storeSet(LS_BELL_REQ, String(done.length? Math.max.apply(null, done.map(r=>r.updatedAt||0)) : Date.now()));
+  /* v3.110: opening the page changes NO read state. The old
+     code advanced the request watermark to the newest entry
+     right here, which bulk-confirmed every notification on
+     sight — the audit removed it; bulk confirmation exists
+     only on the pill double-tap below. */
   bellTab='nt';
   bellPageOpen=true;
   const bp=$('bellpage'); if(bp) bp.classList.add('on');
@@ -3610,18 +3829,29 @@ function closeBellPage(){
    double-tapping 通知 marks every notification (request) read,
    double-tapping 更新履歴 marks every history entry confirmed.
    A single tap keeps its plain meaning (tab switch). */
+/* v3.110: the bulk confirms below are reachable ONLY from
+   bellPillTap's double-tap (their single call site) — that is
+   the whole rule: a pill double-tap confirms everything on
+   its side; every other gesture in the app confirms at most
+   the one entry it touched. */
 function markAllRequestsRead(){
-  const done=reqDoneList();
-  const wm=done.length? Math.max.apply(null, done.map(r=>r.updatedAt||0)) : Date.now();
-  storeSet(LS_BELL_REQ, String(wm));
-  /* the NEW badges on the cards read from this visit snapshot —
-     advance it too, or the re-render would keep them lit. */
-  bellReqSeenSnap=wm;
+  const s=bellReqAckedSet();
+  let ch=false;
+  reqDoneList().forEach(r=>{ if(!s.has(r.id)){ s.add(r.id); ch=true; } });
+  if(ch) storeSet(LS_BELL_REQACK, JSON.stringify([...s]));
   renderBellPage();
   renderBell();
 }
 function markAllHistoryRead(){
-  if(HISTORY.length) ackVersion(HISTORY[0][0]);
+  const s=bellAckedSet();
+  let ch=false;
+  HISTORY.forEach(h=>{ if(!s.has(h[0])){ s.add(h[0]); ch=true; } });
+  if(ch) storeSet(LS_BELL_ACK, JSON.stringify([...s]));
+  const wraps=document.querySelectorAll('#bellBody .hvwrap');
+  for(let i=0;i<wraps.length;i++) patchAckRow(wraps[i]);
+  const bd=$('ntHistBdg');
+  if(bd && bd.parentNode) bd.parentNode.removeChild(bd);
+  renderBell();
 }
 const bellPillTapAt={nt:0, hist:0};
 function bellPillTap(tab){
@@ -4288,6 +4518,23 @@ let playState={openId:null, mode:'list', editingId:null, transpose:0, capo:0, ea
 let drillState={idx:0, shown:1, ok:0, ng:0, easy:false, auto:false, autoSec:8, timer:null};
 function effectiveBpm(){ return Math.max(1, Math.round(playState.bpm*(playState.speedPct||100)/100)); }
 function effectiveScrollSpeed(){ return playState.scrollSpeed*(playState.speedPct||100)/100; }
+/* v3.110: the speed bar is a 5-detent switch, not a free
+   slider — 遅い / やや遅い / 普通 / やや速い / 速い. The top
+   step (72) sits far below the old free-slider maximum
+   (120), which ran away; the middle step is 36, exactly the
+   long-standing default, so the resting feel is unchanged.
+   playState.scrollSpeed keeps holding px/s — only the bar's
+   mapping changed. */
+const SCROLL_SPD_STEPS=[18,27,36,52,72];
+function scrollSpdStepIdx(v){
+  let best=0, bd=1e9;
+  SCROLL_SPD_STEPS.forEach((s,i)=>{ const d=Math.abs(s-(+v||36)); if(d<bd){ bd=d; best=i; } });
+  return best;
+}
+function playSetScrollSpeedStep(i){
+  const idx=Math.max(0, Math.min(SCROLL_SPD_STEPS.length-1, Math.round(+i||0)));
+  playState.scrollSpeed=SCROLL_SPD_STEPS[idx];
+}
 let metroTimer=null, metroBeat=0, metroCtx=null, scrollRaf=null, scrollLast=0, scrollPos=null, scrollLastWritten=null;
 /* v3.55: a built-in song's key can be corrected on the device; the
    correction lives in songMeta as a key override and wins over the
@@ -5239,23 +5486,52 @@ function soundingKey(song){
   if(!song.key) return '-';
   return transposeChord(song.key, playState.transpose);
 }
-/* Diatonic family of the song's SOUNDING key (v3.46), shown as a chip row
-   under the .smeta line in the song header. Major keys use the major-scale
-   family; a key whose suffix is 'm' uses the natural-minor family. Display
-   only — the chips carry no tap action. Follows soundingKey(), so it tracks
-   playState.transpose; capo does not change the sounding key and leaves the
-   row unchanged. Returns '' when the key is missing or unparseable. */
+/* Diatonic family of the song's SOUNDING key (v3.46), shown under
+   the .smeta line in the song header. Major keys use the major-scale
+   family; a key whose suffix is 'm' uses the natural-minor family.
+   Follows soundingKey(), so it tracks playState.transpose; capo does
+   not change the sounding key and leaves the row unchanged. Returns
+   '' when the key is missing or unparseable.
+   v3.110: the row is rebuilt as seven small DIAGRAMS in one row —
+   the standard horizontal diagram (diagramSVG over the engine's
+   main fingering, かんたん applied) for the name the row shows,
+   with the chord name + degree directly underneath. The diagram
+   width is computed so the seven cells and their six gaps fill
+   the row's width exactly: the row lives in the main element
+   (padding 14px a side, max-width 640px), and .diatrow spreads
+   any sub-pixel remainder with space-between. No wrapping, ever.
+   A tap strums the displayed fingering exactly as a sheet chip
+   does (diaTap) — pitched as named (capo 0): the row names the
+   sounding family, so the name IS the chord to hear. The old
+   text chips carried no action; the diagrams keep the sheet's
+   convention instead of going dead. */
 function diatonicRowHtml(song){
   const p=parseChord(soundingKey(song)); if(!p) return '';
   const minor=(p.suffix==='m');
   const steps=minor? [0,2,3,5,7,8,10] : [0,2,4,5,7,9,11];
   const sufs=minor? ['m','dim','','m','m','',''] : ['','m','m','','','m','dim'];
   const nums=minor? ['i','ii°','III','iv','v','VI','VII'] : ['I','ii','iii','IV','V','vi','vii°'];
-  let chips='';
+  const vw=(typeof window!=='undefined' && window.innerWidth)? window.innerWidth : 390;
+  const avail=Math.min(vw, 640)-28;
+  const dw=Math.max(26, Math.floor((avail-6*5)/7)-4);
+  let cells='';
   for(let i=0;i<7;i++){
-    chips+='<span class="diachip"><b>'+esc(NOTES[(p.idx+steps[i])%12]+sufs[i])+'</b><span class="dianum">'+nums[i]+'</span></span>';
+    const nm=NOTES[(p.idx+steps[i])%12]+sufs[i];
+    const fr=getFingering(nm, playState.easy);
+    const okF=Array.isArray(fr) && fr.length===6;
+    cells+='<span class="diacell"><span class="dgchip"'+(okF? ' data-frets="'+fr.join(',')+'" onclick="diaTap(event,this)"' : '')+'>'+diagramSVG(nm, {easy:playState.easy, w:dw})+'</span>'
+      +'<span class="dianame"><b>'+esc(nm)+'</b><span class="dianum">'+nums[i]+'</span></span></span>';
   }
-  return '<div class="diatrow"><span class="dialbl">ダイアトニック</span>'+chips+'</div>';
+  return '<div class="diatrow">'+cells+'</div>';
+}
+/* v3.110: a tap on a diatonic diagram strums the fingering it
+   shows — the sheet chips' playChartFingering path, pitched as
+   named (see diatonicRowHtml). */
+function diaTap(e, el){
+  if(e && e.stopPropagation) e.stopPropagation();
+  if(!el || !el.getAttribute) return;
+  const fr=(el.getAttribute('data-frets')||'').split(',').map(Number);
+  if(fr.length===6 && typeof playChartFingering==='function') playChartFingering(fr, el, 0);
 }
 function builtinLyrics(song){
   const m=(data.songMeta||{})[song.id];
@@ -5509,15 +5785,17 @@ function renderSong(){
         let row='<div class="bar-row" data-li="'+li+'">';
         /* v3.104: the row's head slot and per-part slots are gone —
            in flow they shoved every cell sideways when edit mode
-           opened (same failure as the lyric lines). One slot stays,
-           after the LAST part, in the row's leftover space; head and
+           opened (same failure as the lyric lines). Head and
            mid-row insertion ride the drag gap and the long-press
-           menu, and the first line keeps the section bar's circle. */
+           menu, and the first line keeps the section bar's circle.
+           v3.110: each part renders as a fixed four-beat frame
+           (barPartHTML) whose empty beats are insert tabs — the
+           row's old single end slot is superseded by the last
+           bar's own padding tabs, addressed at the same spot. */
         const bparts=barLineTokens(ln.raw);
         bparts.forEach((toks, pi)=>{
-          toks.forEach((tok, ti)=>{ row+=barCellHTML(si, li, pi, ti, tok); });
+          row+=barPartHTML(si, li, pi, toks);
           if(ln.repParts && ln.repParts[pi]) row+='<span class="repbadge">×'+ln.repParts[pi]+'</span>';
-          if(pi===bparts.length-1) row+=barInsHTML(si, li, pi, toks.length, '行の末尾にコードを追加');
         });
         /* v3.80: the whole-line badge rides in a .bartail at the end
            of the row, aligned with the diagrams.
@@ -5542,7 +5820,7 @@ function renderSong(){
   h+='<button class="editfab'+(playState.chordEdit?' on':'')+'" id="editFab" onclick="playToggleChordEdit()" aria-label="コード編集"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></button>';
   h+='</div>';
   h+='<div class="ctlstack" id="ctlStack">'
-    +'<div class="scrollfloat"><input type="range" min="10" max="120" step="2" value="'+playState.scrollSpeed+'" oninput="playSetScrollSpeed(this.value)" aria-label="スクロール速度"></div>'
+    +'<div class="scrollfloat"><input type="range" min="0" max="4" step="1" value="'+scrollSpdStepIdx(playState.scrollSpeed)+'" oninput="playSetScrollSpeedStep(this.value)" aria-label="スクロール速度"></div>'
     +'<button class="ctlfloat" id="ctlFloat" onclick="playShowSettings()">設定</button>'
     +'</div>';
   h+='<div class="ctlpop'+(ctlPopOpen?'':' off')+'" id="ctlPop">'
@@ -6057,12 +6335,29 @@ function runChunkHTML(si, li, idxs, segs, firstChordIdx, extra){
   let out='';
   for(let s=0;s<idxs.length;s+=RUN_ROW_MAX){
     if(s>0) out+='<span class="runbreak"></span>';
-    out+='<span class="segrun">';
-    idxs.slice(s, s+RUN_ROW_MAX).forEach(k=>{ out+=segHTML(si, li, k, segs[k], true, k===firstChordIdx? firstChordIdx : null); });
-    if(s+RUN_ROW_MAX>=idxs.length && extra) out+=extra;
+    const chunk=idxs.slice(s, s+RUN_ROW_MAX);
+    const isLast=(s+RUN_ROW_MAX>=idxs.length);
+    out+='<span class="segrun'+((isLast && extra)? ' hastail':'')+'">';
+    chunk.forEach(k=>{ out+=segHTML(si, li, k, segs[k], true, k===firstChordIdx? firstChordIdx : null); });
+    /* v3.110: pad the row out to the full four slots with empty
+       tabs — every slot of the fixed grid is drawn, chord or
+       not (the user's all-slots rule). Only the last chunk can
+       be partial; earlier chunks are full by construction. The
+       tabs are ordinary insert slots addressed just past the
+       chunk's last unit — the landing the old end-of-line slot
+       offered — and, being [data-slot] elements, they join the
+       drag's candidate set like every other slot. In view mode
+       the .insbtn gate hides them and the chords keep their
+       cells, so the row's geometry is the same in both modes. */
+    for(let p=chunk.length;p<RUN_ROW_MAX;p++) out+=runSlotHTML(si, li, chunk[chunk.length-1]+1);
+    if(isLast && extra) out+=extra;
     out+='</span>';
   }
   return out;
+}
+/* v3.110: one empty tab of a run row (see runChunkHTML). */
+function runSlotHTML(si, li, at){
+  return '<button class="insbtn insslot runslot" data-slot="seg" data-si="'+si+'" data-li="'+li+'" data-at="'+at+'" onclick="playInsertChord(event,'+si+','+li+','+at+')" aria-label="空きスロットにコードを追加">＋</button>';
 }
 /* v3.104: the one in-line insert slot a lyric line still carries —
    at the line's very end, in the leftover space after its last
@@ -6139,10 +6434,13 @@ function lyrLineHTML(si, li, segs, ln){
   }
   if(hasRun){
     /* v3.104: the band is built by runChunkHTML (rows of 4); the
-       line-end slot and the ×N tail ride inside the LAST chunk,
-       after its last unit — leftover space, nothing placed moves. */
+       ×N tail rides inside the LAST chunk, after its last unit.
+       v3.110: the separate line-end slot is gone — the last
+       chunk's padding tabs are addressed at the very position
+       it offered (just past the last unit), and the tail gets
+       the grid's auto column (.hastail) instead of a slot. */
     const idxs=[]; for(let k=0;k<n;k++){ if(segs[k].chord) idxs.push(k); }
-    const extra=lineEndSlotHTML(si, li, idxs[idxs.length-1]+1)+tailHTML;
+    const extra=tailHTML;
     lh+=runChunkHTML(si, li, idxs, segs, firstChordIdx, extra);
     if(lineText.trim()) lh+='<span class="seg-lyr segrun-lyr" onclick="playEditLyric(event,'+si+','+li+')">'+esc(lineText)+'</span>';
     lh+='</div>';
@@ -6150,7 +6448,8 @@ function lyrLineHTML(si, li, segs, ln){
   }
   let pendLyr='';
   let pendRun='';
-  const flushPend=()=>{ if(pendRun){ lh+=pendRun; pendRun=''; } if(pendLyr){ lh+=pendLyr; pendLyr=''; } };
+  let pendRunIdxs=null;
+  const flushPend=()=>{ if(pendRun){ lh+=pendRun; pendRun=''; pendRunIdxs=null; } if(pendLyr){ lh+=pendLyr; pendLyr=''; } };
   while(i<n){
     flushPend();
     if(isEmptyChord(segs[i])){
@@ -6163,6 +6462,7 @@ function lyrLineHTML(si, li, segs, ln){
       if(end-i>=2){
         /* v3.104: runs are chunked into rows of 4 (runChunkHTML). */
         const ridx=[]; for(let k=i;k<end;k++) ridx.push(k);
+        pendRunIdxs=ridx;
         pendRun=runChunkHTML(si, li, ridx, segs, firstChordIdx, '');
         /* v3.41: the run's lyric is a sibling block after the row, never
            inside a unit — see the comment above. */
@@ -6176,16 +6476,16 @@ function lyrLineHTML(si, li, segs, ln){
     i++;
   }
   /* v3.104: the line-end slot (lines with at least one chord; a
-     chord-less line keeps its head slot instead). When the line
-     ends in a run it rides inside the run's last chunk, ahead of
-     the ×N tail; otherwise it sits inline at the line's end. Either
-     way it occupies only leftover space after the placed content. */
+     chord-less line keeps its head slot instead).
+     v3.110: when the line ends in a run, the end slot is dropped
+     (the run's padding tabs cover its position) and the run is
+     rebuilt with the ×N tail as its grid extra, so the tail
+     takes the auto column right of the last chord; the run's
+     lyric block still follows the row. A line that does not end
+     in a run keeps the inline end slot, as before. */
   const endSlot=(firstChordIdx>=0)? lineEndSlotHTML(si, li, n) : '';
   if(pendRun){
-    /* the line ends in a run: the tail joins the run as its last
-       flex item, right of the last chord; the run's lyric block
-       still follows the row. */
-    lh+= pendRun.slice(0, pendRun.length-'</span>'.length)+endSlot+tailHTML+'</span>';
+    lh+=runChunkHTML(si, li, pendRunIdxs, segs, firstChordIdx, tailHTML);
   }else{
     lh+=endSlot;
     if(tailHTML) lh+=tailHTML;
@@ -6223,6 +6523,23 @@ function barCellHTML(si, li, pi, ti, tok){
   const cd=chordDiagram(tok, 44), dc=cd.name;
   const cell='<span class="dgchip" data-frets="'+cd.frets.join(',')+'">'+cd.svg+'</span><div class="cname">'+esc(dc)+((!cd.annotated && playState.easy && EASY_SHAPES[dc])?' <span style="font-size:.68em;color:#b3a68c">簡易</span>':'')+'</div>';
   return '<div class="bar-cell ced" data-mv="bar" data-si="'+si+'" data-li="'+li+'" data-pi="'+pi+'" data-ti="'+ti+'" onclick="playEditChordBar(event,'+si+','+li+','+pi+','+ti+')">'+cell+'</div>';
+}
+/* v3.110: one bar (part) of a bar row, as a fixed four-beat
+   frame (see the .barpart CSS): the bar's chords in their
+   beats, padded out to four slots with empty tabs addressed
+   at the bar's end — the landing the row's old end slot
+   offered, now per bar. The tabs are [data-slot] elements,
+   so the drag's candidate set includes every beat slot. */
+function barPartHTML(si, li, pi, toks){
+  let out='<span class="barpart">';
+  toks.forEach((tok, ti)=>{ out+=barCellHTML(si, li, pi, ti, tok); });
+  for(let p=toks.length;p<4;p++) out+=barSlotHTML(si, li, pi, toks.length);
+  out+='</span>';
+  return out;
+}
+/* v3.110: one empty beat tab of a bar frame (see barPartHTML). */
+function barSlotHTML(si, li, pi, ti){
+  return '<button class="insbtn insslot sm barslot" data-slot="bar" data-si="'+si+'" data-li="'+li+'" data-pi="'+pi+'" data-ti="'+ti+'" onclick="playInsertChordBar(event,'+si+','+li+','+pi+','+ti+')" aria-label="空き拍にコードを追加">＋</button>';
 }
 function barInsHTML(si, li, pi, ti, label, head){
   /* v3.39: in-row inserts are diagram-sized slots; the section-head insert
@@ -7604,18 +7921,32 @@ function activateChordDrag(ced){
      until the drop commits in playMoveChord. */
   dc.srcEl=ced;
   ced.style.visibility='hidden';
-  /* v3.105: freeze the drop geometry at drag start. The candidates
-     (unit boundaries + standalone slots) are measured ONCE, here;
-     moveChordDrag never re-measures, and the highlight is an
-     overlay marker, not an in-flow element. The v3.104 in-flow
-     .dropgap reflowed the run each time it opened or closed, the
-     shifted coordinates flipped the nearest candidate, and the run
-     juddered in a feedback loop (the user's video). With frozen
-     coordinates there is nothing left to feed back. */
+  /* v3.105: freeze the drop CANDIDATE LIST at drag start. The
+     candidates (unit boundaries + standalone slots) are measured
+     here; the highlight is an overlay marker, not an in-flow
+     element. The v3.104 in-flow .dropgap reflowed the run each
+     time it opened or closed, the shifted coordinates flipped
+     the nearest candidate, and the run juddered in a feedback
+     loop (the user's video) — freezing the LIST is what killed
+     the loop, and the list still never changes mid-drag.
+     v3.110: the candidates' COORDINATES are no longer frozen —
+     each carries an anchor and refreshDragCoords recomputes its
+     point from live rects after any scroll (the judder cannot
+     return: re-measuring a static element moves nothing, and
+     the marker is still an overlay). */
   const gaps0=dragGapCandidates();
   gaps0.forEach(c=>{ c.key='G'+gapKeyOf(c.dst); });
   dc.cands=gaps0.concat(dragSlotCandidates());
   dc.cand=null;
+  /* v3.110: anchor-based coordinate refresh for the drag's
+     lifetime (see refreshDragCoords) — the signature is taken
+     now, and a capture-phase scroll listener re-seats every
+     candidate (and the visible marker) the moment any scroller
+     moves the sheet under the finger. */
+  dc.sw=sw;
+  dc.scrollSig=dragScrollSig(dc);
+  dc.onScroll=()=>{ refreshDragCoords(dc); };
+  document.addEventListener('scroll', dc.onScroll, true);
   /* v3.91: the long-press mini menu (split/join + delete) appears
      with the lift; it floats, so it moves nothing either. */
   showLpMenu(ced, dc.src);
@@ -7674,10 +8005,14 @@ function dragGapCandidates(){
       }
       return null;
     };
-    const push=(dst, x, y, refEl, parent)=>{ out.push({dst:dst, x:x, y:y, refEl:refEl, parent:parent}); };
+    /* v3.110: every candidate also carries an ANCHOR — the unit
+       element(s) its point was measured from, and the rule that
+       produced it — so refreshDragCoords can recompute the exact
+       same point from live rects after any scroll (see there). */
+    const push=(dst, x, y, refEl, parent, anchor)=>{ out.push({dst:dst, x:x, y:y, refEl:refEl, parent:parent, anchor:anchor}); };
     const first=items[0], last=items[items.length-1];
-    if(kind==='seg') push({kind:'seg', si:si, li:li, at:+((first.u.dataset||{}).idx||0)}, first.l-24, first.cy, first.wrap, first.wrap.parentNode);
-    else push({kind:'bar', si:si, li:li, pi:-1, ti:0}, first.l-24, first.cy, first.wrap, first.wrap.parentNode);
+    if(kind==='seg') push({kind:'seg', si:si, li:li, at:+((first.u.dataset||{}).idx||0)}, first.l-24, first.cy, first.wrap, first.wrap.parentNode, {m:'head', a:first.u});
+    else push({kind:'bar', si:si, li:li, pi:-1, ti:0}, first.l-24, first.cy, first.wrap, first.wrap.parentNode, {m:'head', a:first.u});
     for(let k=0;k<items.length;k++){
       const it=items[k], nx=items[k+1], du=it.u.dataset||{};
       let dst=null;
@@ -7694,10 +8029,10 @@ function dragGapCandidates(){
       if(!dst) continue;
       if(nx){
         const sameRow=Math.abs(it.cy-nx.cy)<=12;
-        if(sameRow) push(dst, (it.r+nx.l)/2, it.cy, nx.wrap, nx.wrap.parentNode);
-        else push(dst, nx.l-24, nx.cy, nx.wrap, nx.wrap.parentNode);
+        if(sameRow) push(dst, (it.r+nx.l)/2, it.cy, nx.wrap, nx.wrap.parentNode, {m:'mid', a:it.u, b:nx.u});
+        else push(dst, nx.l-24, nx.cy, nx.wrap, nx.wrap.parentNode, {m:'head', a:nx.u});
       }else{
-        push(dst, it.r+24, it.cy, tailRef(it), it.wrap.parentNode);
+        push(dst, it.r+24, it.cy, tailRef(it), it.wrap.parentNode, {m:'tail', a:it.u});
       }
     }
   });
@@ -7725,9 +8060,61 @@ function dragSlotCandidates(){
     const dst=dragDstOf(el); if(!dst) continue;
     const r=el.getBoundingClientRect();
     if(!r.width && !r.height) continue;
-    out.push({dst:dst, x:r.left+r.width/2, y:r.top+r.height/2, slotEl:el, key:'S'+i+'|'+gapKeyOf(dst)});
+    out.push({dst:dst, x:r.left+r.width/2, y:r.top+r.height/2, slotEl:el, key:'S'+i+'|'+gapKeyOf(dst), anchor:{m:'slot', a:el}});
   }
   return out;
+}
+/* v3.110: a candidate's anchor point, recomputed from LIVE
+   rects — the same rules dragGapCandidates / dragSlotCandidates
+   measured with at drag start (head = 24px left of the unit,
+   mid = the seam between two units, tail = 24px right of the
+   last unit, slot = the slot element's own centre). */
+function candPoint(c){
+  const a=c && c.anchor;
+  if(!a || !a.a || !a.a.getBoundingClientRect) return {x:(c && c.x) || 0, y:(c && c.y) || 0};
+  if(a.m==='slot'){ const r=a.a.getBoundingClientRect(); return {x:r.left+r.width/2, y:r.top+r.height/2}; }
+  if(a.m==='mid' && a.b && a.b.getBoundingClientRect){
+    const ra=a.a.getBoundingClientRect(), rb=a.b.getBoundingClientRect();
+    return {x:(ra.right+rb.left)/2, y:ra.top+ra.height/2};
+  }
+  const r=a.a.getBoundingClientRect();
+  if(a.m==='tail') return {x:r.right+24, y:r.top+r.height/2};
+  return {x:r.left-24, y:r.top+r.height/2};
+}
+/* v3.110: the scroll signature of everything that can move the
+   sheet's elements under a frozen candidate list — the sheet's
+   own scroller and the document's. */
+function dragScrollSig(dc){
+  const sw=dc && dc.sw;
+  return ((typeof window!=='undefined' && window.scrollY) || 0)+':'+((typeof window!=='undefined' && window.scrollX) || 0)
+    +':'+(sw? sw.scrollTop||0 : 0)+':'+(sw? sw.scrollLeft||0 : 0);
+}
+/* v3.110: THE drag-geometry fix. Up to v3.109 the candidate
+   coordinates were frozen at drag start (the v3.105 anti-judder
+   design), but the shell became the zukan document scroller in
+   v3.107 and the sheet can still move mid-drag — when it does,
+   every frozen point is stale by the scroll delta: the marker
+   lands off the real slot and the finger and the highlight
+   part company (the user's video: the C#mMaj7 ghost down-right,
+   the marker up-left). The freeze itself was never the problem
+   — the v3.104 judder came from the in-flow gap element, long
+   gone — so the candidates now keep their anchors and this
+   refresh recomputes their points from live rects whenever a
+   scroll has moved the ground. It runs on scroll events during
+   the drag and at the head of every moveChordDrag, and it also
+   re-seats the visible marker when the SELECTED candidate has
+   not changed (moveChordDrag's early return would otherwise
+   leave the bar standing at the pre-scroll position). The
+   invariant it buys: throughout the drag, the marker and the
+   slot highlights sit exactly over the real elements. */
+function refreshDragCoords(dc){
+  if(!dc || !dc.cands) return false;
+  const sig=dragScrollSig(dc);
+  if(sig===dc.scrollSig) return false;
+  dc.scrollSig=sig;
+  dc.cands.forEach(c=>{ const p=candPoint(c); c.x=p.x; c.y=p.y; });
+  if(dc.cand && dc.markEl){ dc.markEl.style.left=dc.cand.x+'px'; dc.markEl.style.top=dc.cand.y+'px'; }
+  return true;
 }
 function gapKeyOf(dst){
   if(!dst) return '';
@@ -7764,8 +8151,14 @@ function moveChordDrag(e){
   dc.gx=e.clientX||0; dc.gy=e.clientY||0;
   if(window.requestAnimationFrame) ghostTrail(dc);
   else { dc.ghost.style.left=dc.gx+'px'; dc.ghost.style.top=dc.gy+'px'; }
-  /* v3.105: the scan runs over the FROZEN candidate list from drag
-     start (activateChordDrag) — coordinates never move mid-drag.
+  /* v3.110: if a scroll has moved the sheet since the last
+     event, re-seat every candidate from its anchor BEFORE the
+     scan (and re-seat the visible marker with it) — the scan
+     below must never run against pre-scroll coordinates. */
+  refreshDragCoords(dc);
+  /* v3.105: the scan runs over the candidate list from drag
+     start (activateChordDrag) — the LIST never changes mid-drag
+     (v3.110 refreshes only its coordinates, from the anchors).
      The switch carries a 14px hysteresis: a rival boundary must
      beat the current one by more than the dead zone before the
      marker jumps, so a finger hovering on a boundary cannot make
@@ -7811,6 +8204,7 @@ function moveChordDrag(e){
   dc.markEl=g; dc.hit=g;
 }
 function finishChordDrag(dc){
+  if(dc.onScroll){ document.removeEventListener('scroll', dc.onScroll, true); dc.onScroll=null; }
   if(dc.raf && window.cancelAnimationFrame) cancelAnimationFrame(dc.raf);
   dc.raf=0;
   if(dc.ghost && dc.ghost.parentNode) dc.ghost.parentNode.removeChild(dc.ghost);
