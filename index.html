@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.120">
+<meta name="app-version" content="3.122">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -957,7 +957,20 @@ button, #nav, #nav *, .fretboard, .fretboard *,
    now, pinned to the line's corner (.segtail above). */
 .segrun{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; align-items:start; width:100%; box-sizing:border-box; margin-bottom:8px; }
 .segrun .seg{ margin-bottom:0; width:auto; justify-self:stretch; }
-.segrun .seg-top{ width:100%; box-sizing:border-box; }
+/* v3.121: the run grid is the 型 — every cell of a run row is
+   the SAME square, sized by the grid track alone, never by
+   what sits inside it. The chord cell's box (.seg-top) drops
+   the fixed 64px band for a 1:1 aspect ratio on the track
+   width, and the empty tab (below) takes the identical box,
+   so chord cells and empty tabs are one size by construction
+   in edit mode and view mode alike. The diagram is drawn to
+   fit the square (the chip scales with the cell, capped at
+   its long-standing 52px) and chip + name centre in the
+   square instead of hugging its bottom. */
+.segrun .seg-top{ width:100%; box-sizing:border-box; height:auto; aspect-ratio:1/1; justify-content:center; }
+.segrun .seg-row{ width:100%; justify-content:center; }
+.segrun .dgchip{ width:68%; max-width:52px; box-sizing:border-box; }
+.segrun .dgchip svg{ display:block; width:100%; height:auto; }
 /* v3.111: in edit mode a run cell reads as one full-cell box —
    the dashed outline moves from the chip to the cell itself,
    the same box an empty tab draws, so all four slots of a row
@@ -971,7 +984,12 @@ button, #nav, #nav *, .fretboard, .fretboard *,
    name row — so it sits level with the chord chips beside it
    instead of floating small above them (the old 52x48 end slot
    did, in the user's video). */
-.insbtn.insslot.runslot{ width:100%; height:64px; align-self:start; margin:0; }
+/* v3.121: the empty tab is the same square as every chord
+   cell of the row (see .segrun .seg-top above) — the square
+   the diagram would have occupied, drawn empty. Its old
+   fixed 64px height let it read as a different, larger box
+   than the chord cells beside it on lyric lines. */
+.insbtn.insslot.runslot{ width:100%; height:auto; aspect-ratio:1/1; align-self:start; margin:0; }
 /* v3.39 (change 2): the insert affordance is an empty chord SLOT — a dashed
    placeholder with the same outer size as the diagram chip beside it
    (segment chip 52x48, bar chip 48x45) and the same dashed gold as the
@@ -1350,7 +1368,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.120';
+const APP_VERSION='3.122';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4069,6 +4087,8 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.122','2026-11-30','自動スクロールが BPM に合うようになった：BPM のある曲では、開いた時にその速さで流れ始める。バーでの手動調整も今までどおり効く'],
+ ['3.121','2026-11-30','コードの並びを正方形の格子に揃えた：コード入りも空きマスも全部同じ大きさの正方形で、行ごとに寸分違わず並ぶ\n小節の行を4コードずつにまとめた：1コードごとに割れていた行が、4コードで1行の格子になった'],
  ['3.120','2026-11-30','マーキーの速さを落とした：長いタイトルほど速く流れていたのを、どの長さでも同じ落ち着いた速さで流れるようにした。冒頭と末尾で止まる間合いは今までどおり'],
  ['3.119','2026-11-30','ルート選択を1本の縦ピルにした：バラバラの丸ボタンをやめて繋げた。長さは画面の半分ほどで、選んでいる音は金色に光る\nフィールを逆引きに移した：スウィングと後ノリの設定は、指板の再生ボタンの下で変えられる\nピルの文字はみ出しを直した：コード画面のピルが文字の長さに合う幅になり、「コードの見つけ方」が隣に重ならなくなった'],
  ['3.117','2026-11-30','検索から直接リクエストできるようにした：登録済みの名前と完全一致しない検索では、あいまいな結果が出ていても「登録を依頼する」行を出す。リクエスト済みの名前は水色の枠の行で順番待ちと分かるようにした'],
@@ -5239,6 +5259,38 @@ function playSetScrollSpeedStep(i){
   const idx=Math.max(0, Math.min(SCROLL_SPD_STEPS.length-1, Math.round(+i||0)));
   playState.scrollSpeed=SCROLL_SPD_STEPS[idx];
 }
+/* v3.122: a song that carries a BPM gets its auto-scroll speed
+   derived from that BPM when it is opened. Reading: 4/4, one
+   bar is 4 beats (240/BPM seconds), and a run row of four
+   slots is read as four bars, so one row lasts 960/BPM
+   seconds. The speed is the row pitch — the average distance
+   between consecutive line units' tops, MEASURED on the live
+   sheet at open time, never a fixed number, so it follows
+   the sheet if the 型's cell sizes ever change — divided by
+   that duration: speed = pitch * BPM / 960 (px/s). The
+   one-slot-one-bar reading is an approximation applied
+   uniformly to every song. Songs whose stored BPM is empty
+   keep the manual 5-step bar exactly as before (the open
+   reset to 36 stands). The bar still overrides the derived
+   speed while the song stays open; reopening the song
+   derives it again — which is also how a BPM edit follows
+   through, since saving the editor reopens the song. */
+function applyBpmScrollSpeed(){
+  const s=playState.openId? playSongById(playState.openId) : null;
+  const bpm=s? (+s.bpm||0) : 0;
+  if(!(bpm>0)) return;
+  const wrap=$('sheetWrap'); if(!wrap) return;
+  const rows=wrap.querySelectorAll('.lyr-line, .bar-row');
+  const tops=[];
+  for(let i=0;i<rows.length;i++){ if(rows[i].offsetHeight>0) tops.push(rows[i].getBoundingClientRect().top); }
+  if(tops.length<2) return;
+  let sum=0, n=0;
+  for(let i=1;i<tops.length;i++){ const d=tops[i]-tops[i-1]; if(d>0){ sum+=d; n++; } }
+  if(!n) return;
+  playState.scrollSpeed=(sum/n)*bpm/960;
+  const inp=document.querySelector('.scrollfloat input');
+  if(inp) inp.value=scrollSpdStepIdx(playState.scrollSpeed);
+}
 let metroTimer=null, metroBeat=0, metroCtx=null, scrollRaf=null, scrollLast=0, scrollPos=null, scrollLastWritten=null;
 /* v3.55: a built-in song's key can be corrected on the device; the
    correction lives in songMeta as a key override and wins over the
@@ -5336,7 +5388,7 @@ function openPlaySong(id){
   const s=playSongById(id); if(!s) return;
   stopPlayFx();
   playState.openId=id; playState.mode='song'; playState.transpose=0; playState.capo=(+s.capo||0); playState.easy=false; playState.font=1; playState.bpm=(+s.bpm||120); playState.scrollSpeed=36; playState.speedPct=100; playState.loopSec=-1; playState.strumOpen=false; playState.chordEdit=false; ctlPopOpen=false;
-  renderSong(); viewScrollTo(0);
+  renderSong(); applyBpmScrollSpeed(); viewScrollTo(0);
 }
 function backToPlayList(){ stopPlayFx(); if(typeof fbStopPlayback==='function') fbStopPlayback(); playState.mode='list'; playState.openId=null; playState.chordEdit=false; chordEditCtx=null; ctlPopOpen=false; renderPlay(); }
 /* ================= 弾く tabs: 作詞 / 作曲 (v3.112) =================
@@ -6830,10 +6882,29 @@ function renderSong(){
            row's old single end slot is superseded by the last
            bar's own padding tabs, addressed at the same spot. */
         const bparts=barLineTokens(ln.raw);
-        bparts.forEach((toks, pi)=>{
-          row+=barPartHTML(si, li, pi, toks);
-          if(ln.repParts && ln.repParts[pi]) row+='<span class="repbadge">×'+ln.repParts[pi]+'</span>';
-        });
+        /* v3.121: a line whose bars each hold a single chord —
+           the 'D | Bm | Em | A' form the composer writes and
+           the editor's own placeholder shows — renders as ONE
+           four-cell frame per four chords (the 型: four cells
+           to a row), not as one chord plus three empty tabs
+           per bar stacked down the page. The grouping is
+           presentational only: every cell keeps its true
+           (pi, ti) address, so editing, drag and playback see
+           the same token stream as before. A line holding any
+           multi-chord bar keeps its per-bar frames. */
+        if(bparts.length && bparts.every(t=>t.length===1)){
+          for(let g=0; g<bparts.length; g+=4){
+            const grp=[];
+            for(let k=g; k<Math.min(g+4, bparts.length); k++) grp.push({pi:k, ti:0, tok:bparts[k][0]});
+            row+=barFrameHTML(si, li, grp, grp[grp.length-1].pi, 1);
+            grp.forEach(c=>{ if(ln.repParts && ln.repParts[c.pi]) row+='<span class="repbadge">×'+ln.repParts[c.pi]+'</span>'; });
+          }
+        }else{
+          bparts.forEach((toks, pi)=>{
+            row+=barPartHTML(si, li, pi, toks);
+            if(ln.repParts && ln.repParts[pi]) row+='<span class="repbadge">×'+ln.repParts[pi]+'</span>';
+          });
+        }
         /* v3.80: the whole-line badge rides in a .bartail at the end
            of the row, aligned with the diagrams.
            v3.91: badge only — the × setting button is gone (the
@@ -7585,12 +7656,19 @@ function barCellHTML(si, li, pi, ti, tok){
    at the bar's end — the landing the row's old end slot
    offered, now per bar. The tabs are [data-slot] elements,
    so the drag's candidate set includes every beat slot. */
-function barPartHTML(si, li, pi, toks){
+/* v3.121: one four-beat frame built from explicit cell
+   addresses. barPartHTML is the single-bar case; the row
+   builder also frames merged groups of one-chord bars
+   through here, so every frame is the same .barpart box. */
+function barFrameHTML(si, li, cells, padPi, padTi){
   let out='<span class="barpart">';
-  toks.forEach((tok, ti)=>{ out+=barCellHTML(si, li, pi, ti, tok); });
-  for(let p=toks.length;p<4;p++) out+=barSlotHTML(si, li, pi, toks.length);
+  cells.forEach(c=>{ out+=barCellHTML(si, li, c.pi, c.ti, c.tok); });
+  for(let p=cells.length;p<4;p++) out+=barSlotHTML(si, li, padPi, padTi);
   out+='</span>';
   return out;
+}
+function barPartHTML(si, li, pi, toks){
+  return barFrameHTML(si, li, toks.map((tok, ti)=>({pi:pi, ti:ti, tok:tok})), pi, toks.length);
 }
 /* v3.110: one empty beat tab of a bar frame (see barPartHTML). */
 function barSlotHTML(si, li, pi, ti){
@@ -10206,7 +10284,7 @@ function reopenSongForRestore(id){
   const s=playSongById(id); if(!s) return;
   stopPlayFx();
   playState.openId=id; playState.mode='song'; playState.transpose=0; playState.capo=(+s.capo||0); playState.easy=false; playState.font=1; playState.bpm=(+s.bpm||120); playState.scrollSpeed=36; playState.speedPct=100; playState.loopSec=-1; playState.strumOpen=false; playState.chordEdit=false; ctlPopOpen=false;
-  renderSong(); viewScrollTo(0);
+  renderSong(); applyBpmScrollSpeed(); viewScrollTo(0);
 }
 function restorePlaceAfterUpdate(){
   let raw=null;
