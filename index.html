@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.106">
+<meta name="app-version" content="3.107">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -13,56 +13,47 @@
 :root{ --bg:#141210; --panel:#1e1a17; --panel2:#262019; --line:#3a332a; --tx:#ece5d8; --sub:#a99e8c; --acc:#d8a24a; --acc2:#7fb0a5; --red:#e5484d; --green:#46a758; --ease:cubic-bezier(.22,.9,.28,1); --mot:.2s; }
 *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 html,body{ margin:0; padding:0; background:var(--bg); color:var(--tx); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; touch-action:manipulation; overscroll-behavior:none; }
-html{ height:100%; }
-/* v3.100: app shell — the page no longer scrolls as a document. body is a
-   fixed-height flex column (header / main / #nav) and main is the only
-   scroller, so the bottom nav is an in-flow row that can never float,
-   jump or cover content (see the #nav note for the root cause).
-   v3.105: the shell's height no longer comes from 100dvh. Pixel-
-   measuring the user's screenshot (393x852pt screen): the bar's
-   bottom edge sat at 748pt with a 104pt dead band under it — the
-   shell had laid out ~792pt tall, i.e. 100dvh resolved ~60pt SHORT
-   of the visible screen in his webview state (a stale, chrome-
-   adjusted dvh after backgrounding / the update reload), while the
-   page canvas still painted the full screen behind it. The bar
-   floated on the phantom viewport and the scroller's last
-   screenful slid into the band the bar covers. The shell is now
-   position:fixed with inset:0 — a fixed box resolves against the
-   VISUAL viewport, so its bottom edge is the visible bottom edge
-   by construction, whatever dvh does. */
-body{ height:100%; overflow:hidden; }
-/* v3.106: the shell moves OFF body onto its own wrapper, and
-   gains a second anchor. v3.105's fixed body still floated
-   INTERMITTENTLY on the user's phone ("たまに") — a fixed BODY
-   is the one element whose containing block iOS resolves
-   through the document itself, and after some returns (update
-   reload, backgrounding, a toolbar state change) it can keep a
-   stale layout-viewport height for a while. Two layers close
-   it now: (1) #shell is an ordinary fixed div — no body quirk;
-   (2) shellSync() pins the shell's height/top to the
-   visualViewport (the region actually on screen) on every
-   visualViewport resize/scroll, on boot, and on pageshow, so
-   whatever the browser chrome does, the shell's bottom edge —
-   and with it the nav, the shell's last row — is the visible
-   bottom edge. CSS height:100% is only the pre-JS fallback. */
-#shell{ position:fixed; left:0; right:0; top:0; height:100%; display:flex; flex-direction:column; overflow:hidden; }
+/* v3.107: the app shell is now the ZUKAN app's shell, transplanted
+   from its source (absol-lab/zukan, artists/index.html v5.82.122,
+   commit 4f015901) at the user's order — 「図鑑と同じフォーマット
+   にして、全部」. Three Musilabo generations of shell (v3.100
+   in-flow flex shell, v3.105 fixed body, v3.106 #shell wrapper +
+   visualViewport sync) each still let the bottom bar sink or
+   float on his phone, because every one of them derived the
+   shell's height from a viewport measure iOS hands over late or
+   stale at boot. The zukan shell derives NOTHING: the document
+   itself scrolls, the header and the pill nav are plain
+   position:fixed elements, and NO JavaScript ever writes their
+   position (zukan's own v2.22 lesson: JS rewriting a fixed bar's
+   geometry is what made bars ghost and drift; the bar there has
+   been calm on this same phone ever since). The body's
+   padding-top is the one measured value — the fixed header's
+   height, published as --hdrh by fitHeader() exactly as zukan
+   measures its header — and padding-bottom:108px is zukan's
+   fixed clearance for the floating pill (56px bar + 10px offset
+   + safe area + air). main keeps zukan's min-height:calc(100dvh
+   + 1px), so the page is always a hair scrollable and the fixed
+   frame never shrinks on short pages. */
+body{ padding-top:var(--hdrh, 0px); padding-bottom:108px; }
 #veil{ position:fixed; inset:0; background:#000; z-index:99; transition:opacity .6s ease; }
-header{ flex:none; position:sticky; top:0; z-index:20; background:rgba(20,18,16,.92); backdrop-filter:blur(8px); padding:calc(env(safe-area-inset-top, 0px) + 16px) 14px 8px; border-bottom:1px solid var(--line); }
+/* zukan header.top pattern: fixed, solid background (a
+   backdrop-filter layer on a fixed element is the other half of
+   zukan's ghosting lesson, so Musilabo's translucent blur goes),
+   Musilabo's own rows (verline + hrow) and padding kept. */
+header{ position:fixed; top:0; left:0; right:0; z-index:30; background:var(--bg); padding:calc(env(safe-area-inset-top, 0px) + 16px) 14px 8px; border-bottom:1px solid var(--line); }
 h1{ font-size:1.06em; margin:0; letter-spacing:.14em; font-weight:700; }
 h1 .en{ color:var(--acc); font-size:.72em; letter-spacing:.22em; margin-left:8px; }
 /* sync dot in title line: 9px visual, ~29px hit area via padding + background-clip */
 #syncdot{ display:inline-block; width:8px; height:8px; border-radius:50%; margin-left:3px; background:#e5484d; vertical-align:2px; flex:none; cursor:pointer; }
-/* v3.100: main is the app shell's scroller (see the body note). Its
-   bottom padding no longer has to clear a floating nav — the nav is
-   in flow below it — so 24px of breathing room is enough. */
-main{ flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; width:100%; padding:12px 14px 24px; max-width:640px; margin:0 auto; }
-/* v3.104: every view carries its own bottom clearance inside the
-   scroller (on top of main's 24px), so a view's last row — the
-   おすすめ filter chips and cards in the user's report — always
-   scrolls fully clear of the shell nav instead of resting half
-   under it. The fixed sub-pages (.ascroll, 96px) were audited and
-   already clear it. */
-.view{ display:none; touch-action:pan-y; padding-bottom:64px; }
+/* v3.107: main is a plain block again (zukan's main rule, with
+   Musilabo's 640px measure kept — its views were built at that
+   width). The DOCUMENT scrolls; view-level scroll reads/writes go
+   through viewScrollTo/viewScrollTop, which now drive the window.
+   The nav clearance the views used to carry themselves
+   (v3.104's per-view padding-bottom) is the body's 108px now,
+   exactly as in zukan. */
+main{ display:block; width:100%; padding:12px 14px 24px; max-width:640px; margin:0 auto; min-height:calc(100dvh + 1px); }
+.view{ display:none; touch-action:pan-y; }
 .view.on{ display:block; }
 .view.on.fwd{ animation:vinR .26s var(--ease); }
 .view.on.bwd{ animation:vinL .26s var(--ease); }
@@ -136,11 +127,21 @@ textarea,input.textin,select.textin{ width:100%; background:#17140f; border:1px 
 textarea{ min-height:56px; resize:vertical; }
 /* v3.29: iOS input-focus auto-zoom guard — every text field stays >=16px */
 input,textarea,select{ font-size:16px; }
-/* v3.38: encyclopedia search in the writer-zukan format — pill field, in-field clear button, centered request footer */
-.artqwrap{ position:relative; margin-bottom:12px; }
-input.artq{ border-radius:999px; min-height:48px; padding:11px 50px 11px 16px; background:var(--panel); -webkit-appearance:none; appearance:none; }
-.artqx{ position:absolute; right:7px; top:50%; transform:translateY(-50%); width:34px; height:34px; border-radius:50%; border:1px solid var(--line); background:var(--panel2); color:var(--sub); font-size:14px; line-height:1; padding:0; cursor:pointer; display:flex; align-items:center; justify-content:center; }
-.artqx[hidden]{ display:none; }
+/* v3.107: the encyclopedia toolbar, ported from the writer-zukan
+   source (absol-lab/zukan artists/index.html v5.82.122, commit
+   4f015901b76a50f2dc09da1b9f64582c9a81b94b) — the sticky toolbar
+   and the pill search with its in-field clear button, copied from
+   the type with Musilabo's ids / handlers / variables slotted in.
+   It sticks under the fixed header (top:var(--hdrh)) in the
+   document scroll the new shell uses; no JS positions it. */
+.toolbar{ padding:0 0 5px; position:sticky; top:var(--hdrh, 0px); z-index:28; background:var(--bg); }
+.searchrow{ display:flex; gap:8px; margin-top:0; align-items:center; }
+.searchrow input[type=search]{ flex:1; background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:11px 16px; font-size:16px; line-height:1.3; min-height:48px; color:var(--tx); outline:none; -webkit-appearance:none; appearance:none; width:100%; font-family:inherit; }
+.searchwrap{ position:relative; flex:1; display:flex; min-width:0; }
+.searchwrap input[type=search]{ flex:1; padding-right:46px; }
+.searchclear{ position:absolute; right:7px; top:0; bottom:0; margin:auto 0; width:34px; height:34px; border-radius:50%; border:1px solid var(--line); background:var(--panel2); color:var(--sub); display:flex; align-items:center; justify-content:center; padding:0; cursor:pointer; }
+.searchclear svg{ width:15px; height:15px; }
+.searchclear.hidden{ display:none; }
 .reqfoot{ max-width:420px; margin:20px auto 6px; text-align:center; }
 .reqbtn{ width:100%; min-height:56px; margin-top:10px; font-size:.95em; }
 .chiprow{ display:flex; gap:7px; flex-wrap:wrap; margin:8px 0 4px; }
@@ -312,32 +313,25 @@ svg .node.hub circle{ fill:#3d2f16; stroke:var(--acc); stroke-width:2.2; }
 svg .node.sel circle{ fill:var(--acc); }
 svg .node.sel text{ fill:#141210; font-weight:700; }
 /* nav */
-/* v3.47: the tab bar is a 4-column grid of identical minmax(0,1fr) tracks, so
-   every tab box is the same width no matter which tab is active and nothing
-   shifts when switching (zukan behaviour). The .on rule changes only paint
-   (color / background / shadow) — never geometry or text metrics. */
-/* v3.100: ROOT CAUSE of the recurring "pill position" reports. The
-   highlight geometry was never wrong — pixel-measuring the user's own
-   screenshots, the selected pill is exactly one grid cell on both
-   pages. What moved was the BAR: as a position:fixed float anchored
-   to the layout viewport's bottom edge, its distance from the screen
-   bottom changed with the browser shell's toolbar state (~59px
-   between the user's two screenshots: floating high with a dead gap
-   under it on the non-scrolling 図鑑 page, dropped lower onto the
-   content on the scrolled おすすめ page), and bottom:15px ignored
-   the home-indicator safe area entirely. No grid tweak can fix a
-   floating bar's anchor, so the bar is now the last row of the app
-   shell: in flow (position:relative only so it still paints above
-   the z-25 fixed sub-pages it used to overlay), with its bottom
-   margin riding env(safe-area-inset-bottom). Its position is now a
-   layout fact, not a viewport accident, and view content can never
-   slide under it — main is a separate scroller above it.
-   v3.105: the shell itself is anchored by position:fixed; inset:0
-   (see the body note) after 100dvh proved able to resolve ~60pt
-   short of the visible screen in the user's webview — the bar is
-   only as fixed as the shell it rides in. */
-#nav{ position:relative; z-index:30; flex:none; align-self:center; margin:2px auto calc(env(safe-area-inset-bottom, 0px) + 10px); width:calc(100vw - 24px); max-width:560px; height:56px; background:rgba(30,26,23,.9); backdrop-filter:blur(10px); border:1px solid var(--line); border-radius:999px; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px; padding:4px; box-sizing:border-box; overflow:hidden; }
-#nav button{ min-width:0; background:none; border:none; border-radius:999px; color:var(--sub); height:100%; cursor:pointer; white-space:nowrap; padding:0 1px; font-size:10px; line-height:1.15; transition:background var(--mot) var(--ease), color var(--mot) var(--ease); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; }
+/* v3.107: the bottom nav is zukan's #pillnav, transplanted from
+   source (zukan artists v5.82.122, commit 4f015901) with Musilabo
+   tokens slotted in. Its geometry is copied, not adapted: plain
+   position:fixed, bottom riding env(safe-area-inset-bottom) +
+   10px, width calc(100vw - 92px) capped at 430px, height 56px,
+   centred by left/right:0 + auto margins — NEVER a transform
+   (zukan v2.28: a permanent transform on the fixed bar is what
+   iOS misplaces during view transitions) and no sliding
+   indicator (zukan v16.0: the measured/animated indicator was
+   the whole misplacement class; the active button carries its
+   own highlight — Musilabo's gold tint, paint only, so the
+   v3.47 equal-width rule still holds: 4 flex:1 buttons, .on
+   changes colour/background/shadow, never geometry). The
+   background is the solid --panel — zukan dropped the bar's
+   translucent backdrop-sampling layer for the same ghosting
+   reason. No JavaScript positions this bar, ever (see the body
+   note): shellSync and its visualViewport ladder are gone. */
+#nav{ position:fixed; pointer-events:auto; left:0; right:0; margin-left:auto; margin-right:auto; z-index:40; bottom:calc(env(safe-area-inset-bottom, 0px) + 10px); width:calc(100vw - 92px); max-width:430px; height:56px; display:flex; gap:0; padding:3px; box-sizing:border-box; background:var(--panel); border:1px solid var(--line); border-radius:999px; box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.10), inset 0 -8px 16px rgba(255,255,255,.03); }
+#nav button{ position:relative; z-index:1; flex:1; min-width:0; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:0; background:none; border:1px solid transparent; border-radius:999px; color:var(--sub); font-size:10px; line-height:1.15; white-space:nowrap; cursor:pointer; font-family:inherit; transition:background var(--mot) var(--ease), color var(--mot) var(--ease); }
 #nav button svg{ width:21px; height:21px; flex:none; }
 #nav button.on{ color:var(--tx); background:rgba(216,162,74,.22); box-shadow:inset 0 0 0 1px rgba(216,162,74,.55); }
 /* v3.105: the version sits at the top-center of the header (the
@@ -574,23 +568,68 @@ figure.work .nm{ font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mi
 @keyframes nmmq{ 0%,16%{ transform:translateX(0); } 84%,100%{ transform:translateX(var(--mqx,0px)); } }
 figure.work .sub{ font-size:10.5px; color:var(--sub); line-height:1.4; margin-top:1px; }
 figure.work .yrs{ font-size:11px; color:var(--sub); letter-spacing:.03em; line-height:1.35; margin-top:1px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-/* v3.59 (B): the 図鑑 LIST grid, ported from the zukan artists page's
-   compact card form (zukan v5.82.106, commit b3cb2fba: .grid.compact +
-   personCardHTML) — values copied from the source, variables renamed
-   to Musilabo's. Replaces the old .agrid/.atile tiles (photo + a lone
-   blue name underneath, link-like). Scoped under .pgrid so the detail
-   page's .gallery cards keep their own sizing. Zukan's star row and
-   must-see chip have no Musilabo counterpart data and are not ported. */
-.pgrid{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:10px; }
-.pgrid figure.work .nm{ font-size:12px; }
-/* v3.104: face-safe crop for the grid plates (the 図鑑 list and the
-   member cards share this grid). A portrait-orientation photo in
-   the 4/3 plate was centre-cropped, which dropped the face (top of
-   frame) — Jon Brion's card showed chin and hands. The default
-   crop now rides high (faces live in the upper frame); a record's
-   portrait_pos overrides it per artist via an inline style. */
-.pgrid figure.work .ph img{ object-position:50% 22%; }
-.pgrid figure.work .ph.noplate{ aspect-ratio:auto; height:58px; background:var(--bg); }
+/* v3.107: the encyclopedia list format, ported wholesale from the
+   writer-zukan source (v5.82.122, commit 4f015901) — the facet bar
+   + panel, the grid-size mode bar, the sort row and the .grid card
+   system, copied from the type with Musilabo's variables slotted
+   in. It replaces the v3.59 .pgrid port (one fixed 3-column stop)
+   entirely: the grid now has the type's five stops (wide / def /
+   compact / mini / micro) with the type's per-stop card sizes, and
+   the v3.104 face-safe crop (object-position rides high; a record's
+   portrait_pos overrides it inline) and the noplate heights are
+   re-scoped from .pgrid to .grid. Musilabo's facets are the ones
+   its data carries — ジャンル (genres) / 年代 (years) / 関連
+   (similar) — in the type's facet form. Dropped from the type, no
+   Musilabo data behind them: the region segment （日本／西洋）, the
+   ★ favourite filter and card stars, the Instagram button, the
+   era row (the 年代 facet panel covers it) and the slim-toolbar
+   folding machinery. */
+.facetbar{ display:flex; margin-top:6px; background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+.facetbar button{ flex:1; background:none; border:none; border-left:1px solid var(--line); padding:9px 2px; font-size:14px; letter-spacing:0; white-space:nowrap; color:var(--sub); font-family:inherit; min-height:48px; display:inline-flex; align-items:center; justify-content:center; gap:3px; cursor:pointer; }
+.facetbar button:first-child{ border-left:none; }
+.facetbar button.open{ color:var(--tx); font-weight:600; box-shadow:inset 0 -3px 0 var(--acc); }
+.facetbar button .fchev{ font-size:10px; color:var(--sub); }
+.facetbar button .fsel{ background:var(--acc); color:var(--bg); border-radius:999px; font-size:10.5px; font-weight:700; min-width:17px; height:17px; display:inline-flex; align-items:center; justify-content:center; padding:0 4px; }
+.facetpanel{ margin-top:6px; max-height:34vh; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+.facetpanel:empty{ display:none; }
+.facetpanel .taggrouprow{ display:flex; flex-wrap:wrap; gap:8px; margin-top:0; }
+.facetpanel .tagchip{ min-height:48px; }
+.moderow{ display:flex; gap:8px; align-items:stretch; margin-top:6px; }
+.modebar{ display:flex; margin-top:0; background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; flex:none; flex-shrink:0; }
+.modebar button{ flex:0 0 40px; width:40px; background:none; border:none; border-left:1px solid var(--line); padding:9px 0; font-size:12.5px; letter-spacing:.06em; color:var(--sub); font-family:inherit; min-height:48px; cursor:pointer; }
+.modebar button svg{ width:19px; height:19px; display:block; margin:0 auto; }
+.modebar button:first-child{ border-left:none; }
+.modebar button.on{ color:var(--tx); font-weight:600; box-shadow:inset 0 -3px 0 var(--acc); }
+.sortrow{ margin-top:8px; display:flex; align-items:center; justify-content:space-between; gap:6px; }
+.sortseg{ display:inline-flex; gap:6px; flex-wrap:nowrap; }
+.sortseg button{ background:var(--panel2); border:1px solid var(--line); color:var(--tx); letter-spacing:.06em; border-radius:999px; font-family:inherit; display:inline-flex; align-items:center; justify-content:center; flex:none; white-space:nowrap; min-height:36px; padding:5px 13px; font-size:12.5px; cursor:pointer; }
+.sortseg button.on{ background:var(--acc); color:var(--bg); border-color:var(--acc); font-weight:600; }
+.sortseg button svg{ width:15px; height:15px; }
+.sortseg .clkdir{ font-size:10px; margin-left:3px; }
+.listcnt{ font-size:12.5px; color:var(--sub); letter-spacing:.06em; white-space:nowrap; }
+.grid{ display:grid; gap:12px; margin-top:10px; align-items:start; }
+.grid.wide{ grid-template-columns:1fr; }
+.grid.def{ grid-template-columns:1fr 1fr; }
+.grid.compact{ grid-template-columns:repeat(3,1fr); gap:10px; }
+.grid.mini{ grid-template-columns:repeat(4,1fr); gap:8px; }
+.grid.micro{ grid-template-columns:repeat(5,1fr); gap:6px; }
+.grid figure.work .ph img{ object-position:50% 22%; }
+.grid figure.work .ph.noplate{ aspect-ratio:auto; height:58px; background:var(--bg); }
+.grid.wide figure.work .ph.noplate{ height:72px; }
+.grid.compact figure.work .ph.noplate{ height:40px; }
+.grid.mini figure.work .ph.noplate{ aspect-ratio:4/3; height:auto; }
+.grid.micro figure.work .ph.noplate{ aspect-ratio:4/3; height:auto; }
+.grid.wide figure.work .nm{ font-size:18px; }
+.grid.compact figure.work .nm{ font-size:12px; }
+.grid.compact figure.work .sub{ display:none; }
+.grid.mini figure.work .nm{ font-size:10.5px; }
+.grid.mini figure.work .sub{ display:none; }
+.grid.mini figure.work{ padding:3px; }
+.grid.mini figure.work figcaption{ padding:3px 1px 1px; }
+.grid.mini figure.work .yrs{ font-size:9.5px; -webkit-line-clamp:1; }
+.grid.micro figure.work .nm{ font-size:9.5px; }
+.grid.micro figure.work .sub{ display:none; }
+.grid.micro figure.work .yrs{ font-size:8.5px; -webkit-line-clamp:1; }
 .nophoto{ display:flex; align-items:center; justify-content:center; width:100%; height:100%; color:var(--sub); }
 .nophoto svg{ width:30px; height:30px; opacity:.8; display:block; }
 /* v3.106: cards size to their own content (align-items:start) —
@@ -836,17 +875,25 @@ h3.subhead:first-child{ margin-top:8px; }
 .fbcell{ appearance:none; flex:1; height:24px; background:#241e18; border:1px solid #3a332a; border-radius:4px; position:relative; cursor:pointer; padding:0; font-family:inherit; touch-action:none; }
 .fbcell .fbdot{ position:absolute; left:50%; top:50%; width:15px; height:15px; margin:-7.5px 0 0 -7.5px; border-radius:50%; background:#d8a24a; box-shadow:0 0 0 2px rgba(216,162,74,.25); }
 /* v3.106: the sounding string lights up while the boards play
-   (fbGlowShow toggles .fbglow on the string's cells, driven from
-   the audio clock — see the glow queue near chartPluck). The row
-   warms softly and the pressed dot flares. The v3.21 stability
-   rule above kills transitions on board cells wholesale; the two
+   (fbGlowShow, driven from the audio clock — see the glow queue
+   near chartPluck). v3.107 REFINED at the user's direction: the
+   light lives on the pressed DOT, not on the board — the dot is
+   the brightest point, its own halo spills across the cell
+   borders, and fbGlowShow adds distance-decayed tints to the
+   neighbouring cells (.fbglow1 beside the pressed cell,
+   .fbglow2 one further out) so the bloom fades with distance
+   instead of painting the whole row one flat colour. An open
+   string has no dot, so nothing lights. The v3.21 stability
+   rule above kills transitions on board cells wholesale; the
    rules below win it back for the glow properties only, on
    glowing cells only (higher specificity, both !important), so
-   the light breathes on the shared ease instead of snapping —
-   and nothing else about the board can ever animate. */
-.fbcell.fbglow{ background:#4d3a17; border-color:#d8a24a; box-shadow:inset 0 0 9px rgba(216,162,74,.45); }
-.fbcell.fbglow .fbdot{ background:#ffdf9e; box-shadow:0 0 13px 4px rgba(216,162,74,.85); }
-#ceTabBoard .fbcell.fbglow, #codeWrap .fbcell.fbglow{ transition:background-color .22s var(--ease), box-shadow .22s var(--ease), border-color .22s var(--ease) !important; }
+   the light breathes in and out on the shared ease instead of
+   snapping — and nothing else about the board can ever animate. */
+.fbcell.fbglow{ background:rgba(216,162,74,.26); border-color:rgba(216,162,74,.8); box-shadow:inset 0 0 12px 3px rgba(255,214,130,.5); }
+.fbcell.fbglow .fbdot{ background:#ffedb5; box-shadow:0 0 16px 7px rgba(216,162,74,.95); }
+.fbcell.fbglow1{ background:rgba(216,162,74,.12); }
+.fbcell.fbglow2{ background:rgba(216,162,74,.045); }
+#ceTabBoard .fbcell.fbglow, #codeWrap .fbcell.fbglow, #ceTabBoard .fbcell.fbglow1, #codeWrap .fbcell.fbglow1, #ceTabBoard .fbcell.fbglow2, #codeWrap .fbcell.fbglow2{ transition:background-color .22s var(--ease), box-shadow .22s var(--ease), border-color .22s var(--ease) !important; }
 #ceTabBoard .fbcell.fbglow .fbdot, #codeWrap .fbcell.fbglow .fbdot{ transition:background-color .22s var(--ease), box-shadow .22s var(--ease) !important; }
 .fbnotes{ font-size:.83em; color:var(--sub); margin-top:4px; height:19px; line-height:19px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .fbnotes b{ color:var(--tx); }
@@ -1053,7 +1100,6 @@ h3.subhead:first-child{ margin-top:8px; }
 </head>
 <body>
 <div id="veil"></div>
-<div id="shell">
 <header>
   <div class="verline"><span id="verBadge"></span></div>
   <div class="hrow"><h1>Musilabo<span id="syncdot" onclick="syncBarTap()" title="同期"></span><span class="en">MUSIC ATLAS</span></h1><button id="bell" onclick="openHistory()" aria-label="通知"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span id="bellbdg"></span></button></div>
@@ -1070,7 +1116,6 @@ h3.subhead:first-child{ margin-top:8px; }
   <button data-v="play" onclick="go('play')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span>弾く</span></button>
   <button data-v="set" onclick="go('set')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.2v2.7M12 18.1v2.7M3.2 12h2.7M18.1 12h2.7M5.8 5.8l1.9 1.9M16.3 16.3l1.9 1.9M18.2 5.8l-1.9 1.9M7.7 16.3l-1.9 1.9"/></svg><span>その他</span></button>
 </nav>
-</div>
 <div id="dsheet" onclick="if(event.target===this) closeDetail()"><div id="dcard"></div></div>
 <div id="bellpage"></div>
 <div id="feedpage"></div>
@@ -1079,55 +1124,38 @@ h3.subhead:first-child{ margin-top:8px; }
 
 <script>
 "use strict";
-const APP_VERSION='3.106';
+const APP_VERSION='3.107';
 const $=id=>document.getElementById(id);
-/* v3.100: <main> is the app shell's only scroller (see the CSS body
-   note), so view-level scroll reads/writes go through these helpers
-   instead of the window's scroll APIs. */
-/* v3.106: keep the app shell glued to the visual viewport (see
-   the #shell CSS note). visualViewport.height / offsetTop
-   describe the region actually visible; syncing the shell to
-   them makes the nav's bottom edge the visible bottom edge in
-   every browser-chrome state, including the intermittent ones
-   (post-reload, post-backgrounding) where a fixed inset:0 box
-   alone still floated. Runs once at boot, on every
-   visualViewport resize/scroll, on window resize, on
-   orientation change, and on pageshow. */
-function shellSync(){
-  const sh=$('shell'); if(!sh) return;
-  const vv=window.visualViewport;
-  if(vv && vv.height){
-    sh.style.height=vv.height+'px';
-    sh.style.top=(vv.offsetTop||0)+'px';
-  }else if(window.innerHeight){
-    /* fallback for environments without visualViewport: the
-       layout viewport's inner height is the best visible-area
-       estimate left — still a hard pin, never the stale CSS
-       height the shell was laid out with. */
-    sh.style.height=window.innerHeight+'px';
-    sh.style.top='0px';
-  }
+/* v3.107: the zukan shell's one measured value — the fixed
+   header's height, published as --hdrh so the body's top
+   padding (and the art toolbar's sticky dock) sit exactly
+   under it on any device (zukan artists measures its header
+   the same way). This is NOT bar positioning: nothing here
+   touches the nav, whose geometry is pure CSS (see the #nav
+   note). Re-measured at boot, on resize / orientation change,
+   and when fonts land (the verline's fade-in font swap can
+   change the header's height a beat after first paint). A
+   hidden header (sub-page open, offsetHeight 0) never zeroes
+   the value. */
+function fitHeader(){
+  const h=document.querySelector('header');
+  if(h && h.offsetHeight>0) document.documentElement.style.setProperty('--hdrh', h.offsetHeight+'px');
 }
-function initShellSync(){
-  shellSync();
-  const vv=window.visualViewport;
-  if(vv && vv.addEventListener){
-    vv.addEventListener('resize', shellSync);
-    vv.addEventListener('scroll', shellSync);
-  }
-  window.addEventListener('resize', shellSync);
-  window.addEventListener('orientationchange', ()=>setTimeout(shellSync, 60));
-  window.addEventListener('pageshow', shellSync);
-  /* the intermittent case settles late: after an auto-update
-     reload or a background return, iOS can hand over the final
-     viewport a beat after boot — re-sync on a short fuse so
-     the shell lands on the settled value even if no event
-     fires for it. */
-  setTimeout(shellSync, 350);
-  setTimeout(shellSync, 1200);
+function initHeaderFit(){
+  fitHeader();
+  window.addEventListener('resize', fitHeader);
+  window.addEventListener('orientationchange', ()=>setTimeout(fitHeader, 60));
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>fitHeader());
 }
-function viewScrollTop(){ const m=document.querySelector('main'); return m? (m.scrollTop||0) : 0; }
-function viewScrollTo(y){ const m=document.querySelector('main'); if(m) m.scrollTop=(y||0); }
+/* v3.107: the DOCUMENT is the scroller again (zukan shell), so
+   the view-level scroll helpers drive the window. Every caller
+   from the shell era (go(), the art list, the feed, the play
+   list, the update-place restore) keeps its exact behaviour —
+   they all went through these two functions. The sub-page
+   scrollers (#sheetWrap, #codeWrap, #artScroll, #dcard) are
+   their own boxes and were never routed through here. */
+function viewScrollTop(){ return window.scrollY || (document.documentElement? document.documentElement.scrollTop : 0) || 0; }
+function viewScrollTo(y){ window.scrollTo(0, y||0); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 /* v3.80: toast, transplanted from the zukan app — same mechanism:
    set the message, show the pill, auto-hide after ms || 2600. */
@@ -1623,22 +1651,107 @@ const ARTISTS=[
 ];
 const GENRES=[["ジャズ",["ジャズ"]],["クラシック／現代音楽",["クラシック","現代音楽"]],["ロック",["ロック","オルタナ","グランジ","シューゲイザー"]],["パンク",["パンク"]],["ソウル／R&B",["ソウル","R&B","ファンク"]],["ヒップホップ",["ヒップホップ"]],["エレクトロニカ",["エレクトロニカ","エレクトロニック","アンビエント","トリップホップ","テクノ"]],["ポップ",["ポップ"]],["ブルース",["ブルース"]],["フォーク／SSW",["フォーク","シンガーソングライター","アメリカーナ"]],["ムード音楽",["ムード","ラウンジ","イージー"]]];
 let artQuery='';
-/* v3.106: the encyclopedia's three new entrances — 関連 / ジャンル
-   / 年代 — as a pill row under the search box (the list itself
-   stays the default 'list' mode). Browse state is module-level
-   so sync re-renders keep the user's place; typing a search
-   always wins over the browse modes, and switching mode clears
-   any query. */
-let artBrowse='list', artGenreSel=-1, artEraSel=-1, artGenreList=[], artEraList=[];
+/* v3.106: the encyclopedia's three entrances — 関連 / ジャンル
+   / 年代. v3.107: they take the writer-zukan type's FACET form
+   (source v5.82.122, commit 4f015901): a segmented facet bar
+   under the search pill, the open facet's chips in a panel
+   below it, picking a chip filters the grid in place. Browse
+   state is module-level so sync re-renders keep the user's
+   place; typing a search always wins over the browse modes,
+   and switching facet clears any query. Selections are stored
+   by VALUE (genre name / era key), not by list index. */
+let artBrowse='list', artGenreSel=null, artEraSel=null, artGenreList=[], artEraList=[];
 function jumpArtist(id){ openArtist(id); }
-function artBrowsePillsHtml(){
-  return '<div class="chiprow" style="margin:10px 0 2px">'
-    +[['list','アーティスト'],['rel','関連'],['genre','ジャンル'],['era','年代']].map(p=>'<button class="tagchip'+(artBrowse===p[0]? ' on':'')+'" onclick="artSetBrowse(\''+p[0]+'\')">'+p[1]+'</button>').join('')
-    +'</div>';
+/* v3.107: the list's sort + grid size, the type's sortseg
+   （登録順 / 年代別 + the clock flip) and five-stop modebar.
+   Kept across visits in localStorage, as the type keeps them. */
+let artSort='reg', artSortRev=false, artGridMode='compact';
+try{
+  const savedArtUi=JSON.parse(localStorage.getItem('music.artui.v1')||'null');
+  if(savedArtUi){
+    if(savedArtUi.sort==='era' || savedArtUi.sort==='reg') artSort=savedArtUi.sort;
+    artSortRev=!!savedArtUi.rev;
+    if(['wide','def','compact','mini','micro'].indexOf(savedArtUi.mode)>=0) artGridMode=savedArtUi.mode;
+  }
+}catch(e){}
+function artUiSave(){ try{ localStorage.setItem('music.artui.v1', JSON.stringify({sort:artSort, rev:artSortRev, mode:artGridMode})); }catch(e){} }
+function artSetSort(m){ artSort=m; artUiSave(); refreshArtResults(); }
+function artToggleSortRev(){ artSortRev=!artSortRev; artUiSave(); refreshArtResults(); }
+function artSetGridMode(m){ artGridMode=m; artUiSave(); refreshArtResults(); }
+function artSorted(list){
+  let out;
+  if(artSort==='era'){
+    out=list.map(a=>({a:a, y:artStartYear(a)})).sort((p,q)=>{
+      if(p.y==null && q.y==null) return 0;
+      if(p.y==null) return 1;
+      if(q.y==null) return -1;
+      return p.y-q.y;
+    }).map(k=>k.a);
+  } else out=list.slice();
+  return artSortRev? out.reverse() : out;
+}
+/* The modebar's grid glyphs — the type's five stops, generated
+   to the type's exact rect geometry (wide 1×18.0, def 2×8.2,
+   compact 3×4.9, mini 4×3.3, micro 5×2.3 on the same offsets). */
+function artModeGlyph(offs, size){
+  let r='';
+  offs.forEach(y=>{ offs.forEach(x=>{ r+='<rect x="'+x+'" y="'+y+'" width="'+size+'" height="'+size+'" rx="1"/>'; }); });
+  return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+r+'</svg>';
+}
+const ART_MODE_GLYPHS={
+  wide: artModeGlyph([3], 18),
+  def: artModeGlyph([3,12.8], 8.2),
+  compact: artModeGlyph([3,9.5,16.1], 4.9),
+  mini: artModeGlyph([3,7.9,12.8,17.7], 3.3),
+  micro: artModeGlyph([3,6.9,10.8,14.8,18.7], 2.3)
+};
+const ART_MODE_LABELS={ wide:'ワイド', def:'標準', compact:'コンパクト', mini:'ミニ', micro:'マイクロ' };
+function artModeBarHtml(){
+  return ['wide','def','compact','mini','micro'].map(m=>'<button type="button" data-m="'+m+'" class="'+(artGridMode===m? 'on':'')+'" onclick="artSetGridMode(\''+m+'\')" aria-label="'+ART_MODE_LABELS[m]+'">'+ART_MODE_GLYPHS[m]+'</button>').join('');
+}
+function artSortSegHtml(){
+  return '<button type="button" class="'+(artSort==='reg'? 'on':'')+'" onclick="artSetSort(\'reg\')">登録順</button>'
+    +'<button type="button" class="'+(artSort==='era'? 'on':'')+'" onclick="artSetSort(\'era\')">年代別</button>'
+    +'<button type="button" onclick="artToggleSortRev()" aria-label="古い順／新しい順を切り替える"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2.1"/></svg><span class="clkdir">'+(artSortRev? '▼':'▲')+'</span></button>';
+}
+function artFacetBarHtml(){
+  const b=(k, label, chev, sel)=>'<button type="button" class="'+(artBrowse===k? 'open':'')+'" onclick="artSetBrowse(\''+k+'\')">'+label+(chev? '<span class="fchev">▾</span>':'')+(sel? '<span class="fsel">1</span>':'')+'</button>';
+  return b('list','アーティスト',false,false)
+    + b('rel','関連',false,false)
+    + b('genre','ジャンル',true, artGenreSel!=null)
+    + b('era','年代',true, artEraSel!=null);
+}
+/* The open facet's chips. Picking one filters the grid in
+   place (the type's facet behaviour) — the v3.106 two-stage
+   drill-in with its back chip is gone. すべて = no filter. */
+function artFacetPanelHtml(){
+  if(artBrowse==='genre'){
+    const counts=new Map();
+    allArtists().forEach(a=>{ (a[3]||[]).forEach(g=>{ if(g) counts.set(g, (counts.get(g)||0)+1); }); });
+    artGenreList=[...counts.entries()].map(([name,n])=>({name:name, n:n})).sort((x,y)=> (y.n-x.n) || x.name.localeCompare(y.name, 'ja'));
+    if(!artGenreList.length) return '';
+    return '<div class="taggrouprow">'
+      +'<button class="tagchip'+(artGenreSel==null? ' on':'')+'" onclick="artSetGenreIdx(-1)">すべて</button>'
+      +artGenreList.map((g,i)=>'<button class="tagchip'+(artGenreSel===g.name? ' on':'')+'" onclick="artSetGenreIdx('+i+')">'+esc(g.name)+'（'+g.n+'）</button>').join('')
+      +'</div>';
+  }
+  if(artBrowse==='era'){
+    const buckets=artEraBuckets();
+    artEraList=artEraKeys(buckets);
+    if(!artEraList.length) return '';
+    return '<div class="taggrouprow">'
+      +'<button class="tagchip'+(artEraSel==null? ' on':'')+'" onclick="artSetEraIdx(-1)">すべて</button>'
+      +artEraList.map((key,i)=>{
+        const lbl=(key==='x')? '年代不明' : key+'年代';
+        return '<button class="tagchip'+(artEraSel===key? ' on':'')+'" onclick="artSetEraIdx('+i+')">'+lbl+'（'+buckets.get(key).length+'）</button>';
+      }).join('')
+      +'</div>';
+  }
+  return '';
 }
 function artSetBrowse(k){
   if(artBrowse===k) return;
-  artBrowse=k; artGenreSel=-1; artEraSel=-1;
+  artBrowse=k; artGenreSel=null; artEraSel=null;
   if(artQuery){ artQuery=''; const inp=$('artq'); if(inp) inp.value=''; syncArtClear(); }
   refreshArtResults(); viewScrollTo(0);
 }
@@ -1666,7 +1779,7 @@ function artRelHtml(){
   const ranked=[...counts.entries()].map(([name,n])=>({name:name, n:n}))
     .sort((a,b)=> (b.n-a.n) || a.name.localeCompare(b.name, 'ja'));
   if(!ranked.length) return '<div class="note">まだ関連の登録がありません。</div>';
-  return '<div class="pgrid">'+ranked.map(r=>{
+  return '<div class="grid '+artGridMode+'">'+ranked.map(r=>{
     const meta=r.n+'人から関連';
     const hit=findArtistIdByAnyName(r.name);
     if(hit){
@@ -1683,27 +1796,19 @@ function artRelHtml(){
     return '<figure class="work simhold" data-simname="'+esc(r.name)+'" role="button" tabindex="0" onclick="simCardTap(this)"><div class="ph noplate">'+artNoPhotoHTML()+'</div><figcaption><div class="nm">'+esc(r.name)+'</div><div class="yrs">'+meta+'</div></figcaption></figure>';
   }).join('')+'</div>';
 }
-/* ジャンル: every genre any registered artist carries, with
-   counts; picking one lists that genre's artists as cards. */
-function artGenreHtml(){
-  if(artGenreSel>=0 && artGenreList[artGenreSel]){
-    const gname=artGenreList[artGenreSel].name;
-    const list=allArtists().filter(a=>(a[3]||[]).indexOf(gname)>=0);
-    return '<div class="chiprow" style="margin-bottom:8px"><button class="tagchip" onclick="artSetGenre(-1)">← ジャンル一覧</button></div>'
-      +'<div class="gseclbl" style="margin:2px 0 6px">'+esc(gname)+'</div>'+artistTiles(list);
-  }
-  const counts=new Map();
-  allArtists().forEach(a=>{ (a[3]||[]).forEach(g=>{ if(g) counts.set(g, (counts.get(g)||0)+1); }); });
-  artGenreList=[...counts.entries()].map(([name,n])=>({name:name, n:n})).sort((x,y)=> (y.n-x.n) || x.name.localeCompare(y.name, 'ja'));
-  if(!artGenreList.length) return '<div class="note">まだジャンルの登録がありません。</div>';
-  return '<div class="chiprow">'+artGenreList.map((g,i)=>'<button class="tagchip" onclick="artSetGenre('+i+')">'+esc(g.name)+'（'+g.n+'）</button>').join('')+'</div>';
+/* ジャンル / 年代 facet results (v3.107): the panel above picks
+   the filter; here the grid is simply the filtered, sorted
+   cards. No selection = the whole roster. */
+function artGenreListFiltered(){
+  if(artGenreSel==null) return allArtists();
+  return allArtists().filter(a=>(a[3]||[]).indexOf(artGenreSel)>=0);
 }
-function artSetGenre(i){ artGenreSel=i; refreshArtResults(); viewScrollTo(0); }
+function artSetGenreIdx(i){ artGenreSel=(i==null || i<0 || !artGenreList[i])? null : artGenreList[i].name; refreshArtResults(); }
 /* 年代: artists bucketed by the decade their years begin in
    (the first 4-digit year of the years string); an artist with
    no readable year lands in 年代不明 at the end. */
 function artStartYear(a){ const m=String((a && a[2]) || '').match(/(\d{4})/); return m? parseInt(m[1], 10) : null; }
-function artEraHtml(){
+function artEraBuckets(){
   const buckets=new Map();
   allArtists().forEach(a=>{
     const y=artStartYear(a);
@@ -1711,38 +1816,54 @@ function artEraHtml(){
     if(!buckets.has(key)) buckets.set(key, []);
     buckets.get(key).push(a);
   });
-  artEraList=[...buckets.keys()].sort((x,y)=>{ if(x==='x') return 1; if(y==='x') return -1; return (+x)-(+y); });
-  if(artEraSel>=0 && artEraList[artEraSel]){
-    const key=artEraList[artEraSel];
-    const lbl=(key==='x')? '年代不明' : key+'年代';
-    return '<div class="chiprow" style="margin-bottom:8px"><button class="tagchip" onclick="artSetEra(-1)">← 年代一覧</button></div>'
-      +'<div class="gseclbl" style="margin:2px 0 6px">'+lbl+'</div>'+artistTiles(buckets.get(key));
-  }
-  if(!artEraList.length) return '<div class="note">まだ登録がありません。</div>';
-  return '<div class="chiprow">'+artEraList.map((key,i)=>{
-    const lbl=(key==='x')? '年代不明' : key+'年代';
-    return '<button class="tagchip" onclick="artSetEra('+i+')">'+lbl+'（'+buckets.get(key).length+'）</button>';
-  }).join('')+'</div>';
+  return buckets;
 }
-function artSetEra(i){ artEraSel=i; refreshArtResults(); viewScrollTo(0); }
+function artEraKeys(buckets){ return [...buckets.keys()].sort((x,y)=>{ if(x==='x') return 1; if(y==='x') return -1; return (+x)-(+y); }); }
+function artEraListFiltered(){
+  if(artEraSel==null) return allArtists();
+  return artEraBuckets().get(artEraSel) || [];
+}
+function artSetEraIdx(i){ artEraSel=(i==null || i<0 || !artEraList[i])? null : artEraList[i]; refreshArtResults(); }
 function refreshArtResults(){
   const g=$('artgrid'), s=$('artsugg'), al=$('artalbums'), lb=$('artlbl');
-  const bw=$('artbrowse'); if(bw) bw.innerHTML=artBrowsePillsHtml();
+  const bw=$('artbrowse'); if(bw) bw.innerHTML=artFacetBarHtml();
+  const fp=$('artfacet'); if(fp) fp.innerHTML=artFacetPanelHtml();
+  const mb=$('artmodes'); if(mb) mb.innerHTML=artModeBarHtml();
+  const ss=$('artsortseg'); if(ss) ss.innerHTML=artSortSegHtml();
+  const sr=$('artsortrow'), cntEl=$('artcnt');
   if(!normText(artQuery) && artBrowse!=='list'){
     if(lb) lb.innerHTML='';
-    if(g) g.innerHTML = artBrowse==='rel'? artRelHtml() : (artBrowse==='genre'? artGenreHtml() : artEraHtml());
     if(s) s.innerHTML='';
     if(al) al.innerHTML='';
+    let cnt=null;
+    if(artBrowse==='rel'){
+      if(g) g.innerHTML=artRelHtml();
+    }else{
+      const list=(artBrowse==='genre')? artGenreListFiltered() : artEraListFiltered();
+      cnt=list.length;
+      if(g) g.innerHTML=list.length? artistTiles(artSorted(list)) : '<div class="note">まだ登録がありません。</div>';
+    }
+    /* the 関連 ranking IS its own order — the sort row steps aside */
+    if(sr) sr.style.display=(artBrowse==='rel')? 'none' : '';
+    if(cntEl) cntEl.textContent=(cnt==null)? '' : cnt+'名';
     return;
   }
-  if(lb) lb.innerHTML=normText(artQuery)? '<div class="gseclbl" style="margin:2px 0 6px">検索結果</div>' : ''; if(g) g.innerHTML=artGridHtml(); if(s) s.innerHTML=artSuggestHtml(); if(al) al.innerHTML=artAlbumHtml();
+  if(sr) sr.style.display='';
+  if(lb) lb.innerHTML=normText(artQuery)? '<div class="gseclbl" style="margin:2px 0 6px">検索結果</div>' : '';
+  if(g) g.innerHTML=artGridHtml();
+  if(s) s.innerHTML=artSuggestHtml();
+  if(al) al.innerHTML=artAlbumHtml();
+  if(cntEl){
+    const q=normText(artQuery);
+    cntEl.textContent=allArtists().filter(a=>!q || normText(artistSearchText(a)).includes(q)).length+'名';
+  }
 }
 /* v3.38: query changes (typing or clear) refresh results, toggle the
    in-field clear button, and bring the list back to the top. */
 function onArtQueryInput(el){ artQuery=el.value; refreshArtResults(); syncArtClear(); viewScrollTo(0); }
-function syncArtClear(){ const b=$('artqx'); if(!b) return; if(artQuery){ b.hidden=false; b.removeAttribute('hidden'); } else { b.hidden=true; b.setAttribute('hidden',''); } }
+function syncArtClear(){ const b=$('artqx'); if(!b || !b.classList) return; b.classList.toggle('hidden', !artQuery); }
 function clearArtQuery(){ const inp=$('artq'); artQuery=''; if(inp) inp.value=''; refreshArtResults(); syncArtClear(); viewScrollTo(0); if(inp) inp.focus({preventScroll:true}); }
-function artGridHtml(){ const q=normText(artQuery); const all=allArtists(); const list=all.filter(a=>!q || normText(artistSearchText(a)).includes(q)); if(!list.length){ if(!all.length && !q) return '<div class="note">まだ誰も登録されていません。追加したい人は、上の検索欄に名前を入れるとそのままリクエストできます。</div>'; return ''; } return artistTiles(list); }
+function artGridHtml(){ const q=normText(artQuery); const all=allArtists(); const list=all.filter(a=>!q || normText(artistSearchText(a)).includes(q)); if(!list.length){ if(!all.length && !q) return '<div class="note">まだ誰も登録されていません。追加したい人は、上の検索欄に名前を入れるとそのままリクエストできます。</div>'; return ''; } return artistTiles(artSorted(list)); }
 function artAlbumHtml(){ const q=normText(artQuery); if(!q) return ''; const list=CATALOG.filter(c=>normText(c[1]+' '+c[2]).includes(q)); if(!list.length) return ''; return '<div class="gseclbl">アルバム</div>'+albumRows(list); }
 function artSuggestHtml(){
   const q=normText(artQuery); if(!q) return '';
@@ -1785,9 +1906,16 @@ async function sendSearchRequest(){
 }
 function renderArtists(){
   $('v-art').innerHTML='<div class="secttl">アーティスト図鑑</div>'
-   +'<div class="artqwrap"><input id="artq" class="textin artq" type="text" placeholder="名前・別名・ジャンルで検索" value="'+esc(artQuery)+'" oninput="onArtQueryInput(this)">'
-   +'<button id="artqx" class="artqx" type="button" aria-label="検索をクリア" onclick="clearArtQuery()"'+(artQuery?'':' hidden')+'>✕</button></div>'
-   +'<div id="artbrowse"></div><div id="artlbl"></div><div id="artsugg"></div><div id="artgrid"></div><div id="artalbums"></div>';
+   +'<div class="toolbar"><div class="searchrow"><div class="searchwrap">'
+   +'<input id="artq" type="search" placeholder="名前・別名・ジャンルで検索" value="'+esc(artQuery)+'" oninput="onArtQueryInput(this)">'
+   +'<button id="artqx" class="searchclear'+(artQuery?'':' hidden')+'" type="button" aria-label="検索をクリア" onclick="clearArtQuery()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'
+   +'</div></div>'
+   +'<div class="facetbar" id="artbrowse"></div>'
+   +'<div class="facetpanel" id="artfacet"></div>'
+   +'<div class="moderow"><div class="modebar" id="artmodes"></div></div>'
+   +'<div class="sortrow" id="artsortrow"><span class="sortseg" id="artsortseg" role="group" aria-label="並び替え"></span><span class="listcnt" id="artcnt"></span></div>'
+   +'</div>'
+   +'<div id="artlbl"></div><div id="artsugg"></div><div id="artgrid"></div><div id="artalbums"></div>';
   refreshArtResults();
   /* v3.50: a re-render (sync completion etc.) must not wipe an open
      artist page — reopen it on the fresh data. */
@@ -2471,7 +2599,7 @@ function buildInterviewsPanelHTML(rec){
   }).join('');
 }
 /* v3.101: the メンバー tab in card form — the 図鑑 list's card pattern
-   (artistTiles: .pgrid grid + figure.work skeleton, .ph plate with the
+   (artistTiles: .grid grid + figure.work skeleton, .ph plate with the
    artNoPhotoHTML placeholder, figcaption .nm name + .yrs meta line)
    ported as-is, member data slotted in: photo = members[].img, name =
    .nm, meta line = role (former-member / support notes ride inside
@@ -2480,7 +2608,7 @@ function buildInterviewsPanelHTML(rec){
    the albums tab's jacket-less cards. */
 function buildMembersPanelHTML(rec){
   const ms = membersOf(rec);
-  return '<div class="pgrid">' + ms.map((m, i)=>{
+  return '<div class="grid compact">' + ms.map((m, i)=>{
     const ph = m.img
       ? '<div class="ph"><img src="' + esc(m.img) + '" alt="" loading="lazy" onerror="artPhErr(this)"></div>'
       : '<div class="ph noplate">' + artNoPhotoHTML() + '</div>';
@@ -2520,7 +2648,7 @@ function openMemberPage(i){
     if(x && !x.del && x.id && membersOf(x).some(mm=>mm.name===m.name)) groups.push(x.id);
   });
   if(groups.length){
-    h += '<h3 class="subhead">所属</h3><div class="pgrid">' + groups.map(gid=>{
+    h += '<h3 class="subhead">所属</h3><div class="grid compact">' + groups.map(gid=>{
       const ga = allArtists().find(x=>x[0]===gid);
       if(!ga) return '';
       const p = artistPortrait(ga);
@@ -3104,7 +3232,7 @@ function artPhErr(img){
    and are omitted; the compact form hides kana/sub anyway. */
 /* v3.104: per-artist crop override. The record field portrait_pos
    (a CSS object-position value, e.g. '50% 10%') wins over the grid
-   plates' face-safe default (see the .pgrid CSS note). Records are
+   plates' face-safe default (see the .grid CSS note). Records are
    carried wholesale by normalize/merge, and the artists merge
    names the field explicitly, so a data-side value survives every
    device save. */
@@ -3113,7 +3241,7 @@ function artistPortraitPos(a){
   return (rec && typeof rec.portrait_pos==='string' && rec.portrait_pos.trim())? rec.portrait_pos.trim() : '';
 }
 function artistTiles(list){
-  return '<div class="pgrid">'+list.map(a=>{
+  return '<div class="grid '+artGridMode+'">'+list.map(a=>{
     const p=artistPortrait(a);
     const pos=p? artistPortraitPos(a) : '';
     const ph = p
@@ -3166,6 +3294,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.107','2026-11-30','土台と図鑑を、作家図鑑アプリと同じ作りに総入れ替え。①下部ナビの浮き・沈み・タップずれ・二重表示の対策：独自の画面サイズ同期を全廃し、図鑑アプリのシェル構造（画面全体がスクロールし、ナビはCSSだけで下端に固定）をそのまま移植した。位置を書き換える処理は無くなったので、表示とタップ判定がずれる構造自体が消えた。②図鑑ビューも図鑑の型に統一：検索バーの下にファセット段（アーティスト／関連／ジャンル／年代。ジャンルと年代はチップで選ぶとその場で絞り込み）、カードの大きさ切替（5段階）、並び替え（登録順／年代別＋古い順・新しい順の切替）、件数表示（◯名）。並び替えと大きさは次回も覚えている。図鑑側の地域（日本／西洋）・お気に入り★・Instagramボタンは、対応するデータが無いので入れていない。③逆引きのストラム：デフォルトパターンの名前を「デフォルト」に変更。あわせて、ループOFFで「全弦」を押すとデフォルトが4回鳴っていたのを1回だけに直した（他のパターンもループなしでは1小節で止まる）。④指板の発光を作り直し：盤面全体ではなく、鳴っている弦の押さえている丸だけが一番明るく光り、横のマスへ少しだけ光が滲んで消えていく形にした。開放弦は光らない。⑤音が出なくなる問題への追加対策：再生ボタンのタップの中で音声の土台の目覚ましを同期的に済ませるようにし（無音のバッファをその場で流す）、「動いている表示なのに時計が止まっている」土台は検出して作り直すようにした。作り直しの時は土台だけでなく音の通り道（マスター音量など）も全部新しくなる。'],
  ['3.106','2026-11-30','まとめて9件。①音が無くなる問題を根本側で対策：音声の土台が止まった状態（iOSに割り込まれた interrupted 等）のまま起き上がれない時は、指で触れた瞬間に土台ごと作り直すようにした。再生系のボタンを押した時も必ず起こし直し、ループ再生中に作り直しが起きても拍とパターンは引き継いで続く。②指板の再生で、いま鳴っている弦が光るようにした（全弦・順番・アルペジオ・ループ・単音タップの全部。音と光は同じ時計で同期）。③ループ中に押弦を変えても音がブツッと切れないようにした：鳴っている音の余韻には一切触らず（消えるのは自然な減衰だけ）、新しい押弦は次に鳴る音から反映される。同じ弦が鳴らし直される時だけ、前の音が短い消音で自然に置き換わる。④全弦（ストラム）のデフォルトを、拍ごとの素直な「ジャーン」に変えた。あわせてストラムもパターン選択式にし、8分ストローク／余韻ジャーン（1小節に1回だけ鳴らして余韻を聞く）／ポケット（スウィング8分の後ノリ）を追加。「Teen Spirit型」は実曲のリフの刻み（アクセントのヒットの間にミュートの空ピックが入る16分のドライヴ）に作り直して「Teen Spirit風」とした。⑤アルペジオのパターンに基本形（上行・下行・往復）を追加。⑥「順番」もループできるようにした。あわせてループのトグルは押す順番に依存しなくなった：モードを押した後でループをONにすればそのモードのループがその場で始まり、OFFにすれば今の周回が終わる所で止まる。⑦図鑑の入口に3つのタブを追加：「関連」（みんなの関連アーティストを、挙げられている人数が多い順に。登録済みはカード、未登録はタップで追加リクエスト・長押しで♫）、「ジャンル」（ジャンルを選ぶとそのアーティストのカード一覧）、「年代」（活動開始の年代で潜れる）。⑧メンバーのカードをタップすると、そのメンバーの詳細ページが開くようにした（写真・役割・所属アーティストのカード・その人自身が図鑑に登録されていればそのページへの導線）。⑨アーティスト詳細の「関係」タブに「影響を受けた」「影響を与えた」のグループを追加できるようにした（データの受け入れと表示の器を用意。データ投入は次便）。'],
  ['3.105','2026-11-30','まとめて10件。①「関係」タブのチップの操作を入れ替えた：タップで図鑑への追加リクエスト（前と同じ送り方）、長押しすると♫が出て、押すとそのアーティストの Apple Music ページへ飛ぶ。登録済みのチップも長押しで♫を出せるようにした（タップは今までどおり詳細ページ）。②コード逆引きとコード編集の指板がスライド入力に対応：指を滑らせてなぞった位置に点が置ける。弦に沿って滑らせれば点が動き、弦を横切ればその弦のそのフレットに点が付く。タップでの入力と音も今までどおり。③アルバムに「概要」を追加：おすすめのアルバム詳細に、その盤がどんなアルバムかを書いた概要欄を付けた。図鑑のアーティストの作品にも概要を入れて、作品名をタップすると（カタログに詳細がある作品はそちら優先で）概要つきの簡易詳細が開くようにした。④下部のナビが画面の下端から浮いてしまう問題を直した：アプリ全体の土台を画面の表示領域そのものに固定する方式に変えたので、バーは常に画面の一番下に付き、コンテンツが裏に回ることもない。⑤通知の一括開封の場所を訂正：前回入れた「その他タブを2回タップ」は取りやめ、通知ページの「通知」ピルを2回続けてタップすると通知を、「更新履歴」ピルを2回続けてタップすると更新履歴を、それぞれ全件開封済みにできるようにした（1回タップの切替は今までどおり）。⑥編集モードのドラッグで、コードの無い行の行頭スロットなど独立したスロットへ落としても移動できなかった問題を直した：編集画面に見えているスロット全部（行頭・行末・セクション先頭の○・小節行の末尾）を正規の落下先として扱い、ドラッグ中はそのスロット自体が光るようにした。⑦ドラッグ中に譜面全体ががたがた震える問題を直した：落下先の候補はドラッグ開始時点の座標で固定し、落下先の表示は譜面のレイアウトに触れない重ね表示のマーカーに変えた。ドラッグ中、置いてあるコードは一切動かない。⑧Apple Musicへの飛び方を直した：行き先はアーティスト名とタイトルが一致を確認できた時だけ直接開き、確信できない時は検索結果に落とす（別人の同名アルバムに飛ばない）。あわせて、押してから真っ白な画面が一瞬開く経由をやめ、リンクは表示した時点で解決しておく形にした。⑨全体の動きを「ぬるっと」に統一：画面切替・ピルやチップの選択・メニューやトーストや詳細シートの出現・セクションへのスクロールを、共通のイージングと短い時間で滑らかにした。ドラッグ中のコードの影は指にわずかに遅れて付いてくる。⑩バージョン表記を上部の真ん中に戻し、起動時にじわーっとフェードインしてそのまま残る形にした。'],
  ['3.104','2026-11-30','まとめて7件。①譜面の編集モードで、置いてあるコードの位置が通常表示と寸分変わらないようにした。＋の空き枠は行の末尾など余っているスペースにだけ出し、行の途中へはドラッグで持っていくと間が滑らかに開いて置ける（長押しメニューの「後ろに追加」からも足せる）。コードの並びは1行4個までで、次の行に置きたい時は1行目の下へドラッグすると次の行の先頭に置ける。②下部の「その他」タブを2回続けてタップすると、通知を全部開封済みにしてベルの数字を消すようにした。③図鑑一覧とメンバーカードの写真の切り抜きを上寄せにして、顔が切れにくくした（アーティストごとに位置を記録できる受け入れも用意）。④アーティスト詳細のアルバムタブで、ジャケットを押すとそのアルバムの Apple Music ページへ飛び、アルバム名を押すと詳細がある作品はその詳細ページが開くようにした。⑤アプリを離れて戻ると弦の音が鳴らなくなる問題に対策した。戻ってきた時に音声を起こし直す。再生中だったループとメトロノームは、離れた時点で止める（戻った時に勝手に鳴り出さない）。⑥おすすめページの末尾に余白を足し、最後の行が下部のナビに半分隠れないようにした。⑦おすすめページの見た目を図鑑側の体裁に寄せた（アルバム名を明朝に、ヒーローのジャケットに枠、順位を金の数字に、小見出しを追加）。'],
@@ -4358,7 +4487,7 @@ const PROG_FLOWS=[
   {name:'iii経由進行', deg:'I → iii → IV → V', chords:['C','Em','F','G'], note:'IVへ直行せず iii を経由する分、なだらかで浮遊感のあるメジャー進行。'},
   {name:'アンダルシア', deg:'i → VII → VI → V', chords:['Am','G','F','E'], note:'フラメンコの下降進行（例は Am）。一段ずつ落ちていく緊張感が特徴。'}
 ];
-/* v3.106: progression playback — one ジャーン strum per chord
+/* v3.106: progression playback — one デフォルト strum per chord
    (the strum pattern's default: an accented down-stroke), one
    pass through the type, on the same audio-clock lookahead as
    the boards. Stopping (the same button again, leaving the
@@ -4713,6 +4842,9 @@ let chartAC=null, chartMaster=null, chartPluckCache={}, chartLiveSrc=[];
    (chartRegenerate) bumps it, and the schedulers re-base their
    clocks onto the new generation instead of dying with the old. */
 let chartSched=[], chartGen=0, chartRegenAt=0;
+/* v3.107: (currentTime, wall-clock) sample for the parked-clock
+   detector in chartClockParked — see chartWake. */
+let chartTimeMark=null;
 function chartKsBuffer(ctx, midi){
   if(chartPluckCache[midi]) return chartPluckCache[midi];
   const sr=ctx.sampleRate, len=Math.floor(sr*2);
@@ -4778,6 +4910,15 @@ function chartCreate(){
   let ctx=null;
   try{ ctx=new AC(); }catch(e){ return false; }
   chartAC=ctx; chartGen++;
+  chartTimeMark=null;
+  /* v3.107 graph audit: EVERY node of the chain is rebuilt here
+     (master gain + compressor are fresh objects on the fresh
+     context) and nothing outside holds a node across a
+     regeneration — chartPluck reads the chartMaster global at
+     call time, the schedulers read chartAC at tick time. The
+     only cross-generation survivors are the pluck BUFFERS
+     (chartPluckCache / chartMuteCache): an AudioBuffer is plain
+     sample data, not a node, and any context can play it. */
   const comp=ctx.createDynamicsCompressor();
   chartMaster=ctx.createGain(); chartMaster.gain.value=0.55;
   chartMaster.connect(comp); comp.connect(ctx.destination);
@@ -4825,21 +4966,61 @@ function chartResyncSchedulers(){
   }
   if(typeof fbLoopBoard!=='undefined' && fbLoopBoard) fbLoopNextT=now+0.05;
 }
+/* v3.107: the synchronous in-gesture unlock. iOS honours a
+   context only inside the user-activation window, and an await
+   — or a promise catch landing later — can fall outside it, so
+   the wake path finishes its SYNCHRONOUS work by pushing a
+   one-sample silent buffer through the live graph before
+   anything async is allowed to happen. Every play handler is
+   synchronous up to chartEnsure (audited: no await stands
+   between a tap and here), and the capture-phase gesture
+   listeners below call chartWake in the same stack. A running
+   context eats the ping inaudibly; a context born suspended
+   gets its kick while the gesture still counts. */
+function chartUnlockPing(){
+  if(!chartAC || chartAC.state==='closed') return;
+  try{
+    const src=chartAC.createBufferSource();
+    src.buffer=chartAC.createBuffer(1, 1, chartAC.sampleRate);
+    src.connect(chartMaster||chartAC.destination);
+    src.start(0);
+  }catch(e){}
+}
+/* v3.107: the running-but-silent hole (the user's v3.106
+   report: state says running, nothing sounds). iOS can park a
+   context's render clock after an interruption without ever
+   changing its state. Detection is mechanical: each gesture
+   wake samples (currentTime, Date.now()); a genuinely running
+   clock advances in real time, so if a wake ≥1.2s later finds
+   currentTime EXACTLY where the earlier sample left it, the
+   context is parked — regenerate it inside this fresh gesture. */
+function chartClockParked(){
+  if(!chartAC || chartAC.state!=='running'){ chartTimeMark=null; return false; }
+  const t=chartAC.currentTime, now=Date.now();
+  if(chartTimeMark && now-chartTimeMark.at>=1200 && t===chartTimeMark.t) return true;
+  chartTimeMark={t:t, at:now};
+  return false;
+}
 function chartWake(){
   if(!chartAC) return;
-  if(chartAC.state==='running') return;
-  if(chartAC.state==='closed' || chartAC.state==='interrupted'){ chartRegenerate(); return; }
+  if(chartAC.state==='running'){
+    if(chartClockParked()) chartRegenerate();
+    chartUnlockPing();
+    return;
+  }
+  if(chartAC.state==='closed' || chartAC.state==='interrupted'){ chartRegenerate(); chartUnlockPing(); return; }
   if(chartAC.resume){
     let p=null;
-    try{ p=chartAC.resume(); }catch(e){ chartRegenerate(); return; }
+    try{ p=chartAC.resume(); }catch(e){ chartRegenerate(); chartUnlockPing(); return; }
     if(p && p.catch) p.catch(()=>{ chartRegenerate(); });
   }
+  chartUnlockPing();
 }
 function chartEnsure(){
   const AC=window.AudioContext||window.webkitAudioContext;
   if(!AC) return false;
-  if(!chartAC || chartAC.state==='closed'){ if(!chartCreate()) return false; }
-  if(chartAC.state!=='running') chartWake();
+  if(!chartAC || chartAC.state==='closed'){ if(!chartCreate()) return false; chartUnlockPing(); }
+  chartWake();
   return true;
 }
 function chartResume(){
@@ -4947,12 +5128,16 @@ function chartPluck(midi, when, opts){
 }
 /* v3.106: the string glow. Board notes queue here at schedule
    time with their audio-clock start; a rAF pump watches the same
-   clock and lights the string's cells the moment its note lands,
-   so light and sound cannot drift apart (the lookahead is only
-   ~0.16s, and the pump runs until the queue drains). The glow
-   itself is a class on the string's cells — the row warms and
-   the pressed dot flares (see .fbglow in the CSS) — held ~300ms
-   and re-armed by the next strike on that string. fbGlowClear
+   clock and lights the string the moment its note lands, so
+   light and sound cannot drift apart (the lookahead is only
+   ~0.16s, and the pump runs until the queue drains).
+   v3.107: WHAT lights changed at the user's direction — only
+   the pressed dot is lit (the cell holding the string's .fbdot
+   gets .fbglow and the dot flares), with a distance-decayed
+   bleed into the horizontal neighbours (.fbglow1 adjacent,
+   .fbglow2 one further). No dot (an open string) = no light,
+   and the row / board as a whole never paints. Held ~300ms and
+   re-armed by the next strike on that string. fbGlowClear
    (stop / context regeneration) leaves nothing lit. */
 let fbGlowQ=[], fbGlowLive={}, fbGlowRaf=0;
 function fbGlowPush(board, strIdx, when){
@@ -4975,11 +5160,29 @@ function fbGlowPump(){
   };
   fbGlowRaf=window.requestAnimationFrame(step);
 }
+function fbGlowSibling(cell, dir){
+  let n=cell;
+  while(n){
+    n=(dir<0)? n.previousElementSibling : n.nextElementSibling;
+    if(!n) return null;
+    if(n.classList && n.classList.contains && n.classList.contains('fbcell')) return n;
+  }
+  return null;
+}
 function fbGlowShow(board, strIdx){
   const box=(typeof document!=='undefined' && document.getElementById)? document.getElementById(board+'Board') : null;
   if(!box || !box.querySelectorAll) return;
   const cells=box.querySelectorAll('.fbcell[data-fbs="'+strIdx+'"]');
-  if(cells && cells.forEach) cells.forEach(c=>{ if(c.classList) c.classList.add('fbglow'); });
+  let center=null;
+  if(cells && cells.forEach) cells.forEach(c=>{ if(!center && c.querySelector && c.querySelector('.fbdot')) center=c; });
+  if(!center) return; /* open string: no pressed dot, no light */
+  center.classList.add('fbglow');
+  let n1=fbGlowSibling(center, -1), n2=fbGlowSibling(center, 1);
+  if(n1) n1.classList.add('fbglow1');
+  if(n2) n2.classList.add('fbglow1');
+  let f1=n1? fbGlowSibling(n1, -1) : null, f2=n2? fbGlowSibling(n2, 1) : null;
+  if(f1) f1.classList.add('fbglow2');
+  if(f2) f2.classList.add('fbglow2');
   const key=board+'|'+strIdx;
   if(fbGlowLive[key]) clearTimeout(fbGlowLive[key]);
   fbGlowLive[key]=setTimeout(()=>{
@@ -4987,7 +5190,7 @@ function fbGlowShow(board, strIdx){
     const b2=document.getElementById(board+'Board');
     if(b2 && b2.querySelectorAll){
       const cs=b2.querySelectorAll('.fbcell[data-fbs="'+strIdx+'"]');
-      if(cs && cs.forEach) cs.forEach(c=>{ if(c.classList) c.classList.remove('fbglow'); });
+      if(cs && cs.forEach) cs.forEach(c=>{ if(c.classList) c.classList.remove('fbglow','fbglow1','fbglow2'); });
     }
   }, 300);
 }
@@ -4998,8 +5201,8 @@ function fbGlowClear(){
   ['ce','rc'].forEach(id=>{
     const box=(typeof document!=='undefined' && document.getElementById)? document.getElementById(id+'Board') : null;
     if(box && box.querySelectorAll){
-      const cs=box.querySelectorAll('.fbglow');
-      if(cs && cs.forEach) cs.forEach(c=>{ if(c.classList) c.classList.remove('fbglow'); });
+      const cs=box.querySelectorAll('.fbglow,.fbglow1,.fbglow2');
+      if(cs && cs.forEach) cs.forEach(c=>{ if(c.classList) c.classList.remove('fbglow','fbglow1','fbglow2'); });
     }
   });
 }
@@ -6388,7 +6591,7 @@ function fbBoardMidis(id){
    (the last mode button pressed: 'all' | 'order' | 'arp'), which
    is what the loop toggle starts when it is switched on AFTER a
    mode press. The toggle no longer cares about press order. */
-const fbPbState={ ce:{loop:false, pat:'ベース跳び', spat:'ジャーン', mode:'all'}, rc:{loop:false, pat:'ベース跳び', spat:'ジャーン', mode:'all'} };
+const fbPbState={ ce:{loop:false, pat:'ベース跳び', spat:'デフォルト', mode:'all'}, rc:{loop:false, pat:'ベース跳び', spat:'デフォルト', mode:'all'} };
 let fbLoopTimer=null, fbLoopBoard=null, fbLoopKind=null;
 let fbSeqTimer=null, fbSeqBoard=null, fbSeqKind=null, fbSeqLoop=false;
 let fbSeqBarT=0, fbSeqSlot=0, fbSeqNotes=[];
@@ -6640,8 +6843,10 @@ function fbToggleLoop(id){
    select beside 全弦 (fbStrumSelect), exactly like the arpeggio
    patterns. Two families share the job:
    - the straight-16th family below, run by fbStrumTick at the
-     pattern's own BPM: ジャーン (the new default — one honest
-     accented down-stroke per beat), 8分ストローク (down/up
+     pattern's own BPM: デフォルト (one honest accented
+     down-stroke per beat while looping; a non-loop press is a
+     SINGLE strum — see the run length in fbStrumTick),
+     8分ストローク (down/up
      eighths), 余韻ジャーン (a single hit per bar, then listen
      to the ring), Teen Spirit風.
    - ポケット, which lives on the swung fbSeq grid instead
@@ -6659,7 +6864,7 @@ function fbToggleLoop(id){
    half-bars. One board fingering stands in for the riff's
    chords; the stroke is what is reproduced here. */
 const FB_STRUM_PATTERNS=[
-  {name:'ジャーン', bpm:104, steps:['A',null,null,null, 'A',null,null,null, 'A',null,null,null, 'A',null,null,null]},
+  {name:'デフォルト', bpm:104, steps:['A',null,null,null, 'A',null,null,null, 'A',null,null,null, 'A',null,null,null]},
   {name:'8分ストローク', bpm:112, steps:['D',null,'U',null, 'D',null,'U',null, 'D',null,'U',null, 'D',null,'U',null]},
   {name:'余韻ジャーン', bpm:100, steps:['A',null,null,null, null,null,null,null, null,null,null,null, null,null,null,null]},
   {name:'Teen Spirit風', bpm:114, steps:['A',null,'M','D', null,'M','D','M', 'A',null,'M','D', null,'M','D','M']}
@@ -6707,8 +6912,17 @@ function fbStrumTick(){
   if(fbLoopKind!=='strum' || !fbLoopBoard || !chartAC) return;
   const pat=fbStrumPatternOf(fbLoopBoard);
   const stepDur=60/pat.bpm/4, ahead=chartAC.currentTime+0.16;
+  /* v3.107: a non-loop run's length. The default pattern used to
+     play its whole bar with loop off — four honest strokes where
+     the user asked 全弦 for ONE strum. Now: loop off + the
+     default pattern = the run ends right after its first hit;
+     loop off + any other pattern = one bar, then stop. Only the
+     loop toggle repeats anything. (Arpeggio / 順番 already end
+     after one pass in fbSeqTick, and ポケット's non-loop run is
+     one bar by the same rule.) */
+  const runLen=fbStrumRun? 16 : (pat===FB_STRUM_PATTERNS[0]? pat.steps.findIndex(s=>s)+1 : 16);
   while(fbLoopNextT<ahead){
-    if(fbLoopStep>=16){
+    if(fbLoopStep>=runLen){
       if(!fbStrumRun){ fbLoopBoard=null; fbLoopKind=null; return; }
       /* family handoff at the bar boundary (see fbSeqTick) */
       if(fbSpatIsPocket(fbLoopBoard)){
@@ -8563,7 +8777,7 @@ function boot(){
   /* v3.103: the version badge sits in the header title row and
      stays — no fade-out timer (see the #verBadge CSS note). */
   $('verBadge').textContent='v'+APP_VERSION;
-  initShellSync(); /* v3.106: glue the shell to the visual viewport from the first frame */
+  initHeaderFit(); /* v3.107: publish --hdrh (the fixed header's height) from the first frame */
   applyUi(); renderBell(); initSwipe(); initSheetSwipe(); initChordDrag(); initSimChips(); initFbSlide();
   renderRec(); renderSet(); renderArtists(); renderSyncStatus(); try{ renderPlay(); }catch(e){}
   loadRequests(); /* v3.47: fetch requests at boot too, so the bell badge/panel can show completions (zukan-style notifications) */
@@ -8573,7 +8787,7 @@ function boot(){
   restorePlaceAfterUpdate();
   selfUpdate();
 }
-document.addEventListener('click', e=>{ if(e.target && e.target.closest && e.target.closest('button, a.btn, .tagchip, .atile, .ptile, .gchip, .pgrid figure.work')) playTap(); });
+document.addEventListener('click', e=>{ if(e.target && e.target.closest && e.target.closest('button, a.btn, .tagchip, .atile, .ptile, .gchip, .grid figure.work')) playTap(); });
 /* ctlPop (v3.25): a tap anywhere outside the popup (and not on its button)
    dismisses it; the dismiss tap is swallowed so it never triggers whatever
    was tapped underneath (e.g. it must not start auto-scroll via sheetTap). */
