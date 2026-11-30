@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.135">
+<meta name="app-version" content="3.137">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -326,6 +326,10 @@ input[type=range]::-moz-range-thumb{ width:22px; height:22px; border-radius:50%;
 /* v3.133: a requested track's ＋ turns into a ✓ in the same
    button frame, in the queued sky. */
 .btn.small.trkck{ color:var(--sky); border-color:var(--sky); display:inline-flex; align-items:center; justify-content:center; cursor:default; }
+/* v3.137: a track U-FRET carries a chart for wears the
+   gold ＋ — the gold side of the app's state language,
+   against the queued sky of .trkck above. */
+.btn.small.trkuf{ color:var(--acc); border-color:var(--acc); }
 .gsm{ width:52px; height:52px; border-radius:8px; object-fit:cover; flex:none; border:1px solid var(--line); background:var(--panel2); }
 .gwrap{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:6px; overflow:hidden; }
 svg text{ fill:var(--tx); font-size:10.5px; }
@@ -1494,7 +1498,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.136';
+const APP_VERSION='3.137';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -1761,12 +1765,18 @@ function mergeData(a,b){
          a winner whose works_list predates the overview write must
          not wipe the notes the data side added. */
       const noteByTitle={}; lose.works_list.forEach(w=>{ if(w && w.note && w.title) noteByTitle[w.title]=w.note; });
-      if(essTitles.size || Object.keys(imgByTitle).length || Object.keys(noteByTitle).length) merged.works_list=merged.works_list.map(w=>{
+      /* v3.137: the same carry-over for tufret (the work's
+         list of tracks U-FRET carries a chart for) — a
+         data-side field a stale winning copy must not wipe,
+         accepted here like the fields above. */
+      const tufretByTitle={}; lose.works_list.forEach(w=>{ if(w && Array.isArray(w.tufret) && w.tufret.length && w.title) tufretByTitle[w.title]=w.tufret; });
+      if(essTitles.size || Object.keys(imgByTitle).length || Object.keys(noteByTitle).length || Object.keys(tufretByTitle).length) merged.works_list=merged.works_list.map(w=>{
         if(!w) return w;
         let nw=w;
         if(!nw.essential && essTitles.has(nw.title)) nw=Object.assign({}, nw, {essential:true});
         if(!nw.img && imgByTitle[nw.title]) nw=Object.assign({}, nw, {img:imgByTitle[nw.title]});
         if(!nw.note && noteByTitle[nw.title]) nw=Object.assign({}, nw, {note:noteByTitle[nw.title]});
+        if((!Array.isArray(nw.tufret) || !nw.tufret.length) && tufretByTitle[nw.title]) nw=Object.assign({}, nw, {tufret:tufretByTitle[nw.title]});
         return nw;
       });
     }
@@ -3817,7 +3827,7 @@ function openArtist(id){
    No tracks on the entry, no section at all. The current
    list and its context ride in module state so the row
    handlers can work by index (the artAlbumList pattern). */
-let albumTrackList=[], albumTrackCtx={artist:'', album:''};
+let albumTrackList=[], albumTrackCtx={artist:'', album:''}, albumTrackUfret=new Set();
 function albumTracksOf(c){ return albumTracksFor(c[2], c[1]); }
 /* The one lookup rule for every album detail surface:
    the artist by name, the work by normText title, the
@@ -3827,6 +3837,16 @@ function albumTracksFor(artistName, albumTitle){
   const rec=Object.values(data.artists||{}).find(x=>x && x.id===a[0]); if(!rec) return [];
   const w=worksListOf(rec).find(w=>normText(w.title)===normText(albumTitle)); if(!w) return [];
   return (Array.isArray(w.tracks)? w.tracks: []).filter(t=>typeof t==='string' && t.trim()).map(t=>t.trim());
+}
+/* v3.137: the same lookup for the work's tufret list —
+   the tracks U-FRET carries a chart for. Rides in module
+   state beside the list itself (albumTrackUfret, a Set of
+   normText names) so refreshTrackCtl keeps the marking. */
+function albumUfretFor(artistName, albumTitle){
+  const a=findArtistByName(artistName); if(!a) return [];
+  const rec=Object.values(data.artists||{}).find(x=>x && x.id===a[0]); if(!rec) return [];
+  const w=worksListOf(rec).find(w=>normText(w.title)===normText(albumTitle)); if(!w) return [];
+  return (Array.isArray(w.tufret)? w.tufret: []).filter(t=>typeof t==='string' && t.trim()).map(t=>t.trim());
 }
 /* v3.133: the one track-list section, shared by every
    album detail surface (the catalog's openAlbum, the
@@ -3838,6 +3858,7 @@ function albumTracksFor(artistName, albumTitle){
 function albumTrackSectionHtml(artistName, albumTitle, tracks){
   albumTrackList=tracks;
   albumTrackCtx={artist:artistName, album:albumTitle};
+  albumTrackUfret=new Set(albumUfretFor(artistName, albumTitle).map(t=>normText(t)));
   if(!tracks.length) return '';
   tracks.forEach(t=>amPrefetchTrack(artistName, albumTitle, t));
   return '<h3 class="subhead">収録曲</h3><div class="trkbox">'+tracks.map((t,i)=>trackRowHtml(t, i)).join('')+'</div>';
@@ -3846,10 +3867,12 @@ function albumTrackSectionHtml(artistName, albumTitle, tracks){
    the 弾く tab reads 登録済み (a plain state, not a button);
    one already requested shows a ✓ in the ＋ button's own
    frame, in the queued sky; anything else is the ＋ that
-   files the request. */
+   files the request. v3.137: a track U-FRET carries a chart
+   for wears the gold ＋ (the same request underneath). */
 function trackCtlHtml(t, i){
   if(findPlaySongByTitle(t)) return '<span class="reqst done">登録済み</span>';
   if(reqSongPendingFor(t)) return '<span class="btn small trkck" aria-label="リクエスト済み">✓</span>';
+  if(albumTrackUfret.has(normText(t))) return '<button class="btn small trkuf" onclick="sendTrackRequest('+i+')" aria-label="弾きたい曲としてリクエスト（U-FRETに譜面あり）">＋</button>';
   return '<button class="btn small" onclick="sendTrackRequest('+i+')" aria-label="弾きたい曲としてリクエスト">＋</button>';
 }
 /* v3.133: a registered song's key / BPM line on a track
@@ -4354,6 +4377,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.137','2026-12-01','U-FRETに譜面がある曲が分かるように：全曲リストで、U-FRETにコード譜がある曲は＋ボタンが金色になります'],
  ['3.136','2026-11-30','曲の設定で原曲キーを変えると、譜面のコードも新しいキーに移調されるようにした'],
  ['3.135','2026-11-30','全曲リストを1つのボックスにまとめた：曲ごとに枠で分けるのをやめて、全部を1つのボックスに入れて細い線で区切るようにした'],
  ['3.134','2026-11-30','曲の行をコンパクトにした：枠はそのままに、行の余白とボタンを小さくして詰めて並ぶようにした'],
