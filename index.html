@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.108">
+<meta name="app-version" content="3.109">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -585,29 +585,29 @@ figure.work .yrs{ font-size:11px; color:var(--sub); letter-spacing:.03em; line-h
    era row (the 年代 facet panel covers it) and the slim-toolbar
    folding machinery. */
 .facetbar{ display:flex; margin-top:6px; background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
-.facetbar button{ flex:1; background:none; border:none; border-left:1px solid var(--line); padding:9px 2px; font-size:14px; letter-spacing:0; white-space:nowrap; color:var(--sub); font-family:inherit; min-height:48px; display:inline-flex; align-items:center; justify-content:center; gap:3px; cursor:pointer; }
+.facetbar button{ flex:1; background:none; border:none; border-left:1px solid var(--line); padding:6px 2px; font-size:14px; letter-spacing:0; white-space:nowrap; color:var(--sub); font-family:inherit; min-height:40px; display:inline-flex; align-items:center; justify-content:center; gap:3px; cursor:pointer; }
 .facetbar button:first-child{ border-left:none; }
 .facetbar button.open{ color:var(--tx); font-weight:600; box-shadow:inset 0 -3px 0 var(--acc); }
 .facetbar button .fchev{ font-size:10px; color:var(--sub); }
 .facetbar button .fsel{ background:var(--acc); color:var(--bg); border-radius:999px; font-size:10.5px; font-weight:700; min-width:17px; height:17px; display:inline-flex; align-items:center; justify-content:center; padding:0 4px; }
-.facetpanel{ margin-top:6px; max-height:34vh; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+.facetpanel{ margin-top:5px; max-height:34vh; overflow-y:auto; -webkit-overflow-scrolling:touch; }
 .facetpanel:empty{ display:none; }
-.facetpanel .taggrouprow{ display:flex; flex-wrap:wrap; gap:8px; margin-top:0; }
-.facetpanel .tagchip{ min-height:48px; }
-.moderow{ display:flex; gap:8px; align-items:stretch; margin-top:6px; }
+.facetpanel .taggrouprow{ display:flex; flex-wrap:wrap; gap:6px; margin-top:0; }
+.facetpanel .tagchip{ min-height:34px; padding:5px 11px; }
+.moderow{ display:flex; gap:8px; align-items:stretch; margin-top:5px; }
 .modebar{ display:flex; margin-top:0; background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; flex:none; flex-shrink:0; }
-.modebar button{ flex:0 0 40px; width:40px; background:none; border:none; border-left:1px solid var(--line); padding:9px 0; font-size:12.5px; letter-spacing:.06em; color:var(--sub); font-family:inherit; min-height:48px; cursor:pointer; }
+.modebar button{ flex:0 0 40px; width:40px; background:none; border:none; border-left:1px solid var(--line); padding:6px 0; font-size:12.5px; letter-spacing:.06em; color:var(--sub); font-family:inherit; min-height:40px; cursor:pointer; }
 .modebar button svg{ width:19px; height:19px; display:block; margin:0 auto; }
 .modebar button:first-child{ border-left:none; }
 .modebar button.on{ color:var(--tx); font-weight:600; box-shadow:inset 0 -3px 0 var(--acc); }
-.sortrow{ margin-top:8px; display:flex; align-items:center; justify-content:space-between; gap:6px; }
+.sortrow{ margin-top:6px; display:flex; align-items:center; justify-content:space-between; gap:6px; }
 .sortseg{ display:inline-flex; gap:6px; flex-wrap:nowrap; }
 .sortseg button{ background:var(--panel2); border:1px solid var(--line); color:var(--tx); letter-spacing:.06em; border-radius:999px; font-family:inherit; display:inline-flex; align-items:center; justify-content:center; flex:none; white-space:nowrap; min-height:36px; padding:5px 13px; font-size:12.5px; cursor:pointer; }
 .sortseg button.on{ background:var(--acc); color:var(--bg); border-color:var(--acc); font-weight:600; }
 .sortseg button svg{ width:15px; height:15px; }
 .sortseg .clkdir{ font-size:10px; margin-left:3px; }
 .listcnt{ font-size:12.5px; color:var(--sub); letter-spacing:.06em; white-space:nowrap; }
-.grid{ display:grid; gap:12px; margin-top:10px; align-items:start; }
+.grid{ display:grid; gap:10px; margin-top:8px; align-items:start; }
 .grid.wide{ grid-template-columns:1fr; }
 .grid.def{ grid-template-columns:1fr 1fr; }
 .grid.compact{ grid-template-columns:repeat(3,1fr); gap:10px; }
@@ -1124,7 +1124,7 @@ h3.subhead:first-child{ margin-top:8px; }
 
 <script>
 "use strict";
-const APP_VERSION='3.108';
+const APP_VERSION='3.109';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -1724,6 +1724,11 @@ function artFacetBarHtml(){
 /* The open facet's chips. Picking one filters the grid in
    place (the type's facet behaviour) — the v3.106 two-stage
    drill-in with its back chip is gone. すべて = no filter. */
+/* v3.109: the genre / era facet chips read in English (the
+   user's call — "Alternative" / "90s"). Display only: the
+   filter keys stay the stored Japanese strings, and a genre
+   with no mapping falls back to its stored name. */
+const GENRE_EN={'アート・ロック':'Art Rock','アートロック':'Art Rock','オルタナティブ':'Alternative','ロック':'Rock','エレクトロニカ':'Electronica','アート・ポップ':'Art Pop','ポストパンク':'Post-Punk','エクスペリメンタル・ロック':'Experimental Rock','エクスペリメンタル':'Experimental','インディー・フォーク':'Indie Folk','インディー・ロック':'Indie Rock','インディー':'Indie','シンガーソングライター':'Singer-Songwriter','プログレッシブ・ロック':'Progressive Rock','プログレッシヴ・ポップ':'Progressive Pop','フォーク':'Folk','トリップホップ':'Trip Hop','エレクトロニック':'Electronic','IDM':'IDM','アンビエント':'Ambient','ジャズ・ロック':'Jazz Rock','マスロック':'Math Rock','映画音楽':'Film Music','パワーポップ':'Power Pop','グラム・ロック':'Glam Rock','ハード・ロック':'Hard Rock','ハードロック':'Hard Rock','ブルース・ロック':'Blues Rock','グランジ':'Grunge','パンク・ロック':'Punk Rock','サイケデリック・ロック':'Psychedelic Rock','ニュー・ウェイヴ':'New Wave','フリージャズ':'Free Jazz'};
 function artFacetPanelHtml(){
   if(artBrowse==='genre'){
     const counts=new Map();
@@ -1732,7 +1737,7 @@ function artFacetPanelHtml(){
     if(!artGenreList.length) return '';
     return '<div class="taggrouprow">'
       +'<button class="tagchip'+(artGenreSel==null? ' on':'')+'" onclick="artSetGenreIdx(-1)">すべて</button>'
-      +artGenreList.map((g,i)=>'<button class="tagchip'+(artGenreSel===g.name? ' on':'')+'" onclick="artSetGenreIdx('+i+')">'+esc(g.name)+'（'+g.n+'）</button>').join('')
+      +artGenreList.map((g,i)=>'<button class="tagchip'+(artGenreSel===g.name? ' on':'')+'" onclick="artSetGenreIdx('+i+')">'+esc(GENRE_EN[g.name]||g.name)+' ('+g.n+')</button>').join('')
       +'</div>';
   }
   if(artBrowse==='era'){
@@ -1742,8 +1747,8 @@ function artFacetPanelHtml(){
     return '<div class="taggrouprow">'
       +'<button class="tagchip'+(artEraSel==null? ' on':'')+'" onclick="artSetEraIdx(-1)">すべて</button>'
       +artEraList.map((key,i)=>{
-        const lbl=(key==='x')? '年代不明' : key+'年代';
-        return '<button class="tagchip'+(artEraSel===key? ' on':'')+'" onclick="artSetEraIdx('+i+')">'+lbl+'（'+buckets.get(key).length+'）</button>';
+        const lbl=(key==='x')? '年代不明' : key.slice(2)+'s';
+        return '<button class="tagchip'+(artEraSel===key? ' on':'')+'" onclick="artSetEraIdx('+i+')">'+lbl+' ('+buckets.get(key).length+')</button>';
       }).join('')
       +'</div>';
   }
@@ -1756,11 +1761,13 @@ function artSetBrowse(k){
   refreshArtResults(); viewScrollTo(0);
 }
 /* 関連: every registered artist's similar, aggregated and
-   ranked by how many artists name them. Registered names are
-   portrait cards into their page; unregistered names ride the
-   chip rules on a card body — plain tap files the add request
-   (simCardTap), long-press raises the ♫ menu (the shared
-   .simhold machinery), and a pending name shows 順番待ち. */
+   ranked by how many artists name them — but ONLY the names
+   not yet registered are listed (v3.109, the user's call:
+   the registered ones already live in the アーティスト list).
+   The rendering is the artist page's own name chips
+   (similarChipHtml): plain tap files the add request,
+   long-press raises the ♫ menu (the shared .simhold
+   machinery), and a pending name shows 順番待ち. */
 async function simCardTap(el){
   if(simSuppress && simSuppress.el===el && Date.now()-simSuppress.at<1200){ simSuppress=null; return; }
   const name=(el && el.dataset && el.dataset.simname) || '';
@@ -1777,24 +1784,10 @@ function artRelHtml(){
     similarOf(x).forEach(s=>{ counts.set(s.name, (counts.get(s.name)||0)+1); });
   });
   const ranked=[...counts.entries()].map(([name,n])=>({name:name, n:n}))
+    .filter(r=>!findArtistIdByAnyName(r.name))
     .sort((a,b)=> (b.n-a.n) || a.name.localeCompare(b.name, 'ja'));
-  if(!ranked.length) return '<div class="note">まだ関連の登録がありません。</div>';
-  return '<div class="grid '+artGridMode+'">'+ranked.map(r=>{
-    const meta=r.n+'人から関連';
-    const hit=findArtistIdByAnyName(r.name);
-    if(hit){
-      const a=allArtists().find(x=>x[0]===hit);
-      if(a){
-        const p=artistPortrait(a); const pos=p? artistPortraitPos(a) : '';
-        const ph=p? '<div class="ph"><img src="'+p+'" alt="" loading="lazy"'+(pos? ' style="object-position:'+esc(pos)+'"' : '')+' onerror="artPhErr(this)"></div>' : '<div class="ph noplate">'+artNoPhotoHTML()+'</div>';
-        return '<figure class="work" role="button" tabindex="0" onclick="openArtist(\''+hit+'\')">'+ph+'<figcaption><div class="nm">'+esc(a[1])+'</div><div class="yrs">'+meta+'</div></figcaption></figure>';
-      }
-    }
-    if(reqPendingFor(r.name)){
-      return '<figure class="work"><div class="ph noplate">'+artNoPhotoHTML()+'</div><figcaption><div class="nm">'+esc(r.name)+'</div><div class="yrs">'+meta+' ・ 順番待ち</div></figcaption></figure>';
-    }
-    return '<figure class="work simhold" data-simname="'+esc(r.name)+'" role="button" tabindex="0" onclick="simCardTap(this)"><div class="ph noplate">'+artNoPhotoHTML()+'</div><figcaption><div class="nm">'+esc(r.name)+'</div><div class="yrs">'+meta+'</div></figcaption></figure>';
-  }).join('')+'</div>';
+  if(!ranked.length) return '<div class="note">未登録の関連はありません。</div>';
+  return '<div class="chiprow">'+ranked.map(r=>similarChipHtml(r.name)).join('')+'</div>';
 }
 /* ジャンル / 年代 facet results (v3.107): the panel above picks
    the filter; here the grid is simply the filtered, sorted
@@ -3294,6 +3287,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.109','2026-11-30','図鑑まわりを3点。①「関連」の中身は、まだ図鑑に追加していない名前だけに（登録済みは「アーティスト」の一覧にいるので出さない）。並びは多くのアーティストから挙げられている順のまま、表示はカード式をやめて、アーティストのページの中にある関連チップと同じ名前だけのチップにした（タップで追加リクエスト、長押しで♫、リクエスト済みは「順番待ち」表示）。②ジャンルと年代の中身を英語表記に：ジャンルは Art Rock / Alternative のような英語名、年代は 90s / 00s の形にした。③図鑑のツールバー周りの余白を詰めた（絞り込みチップとバーの高さ・間隔を圧縮）。'],
  ['3.108','2026-11-30','図鑑の入口タブの並びを変更：「関連」を一番右へ（アーティスト／ジャンル／年代／関連）。'],
  ['3.107','2026-11-30','土台と図鑑を、作家図鑑アプリと同じ作りに総入れ替え。①下部ナビの浮き・沈み・タップずれ・二重表示の対策：独自の画面サイズ同期を全廃し、図鑑アプリのシェル構造（画面全体がスクロールし、ナビはCSSだけで下端に固定）をそのまま移植した。位置を書き換える処理は無くなったので、表示とタップ判定がずれる構造自体が消えた。②図鑑ビューも図鑑の型に統一：検索バーの下にファセット段（アーティスト／関連／ジャンル／年代。ジャンルと年代はチップで選ぶとその場で絞り込み）、カードの大きさ切替（5段階）、並び替え（登録順／年代別＋古い順・新しい順の切替）、件数表示（◯名）。並び替えと大きさは次回も覚えている。図鑑側の地域（日本／西洋）・お気に入り★・Instagramボタンは、対応するデータが無いので入れていない。③逆引きのストラム：デフォルトパターンの名前を「デフォルト」に変更。あわせて、ループOFFで「全弦」を押すとデフォルトが4回鳴っていたのを1回だけに直した（他のパターンもループなしでは1小節で止まる）。④指板の発光を作り直し：盤面全体ではなく、鳴っている弦の押さえている丸だけが一番明るく光り、横のマスへ少しだけ光が滲んで消えていく形にした。開放弦は光らない。⑤音が出なくなる問題への追加対策：再生ボタンのタップの中で音声の土台の目覚ましを同期的に済ませるようにし（無音のバッファをその場で流す）、「動いている表示なのに時計が止まっている」土台は検出して作り直すようにした。作り直しの時は土台だけでなく音の通り道（マスター音量など）も全部新しくなる。'],
  ['3.106','2026-11-30','まとめて9件。①音が無くなる問題を根本側で対策：音声の土台が止まった状態（iOSに割り込まれた interrupted 等）のまま起き上がれない時は、指で触れた瞬間に土台ごと作り直すようにした。再生系のボタンを押した時も必ず起こし直し、ループ再生中に作り直しが起きても拍とパターンは引き継いで続く。②指板の再生で、いま鳴っている弦が光るようにした（全弦・順番・アルペジオ・ループ・単音タップの全部。音と光は同じ時計で同期）。③ループ中に押弦を変えても音がブツッと切れないようにした：鳴っている音の余韻には一切触らず（消えるのは自然な減衰だけ）、新しい押弦は次に鳴る音から反映される。同じ弦が鳴らし直される時だけ、前の音が短い消音で自然に置き換わる。④全弦（ストラム）のデフォルトを、拍ごとの素直な「ジャーン」に変えた。あわせてストラムもパターン選択式にし、8分ストローク／余韻ジャーン（1小節に1回だけ鳴らして余韻を聞く）／ポケット（スウィング8分の後ノリ）を追加。「Teen Spirit型」は実曲のリフの刻み（アクセントのヒットの間にミュートの空ピックが入る16分のドライヴ）に作り直して「Teen Spirit風」とした。⑤アルペジオのパターンに基本形（上行・下行・往復）を追加。⑥「順番」もループできるようにした。あわせてループのトグルは押す順番に依存しなくなった：モードを押した後でループをONにすればそのモードのループがその場で始まり、OFFにすれば今の周回が終わる所で止まる。⑦図鑑の入口に3つのタブを追加：「関連」（みんなの関連アーティストを、挙げられている人数が多い順に。登録済みはカード、未登録はタップで追加リクエスト・長押しで♫）、「ジャンル」（ジャンルを選ぶとそのアーティストのカード一覧）、「年代」（活動開始の年代で潜れる）。⑧メンバーのカードをタップすると、そのメンバーの詳細ページが開くようにした（写真・役割・所属アーティストのカード・その人自身が図鑑に登録されていればそのページへの導線）。⑨アーティスト詳細の「関係」タブに「影響を受けた」「影響を与えた」のグループを追加できるようにした（データの受け入れと表示の器を用意。データ投入は次便）。'],
