@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.133">
+<meta name="app-version" content="3.134">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -314,7 +314,13 @@ input[type=range]::-moz-range-thumb{ width:22px; height:22px; border-radius:50%;
 /* v3.133: track rows wear the card frame — the .card/.ntcard
    language (panel ground, 1px line border, 14px radius) —
    instead of the bare bottom rule. */
-.grow2.framed{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin-bottom:8px; }
+/* v3.134: the framed rows run compact — slimmer padding and
+   gaps, and the ♫ / ＋ / ✓ controls shrink to the row's own
+   height instead of the 44px button default. The frame
+   itself (border + radius) is unchanged. */
+.grow2.framed{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:6px 10px; margin-bottom:6px; }
+.grow2.framed .btn.small{ min-height:30px; min-width:30px; padding:2px 9px; }
+.grow2.framed .ppill{ min-height:28px; padding:2px 9px; font-size:.95em; }
 /* v3.133: a requested track's ＋ turns into a ✓ in the same
    button frame, in the queued sky. */
 .btn.small.trkck{ color:var(--sky); border-color:var(--sky); display:inline-flex; align-items:center; justify-content:center; cursor:default; }
@@ -1486,7 +1492,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.133';
+const APP_VERSION='3.134';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4345,6 +4351,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.134','2026-11-30','曲の行をコンパクトにした：枠はそのままに、行の余白とボタンを小さくして詰めて並ぶようにした'],
  ['3.133','2026-11-30','通知の全開封を直した：「通知」「更新履歴」のピルを2回続けて押すと、その側が全部開封済みになる\nアーティストページのアルバム詳細にも全曲リストを付けた：図鑑のアーティストページから開くアルバムでも、収録曲が全部出る\n曲リストのカードに大きさ切替を付けた：アーティストとアルバムのカードは、図鑑と同じ切替で大きさを変えられる。大きさは図鑑と共通で覚えている\n曲の行に枠を付けた：アルバムの中の曲の行が、カードと同じ枠で並ぶ\n曲の行にキーとBPMを書いた：登録済みの曲は、行にキーとBPMが出る\nリクエスト済みの表示を✓にした：＋を押してリクエストを送ると、その場で✓に切り替わる'],
  ['3.132','2026-11-30','アルバム詳細に全曲リストを追加：収録曲のデータがあるアルバムでは、詳細に全曲が並ぶ。各曲の♫で Apple Music のその曲へ飛び（行き先は開いた時点で解決しておき、一致が確認できた時だけ直接開く）、右端の＋でその曲を「弾きたい曲」としてリクエストできる。リクエストを送ると＋は✓に切り替わり、弾くタブにある曲は「登録済み」の表示になる\n曲リストを図鑑と同じ形の木にした：弾くタブの曲リストは、図鑑と同じアーティストカードから潜っていく形。開くとその人のアルバム、さらに開くと曲の行が出る。出るのは弾く用に登録済みの曲だけで、行の右端の♫でその曲の Apple Music へ飛び、行をタップすると譜面が開く\nリクエストのファイルを守る直し：ファイルの形が想定と違っても、空と誤認してリクエスト履歴を上書きしないようにした'],
  ['3.131','2026-11-30','設定ボタンの出し方を元に戻した：前回付けた常時表示の帯は取りやめ。曲ページの一番上では譜面の上の設定が見えているので何も出さず、下にスクロールして上の設定が見えなくなった時だけ、右側に「設定」のタブが出るようにした\n調節バーを設定の中へ移した：自動スクロールの速度バーは浮かせておくのをやめ、設定を開いた中（モード切替の下）に収めた。デフォルトモードの時だけ出る\n「再生」を削除した：曲ページの「▶ 再生」ボタンと、アプリが鳴らしながら譜面が流れる再生モード自体を無くした。自動スクロールは今までどおり残っている\n速度のレンジを遅くした：調節バーの一番速い段を、今までの真ん中の速さに合わせた。下の段も合わせて全体に遅くなっている。バーの段の位置の意味は今までと同じで、真ん中が開いた時の速さ'],
