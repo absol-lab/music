@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.116">
+<meta name="app-version" content="3.117">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -144,6 +144,11 @@ input,textarea,select{ font-size:16px; }
 .searchclear.hidden{ display:none; }
 .reqfoot{ max-width:420px; margin:20px auto 6px; text-align:center; }
 .reqbtn{ width:100%; min-height:56px; margin-top:10px; font-size:.95em; }
+/* v3.117: the search request row in its waiting state — the
+   same sky-blue border language as a queued similar chip
+   (.tagchip.queued): the request is filed, no button, no
+   re-send. */
+.reqqueued{ border:1px solid var(--sky); border-radius:14px; padding:13px 14px; margin-top:10px; font-size:.9em; color:var(--sub); }
 .chiprow{ display:flex; gap:7px; flex-wrap:wrap; margin:8px 0 4px; }
 /* v3.76: slim filter rows — one horizontally scrolling line of small
    chips instead of several wrapped rows of 44px pills, so the first
@@ -1313,7 +1318,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.116';
+const APP_VERSION='3.117';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -2180,16 +2185,47 @@ function syncArtClear(){ const b=$('artqx'); if(!b || !b.classList) return; b.cl
 function clearArtQuery(){ const inp=$('artq'); artQuery=''; if(inp) inp.value=''; refreshArtResults(); syncArtClear(); viewScrollTo(0); if(inp) inp.focus({preventScroll:true}); }
 function artGridHtml(){ const toks=artQueryToks(); const all=artPop(); const list=all.filter(a=>artistMatchesQuery(a, toks)); if(!list.length){ if(!all.length && !toks.length) return '<div class="note">まだ誰も登録されていません。追加したい人は、上の検索欄に名前を入れるとそのままリクエストできます。</div>'; return ''; } return artistTiles(artSorted(list)); }
 function artAlbumHtml(){ const toks=artQueryToks(); if(!toks.length) return ''; const list=CATALOG.filter(c=>hayToksMatch(normSearch(c[1]+' '+c[2]), toks)); if(!list.length) return ''; return '<div class="gseclbl">アルバム</div>'+albumRows(list); }
+/* v3.117: exact-name check for the search request row. The
+   query, folded by normSearch (v3.115), must EQUAL one of a
+   registered artist's name forms — name / name_latin /
+   name_native / name_kana / ALIASES — for the row to stay
+   hidden. Checked over ALL registered artists (allArtists),
+   not the region-filtered artPop(): an artist hidden by the
+   region facet is still registered, so the row must not
+   offer to request them again. */
+function artQueryExactNameHit(){
+  const raw=String(artQuery||'').trim();
+  const q=normSearch(raw);
+  if(!q) return false;
+  /* word order is not part of a name's identity (ウェイツ トム is
+     the same name as トム・ウェイツ), so the token multiset of
+     each name form is compared as well as the folded string. */
+  const splitToks=s=>String(s||'').split(/[\s　・･]+/).map(normSearch).filter(Boolean).sort().join(' ');
+  const qToks=splitToks(raw);
+  return allArtists().some(a=>{
+    const rec=artRecOf(a);
+    const names=[a[1], rec? (rec.name_latin||'') : '', rec? (rec.name_native||'') : '', rec? (rec.name_kana||'') : ''].concat(ALIASES[a[0]]||[]);
+    return names.some(n=>n && (normSearch(n)===q || splitToks(n)===qToks));
+  });
+}
 function artSuggestHtml(){
   const toks=artQueryToks(); if(!toks.length) return '';
   const hit=artPop().some(a=>artistMatchesQuery(a, toks));
-  if(hit) return '';
   let h='';
-  const q=normSearch(artQuery);
-  const cand=artPop().map(a=>{ const rec=artRecOf(a); const names=[a[1], rec? (rec.name_kana||'') : ''].concat(ALIASES[a[0]]||[]).filter(Boolean); return {a:a, d:Math.min.apply(null, names.map(n=>lev(q, normSearch(n))))}; })
-    .filter(x=>x.d<=Math.max(2, Math.floor(q.length/2))).sort((x,y)=>x.d-y.d).slice(0,3);
-  if(cand.length) h+='<div class="note">もしかして：</div><div class="chiprow">'+cand.map(x=>'<button class="tagchip" onclick="artQuery=\''+x.a[1]+'\';renderArtists()">'+esc(x.a[1])+'</button>').join('')+'</div>';
-  h+=reqPanelHtml();
+  if(!hit){
+    const q=normSearch(artQuery);
+    const cand=artPop().map(a=>{ const rec=artRecOf(a); const names=[a[1], rec? (rec.name_kana||'') : ''].concat(ALIASES[a[0]]||[]).filter(Boolean); return {a:a, d:Math.min.apply(null, names.map(n=>lev(q, normSearch(n))))}; })
+      .filter(x=>x.d<=Math.max(2, Math.floor(q.length/2))).sort((x,y)=>x.d-y.d).slice(0,3);
+    if(cand.length) h+='<div class="note">もしかして：</div><div class="chiprow">'+cand.map(x=>'<button class="tagchip" onclick="artQuery=\''+x.a[1]+'\';renderArtists()">'+esc(x.a[1])+'</button>').join('')+'</div>';
+  }
+  /* v3.117: the request row now shows whenever the query is
+     not an EXACT name match for a registered artist — a fuzzy
+     hit (the token-AND matcher landing on a near-miss, e.g.
+     "the internet" reaching Childish Gambino through an album
+     title) no longer suppresses it, and zero hits land here
+     as before. The row is not part of the 名 count, which is
+     computed separately in refreshArtResults. */
+  if(!artQueryExactNameHit()) h+=reqPanelHtml();
   return h;
 }
 /* v3.32: request panel folded into the encyclopedia search results.
@@ -2198,13 +2234,18 @@ function artSuggestHtml(){
 let reqSentKey='', reqErrKey='', reqErrMsg='', reqSending=false;
 /* v3.38: the not-found request UI is a centered footer block in the
    writer-zukan format. Submission mechanics are unchanged from v3.32
-   (submitRequestEntry('add', query, ''), same duplicate guard). */
+   (submitRequestEntry('add', query, ''), same duplicate guard).
+   v3.117: WHEN this panel renders is decided by artSuggestHtml
+   (any query without an exact registered-name match, fuzzy hits
+   or none). The already-filed state here is the queued row —
+   the .queued chips' sky-blue border (.reqqueued), no button,
+   so a pending name can never be sent twice from this row. */
 function reqPanelHtml(){
   const raw=artQuery.trim(); if(!raw) return '';
   const key=raw.toLowerCase();
   let body;
   if(reqSentKey===key) body='<div class="note">リクエストを送りました。登録されると、ここに表示されます。</div>';
-  else if(reqPendingFor(raw)) body='<div class="note">"'+esc(raw)+'" はリクエスト済みです（処理中）</div>';
+  else if(reqPendingFor(raw)) body='<div class="reqqueued">『'+esc(raw)+'』はリクエスト済みです</div>';
   else body='<div class="note">探している人が見つからない場合は</div>'
     +'<button class="btn primary reqbtn" onclick="sendSearchRequest()"'+(reqSending?' disabled':'')+'>'+(reqSending?'送信中…':'『'+esc(raw)+'』の登録を依頼する')+'</button>'
     +'<div class="note" style="margin-top:8px">名前を送ると Muse が調べて図鑑に登録します</div>'
@@ -3940,6 +3981,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.117','2026-11-30','検索から直接リクエストできるようにした：登録済みの名前と完全一致しない検索では、あいまいな結果が出ていても「登録を依頼する」行を出す。リクエスト済みの名前は水色の枠の行で順番待ちと分かるようにした'],
  ['3.116','2026-11-30','Apple Music から戻る時の白いページを消した：ジャケットや♫から飛んだ後、後ろにブラウザの白いページが残らなくなった\n更新履歴を読みやすくした：1件ずつ行を分けて、見出しを太字の金色で目立たせた。文章も短く書き直した'],
  ['3.115','2026-11-30','図鑑の検索が賢くなった：ひらがな・カタカナ・表記ゆれ・ローマ字でも当たる。探す範囲も作品名やメンバー名まで広げた\nボタンやタブでコピーの吹き出しが出なくなった：読み物の文章と入力する面は今までどおり選択できる\n水色の枠のチップで長押しの♫が出ない問題を直した'],
  ['3.114','2026-11-30','関連チップの「順番待ち」の文字を消した：代わりに枠の色で分かるようにした（登録済みは金、リクエスト済みは水色）'],
