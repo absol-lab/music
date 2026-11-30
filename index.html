@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.118">
+<meta name="app-version" content="3.119">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -67,7 +67,7 @@ main{ display:block; width:100%; padding:12px 14px 24px; max-width:640px; margin
    badge's fade-in the one deliberate exception at 1.9s).
    transform/opacity only, so nothing here can reflow a layout or
    heat up the phone. */
-.tagchip,.cetab,.ntpill,.secchip,.candchip{ transition:background-color var(--mot) var(--ease), color var(--mot) var(--ease), border-color var(--mot) var(--ease); }
+.tagchip,.cetab,.ntpill,.secchip,.candchip,.chartchip{ transition:background-color var(--mot) var(--ease), color var(--mot) var(--ease), border-color var(--mot) var(--ease); }
 @keyframes popIn{ from{ opacity:0; transform:translateY(6px) scale(.97);} to{ opacity:1; transform:none;} }
 .lpmenu,.ctlpop{ animation:popIn var(--mot) var(--ease); }
 @keyframes sheetUp{ from{ opacity:.3; transform:translateY(26px);} to{ opacity:1; transform:none;} }
@@ -556,8 +556,13 @@ button.backbtn{ background:var(--bg); border:1.5px solid var(--line); border-rad
    pill's box and centre can never move when the selection changes. The
    10px label size (same as the bottom nav) is what lets the longest
    label, コードの見つけ方, fit its quarter at phone width. */
-.codetabs{ display:flex; gap:5px; margin-top:8px; }
-.codetabs button{ flex:1 1 0; min-width:0; appearance:none; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:999px; padding:8px 2px; min-height:36px; font-size:10px; letter-spacing:-.02em; font-weight:700; white-space:nowrap; cursor:pointer; font-family:inherit; }
+/* v3.119: pills are sized by their label (flex:none) and the row
+   scrolls sideways if it ever outgrows the screen — an equal-
+   split row squeezed the long 「コードの見つけ方」 label out of
+   its pill and over its neighbour. */
+.codetabs{ display:flex; gap:5px; margin-top:8px; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+.codetabs::-webkit-scrollbar{ display:none; }
+.codetabs button{ flex:none; appearance:none; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:999px; padding:8px 12px; min-height:36px; font-size:10px; letter-spacing:-.02em; font-weight:700; white-space:nowrap; cursor:pointer; font-family:inherit; }
 .codetabs button.on{ background:var(--acc); border-color:var(--acc); color:#1c1508; }
 .dpager{ display:flex; overflow-x:hidden; overflow-y:hidden; align-items:flex-start; scrollbar-width:none; overscroll-behavior-x:contain; margin-top:2px; }
 .dpager::-webkit-scrollbar{ display:none; }
@@ -1208,13 +1213,17 @@ button, #nav, #nav *, .fretboard, .fretboard *,
    the right edge of the code view (a sibling of #codeWrap inside
    .songroot, so it never scrolls with the grid). Its top is set
    by layoutCodeWrap to match the wrap's top (just under the
-   pills); its bottom matches the wrap's (above the bottom nav).
-   The 12 round buttons spread over the rail's height; if a very
-   short screen cannot fit them, the rail alone scrolls. The
-   selected button keeps the .tagchip.on gold highlight. */
-.chartrail{ position:absolute; right:14px; top:120px; bottom:77px; width:42px; z-index:6; display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:4px; overflow-y:auto; padding:2px 0; box-sizing:border-box; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
-.chartrail::-webkit-scrollbar{ display:none; }
-.chartrail .chartchip{ flex:none; width:40px; height:40px; min-height:40px; padding:0; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:.78em; }
+   pills).
+   v3.119: the rail is ONE tall pill, not 12 separate round
+   buttons — a single rounded frame in the pill parts' own
+   language (1px var(--line) border, var(--panel2) ground,
+   999px radius), about half the screen tall, with the 12 roots
+   as borderless segments sharing its height evenly. The
+   selected segment takes the pill tabs' gold face (var(--acc)),
+   clipped to the pill's shape by overflow:hidden. */
+.chartrail{ position:absolute; right:14px; top:120px; height:50vh; width:44px; z-index:6; display:flex; flex-direction:column; border:1px solid var(--line); background:var(--panel2); border-radius:999px; overflow:hidden; box-sizing:border-box; }
+.chartrail .chartchip{ flex:1 1 0; min-height:0; appearance:none; border:none; background:transparent; color:var(--tx); padding:0; display:flex; align-items:center; justify-content:center; font-size:.78em; font-weight:700; cursor:pointer; font-family:inherit; }
+.chartrail .chartchip.on{ background:var(--acc); color:#1c1508; }
 /* the chart body keeps clear of the rail (rail spans 14..56px
    from the right edge; the wrap's own padding ends at 26px). */
 .chartbody{ padding-right:38px; box-sizing:border-box; }
@@ -1330,7 +1339,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.118';
+const APP_VERSION='3.119';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -3993,7 +4002,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
- ['3.118','2026-11-30','コード表のルート選択を右端の縦レールに移した：表をスクロールしても右側に固定され、選んでいる音は今までどおり金色に光る'],
+ ['3.119','2026-11-30','ルート選択を1本の縦ピルにした：バラバラの丸ボタンをやめて繋げた。長さは画面の半分ほどで、選んでいる音は金色に光る\nフィールを逆引きに移した：スウィングと後ノリの設定は、指板の再生ボタンの下で変えられる\nピルの文字はみ出しを直した：コード画面のピルが文字の長さに合う幅になり、「コードの見つけ方」が隣に重ならなくなった'],
  ['3.117','2026-11-30','検索から直接リクエストできるようにした：登録済みの名前と完全一致しない検索では、あいまいな結果が出ていても「登録を依頼する」行を出す。リクエスト済みの名前は水色の枠の行で順番待ちと分かるようにした'],
  ['3.116','2026-11-30','Apple Music から戻る時の白いページを消した：ジャケットや♫から飛んだ後、後ろにブラウザの白いページが残らなくなった\n更新履歴を読みやすくした：1件ずつ行を分けて、見出しを太字の金色で目立たせた。文章も短く書き直した'],
  ['3.115','2026-11-30','図鑑の検索が賢くなった：ひらがな・カタカナ・表記ゆれ・ローマ字でも当たる。探す範囲も作品名やメンバー名まで広げた\nボタンやタブでコピーの吹き出しが出なくなった：読み物の文章と入力する面は今までどおり選択できる\n水色の枠のチップで長押しの♫が出ない問題を直した'],
@@ -5597,7 +5606,7 @@ let codeTab='chart';
    The swing / layback that used to be baked into the sequence
    grid are the user's to set there; out of the box they are
    OFF (fully straight). See feelCfg / fbSlotTime. */
-const CODE_TABS=[['chart','コード表'],['rev','逆引き'],['howto','コードの見つけ方'],['drill','コード練習'],['feel','フィール']];
+const CODE_TABS=[['chart','コード表'],['rev','逆引き'],['howto','コードの見つけ方'],['drill','コード練習']];
 /* v3.111: コード is a main view (its own #v-code section, the
    nav pill right of 弾く). Entering it never touches #v-play:
    a song open there — edit mode, unsaved changes, sheet scroll
@@ -5636,6 +5645,10 @@ function layoutCodeWrap(){
 }
 function renderCodePage(){
   const el=$('v-code'); if(!el) return;
+  /* v3.119: 'feel' left CODE_TABS (the settings moved into the
+     逆引き tab) — a stashed place restore may still carry it;
+     fall back to the chart tab rather than rendering nothing. */
+  if(!CODE_TABS.some(t=>t[0]===codeTab)) codeTab='chart';
   lockSongOverlay($('v-code'));
   /* v3.97: leaving the reverse tab stops its board playback —
      a loop must never keep sounding with no stop button on
@@ -5654,13 +5667,14 @@ function renderCodePage(){
   else if(codeTab==='rev') h+=revPanelHTML();
   else if(codeTab==='howto') h+=howtoPanelHTML();
   else if(codeTab==='drill') h+=drillPanelHTML();
-  else if(codeTab==='feel') h+=feelPanelHTML();
   h+='</div>';
   /* v3.118: on the chart tab the root selector rides OUTSIDE the
      scrolling wrap, as a fixed rail on the right edge of the
-     view (see .chartrail). Rendered only for the chart tab. */
+     view (see .chartrail). Rendered only for the chart tab.
+     v3.119: the rail's buttons are borderless segments of the
+     single pill container — no tagchip class, no own frame. */
   if(codeTab==='chart') h+='<div class="chartrail" id="chartRail">'
-    +NOTES.map((n,i)=>'<button class="tagchip chartchip'+(i===chartRoot?' on':'')+'" onclick="chartSelRoot('+i+')">'+n+'</button>').join('')
+    +NOTES.map((n,i)=>'<button class="chartchip'+(i===chartRoot?' on':'')+'" onclick="chartSelRoot('+i+')">'+n+'</button>').join('')
     +'</div>';
   h+='</div>';
   el.innerHTML=h;
@@ -5669,14 +5683,19 @@ function renderCodePage(){
   if(window.requestAnimationFrame) requestAnimationFrame(()=>{ layoutCodeWrap(); fbFitLockApply(); }); else { layoutCodeWrap(); fbFitLockApply(); }
   scheduleOverlayLayout();
 }
-/* フィール tab (v3.111): the groove settings. Swing (on/off +
-   amount) and layback are the parameters that used to be baked
-   into the sequence grid; they live here now, start fully
-   straight (OFF / 0ms), persist across launches, and are read
+/* フィール settings (v3.111 as a コード tab; v3.119 moved into
+   the 逆引き tab, right under its play row — the settings are
+   playback feel, so they sit with the board's playback controls
+   instead of among the code tools). Swing (on/off + amount) and
+   layback are the parameters that used to be baked into the
+   sequence grid; they start fully straight (OFF / 0ms), persist
+   across launches (localStorage music.feel.v1), and are read
    live by fbSlotTime — a change lands on the next bar of a
    playing 順番 / アルペジオ / ポケット. The strum family
    never reads them: デフォルト is always on the beat. The
-   controls are the app's own (.btn.small toggles, .stepper). */
+   controls are the app's own (.btn.small toggles, .stepper).
+   Only the placement moved in v3.119; values, storage and the
+   fbSlotTime application point are untouched. */
 function feelPanelHTML(){
   const sw=feelCfg.swingOn;
   return '<div class="card feelcard">'
@@ -5718,6 +5737,9 @@ function revPanelHTML(){
      row — it was silent before; by the user's direction it plays
      now, loop toggle included, same rules on both boards. */
   h+='<div class="fbplayrow"><div class="fbpgrid"><div class="fbpgrp"><button class="btn small" onclick="fbPlayAll(\'rc\')">全弦</button><select class="arpsel" id="rcStrumSel" onchange="fbStrumSelect(\'rc\', this.value)" aria-label="ストラムのパターン">'+fbStrumOptions('rc')+'</select></div><div class="fbpgrp"><button class="btn small" onclick="fbPlayArp(\'rc\')">アルペジオ</button><select class="arpsel" id="rcArpSel" onchange="fbArpSelect(\'rc\', this.value)" aria-label="アルペジオのパターン">'+FB_ARP_PATTERNS.map(p=>'<option value="'+esc(p.name)+'"'+(p.name===fbPbState.rc.pat? ' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select></div><button class="btn small" onclick="fbPlayOrder(\'rc\')">順番</button><div class="fbpgrp"><button class="btn small grow'+(fbPbState.rc.loop? ' on':'')+'" id="rcLoopBtn" onclick="fbToggleLoop(\'rc\')">ループ</button><button class="btn small grow" onclick="fbClear(\'rc\')">クリア</button></div></div></div>';
+  /* v3.119: the feel settings (swing / layback) live here now,
+     directly under the play row they shape. */
+  h+=feelPanelHTML();
   h+='<div id="rcResult"></div>';  return h;
 }
 /* コードの見つけ方 tab: the old コード進行の割り出し方 page body, plus the
