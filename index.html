@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.128">
+<meta name="app-version" content="3.129">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -861,6 +861,11 @@ h3.subhead:first-child{ margin-top:8px; }
    settings button. layoutSheetWrap() sets the stack's top (and
    the popup's top below it); the tops here are pre-layout fallbacks. */
 .ctlstack{ position:fixed; top:calc(env(safe-area-inset-top, 0px) + 128px); right:14px; z-index:27; display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+/* v3.129: the 5-step speed bar is back in the stack (default
+   scroll mode only — see playSetScrollMode). The part is the
+   v3.110–v3.123 original, restored as it was. */
+.scrollfloat{ background:rgba(30,26,23,.92); border:1px solid var(--line); border-radius:999px; padding:6px 10px; box-shadow:0 4px 14px rgba(0,0,0,.45); display:flex; align-items:center; }
+.scrollfloat input[type=range]{ accent-color:#d8a24a; width:104px; margin:0; }
 .ctlfloat{ appearance:none; border:1px solid var(--acc); background:rgba(30,26,23,.92); color:var(--acc); border-radius:999px; padding:5px 11px; min-height:28px; font-size:.74em; font-weight:700; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.45); font-family:inherit; }
 /* v3.127: the playback button wears the app's active state
    (gold fill) while the song is sounding. */
@@ -1479,7 +1484,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.128';
+const APP_VERSION='3.129';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4203,6 +4208,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.129','2026-11-30','文字を入力している途中でキーボードが勝手に閉じる問題を直した：下書きも検索も、入力中は裏の同期で画面が作り直されないようにした。作り直しは入力が終わってからまとめて効く\n自動スクロールにモード切替を追加：設定から「デフォルト」と「BPMに合わせる」を選べる。デフォルトは元の一定速度で、5段階の調節バーも戻した。BPM の方は今までどおり曲の速さで流れる\n曲ページの右上のボタンが譜面に被らなくなった：「再生」と「設定」のボタン専用の帯を譜面の上に確保して、どれだけスクロールしても中身の上に重ならないようにした'],
  ['3.128','2026-11-30','一部のコードが編集も移動もできなくなる不具合を根本から修正：同期でデータが差し替わっても、開いている譜面が古いまま残ってしまうことがあり、その部分のコードが反応しなくなっていた。データが変わったら譜面も必ず作り直すようにした\nコードの下への挿入が効かなくなっていたのを復旧：同じ原因で、＋タブや長押しメニューの「後ろに追加」などの挿入の入口も反応しなくなっていた\n歌詞を改行で分けたとき、コードが全部後ろの行に付いてしまう問題を修正：コードは全部、頭の方の行に残るようにした\n分けた行を元に戻せるようにした：行の余白をタップして出るパネルに「前の行とつなぐ」を追加。分けてから戻すと、歌詞もコードも元通りになる\n再生モードのタイミングを検証：音・光る行・スクロールが1つの流れから出ていること、一時停止して再開してもずれないことを確認した'],
  ['3.127','2026-11-30','再生モードを追加：曲のページで「再生」を押すと、アプリがコードを鳴らしながら譜面が流れ、今の行が光る。速さは曲の BPM そのまま\n実測の時刻で進む行に対応：曲データに実測の開始時刻が入っている行は、その時刻ぴったりに鳴って光る。入っていない行は BPM の計算でつなぐ'],
  ['3.126','2026-11-30','ドラッグした元のマスに空きタブが出るようになった：コードをドラッグすると、元のマスが空きタブの表示に切り替わる。名前だけが残って見えることがなくなった\n「自動スクロール中」の表示が下のタブと被らなくなった：表示の位置をタブの真上にずらした\n自動スクロールがイントロで速く進む問題を直した：歌詞のないコードだけの行（Bm の繰り返しのような行）は、行の幅いっぱいの4小節分の長さで流れるようになった\nN.C. を含む行が小節の行として表示されるようになった：『二限の窓』のイントロも他の行と同じコード図のマスで並び、N.C. のマスは文字だけで出る'],
@@ -5408,7 +5414,65 @@ function effectiveScrollSpeed(){ return playState.scrollSpeed*(playState.speedPc
    Reopening the song derives it again — which is also how
    a BPM edit follows through, since saving the editor
    reopens the song. */
+/* ================= v3.129: the silent auto-scroll has two
+   modes =================
+   Switched in the song page's 設定 popup, kept on the device
+   (localStorage music.scrollmode.v1):
+   - 'default': the ORIGINAL auto-scroll — one uniform speed
+     (playState.scrollSpeed) set on the 5-step bar in the
+     floating stack. The bar is the v3.110 part (5 detents,
+     18/27/36/52/72, middle = the long-standing 36), restored
+     exactly as it stood until v3.124 removed it.
+   - 'bpm': the v3.122–v3.126 form — a per-line plan from the
+     song's BPM (repeats counted), no bar (the user's v3.124
+     word). Songs without a BPM fall back to the uniform speed.
+   Unset means 'default' — the user's word: 「デフォルトは
+   最初につけてたやつ」. Playback mode (v3.127, the sounding
+   one) is NOT behind this switch: it always walks its
+   timeline. The switch governs the silent scroll only, and
+   scrollStep reads the mode every frame, so a switch lands
+   mid-scroll, on the next frame. */
+const LS_SCROLL_MODE='music.scrollmode.v1';
+let scrollMode=(storeGet(LS_SCROLL_MODE)==='bpm')? 'bpm' : 'default';
+/* v3.110: the speed bar is a 5-detent switch, not a free
+   slider — 遅い / やや遅い / 普通 / やや速い / 速い. The top
+   step (72) sits far below the old free-slider maximum
+   (120), which ran away; the middle step is 36, exactly the
+   long-standing default, so the resting feel is unchanged.
+   playState.scrollSpeed keeps holding px/s — only the bar's
+   mapping changed. (Restored verbatim in v3.129.) */
+const SCROLL_SPD_STEPS=[18,27,36,52,72];
+function scrollSpdStepIdx(v){
+  let best=0, bd=1e9;
+  SCROLL_SPD_STEPS.forEach((s,i)=>{ const d=Math.abs(s-(+v||36)); if(d<bd){ bd=d; best=i; } });
+  return best;
+}
+function playSetScrollSpeedStep(i){
+  const idx=Math.max(0, Math.min(SCROLL_SPD_STEPS.length-1, Math.round(+i||0)));
+  playState.scrollSpeed=SCROLL_SPD_STEPS[idx];
+}
+function playSetScrollMode(m){
+  const nm=(m==='bpm')? 'bpm' : 'default';
+  if(nm===scrollMode) return;
+  scrollMode=nm;
+  storeSet(LS_SCROLL_MODE, scrollMode);
+  /* drop any plan the other mode built — scrollPlanEnsure
+     re-derives under the new mode, and in default mode it
+     stays out entirely (see its gate). */
+  scrollPlan=null; scrollPlanSig='';
+  applyBpmScrollSpeed();
+  /* rebuild the sheet chrome: the bar exists only in default
+     mode, and the popup's pills carry the new selection.
+     renderSong preserves the scroll position and the running
+     scroll (see its restoreScroll), so this is safe mid-scroll. */
+  renderSong();
+}
 function applyBpmScrollSpeed(){
+  /* v3.129: the derivation belongs to bpm mode. In default
+     mode the speed is the bar's detent — snap whatever value
+     is current (an open reset, a leftover derived speed) to
+     the nearest detent so the bar and the speed agree. */
+  if(scrollMode!=='bpm'){ playState.scrollSpeed=SCROLL_SPD_STEPS[scrollSpdStepIdx(playState.scrollSpeed)]; return; }
   const s=playState.openId? playSongById(playState.openId) : null;
   const bpm=s? (+s.bpm||0) : 0;
   if(!(bpm>0)) return;
@@ -5527,6 +5591,11 @@ function buildScrollPlan(){
   return plan;
 }
 function scrollPlanEnsure(){
+  /* v3.129: the plan exists only in bpm scroll mode. In
+     default mode the uniform bar speed rules, and the plan
+     machinery stays out (a stale plan from before a mode
+     switch must never leak into the default scroll). */
+  if(scrollMode!=='bpm'){ scrollPlan=null; return null; }
   const wrap=$('sheetWrap'); if(!wrap){ scrollPlan=null; scrollPlanSig=''; return null; }
   const song=playState.openId? playSongById(playState.openId) : null;
   const sig=playState.openId+'|'+(song? (+song.bpm||0) : 0)+'|'+wrap.scrollHeight+'|'+playState.font+'|'+(playState.chordEdit? 1:0);
@@ -7259,15 +7328,28 @@ function layoutSheetWrap(){
   const stack=$('ctlStack');
   const pop=$('ctlPop');
   const vp=$('v-play'), head=document.querySelector('.songhead');
-  if(!vp || !head){ wrap.style.top='120px'; if(stack) stack.style.top='128px'; if(pop) pop.style.top='208px'; if(keepY && wrap.scrollTop!==keepY) wrap.scrollTop=keepY; return; }
+  /* v3.129: the floating stack （再生 / 設定, plus the speed
+     bar in default scroll mode) gets a band of its own between
+     the head and the sheet: the stack sits in the band and the
+     scroller starts BELOW it, so the buttons can never lie
+     over sheet content — not at the top, not mid-scroll, at
+     any scroll position. Before, the stack floated 8px into
+     the scroller's area and the first rows slid under it (the
+     user's report: even scrolled fully up, 設定 and 再生 sat
+     on top of the sheet). The popup still opens under the
+     stack, over the sheet's top — a popup is transient by
+     nature, and its anchor math is unchanged relative to the
+     stack. */
+  const stackH=stack? (stack.offsetHeight||30) : 0;
+  if(!vp || !head){ if(stack) stack.style.top='122px'; wrap.style.top=(122 + stackH + 8)+'px'; if(pop) pop.style.top=(122 + stackH + 6)+'px'; if(keepY && wrap.scrollTop!==keepY) wrap.scrollTop=keepY; return; }
   const vr=vp.getBoundingClientRect(), hr=head.getBoundingClientRect();
   /* v3.48: clamp to the head's layout height (offsetTop/offsetHeight are
      transform-independent) so a stale mid-transition rect can never pull
      the scroller up over the head and clip the first segment. */
   const topPx=Math.max(Math.round(hr.bottom - vr.top + 6), (head.offsetTop||0) + (head.offsetHeight||0) + 6);
-  wrap.style.top=topPx+'px';
-  if(stack) stack.style.top=(topPx + 8)+'px';
-  if(pop){ const sh=stack? (stack.offsetHeight||0) : 0; pop.style.top=(topPx + 8 + (sh||30) + 6)+'px'; }
+  if(stack) stack.style.top=topPx+'px';
+  wrap.style.top=(topPx + stackH + 8)+'px';
+  if(pop) pop.style.top=(topPx + stackH + 6)+'px';
   if(keepY && wrap.scrollTop!==keepY) wrap.scrollTop=keepY;
 }
 window.addEventListener('resize', layoutSongOverlay);
@@ -7571,6 +7653,11 @@ function renderSong(){
   h+='<button class="editfab'+(playState.chordEdit?' on':'')+'" id="editFab" onclick="playToggleChordEdit()" aria-label="コード編集"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></button>';
   h+='</div>';
   h+='<div class="ctlstack" id="ctlStack">'
+    /* v3.129: the 5-step speed bar rides the stack again, in
+       the default scroll mode only (bpm mode has no bar —
+       see playSetScrollMode). The markup is the v3.110–v3.123
+       original. */
+    +(scrollMode==='default'? '<div class="scrollfloat"><input type="range" min="0" max="4" step="1" value="'+scrollSpdStepIdx(playState.scrollSpeed)+'" oninput="playSetScrollSpeedStep(this.value)" aria-label="スクロール速度"></div>' : '')
     /* v3.127: playback mode's one button, above 設定 in the
        floating stack so it stays reachable while playing. */
     +'<button class="ctlfloat" id="pmBtn" onclick="pmToggle()">'+(pm.on? (pm.paused? '▶ 再開' : '❚❚ 一時停止') : '▶ 再生')+'</button>'
@@ -7579,6 +7666,10 @@ function renderSong(){
   h+='<div class="ctlpop'+(ctlPopOpen?'':' off')+'" id="ctlPop">'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">カポ</span><span class="pstep"><button onclick="playAdjCapo(-1)">−</button><span class="pv"><b>'+playState.capo+'</b></span><button onclick="playAdjCapo(1)">＋</button></span></div>'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">かんたん</span><button class="ppill'+(playState.easy?' on':'')+'" onclick="playToggleEasy()">かんたん</button></div>'
+    /* v3.129: the silent auto-scroll's mode switch (see
+       playSetScrollMode). デフォルト = the original uniform
+       scroll with the 5-step bar; BPM = the per-line plan. */
+    +'<div class="ctlpop-row"><span class="ctlpop-lbl">スクロール</span><span><button class="ppill'+(scrollMode==='default'?' on':'')+'" onclick="playSetScrollMode(\'default\')">デフォルト</button> <button class="ppill'+(scrollMode==='bpm'?' on':'')+'" onclick="playSetScrollMode(\'bpm\')">BPM</button></span></div>'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">原曲キー</span><button class="ppill" onclick="playOpenKeyPicker()">'+esc(song.key||'-')+'</button></div>'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">Apple Music</span><a class="ppill ambtn" href="'+esc(playAmUrl(song))+'" aria-label="Apple Musicで開く">♫</a></div>'
     /* v3.111: an own song's 編集 / 削除 live here now — they
@@ -10973,6 +11064,76 @@ function relaySaveAndTest(){
     .catch(e=>{ const cst=$('relaystat')||st; if(cst) cst.textContent='接続に失敗しました：'+((e&&e.message)||e); });
 }
 function relayClear(){ relayDraft=null; storeDel(LS_RELAY); syncStatus='disconnected'; renderSyncStatus(); renderSet(); }
+/* ================= v3.129: a text edit in progress is never
+   interrupted by a background re-render =================
+   The bug (the user's video, 作詞 tab): typing in a draft fired
+   saveLocal() on every input, saveLocal schedules a sync ~1.5s
+   later, and syncNow ended by rebuilding views — renderPlay()
+   whenever playState.mode was 'list'. But the 作詞 / 作曲 tabs
+   ARE mode 'list' (playTab carries the sub-tab), so the guard
+   written for the song sheet in v3.33 never covered them: the
+   sync rebuilt #v-play's innerHTML, the focused <textarea>
+   ceased to exist, and iOS closed the keyboard mid-sentence.
+   renderArtists() had the same shape — it rebuilds #v-art
+   including the search input — and the update reload could
+   land on top of an edit the same way. The fix is one rule,
+   applied generally, not per screen:
+     While a text input (input / textarea / select /
+     contenteditable) holds focus — or an IME composition is
+     running — NO background re-render runs. Renders that a
+     sync wants are queued by key and flushed once editing
+     ends (focusout, composition end); saves themselves never
+     touch the DOM (lyricDraftInput & friends already only
+     write data + saveLocal), so nothing is lost by waiting.
+   The v3.128 song-sheet rebuild joins the same deferral via
+   songSheetStale (see syncNow), and the deferred flush below
+   discharges it. Range / checkbox / radio inputs are NOT text
+   editing: a slider drag must not stall background renders. */
+let imeComposing=false;
+let deferredRenders=[];
+let deferredFlushTimer=null;
+function isTextEditing(){
+  if(imeComposing) return true;
+  const a=(typeof document!=='undefined')? document.activeElement : null;
+  if(!a) return false;
+  if(a.isContentEditable) return true;
+  const t=String(a.tagName||'').toLowerCase();
+  if(t==='textarea' || t==='select') return true;
+  if(t==='input'){
+    const ty=String(a.type||'text').toLowerCase();
+    return ['text','search','url','tel','email','password','number',''].indexOf(ty)>=0;
+  }
+  return false;
+}
+function deferrableRender(key, fn){
+  if(isTextEditing()){
+    if(!deferredRenders.some(d=>d.key===key)) deferredRenders.push({key:key, fn:fn});
+    return false;
+  }
+  fn(); return true;
+}
+function scheduleDeferredFlush(){
+  if(deferredFlushTimer) return;
+  /* a beat of delay: a tap that blurs the field gets its click
+     first (the flush must not rebuild the tapped button out
+     from under the gesture), and a focus move field→field
+     settles — flushDeferredRenders re-checks isTextEditing()
+     and keeps the queue while another field holds focus. */
+  deferredFlushTimer=setTimeout(()=>{ deferredFlushTimer=null; flushDeferredRenders(); }, 300);
+}
+function flushDeferredRenders(){
+  if(isTextEditing()) return;
+  const q=deferredRenders; deferredRenders=[];
+  q.forEach(d=>{ try{ d.fn(); }catch(e){} });
+  if(typeof songSheetStale!=='undefined' && songSheetStale && typeof playState!=='undefined' && playState && playState.mode==='song' && playState.openId){
+    songSheetStale=false; try{ renderSong(); }catch(e){}
+  }
+}
+function initTextEditGuard(){
+  document.addEventListener('focusout', scheduleDeferredFlush);
+  document.addEventListener('compositionstart', ()=>{ imeComposing=true; }, true);
+  document.addEventListener('compositionend', ()=>{ imeComposing=false; scheduleDeferredFlush(); }, true);
+}
 /* v3.128: the open song sheet is a snapshot — every cell and
    slot bakes its (si, li, idx / pi, ti) address from the parse
    at render time, while every edit operation re-resolves that
@@ -11022,13 +11183,22 @@ async function syncNow(reason){
        the live data, or flag the rebuild for the end of the
        in-flight gesture. (See the note at songSheetStale.) */
     if(sigBefore!=null && openSongSrcSig()!==sigBefore){
-      const busy=!!chordDrag || (typeof lyricEditCtx!=='undefined' && lyricEditCtx && !lyricEditCtx.consumed);
+      /* v3.129: a text edit in progress counts as busy too —
+         the rebuild waits for the edit to end (the deferred
+         flush in flushDeferredRenders discharges the flag). */
+      const busy=!!chordDrag || (typeof lyricEditCtx!=='undefined' && lyricEditCtx && !lyricEditCtx.consumed) || isTextEditing();
       if(busy) songSheetStale=true;
       else { songSheetStale=false; try{ renderPlay(); }catch(e){} }
     }
     syncStatus='synced'; lastSyncAt=Date.now();
     flushReqOutbox(); /* v3.69: a completed sync is a retry trigger for queued requests */
-    renderRec(); renderArtists();
+    /* v3.129: these rebuilds are deferrable — while the user is
+       typing anywhere (a 作詞 draft, the 図鑑 search, a chord
+       name…), a background sync must not rebuild the view out
+       from under the field. The data layer above is already
+       merged either way; the paint lands when editing ends. */
+    deferrableRender('rec', ()=>{ renderRec(); });
+    deferrableRender('art', ()=>{ renderArtists(); });
     /* v3.33: background sync must never rebuild an open 弾く sub-view. The
        merge above already updated the data layer, but renderPlay() here used
        to rebuild the open song sheet (a fresh #sheetWrap starts at
@@ -11037,7 +11207,7 @@ async function syncNow(reason){
        "sheet jumps back to the top on its own" bug. The deferred views
        re-render when the user returns to them (backToPlayList etc.). */
     if(!(typeof playState!=='undefined' && playState && playState.mode && playState.mode!=='list')){
-      try{ if(typeof renderPlay==='function') renderPlay(); }catch(e){}
+      deferrableRender('play', ()=>{ renderPlay(); });
     }
   }catch(e){ syncStatus='error'; syncErr=(e&&e.message)||String(e); }
   syncRunning=false; renderSyncStatus();
@@ -11219,6 +11389,12 @@ function selfUpdate(fromFg){
       if(!m) return;
       const fetched=m[1];
       if(verCmp(fetched, APP_VERSION)<=0) return;
+      /* v3.129: never reload out from under a text edit in
+         progress — the check runs again on the next foreground
+         or pageshow and applies the update then. (Checked
+         BEFORE the one-shot guard below is set, so the update
+         is deferred, not swallowed.) */
+      if(isTextEditing()) return;
       let guarded=null;
       try{ guarded=sessionStorage.getItem('musicUpdTo'); }catch(e){}
       if(guarded===fetched) return;
@@ -11238,7 +11414,7 @@ function boot(){
      stays — no fade-out timer (see the #verBadge CSS note). */
   $('verBadge').textContent='v'+APP_VERSION;
   initHeaderFit(); /* v3.107: publish --hdrh (the fixed header's height) from the first frame */
-  applyUi(); renderBell(); initSwipe(); initSheetSwipe(); initChordDrag(); initSimChips(); initFbSlide();
+  applyUi(); renderBell(); initSwipe(); initSheetSwipe(); initChordDrag(); initSimChips(); initFbSlide(); initTextEditGuard();
   renderRec(); renderSet(); renderArtists(); renderSyncStatus(); try{ renderPlay(); }catch(e){}
   loadRequests(); /* v3.47: fetch requests at boot too, so the bell badge/panel can show completions (zukan-style notifications) */
   loadFeed(); /* v3.66: same cache-first pattern for the 読む feed */
