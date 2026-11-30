@@ -3,22 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.104">
+<meta name="app-version" content="3.105">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <style>
-:root{ --bg:#141210; --panel:#1e1a17; --panel2:#262019; --line:#3a332a; --tx:#ece5d8; --sub:#a99e8c; --acc:#d8a24a; --acc2:#7fb0a5; --red:#e5484d; --green:#46a758; }
+:root{ --bg:#141210; --panel:#1e1a17; --panel2:#262019; --line:#3a332a; --tx:#ece5d8; --sub:#a99e8c; --acc:#d8a24a; --acc2:#7fb0a5; --red:#e5484d; --green:#46a758; --ease:cubic-bezier(.22,.9,.28,1); --mot:.2s; }
 *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 html,body{ margin:0; padding:0; background:var(--bg); color:var(--tx); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; touch-action:manipulation; overscroll-behavior:none; }
 html{ height:100%; }
 /* v3.100: app shell — the page no longer scrolls as a document. body is a
    fixed-height flex column (header / main / #nav) and main is the only
    scroller, so the bottom nav is an in-flow row that can never float,
-   jump or cover content (see the #nav note for the root cause). */
-body{ height:100vh; height:100dvh; display:flex; flex-direction:column; overflow:hidden; }
+   jump or cover content (see the #nav note for the root cause).
+   v3.105: the shell's height no longer comes from 100dvh. Pixel-
+   measuring the user's screenshot (393x852pt screen): the bar's
+   bottom edge sat at 748pt with a 104pt dead band under it — the
+   shell had laid out ~792pt tall, i.e. 100dvh resolved ~60pt SHORT
+   of the visible screen in his webview state (a stale, chrome-
+   adjusted dvh after backgrounding / the update reload), while the
+   page canvas still painted the full screen behind it. The bar
+   floated on the phantom viewport and the scroller's last
+   screenful slid into the band the bar covers. The shell is now
+   position:fixed with inset:0 — a fixed box resolves against the
+   VISUAL viewport, so its bottom edge is the visible bottom edge
+   by construction, whatever dvh does. */
+body{ position:fixed; inset:0; display:flex; flex-direction:column; overflow:hidden; }
 #veil{ position:fixed; inset:0; background:#000; z-index:99; transition:opacity .6s ease; }
 header{ flex:none; position:sticky; top:0; z-index:20; background:rgba(20,18,16,.92); backdrop-filter:blur(8px); padding:calc(env(safe-area-inset-top, 0px) + 16px) 14px 8px; border-bottom:1px solid var(--line); }
 h1{ font-size:1.06em; margin:0; letter-spacing:.14em; font-weight:700; }
@@ -37,10 +49,28 @@ main{ flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:t
    already clear it. */
 .view{ display:none; touch-action:pan-y; padding-bottom:64px; }
 .view.on{ display:block; }
-.view.on.fwd{ animation:vinR .28s ease; }
-.view.on.bwd{ animation:vinL .28s ease; }
-@keyframes vinR{ from{ opacity:0; transform:translateX(44px);} to{ opacity:1; transform:none;} }
-@keyframes vinL{ from{ opacity:0; transform:translateX(-44px);} to{ opacity:1; transform:none;} }
+.view.on.fwd{ animation:vinR .26s var(--ease); }
+.view.on.bwd{ animation:vinL .26s var(--ease); }
+@keyframes vinR{ from{ opacity:0; transform:translateX(30px);} to{ opacity:1; transform:none;} }
+@keyframes vinL{ from{ opacity:0; transform:translateX(-30px);} to{ opacity:1; transform:none;} }
+/* v3.105: ONE motion language for the whole app (the user's
+   「全体的にぬるっと」 pass). Every animation/transition below —
+   and the ones edited in place elsewhere — runs on the shared
+   curve var(--ease) at the shared base duration var(--mot)
+   (200ms; views 260ms, the detail sheet 240ms, the version
+   badge's fade-in the one deliberate exception at 1.9s).
+   transform/opacity only, so nothing here can reflow a layout or
+   heat up the phone. */
+.tagchip,.cetab,.ntpill,.secchip,.candchip{ transition:background-color var(--mot) var(--ease), color var(--mot) var(--ease), border-color var(--mot) var(--ease); }
+@keyframes popIn{ from{ opacity:0; transform:translateY(6px) scale(.97);} to{ opacity:1; transform:none;} }
+.lpmenu,.ctlpop{ animation:popIn var(--mot) var(--ease); }
+@keyframes sheetUp{ from{ opacity:.3; transform:translateY(26px);} to{ opacity:1; transform:none;} }
+#dsheet.on #dcard{ animation:sheetUp .24s var(--ease); }
+@keyframes toastIn{ from{ opacity:0; transform:translate(-50%,8px);} to{ opacity:1; transform:translate(-50%,0);} }
+#toast.on{ animation:toastIn var(--mot) var(--ease); }
+@keyframes fadeIn{ from{ opacity:0;} to{ opacity:1;} }
+#bellpage.on,#feedpage.on{ animation:fadeIn var(--mot) var(--ease); }
+@media (prefers-reduced-motion: reduce){ *,*::before,*::after{ animation-duration:.01s !important; animation-delay:0s !important; transition-duration:.01s !important; } }
 .secttl{ font-size:1em; margin:16px 2px 8px; letter-spacing:.06em; }
 /* v3.78: the おすすめ head (title + pill tabs) sticks under the app
    header — the pills used to ride the window scroll and land at a
@@ -112,10 +142,11 @@ input.artq{ border-radius:999px; min-height:48px; padding:11px 50px 11px 16px; b
    the 図鑑 gets the accent on its border only — the fill stays the
    plain panel colour so it never reads as "selected" (.on). */
 .tagchip.reg{ border-color:var(--acc); }
-/* v3.102: an unregistered similar chip answers to a long-press (the
-   add-request menu), so the iOS text callout / selection must never
-   race the press. */
-.simchip{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+/* v3.102: a similar chip answers to a long-press, so the iOS text
+   callout / selection must never race the press.
+   v3.105: BOTH chip kinds are long-pressable now (the ♫ menu), so
+   the guard rides on the shared .simhold class. */
+.simhold{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
 /* timeline */
 .tl{ position:relative; margin:6px 0 0 6px; padding-left:26px; }
 .tl::before{ content:""; position:absolute; left:8px; top:0; bottom:0; width:3px; border-radius:2px; background:linear-gradient(to bottom,#8a6d3b,#b08968 18%,#7fb0a5 38%,#a26769 55%,#5e548e 72%,#d8a24a 88%,#ece5d8); }
@@ -285,18 +316,27 @@ svg .node.sel text{ fill:#141210; font-weight:700; }
    the z-25 fixed sub-pages it used to overlay), with its bottom
    margin riding env(safe-area-inset-bottom). Its position is now a
    layout fact, not a viewport accident, and view content can never
-   slide under it — main is a separate scroller above it. */
+   slide under it — main is a separate scroller above it.
+   v3.105: the shell itself is anchored by position:fixed; inset:0
+   (see the body note) after 100dvh proved able to resolve ~60pt
+   short of the visible screen in the user's webview — the bar is
+   only as fixed as the shell it rides in. */
 #nav{ position:relative; z-index:30; flex:none; align-self:center; margin:2px auto calc(env(safe-area-inset-bottom, 0px) + 10px); width:calc(100vw - 24px); max-width:560px; height:56px; background:rgba(30,26,23,.9); backdrop-filter:blur(10px); border:1px solid var(--line); border-radius:999px; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px; padding:4px; box-sizing:border-box; overflow:hidden; }
-#nav button{ min-width:0; background:none; border:none; border-radius:999px; color:var(--sub); height:100%; cursor:pointer; white-space:nowrap; padding:0 1px; font-size:10px; line-height:1.15; transition:background .25s; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; }
+#nav button{ min-width:0; background:none; border:none; border-radius:999px; color:var(--sub); height:100%; cursor:pointer; white-space:nowrap; padding:0 1px; font-size:10px; line-height:1.15; transition:background var(--mot) var(--ease), color var(--mot) var(--ease); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; }
 #nav button svg{ width:21px; height:21px; flex:none; }
 #nav button.on{ color:var(--tx); background:rgba(216,162,74,.22); box-shadow:inset 0 0 0 1px rgba(216,162,74,.55); }
-/* v3.103: the version lives in the header's title row, permanently.
-   The v3.78 form was a fixed overlay at the top-center of the screen
-   that faded out 3s after boot — never there when looked for, and
-   ghosting over the clock area while it lasted. As a small span in
-   the h1 beside the title it is furniture, not a splash: 11px, sub
-   color, always visible, no timer. */
-#verBadge{ font-size:11px; letter-spacing:.03em; color:var(--sub); font-weight:400; margin-left:8px; white-space:nowrap; }
+/* v3.105: the version sits at the top-center of the header (the
+   user's standing expectation — "いつも真ん中上部"), as an in-flow
+   centered line of its own: NOT the v3.78 fixed overlay (which
+   ghosted over the clock) and NOT the v3.103 span inside the h1
+   (left-weighted, easy to miss). On boot it is not there yet: it
+   fades in SLOWLY (verIn, deliberately slower than the app's
+   motion language) and then stays, permanently — the exact
+   reverse of the old 3s fade-out. The animation is pure CSS, so
+   an auto-update reload replays the same fade. */
+.verline{ text-align:center; line-height:1; margin-bottom:5px; min-height:11px; }
+#verBadge{ display:inline-block; font-size:11px; letter-spacing:.1em; color:var(--sub); font-weight:400; white-space:nowrap; animation:verIn 1.9s var(--ease) .25s both; }
+@keyframes verIn{ from{ opacity:0; } to{ opacity:1; } }
 .hrow{ display:flex; align-items:center; gap:10px; }
 .hrow h1{ flex:1; min-width:0; }
 #bell{ position:relative; flex:none; width:42px; height:42px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--tx); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
@@ -727,8 +767,11 @@ h3.subhead:first-child{ margin-top:8px; }
    (ニュルッと) to receive the drop. Removed the moment the drag
    ends, so edit mode's resting layout is the view layout, byte for
    byte. */
-.dropgap{ display:inline-block; width:0; height:48px; border:1px dashed rgba(216,162,74,0); border-radius:6px; background:rgba(216,162,74,.16); vertical-align:top; align-self:flex-start; flex:none; box-sizing:border-box; transition:width .18s ease, border-color .18s ease; }
-.dropgap.open{ width:46px; border-color:rgba(216,162,74,.85); }
+/* v3.105: the drag landing marker is a fixed overlay bar — it is
+   never in the sheet's flow, so showing / moving / hiding it cannot
+   shift a single placed chord (the v3.104 in-flow .dropgap could,
+   and juddered: see moveChordDrag). */
+.dropmark{ position:fixed; z-index:1100; width:4px; height:52px; margin:-26px 0 0 -2px; border-radius:2px; background:#d8a24a; box-shadow:0 0 0 2px rgba(216,162,74,.35), 0 2px 10px rgba(0,0,0,.5); pointer-events:none; }
 /* v3.104: run continuation break — a chord run's rows (4 units max)
    stack through this zero-content block between .segrun chunks. */
 .runbreak{ display:block; height:2px; }
@@ -755,7 +798,7 @@ h3.subhead:first-child{ margin-top:8px; }
 .fbhead .fbmark{ font-size:.6em; color:var(--sub); display:flex; align-items:center; justify-content:center; }
 .fbmark{ appearance:none; width:30px; flex:none; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:5px; font-size:.95em; font-weight:800; cursor:pointer; padding:0; font-family:inherit; min-height:24px; }
 .fbmark.set{ border-color:#d8a24a; color:#d8a24a; }
-.fbcell{ appearance:none; flex:1; height:24px; background:#241e18; border:1px solid #3a332a; border-radius:4px; position:relative; cursor:pointer; padding:0; font-family:inherit; }
+.fbcell{ appearance:none; flex:1; height:24px; background:#241e18; border:1px solid #3a332a; border-radius:4px; position:relative; cursor:pointer; padding:0; font-family:inherit; touch-action:none; }
 .fbcell .fbdot{ position:absolute; left:50%; top:50%; width:15px; height:15px; margin:-7.5px 0 0 -7.5px; border-radius:50%; background:#d8a24a; box-shadow:0 0 0 2px rgba(216,162,74,.25); }
 .fbnotes{ font-size:.83em; color:var(--sub); margin-top:4px; height:19px; line-height:19px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .fbnotes b{ color:var(--tx); }
@@ -953,7 +996,8 @@ h3.subhead:first-child{ margin-top:8px; }
 <body>
 <div id="veil"></div>
 <header>
-  <div class="hrow"><h1>Musilabo<span id="syncdot" onclick="syncBarTap()" title="同期"></span><span class="en">MUSIC ATLAS</span><span id="verBadge"></span></h1><button id="bell" onclick="openHistory()" aria-label="通知"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span id="bellbdg"></span></button></div>
+  <div class="verline"><span id="verBadge"></span></div>
+  <div class="hrow"><h1>Musilabo<span id="syncdot" onclick="syncBarTap()" title="同期"></span><span class="en">MUSIC ATLAS</span></h1><button id="bell" onclick="openHistory()" aria-label="通知"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span id="bellbdg"></span></button></div>
 </header>
 <main>
   <section class="view on" id="v-rec"></section>
@@ -974,7 +1018,7 @@ h3.subhead:first-child{ margin-top:8px; }
 </nav></nav>
 <script>
 "use strict";
-const APP_VERSION='3.104';
+const APP_VERSION='3.105';
 const $=id=>document.getElementById(id);
 /* v3.100: <main> is the app shell's only scroller (see the CSS body
    note), so view-level scroll reads/writes go through these helpers
@@ -1000,46 +1044,46 @@ function storeDel(k){ try{ localStorage.removeItem(k); }catch(e){ delete _mem[k]
 /* axes order: 官能 sen / 不穏 une / 哀愁 mel / 美 bea / 生々しさ raw / 浮遊 flo (0-5) */
 const AXES=[['sen','官能'],['une','不穏'],['mel','哀愁'],['bea','美'],['raw','生々しさ'],['flo','浮遊']];
 const CATALOG=[
-["kind-of-blue","Kind of Blue","Miles Davis",1959,"ジャズ",[2,1,4,5,2,4],"全ジャズの入口であり到達点。音数が少なく、余白が呼吸する。モードの静けさは彼の静かな系譜の原点。","https://is1-ssl.mzstatic.com/image/thumb/Music/7f/9f/d6/mzi.vtnaewef.jpg/600x600bb.jpg","https://music.apple.com/us/album/kind-of-blue/268443092?uo=4"],
-["black-saint","The Black Saint and the Lady Sinner","Charles Mingus",1963,"ジャズ",[4,4,3,5,4,1],"バレエ音楽として書かれた、官能と狂気のオーケストラ・ジャズ。美しいのに安全じゃない、のジャズ側の極。","https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/f2/60/65/f2606517-b669-2815-3603-ad1fa317876f/06UMGIM01616.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/the-black-saint-and-the-sinner-lady/1471359682?uo=4"],
-["love-supreme","A Love Supreme","John Coltrane",1965,"ジャズ",[2,2,4,5,4,3],"祈りの4部作。スピリチュアル・ジャズの頂点で、音がそのまま精神の運動になる。","https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/e5/24/aa/e524aacd-467b-66f3-8931-0fcd6750a4b9/08UMGIM07914.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/a-love-supreme/1440713018?uo=4"],
-["waltz-debby","Waltz for Debby","Bill Evans Trio",1961,"ジャズ",[2,1,5,5,2,3],"雨の日のヴィレッジ・ヴァンガード。Peace Piece の人の、最も哀愁のある実況録音。","https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/74/90/e4/7490e4c9-1fdf-69b8-6f5c-309fba19b5ac/09CMGIM01610.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/waltz-for-debby-remastered-live/1440747830?uo=4"],
-["journey-satchidananda","Journey in Satchidananda","Alice Coltrane",1971,"ジャズ",[3,2,3,5,1,5],"ハープとドローンで浮遊するスピリチュアル・ジャズ。静けさの底に宇宙がある。","https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/af/5c/40/af5c40a1-54b1-855d-3da2-f875efbd8372/06UMGIM04169.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/journey-in-satchidananda/1440719294?uo=4"],
-["karma","Karma","Pharoah Sanders",1969,"ジャズ",[2,3,3,4,5,4],"「The Creator Has a Master Plan」。叫びと静寂が同居する、存在の強度そのもの。","https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/01/36/a6/0136a666-36d2-caf1-efb1-da77a646d104/06UMGIM03764.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/karma/1443785100?uo=4"],
-["bitches-brew","Bitches Brew","Miles Davis",1970,"ジャズ",[4,4,2,3,4,3],"エレクトリック・マイルスの黒い渦。ジャズがロックと闇へ溶けた転回点。","https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/9b/e1/63/9be1630c-486d-760c-76cf-04282174700a/074646577424.jpg/600x600bb.jpg","https://music.apple.com/us/album/bitches-brew/168376392?uo=4"],
-["in-a-silent-way","In a Silent Way","Miles Davis",1969,"ジャズ",[3,2,4,4,1,5],"電気の霧。Bitches Brew の直前、最も夢に近いマイルス。","https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/4a/6c/db/4a6cdbee-444e-9416-93da-c448f5ad5ea1/696998655621.jpg/600x600bb.jpg","https://music.apple.com/us/album/in-a-silent-way/193603857?uo=4"],
-["chet-baker-sings","Chet Baker Sings","Chet Baker",1954,"ジャズ",[4,1,5,4,2,3],"中性的な声とトランペット。My Funny Valentine の哀愁は Gleason の官能と隣り合う。","https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/2f/99/e5/2f99e569-3920-07ab-b29e-c2da9b50468d/16UMGIM49055.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/chet-baker-sings/1440864756?uo=4"],
-["music-for-lovers-only","Music for Lovers Only","Jackie Gleason",1952,"ムード音楽",[5,1,4,5,1,2],"彼の丸暗記盤『Music To Change Her Mind』の出発点。Bobby Hackett のトランペットが絹の弦を率いる。","https://is1-ssl.mzstatic.com/image/thumb/Music/v4/47/80/2c/47802cd2-908b-a54e-ced9-50ac71b2d735/cover.jpg/600x600bb.jpg","https://music.apple.com/jp/album/music-for-lovers-only-feat-bobby-hackett-mono-version/863307718?uo=4"],
-["floating-into-night","Floating into the Night","Julee Cruise",1989,"ドリームポップ",[4,3,4,5,1,5],"Badalamenti×Lynch の歌の側。浮遊する声の下に死の気配がずっとある。","https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/39/67/75/396775b5-242b-9235-f3d9-0a6b6d011f04/075992585927.jpg/600x600bb.jpg","https://music.apple.com/us/album/floating-into-the-night/300947363?uo=4"],
-["twin-peaks-ost","Twin Peaks (Soundtrack)","Angelo Badalamenti",1990,"サントラ",[3,4,5,5,1,4],"Laura Palmer's Theme を含む原点。半分ラブテーマで半分は死んだ少女のテーマ。","https://is1-ssl.mzstatic.com/image/thumb/Features124/v4/91/95/49/91954948-c2f7-579a-7ec6-61d4b8f02bdd/dj.pprunfmw.jpg/600x600bb.jpg","https://music.apple.com/us/album/twin-peaks-soundtrack-from/374382340?uo=4"],
-["dummy","Dummy","Portishead",1994,"トリップホップ",[5,4,4,5,2,3],"Glory Box の官能ノワール。Gleason の官能を90年代の闇でやり直した盤。","https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/c1/71/93/c1719342-df7d-e9c5-c87c-53dae5afb289/00042282855329.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/dummy/1440653096?uo=4"],
-["third","Third","Portishead",2008,"トリップホップ",[2,5,4,3,4,2],"帰還作。もっと硬く、もっと不穏に。Machine Gun の反復は儀式のよう。","https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/a3/78/f5/a378f5c8-f3ee-d26d-3181-6cfe160c921b/08UMGIM06817.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/third/1440633834?uo=4"],
-["tidal","Tidal","Fiona Apple",1996,"オルタナティブ",[4,3,4,4,4,1],"17歳のデビュー作。Criminal と Shadowboxer。彼の世界の主の原点。","https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/4f/57/2f/4f572ff0-e5f0-b39e-b6b0-1ae7c9f922af/884977129762.jpg/600x600bb.jpg","https://music.apple.com/us/album/tidal/309677190?uo=4"],
-["when-the-pawn","When the Pawn...","Fiona Apple",1999,"オルタナティブ",[3,3,4,4,5,1],"ジャズの和声と強迫的な感情。Fast As You Can の変拍子は彼のピアノ観の核。","https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/4a/75/0e/4a750e5f-ad9e-2801-885f-40cb36596397/mzi.eyhxnmkd.jpg/600x600bb.jpg","https://music.apple.com/us/album/when-the-pawn/153019510?uo=4"],
-["idler-wheel","The Idler Wheel...","Fiona Apple",2012,"オルタナティブ",[2,3,5,4,5,1],"打楽器と声だけに削ぎ落とした、最も生々しい Fiona。","https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/be/ce/2e/bece2e46-bd11-389b-bf82-8b647fa50731/886443478671.jpg/600x600bb.jpg","https://music.apple.com/us/album/the-idler-wheel-is-wiser-than-the-driver-of/1462213924?uo=4"],
-["fetch-bolt-cutters","Fetch the Bolt Cutters","Fiona Apple",2020,"オルタナティブ",[2,3,3,4,5,1],"家そのものを打楽器にした解放の記録。Shameika 収録。","https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/55/b8/12/55b81281-ec56-0bc5-5628-030e683ff7c9/886448398486.jpg/600x600bb.jpg","https://music.apple.com/us/album/fetch-the-bolt-cutters/1507811635?uo=4"],
-["nevermind","Nevermind","Nirvana",1991,"ロック",[2,2,3,3,5,0],"説明不要の金字塔。彼の世界では生々しさの基準点。","https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/95/fd/b9/95fdb9b2-6d2b-92a6-97f2-51c1a6d77f1a/00602527874609.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/nevermind/1440783617?uo=4"],
-["in-utero","In Utero","Nirvana",1993,"ロック",[2,4,4,3,5,0],"Heart-Shaped Box。もっと痛く、もっと内側に壊れた方。","https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/e3/20/03/e32003a4-99bc-1c70-40ba-001882f35dba/00602537526840.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/in-utero-20th-anniversary-edition/1440858699?uo=4"],
-["grace","Grace","Jeff Buckley",1994,"ロック",[3,2,5,5,3,3],"Lilac Wine と Hallelujah。声が天井を抜ける哀愁。","https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/26/d6/e3/26d6e339-a7a9-d61e-1b5f-0852a5515a55/886445517880.jpg/600x600bb.jpg","https://music.apple.com/us/album/grace/1046187510?uo=4"],
-["scott-3","Scott 3","Scott Walker",1969,"バロックポップ",[4,3,5,5,2,2],"It's Raining Today。絹の弦と哀愁と不穏——Fiona と Portishead の祖先。","https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/8a/85/7a/8a857adf-a2bf-a2b0-2bb6-a86836041f74/00602537388875.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/scott-3/1443111227?uo=4"],
-["the-drift","The Drift","Scott Walker",2006,"実験音楽",[1,5,3,3,5,1],"後期ウォーカーの闇。美しいというより、存在が人を不安にさせる極。","https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/cb/e2/c6/cbe2c6e8-b564-cf4e-44c1-11342c751003/652637260366.png/600x600bb.jpg","https://music.apple.com/us/album/the-drift/146424124?uo=4"],
-["homogenic","Homogenic","Björk",1997,"エレクトロニカ",[3,3,4,5,3,2],"弦とビートの火山。Unravel の哀愁は Fiona と Portishead の間を埋める。","https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/7f/bd/d0/7fbdd0e0-c588-ef4b-a6dd-4dca21f8b41f/081227607364.jpg/600x600bb.jpg","https://music.apple.com/us/album/homogenic/20833577?uo=4"],
-["vespertine","Vespertine","Björk",2001,"エレクトロニカ",[5,2,4,5,1,4],"冬の室内の官能。コーラスと音楽箱でできた、私的な儀式。","https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/32/d6/28/32d62861-0e24-2111-d3ed-3b54f23083d5/081227607265.jpg/600x600bb.jpg","https://music.apple.com/us/album/vespertine/20920260?uo=4"],
-["hounds-of-love","Hounds of Love","Kate Bush",1985,"アートポップ",[3,3,3,5,3,2],"後半は組曲「The Ninth Wave」。夢と溺死の物語。","https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/62/97/32/62973286-5bb3-0de7-c051-8b2de8d95472/cover.jpg/600x600bb.jpg","https://music.apple.com/us/album/hounds-of-love-2018-remaster/1675560565?uo=4"],
-["rain-dogs","Rain Dogs","Tom Waits",1985,"ロック",[3,3,4,3,5,1],"がらくたと哀愁のサーカス。Alice のおとぎ話の暗さへの入口。","https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/f7/6f/43/f76f4343-8432-d507-26d9-ba136541085b/23UMGIM74399.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/rain-dogs-2023-remaster/1695046955?uo=4"],
-["alice-waits","Alice","Tom Waits",2002,"ロック",[3,4,5,4,3,2],"不思議の国のアリスの舞台音楽。おとぎ話の裏側の哀愁と不穏。","https://is1-ssl.mzstatic.com/image/thumb/Music113/v4/2f/42/7c/2f427cc9-ad5b-8b0a-b61a-a583bfdaad35/0045778663231.png/600x600bb.jpg","https://music.apple.com/us/album/alice-remastered/1485070618?uo=4"],
-["let-love-in","Let Love In","Nick Cave & The Bad Seeds",1994,"ロック",[4,4,4,4,3,1],"Red Right Hand。官能と宗教と殺意が同居する大人の闇。","https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/23/d9/57/23d957e0-4102-3dcb-baeb-5563f319a715/093624919148.jpg/600x600bb.jpg","https://music.apple.com/us/album/let-love-in/1109654679?uo=4"],
-["to-bring-you-my-love","To Bring You My Love","PJ Harvey",1995,"ロック",[4,4,4,4,4,1],"Down by the Water。ブルースの亡霊のような官能と不穏。","https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/83/94/c7/8394c78f-e704-c325-7bfc-8217c1e37999/00731452408525.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/to-bring-you-my-love/1440922042?uo=4"],
-["either-or","Either/Or","Elliott Smith",1997,"インディー",[1,2,5,4,4,2],"囁く声と精密なギター。Fiona と対になる男性側の内破。","https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/ff/ea/28/ffea28a4-988a-f02e-7e1a-8566db3cab02/mzi.uoqucyoy.jpg/600x600bb.jpg","https://music.apple.com/us/album/either-or/313302066?uo=4"],
-["hi-how-are-you","Hi, How Are You","Daniel Johnston",1983,"ローファイ",[1,3,5,3,5,1],"カセット録音の粗さごと作品。正しさより存在が勝つ極の原点。","https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/55/9f/70/559f70c6-64e6-1580-07d9-dcee3af82d2e/196006261788.jpg/600x600bb.jpg","https://music.apple.com/us/album/hi-how-are-you/1558590143?uo=4"],
-["aeroplane","In the Aeroplane Over the Sea","Neutral Milk Hotel",1998,"インディー",[2,3,5,3,5,2],"Oh Comely。剥き出しの声とノコギリと、アンネ・フランクへの祈り。","https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/12/e3/5c/12e35c39-de5c-b501-3ef0-00f19fb3d513/56627.jpg/600x600bb.jpg","https://music.apple.com/us/album/in-the-aeroplane-over-the-sea/1839077554?uo=4"],
-["heaven-or-las-vegas","Heaven or Las Vegas","Cocteau Twins",1990,"ドリームポップ",[3,2,3,5,1,5],"言葉が音として浮く声。Alice 収録。Fraser の声の本体。","https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/76/cd/61/76cd61e7-0714-dce5-c48e-0f05f8fcb84b/652637001280.png/600x600bb.jpg","https://music.apple.com/us/album/heaven-or-las-vegas-remastered/258198881?uo=4"],
-["mezzanine","Mezzanine","Massive Attack",1998,"トリップホップ",[4,4,4,4,2,3],"Teardrop と Angel。闇の密度が最も高いトリップホップ。","https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/8a/c1/04/8ac104fb-d37e-1433-5d2e-805710d7a7c4/00602567930983.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/mezzanine-deluxe/1428684976?uo=4"],
-["selected-ambient","Selected Ambient Works 85-92","Aphex Twin",1992,"エレクトロニカ",[2,2,3,4,2,5],"Alberto Balsam の人の原点。優しいのに少しだけ現実がずれる。","https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/5f/b3/e0/5fb3e08d-c2cd-3da4-6ad7-c5dc61803683/cover.jpg/600x600bb.jpg","https://music.apple.com/us/album/selected-ambient-works-85-92/1668862636?uo=4"],
-["voodoo","Voodoo","D'Angelo",2000,"ソウル",[5,1,3,4,3,2],"Untitled の官能。Gleason とは別の系譜の、ソウル側の官能の頂点。","https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/e9/b9/9e/e9b99e73-58a5-1e31-f57c-b11e78419dcf/16UMGIM86249.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/voodoo/1443829916?uo=4"],
-["whats-going-on","What's Going On","Marvin Gaye",1971,"ソウル",[3,1,5,5,2,3],"祈りのように編まれた社会派ソウルの金字塔。哀愁の密度が高い。","https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/76/36/2d/76362d74-cb7a-8ef9-104e-cde1d858e9a9/20UMGIM95279.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/whats-going-on/1538081586?uo=4"],
-["pastel-blues","Pastel Blues","Nina Simone",1965,"ジャズ/ソウル",[3,2,5,4,5,1],"Be My Husband の呪文のような反復。声の存在そのものが楽器。","https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/99/98/27/99982707-07ed-cf56-7bc7-bc18f7443574/13UAAIM08287.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/pastel-blues/1445668394?uo=4"],
-["spiegel-part","Alina","Arvo Pärt",1999,"現代音楽",[1,2,5,5,1,4],"Für Alina と Spiegel im Spiegel。音を減らすことで哀愁と静けさの極へ行く盤。","https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/93/0d/68/930d6811-2544-1429-2be2-957ba3f5a1e7/00028944995824.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/p%C3%A4rt-alina-spiegel-im-spiegel/1440748495?uo=4"]
+["kind-of-blue","Kind of Blue","Miles Davis",1959,"ジャズ",[2,1,4,5,2,4],"全ジャズの入口であり到達点。音数が少なく、余白が呼吸する。モードの静けさは彼の静かな系譜の原点。","https://is1-ssl.mzstatic.com/image/thumb/Music/7f/9f/d6/mzi.vtnaewef.jpg/600x600bb.jpg","https://music.apple.com/us/album/kind-of-blue/268443092?uo=4","1959年に発表されたモーダル・ジャズの代表作で、コード進行ではなくスケール（モード）に基づく即興によって、静かで浮遊感のあるサウンドを作り上げた。ジョン・コルトレーン、キャノンボール・アダレイ、ビル・エヴァンスらが参加し、批評家からデイヴィスの最高傑作、史上最も偉大なジャズ・アルバムの一つと評されている。2019年にはRIAAから5×プラチナに認定された。"],
+["black-saint","The Black Saint and the Lady Sinner","Charles Mingus",1963,"ジャズ",[4,4,3,5,4,1],"バレエ音楽として書かれた、官能と狂気のオーケストラ・ジャズ。美しいのに安全じゃない、のジャズ側の極。","https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/f2/60/65/f2606517-b669-2815-3603-ad1fa317876f/06UMGIM01616.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/the-black-saint-and-the-sinner-lady/1471359682?uo=4","1963年にImpulse!から発表された、バレエとして部分的に書かれた単一の連続作曲による作品で、11人編成のバンドで録音された。緻密なオーケストレーションと即興が一体となった構成は、ミンガスの2大傑作の一つ（もう1作は『Mingus Ah Um』）とされ、ジャズ史上屈指の名盤に数えられる。"],
+["love-supreme","A Love Supreme","John Coltrane",1965,"ジャズ",[2,2,4,5,4,3],"祈りの4部作。スピリチュアル・ジャズの頂点で、音がそのまま精神の運動になる。","https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/e5/24/aa/e524aacd-467b-66f3-8931-0fcd6750a4b9/08UMGIM07914.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/a-love-supreme/1440713018?uo=4","1964年12月9日に録音され1965年に発表された、「Acknowledgement」から「Psalm」までの4部からなる組曲で、マッコイ・タイナー、ジミー・ギャリソン、エルヴィン・ジョーンズによるカルテットが演奏した。1957年の精神的覚醒への感謝を神への捧げものとして表したスピリチュアル・ジャズの到達点で、コルトレーンの代表作として広く評価されている。"],
+["waltz-debby","Waltz for Debby","Bill Evans Trio",1961,"ジャズ",[2,1,5,5,2,3],"雨の日のヴィレッジ・ヴァンガード。Peace Piece の人の、最も哀愁のある実況録音。","https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/74/90/e4/7490e4c9-1fdf-69b8-6f5c-309fba19b5ac/09CMGIM01610.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/waltz-for-debby-remastered-live/1440747830?uo=4","1961年6月25日にニューヨークのヴィレッジ・ヴァンガードで行われたライヴ録音で、1962年に発表された。ビル・エヴァンス、スコット・ラファロ、ポール・モーシャンの3人が対等に絡み合うインタープレイを示した記録だが、ラファロはこの録音の11日後に交通事故で亡くなり、このトリオの最後の録音となった。姪に捧げたタイトル曲はエヴァンスの代表曲である。"],
+["journey-satchidananda","Journey in Satchidananda","Alice Coltrane",1971,"ジャズ",[3,2,3,5,1,5],"ハープとドローンで浮遊するスピリチュアル・ジャズ。静けさの底に宇宙がある。","https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/af/5c/40/af5c40a1-54b1-855d-3da2-f875efbd8372/06UMGIM04169.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/journey-in-satchidananda/1440719294?uo=4","1971年に発表されたアリス・コルトレーンの4作目で、師であるスワミ・サッチダーナンダの影響をタイトルに反映したスピリチュアル・ジャズ作品。ハープのアルペジオとタンブーラのドローン、ファラオ・サンダースのソプラノ・サックスが東洋的な瞑想感を作る。『Rolling Stone』誌の「史上最も偉大なアルバム500」（2020年版）で446位に選ばれた。"],
+["karma","Karma","Pharoah Sanders",1969,"ジャズ",[2,3,3,4,5,4],"「The Creator Has a Master Plan」。叫びと静寂が同居する、存在の強度そのもの。","https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/01/36/a6/0136a666-36d2-caf1-efb1-da77a646d104/06UMGIM03764.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/karma/1443785100?uo=4","1969年に発表されたサンダースのリーダー3作目で、スピリチュアル・ジャズの先駆的作品として彼の最も知られたアルバムとなった。ヴォーカリスト、レオン・トーマスと共作した32分に及ぶ「The Creator Has a Master Plan」が中心で、コルトレーンの『A Love Supreme』の系譜に連なる祈りの音楽を展開する。Pitchforkの1960年代の名盤リストでは53位に選ばれている。"],
+["bitches-brew","Bitches Brew","Miles Davis",1970,"ジャズ",[4,4,2,3,4,3],"エレクトリック・マイルスの黒い渦。ジャズがロックと闇へ溶けた転回点。","https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/9b/e1/63/9be1630c-486d-760c-76cf-04282174700a/074646577424.jpg/600x600bb.jpg","https://music.apple.com/us/album/bitches-brew/168376392?uo=4","1969年に録音され1970年に発表された2枚組で、エレクトリック・ピアノやギターを用い、ロックの影響を受けた緩やかな即興と、プロデューサー、テオ・マセロによる編集でジャズ・フュージョンを開拓した作品。発売当初は賛否が分かれたが、Billboard 200で35位とデイヴィス最高位を記録し、1971年にグラミー賞の最優秀大規模ジャズ・アンサンブル・アルバム賞を受賞した。"],
+["in-a-silent-way","In a Silent Way","Miles Davis",1969,"ジャズ",[3,2,4,4,1,5],"電気の霧。Bitches Brew の直前、最も夢に近いマイルス。","https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/4a/6c/db/4a6cdbee-444e-9416-93da-c448f5ad5ea1/696998655621.jpg/600x600bb.jpg","https://music.apple.com/us/album/in-a-silent-way/193603857?uo=4","1969年2月18日の1セッションで録音された、デイヴィスの最初のフュージョン作品とされるアルバム。エレクトリック・ピアノとジョン・マクラフリンのギターを中心に、2つの長尺曲で静謐で瞑想的な音響を展開し、続く『Bitches Brew』への転換点となった。ジョー・ザヴィヌル作のタイトル曲が核になっている。"],
+["chet-baker-sings","Chet Baker Sings","Chet Baker",1954,"ジャズ",[4,1,5,4,2,3],"中性的な声とトランペット。My Funny Valentine の哀愁は Gleason の官能と隣り合う。","https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/2f/99/e5/2f99e569-3920-07ab-b29e-c2da9b50468d/16UMGIM49055.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/chet-baker-sings/1440864756?uo=4","1954年にPacific Jazzから発表されたベイカーのヴォーカル・デビュー作で、ウェストコースト／クール・ジャズに位置づけられる。トランペットと同様に繊細でヴィブラートの少ない歌声でスタンダードを歌い、「My Funny Valentine」は彼の代名詞的な曲となった。2001年にグラミー殿堂入りを果たした。"],
+["music-for-lovers-only","Music for Lovers Only","Jackie Gleason",1952,"ムード音楽",[5,1,4,5,1,2],"彼の丸暗記盤『Music To Change Her Mind』の出発点。Bobby Hackett のトランペットが絹の弦を率いる。","https://is1-ssl.mzstatic.com/image/thumb/Music/v4/47/80/2c/47802cd2-908b-a54e-ced9-50ac71b2d735/cover.jpg/600x600bb.jpg","https://music.apple.com/jp/album/music-for-lovers-only-feat-bobby-hackett-mono-version/863307718?uo=4","1952年にキャピトルから発表された、イージーリスニングのスタンダード集。ジャッキー・グリーソンがオーケストラを指揮し、「My Funny Valentine」「Body and Soul」などを収録、ボビー・ハケットのトランペット・ソロが彩りを添えている。グリーソン最も人気の高いLPとなり、50万枚以上を売り上げた（AllMusic）。"],
+["floating-into-night","Floating into the Night","Julee Cruise",1989,"ドリームポップ",[4,3,4,5,1,5],"Badalamenti×Lynch の歌の側。浮遊する声の下に死の気配がずっとある。","https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/39/67/75/396775b5-242b-9235-f3d9-0a6b6d011f04/075992585927.jpg/600x600bb.jpg","https://music.apple.com/us/album/floating-into-the-night/300947363?uo=4","1989年発表のデビュー作で、作曲をアンジェロ・バダラメンティ、作詞と共同プロデュースをデヴィッド・リンチが手がけた。ドリームポップとジャズが溶け合う幽玄なサウンドで、収録曲は『ブルーベルベット』（1986）や『ツイン・ピークス』（1990–1991）にも使われた。「Falling」のインストゥルメンタル版が『ツイン・ピークス』のテーマ曲として知られる。"],
+["twin-peaks-ost","Twin Peaks (Soundtrack)","Angelo Badalamenti",1990,"サントラ",[3,4,5,5,1,4],"Laura Palmer's Theme を含む原点。半分ラブテーマで半分は死んだ少女のテーマ。","https://is1-ssl.mzstatic.com/image/thumb/Features124/v4/91/95/49/91954948-c2f7-579a-7ec6-61d4b8f02bdd/dj.pprunfmw.jpg/600x600bb.jpg","https://music.apple.com/us/album/twin-peaks-soundtrack-from/374382340?uo=4","1990年に発表された、テレビシリーズ『ツイン・ピークス』（1990–1991）の公式サウンドトラック。ジャズ、アンビエント、ドリームポップが交わる楽曲群で、ジュリー・クルーズが3曲に歌唱で参加し、プロデュースはバダラメンティとデヴィッド・リンチが担った。「Twin Peaks Theme」は第33回グラミー賞で最優秀ポップ・インストゥルメンタル・パフォーマンス賞を受賞した。"],
+["dummy","Dummy","Portishead",1994,"トリップホップ",[5,4,4,5,2,3],"Glory Box の官能ノワール。Gleason の官能を90年代の闇でやり直した盤。","https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/c1/71/93/c1719342-df7d-e9c5-c87c-53dae5afb289/00042282855329.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/dummy/1440653096?uo=4","1994年のデビュー作。ヒップホップのサンプリングやスクラッチ、ループの手法に映画音楽やトーチソングの歌を重ね、トリップホップを広く知らしめた作品として知られる。1995年にマーキュリー賞を受賞し、1990年代を代表するアルバムの一つに数えられる。"],
+["third","Third","Portishead",2008,"トリップホップ",[2,5,4,3,4,2],"帰還作。もっと硬く、もっと不穏に。Machine Gun の反復は儀式のよう。","https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/a3/78/f5/a378f5c8-f3ee-d26d-3181-6cfe160c921b/08UMGIM06817.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/third/1440633834?uo=4","2008年の3作目で、前作から11年ぶりのスタジオ作。トリップホップから離れ、クラウトロックの推進力やジョン・カーペンターの映画音楽の影響、アナログシンセを前面に出した実験的なロックへ転じた。Pitchfork で8.8点を得て、同誌の2008年年間ベストアルバムで2位に入った。"],
+["tidal","Tidal","Fiona Apple",1996,"オルタナティブ",[4,3,4,4,4,1],"17歳のデビュー作。Criminal と Shadowboxer。彼の世界の主の原点。","https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/4f/57/2f/4f572ff0-e5f0-b39e-b6b0-1ae7c9f922af/884977129762.jpg/600x600bb.jpg","https://music.apple.com/us/album/tidal/309677190?uo=4","1996年に発表されたデビュー作。ジャズやクラシックピアノの素養を背景に、ピアノを軸にした編曲の上で孤独や怒りを率直に歌い、Pitchfork は2017年の再評価で「デビュー作として異例なほど完成している」と評して9.0点を与えた。収録曲「Criminal」はグラミー賞の最優秀女性ロック・パフォーマンスを受賞した。"],
+["when-the-pawn","When the Pawn...","Fiona Apple",1999,"オルタナティブ",[3,3,4,4,5,1],"ジャズの和声と強迫的な感情。Fast As You Can の変拍子は彼のピアノ観の核。","https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/4a/75/0e/4a750e5f-ad9e-2801-885f-40cb36596397/mzi.eyhxnmkd.jpg/600x600bb.jpg","https://music.apple.com/us/album/when-the-pawn/153019510?uo=4","1999年の2作目で、プロデュースはジョン・ブライオン。前作のバロック・ポップやジャズの要素を広げ、不規則なリズムと厚みのある編曲で、自らの思考のパターンと向き合う歌詞を描いた。正式タイトルは90語の詩で当時最長のアルバムタイトルとして話題になり、2019年の Pitchfork 再評価では9.4点を得て、2020年の Rolling Stone「史上最高のアルバム500」では108位に入った。"],
+["idler-wheel","The Idler Wheel...","Fiona Apple",2012,"オルタナティブ",[2,3,5,4,5,1],"打楽器と声だけに削ぎ落とした、最も生々しい Fiona。","https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/be/ce/2e/bece2e46-bd11-389b-bf82-8b647fa50731/886443478671.jpg/600x600bb.jpg","https://music.apple.com/us/album/the-idler-wheel-is-wiser-than-the-driver-of/1462213924?uo=4","2012年の4作目で、前作から7年ぶりの作品。ピアノと声、ツアードラマーのチャーリー・ドレイトンによる控えめな打楽器を中心にした引き算の編曲で、Pitchfork は「最も凝縮されたフィオナ・アップルのアルバム」と評して9.0点を与えた。Billboard 200で自己最高の3位に入り、グラミー賞の最優秀オルタナティブ・アルバムにノミネートされた。"],
+["fetch-bolt-cutters","Fetch the Bolt Cutters","Fiona Apple",2020,"オルタナティブ",[2,3,3,4,5,1],"家そのものを打楽器にした解放の記録。Shameika 収録。","https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/55/b8/12/55b81281-ec56-0bc5-5628-030e683ff7c9/886448398486.jpg/600x600bb.jpg","https://music.apple.com/us/album/fetch-the-bolt-cutters/1507811635?uo=4","2020年の5作目で、前作から8年ぶりに発表された。ロサンゼルス・ヴェニスの自宅で主に録音され、身の回りの物を使った打楽器や即興的な長いテイク、犬の鳴き声までが音の中に取り込まれている。Pitchfork で約10年ぶりとなる10.0点を獲得し、グラミー賞の最優秀オルタナティブ・ミュージック・アルバムを受賞した。"],
+["nevermind","Nevermind","Nirvana",1991,"ロック",[2,2,3,3,5,0],"説明不要の金字塔。彼の世界では生々しさの基準点。","https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/95/fd/b9/95fdb9b2-6d2b-92a6-97f2-51c1a6d77f1a/00602527874609.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/nevermind/1440783617?uo=4","1991年にDGCから発表された2作目で、メジャーデビュー作。「Smells Like Teen Spirit」のヒットでグランジとオルタナティブ・ロックを主流へ押し上げ、1992年1月にはBillboard 200で1位を獲得した。世界で3,000万枚以上を売り上げ、Pitchforkの再評価では10点満点とされるなど、1990年代を代表する名盤として扱われている。"],
+["in-utero","In Utero","Nirvana",1993,"ロック",[2,4,4,3,5,0],"Heart-Shaped Box。もっと痛く、もっと内側に壊れた方。","https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/e3/20/03/e32003a4-99bc-1c70-40ba-001882f35dba/00602537526840.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/in-utero-20th-anniversary-edition/1440858699?uo=4","1993年に発表された3作目にして最後のスタジオ・アルバム。前作の磨かれた音作りへの反動からスティーヴ・アルビニを録音に迎え、ミネソタ州のパキダーム・スタジオで短期間に録音された、粗く研ぎ澄まされた音が特徴である。それでもBillboard 200で初登場1位を記録し、Pitchforkは後に10点満点を与えている。"],
+["grace","Grace","Jeff Buckley",1994,"ロック",[3,2,5,5,3,3],"Lilac Wine と Hallelujah。声が天井を抜ける哀愁。","https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/26/d6/e3/26d6e339-a7a9-d61e-1b5f-0852a5515a55/886445517880.jpg/600x600bb.jpg","https://music.apple.com/us/album/grace/1046187510?uo=4","1994年のデビュー作にして、生前に完成させた唯一のスタジオ・アルバム。レナード・コーエンの「Hallelujah」や「Lilac Wine」といったカバーと自作曲が並び、ロックやジャズ、ソウルを横断する音楽性と歌声の表現力が際立つ。当初はBillboard 200で149位と振るわなかったが、死後に評価が高まり、Rolling Stoneの「史上最高のアルバム500」に繰り返し選ばれている。"],
+["scott-3","Scott 3","Scott Walker",1969,"バロックポップ",[4,3,5,5,2,2],"It's Raining Today。絹の弦と哀愁と不穏——Fiona と Portishead の祖先。","https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/8a/85/7a/8a857adf-a2bf-a2b0-2bb6-a86836041f74/00602537388875.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/scott-3/1443111227?uo=4","1969年に発表されたソロ3作目で、全英3位を記録した。カバー中心だった前2作から転じ、13曲中10曲が自作曲となり、残り3曲はジャック・ブレルの曲で、豊かなオーケストラ編成のバロック・ポップに内省的な歌詞を載せた。『It's Raining Today』やギター弾き語りの『30 Century Man』を含む、後の『Scott 4』へつながる転換点の作品とされる。"],
+["the-drift","The Drift","Scott Walker",2006,"実験音楽",[1,5,3,3,5,1],"後期ウォーカーの闇。美しいというより、存在が人を不安にさせる極。","https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/cb/e2/c6/cbe2c6e8-b564-cf4e-44c1-11342c751003/652637260366.png/600x600bb.jpg","https://music.apple.com/us/album/the-drift/146424124?uo=4","2006年に4ADから発表された13作目で、1995年の『Tilt』から11年ぶりの新作となり、後に『Bish Bosch』で完結する後期三部作の第2作にあたる。静寂と突然の不協和音を対置する前衛的なサウンドで、拷問や病、スレブレニツァの虐殺、ムッソリーニの死などを歌い、Pitchforkで9.0点を獲得した。"],
+["homogenic","Homogenic","Björk",1997,"エレクトロニカ",[3,3,4,5,3,2],"弦とビートの火山。Unravel の哀愁は Fiona と Portishead の間を埋める。","https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/7f/bd/d0/7fbdd0e0-c588-ef4b-a6dd-4dca21f8b41f/081227607364.jpg/600x600bb.jpg","https://music.apple.com/us/album/homogenic/20833577?uo=4","1997年の3作目で、電子ビートとアイスランド弦楽八重奏団による弦楽を融合させた代表作。故郷アイスランドの風景や愛国心をテーマに、マーク・ベルらとともに前2作より統一感のある音世界を築いた。Pitchfork で9.9点を獲得するなど批評家から絶賛され、彼女の最高傑作の一つに挙げられる。"],
+["vespertine","Vespertine","Björk",2001,"エレクトロニカ",[5,2,4,5,1,4],"冬の室内の官能。コーラスと音楽箱でできた、私的な儀式。","https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/32/d6/28/32d62861-0e24-2111-d3ed-3b54f23083d5/081227607265.jpg/600x600bb.jpg","https://music.apple.com/us/album/vespertine/20920260?uo=4","2001年の4作目で、前作の外向的な音から一転し、親密で家庭的な世界を目指した作品。トランプを切る音や氷の割れる音から作った「マイクロビート」に、ハープやチェレスタ、特注のオルゴールを重ねた。当時のパートナー、マシュー・バーニーとの関係に触発された愛や親密さの歌は普遍的な称賛を受け、彼女の最高作とみなされることも多い。"],
+["hounds-of-love","Hounds of Love","Kate Bush",1985,"アートポップ",[3,3,3,5,3,2],"後半は組曲「The Ninth Wave」。夢と溺死の物語。","https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/62/97/32/62973286-5bb3-0de7-c051-8b2de8d95472/cover.jpg/600x600bb.jpg","https://music.apple.com/us/album/hounds-of-love-2018-remaster/1675560565?uo=4","1985年発表の5作目で、ブッシュの最高傑作とされ、全英1位を獲得した最も売れたスタジオ・アルバムである。A面には「Running Up That Hill」「Cloudbusting」などのシングルが並び、B面は夜の海を漂う女性を描く組曲「The Ninth Wave」で構成される。「Running Up That Hill」は2022年にドラマでの使用を機に再び全英1位となった。"],
+["rain-dogs","Rain Dogs","Tom Waits",1985,"ロック",[3,3,4,3,5,1],"がらくたと哀愁のサーカス。Alice のおとぎ話の暗さへの入口。","https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/f7/6f/43/f76f4343-8432-d507-26d9-ba136541085b/23UMGIM74399.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/rain-dogs-2023-remaster/1695046955?uo=4","1985年に発表された9作目で、『Swordfishtrombones』『Franks Wild Years』と並ぶ三部作の中編にあたる。ニューヨークの都市に生きるはみ出し者たちをゆるやかなコンセプトに、マリンバやアコーディオンなど多彩な楽器でブルース、キャバレー、ニューオーリンズのブラスなどを横断し、マーク・リボーとキース・リチャーズがギターで参加した。Pitchforkは再評価で10.0点を与え、1980年代のアルバム・リストで8位に選んでいる。"],
+["alice-waits","Alice","Tom Waits",2002,"ロック",[3,4,5,4,3,2],"不思議の国のアリスの舞台音楽。おとぎ話の裏側の哀愁と不穏。","https://is1-ssl.mzstatic.com/image/thumb/Music113/v4/2f/42/7c/2f427cc9-ad5b-8b0a-b61a-a583bfdaad35/0045778663231.png/600x600bb.jpg","https://music.apple.com/us/album/alice-remastered/1485070618?uo=4","2002年に『Blood Money』と同日に発表された作品で、1992年にロバート・ウィルソン演出で上演された舞台のために、妻キャスリーン・ブレナンと共作した曲を初めてアルバム化した。ルイス・キャロルとアリス・リデルを題材に、ギターを排し室内楽的な編成でジャズ・バラードやワルツを並べた静かな歌の連なりで、Pitchforkで9.0点、Metacriticで90点を記録した。"],
+["let-love-in","Let Love In","Nick Cave & The Bad Seeds",1994,"ロック",[4,4,4,4,3,1],"Red Right Hand。官能と宗教と殺意が同居する大人の闇。","https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/23/d9/57/23d957e0-4102-3dcb-baeb-5563f319a715/093624919148.jpg/600x600bb.jpg","https://music.apple.com/us/album/let-love-in/1109654679?uo=4","1994年にMuteから発表された8作目で、愛を主題に据えながら欲望や喪失の暗さを手放さない作品である。冒頭と最後を2つの版の『Do You Love Me?』で挟む構成を取り、オルガンと鐘が不穏に響く代表曲『Red Right Hand』を収録した。Pitchforkで8.5点、NMEで9/10の評価を得ている。"],
+["to-bring-you-my-love","To Bring You My Love","PJ Harvey",1995,"ロック",[4,4,4,4,4,1],"Down by the Water。ブルースの亡霊のような官能と不穏。","https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/83/94/c7/8394c78f-e704-c325-7bfc-8217c1e37999/00731452408525.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/to-bring-you-my-love/1440922042?uo=4","1995年に発表された3作目で、トリオ解散後初のソロ名義作品として、プロデューサーのFloodとジョン・パリッシュらと制作された。オルガンやパーカッションを加えた豊かな編成でブルース色を強め、シングル『Down by the Water』が米モダン・ロック・チャートで2位に入った。彼女のメインストリームでの突破作とされ、全英12位、全米40位を記録した。"],
+["either-or","Either/Or","Elliott Smith",1997,"インディー",[1,2,5,4,4,2],"囁く声と精密なギター。Fiona と対になる男性側の内破。","https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/ff/ea/28/ffea28a4-988a-f02e-7e1a-8566db3cab02/mzi.uoqucyoy.jpg/600x600bb.jpg","https://music.apple.com/us/album/either-or/313302066?uo=4","1997年の3作目で、Kill Rock Stars時代の到達点とされる一枚。アコースティックを軸にバンド編成や鍵盤も加わり、静かなフォークとポップな感覚が両立している。収録曲が映画『グッド・ウィル・ハンティング』に使われて注目を集め、Pitchforkは2017年の再評価で10点満点を与え、Rolling Stoneの「史上最高のアルバム500」にも選ばれた。"],
+["hi-how-are-you","Hi, How Are You","Daniel Johnston",1983,"ローファイ",[1,3,5,3,5,1],"カセット録音の粗さごと作品。正しさより存在が勝つ極の原点。","https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/55/9f/70/559f70c6-64e6-1580-07d9-dcee3af82d2e/196006261788.jpg/600x600bb.jpg","https://music.apple.com/us/album/hi-how-are-you/1558590143?uo=4","1983年9月に自主制作カセットとして発表された6作目で、副題は『The Unfinished Album』。精神的な不調のさなかに録音されたローファイな弾き語りやオルガン曲を収め、1988年にHomesteadから初めてLP化されて広く届くようになった。ジャケットのカエルの絵はカート・コバーンがTシャツで着用したことで知られ、ローファイを代表する1枚とされる。"],
+["aeroplane","In the Aeroplane Over the Sea","Neutral Milk Hotel",1998,"インディー",[2,3,5,3,5,2],"Oh Comely。剥き出しの声とノコギリと、アンネ・フランクへの祈り。","https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/12/e3/5c/12e35c39-de5c-b501-3ef0-00f19fb3d513/56627.jpg/600x600bb.jpg","https://music.apple.com/us/album/in-the-aeroplane-over-the-sea/1839077554?uo=4","1998年にMergeから発表された2作目にして最終作で、ジェフ・マンガムがアンネ・フランクの日記に触発されて書いた曲を中心に構成された。激しく歪んだアコースティック・ギターに歌うノコギリやブラスを重ねるローファイなサイケデリック・フォークで、発売当初は控えめな評価だったが後に再評価が進み、2005年の再発時にPitchforkで10.0点を獲得した。"],
+["heaven-or-las-vegas","Heaven or Las Vegas","Cocteau Twins",1990,"ドリームポップ",[3,2,3,5,1,5],"言葉が音として浮く声。Alice 収録。Fraser の声の本体。","https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/76/cd/61/76cd61e7-0714-dce5-c48e-0f05f8fcb84b/652637001280.png/600x600bb.jpg","https://music.apple.com/us/album/heaven-or-las-vegas-remastered/258198881?uo=4","1990年に4ADから発表された6作目で、同レーベルでの最後の作品となった。ドリームポップとアンビエントポップを融合させた豊潤なサウンドが特徴で、全英7位を記録するなどバンド最大の商業的成功作となった。再発盤レビューで Pitchfork が10点満点を与え、同誌のドリームポップ・アルバム・リストでは1位に選ばれている。"],
+["mezzanine","Mezzanine","Massive Attack",1998,"トリップホップ",[4,4,4,4,2,3],"Teardrop と Angel。闇の密度が最も高いトリップホップ。","https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/8a/c1/04/8ac104fb-d37e-1433-5d2e-805710d7a7c4/00602567930983.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/mezzanine-deluxe/1428684976?uo=4","1998年発表の3作目で、トリップホップとエレクトロニカをより暗い方向へ推し進めた作品。全英チャートで1位を獲得し、世界で250万枚以上を売り上げた。エリザベス・フレイザーが歌う「Teardrop」やホレス・アンディが参加した「Angel」を収録している。"],
+["selected-ambient","Selected Ambient Works 85-92","Aphex Twin",1992,"エレクトロニカ",[2,2,3,4,2,5],"Alberto Balsam の人の原点。優しいのに少しだけ現実がずれる。","https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/5f/b3/e0/5fb3e08d-c2cd-3da4-6ad7-c5dc61803683/cover.jpg/600x600bb.jpg","https://music.apple.com/us/album/selected-ambient-works-85-92/1668862636?uo=4","1992年にベルギーの Apollo（R&S 傘下）から発表されたデビュー・アルバム。1985年から1992年にかけて、14歳の頃からカセットに録音されたアンビエント・テクノの楽曲群で構成される。2012年に Fact 誌が1990年代の最優秀アルバムに、2017年に Pitchfork がIDMアルバムの1位に選んだ。"],
+["voodoo","Voodoo","D'Angelo",2000,"ソウル",[5,1,3,4,3,2],"Untitled の官能。Gleason とは別の系譜の、ソウル側の官能の頂点。","https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/e9/b9/9e/e9b99e73-58a5-1e31-f57c-b11e78419dcf/16UMGIM86249.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/voodoo/1443829916?uo=4","2000年発表の2作目で、デビュー作『Brown Sugar』（1995）の定型的な曲構成から離れ、ゆるやかなグルーヴを軸にしたファンク・サウンドを展開した。ネオソウルの到達点の一つとされ、全米ビルボード200で初登場1位を記録、第43回グラミー賞で最優秀R&Bアルバム賞を受賞した。Rolling Stone の「史上最高のアルバム500」では28位に選ばれている。"],
+["whats-going-on","What's Going On","Marvin Gaye",1971,"ソウル",[3,1,5,5,2,3],"祈りのように編まれた社会派ソウルの金字塔。哀愁の密度が高い。","https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/76/36/2d/76362d74-cb7a-8ef9-104e-cde1d858e9a9/20UMGIM95279.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/whats-going-on/1538081586?uo=4","1971年にモータウン傘下のタムラから発表された11作目。ベトナム戦争の帰還兵の視点から戦争、貧困、薬物などのテーマを歌うコンセプト・アルバムで、曲同士が切れ目なくつながる構成を取る。Rolling Stone の「史上最高のアルバム500」では、2020年と2023年の改訂版で1位に選ばれた。"],
+["pastel-blues","Pastel Blues","Nina Simone",1965,"ジャズ/ソウル",[3,2,5,4,5,1],"Be My Husband の呪文のような反復。声の存在そのものが楽器。","https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/99/98/27/99982707-07ed-cf56-7bc7-bc18f7443574/13UAAIM08287.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/pastel-blues/1445668394?uo=4","1965年にフィリップスから発表された作品で、1964年から1965年にかけてニューヨークで録音された。タイトルに反してブルースだけでなくジャズ、ソウル、フォークを取り込み、反リンチの歌「Strange Fruit」と10分に及ぶ「Sinnerman」を収録している。2017年に Pitchfork が選ぶ1960年代の最優秀アルバム・リストで21位に入った。"],
+["spiegel-part","Alina","Arvo Pärt",1999,"現代音楽",[1,2,5,5,1,4],"Für Alina と Spiegel im Spiegel。音を減らすことで哀愁と静けさの極へ行く盤。","https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/93/0d/68/930d6811-2544-1429-2be2-957ba3f5a1e7/00028944995824.rgb.jpg/600x600bb.jpg","https://music.apple.com/us/album/p%C3%A4rt-alina-spiegel-im-spiegel/1440748495?uo=4","1999年に ECM New Series から発表されたアルバムで、収録曲は2曲のみ。ティンティナブリ様式を代表するピアノ曲「Für Alina」2演奏と、ヴァイオリンまたはチェロとピアノのための「Spiegel im Spiegel」3演奏が交互に並ぶ構成で、作曲者立ち会いのもと録音された。"],
 ];
 const PORTRAITS={"armstrong": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/Louis_Armstrong_in_Color_%28restored%29.jpg/500px-Louis_Armstrong_in_Color_%28restored%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail", "ellington": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Duke_Ellington_-_publicity.JPG/500px-Duke_Ellington_-_publicity.JPG?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail", "hawkins": "https://upload.wikimedia.org/wikipedia/commons/3/33/Coleman_Hawkins.jpg", "parker": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Portrait_of_Charlie_Parker_in_1947.jpg/500px-Portrait_of_Charlie_Parker_in_1947.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail", "monk": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Thelonious_Monk%2C_Minton%27s_Playhouse%2C_New_York%2C_N.Y.%2C_ca._Sept._1947_%28William_P._Gottlieb_06191%29.jpg/500px-Thelonious_Monk%2C_Minton%27s_Playhouse%2C_New_York%2C_N.Y.%2C_ca._Sept._1947_%28William_P._Gottlieb_06191%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail", "miles": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Miles_Davis_by_Palumbo_cropped.jpg/500px-Miles_Davis_by_Palumbo_cropped.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail", "mingus": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Charles_Mingus_1976_cropped.jpg/500px-Charles_Mingus_1976_cropped.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail", "evans": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Bill_Evans_%281961_publicity_photo_by_Steve_Schapiro%29.jpg/500px-Bill_Evans_%281961_publicity_photo_by_Steve_Schapiro%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail", "coltrane": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/John_Coltrane_1963_cropped_ver2.jpg/500px-John_Coltrane_1963_cropped_ver2.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail", "ornette": "https://upload.wikimedia.org/wikipedia/commons/0/03/Ornette-Coleman-2008-Heidelberg-schindelbeck.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail_unscaled", "hancock": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/Herbie_Hancock_2023.jpg/500px-Herbie_Hancock_2023.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail", "jarrett": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Keith_Jarrett.jpg/500px-Keith_Jarrett.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail", "gleason": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Publicity_photo_young_Jackie_Gleason.jpg/500px-Publicity_photo_young_Jackie_Gleason.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail", "sinatra": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Frank_Sinatra_%281957_studio_portrait_close-up%29.jpg/500px-Frank_Sinatra_%281957_studio_portrait_close-up%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail", "lynch": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/David_Lynch_%281990%29.jpg/500px-David_Lynch_%281990%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail", "badalamenti": "https://upload.wikimedia.org/wikipedia/commons/2/2b/Angelo_Badalamenti_%28yearbook%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail_unscaled", "cruise": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/Julee_Cruise_%28retouch%29_%28cropped%29.jpg/500px-Julee_Cruise_%28retouch%29_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail", "walker": "https://upload.wikimedia.org/wikipedia/commons/5/5c/Fenklup1968ScottWalker_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail_unscaled", "portishead": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Portishead13b.jpg/500px-Portishead13b.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail", "fiona": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Fiona_Apple_by_Sachyn_Mital_%28cropped%29.jpg/500px-Fiona_Apple_by_Sachyn_Mital_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail", "johnston": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Daniel_Johnston_and_British_Sea_Power_%286935765808%29_%28cropped%29.jpg/500px-Daniel_Johnston_and_British_Sea_Power_%286935765808%29_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail", "buckley": "https://upload.wikimedia.org/wikipedia/en/1/13/Jeff_Buckley_by_Gahr.jpg", "young": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Lester-Young-LIFE-1944.jpg/330px-Lester-Young-LIFE-1944.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "basie": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Count_Basie_%281955_Kriegsmann_portrait_-_square_crop%29.jpg/330px-Count_Basie_%281955_Kriegsmann_portrait_-_square_crop%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "tatum": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/Art_Tatum%2C_Vogue_Room_1948_%28Gottlieb%29.jpg/330px-Art_Tatum%2C_Vogue_Room_1948_%28Gottlieb%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "gillespie": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Portrait_of_Dizzy_Gillespie%2C_Famous_Door%2C_New_York%2C_N.Y.%2C_ca._June_1946_%28cropped%29.jpg/330px-Portrait_of_Dizzy_Gillespie%2C_Famous_Door%2C_New_York%2C_N.Y.%2C_ca._June_1946_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "powell": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Bud_Powell_1960.jpg/330px-Bud_Powell_1960.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "brubeck": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Dave_Brubeck_%281964%29.jpg/330px-Dave_Brubeck_%281964%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "getz": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/Stan_Getz%2C_tenor_saxophonist_at_Kastrup_Airport_CPH%2C_Copenhagen_%28cropped%29.jpg/330px-Stan_Getz%2C_tenor_saxophonist_at_Kastrup_Airport_CPH%2C_Copenhagen_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "baker": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Chet_Baker_%281955_portrait%29.jpg/330px-Chet_Baker_%281955_portrait%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "blakey": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Art_blakey_studio_portrait.jpg/330px-Art_blakey_studio_portrait.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "silver": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/Horace_Silver_by_Dmitri_Savitski_1989.jpg/330px-Horace_Silver_by_Dmitri_Savitski_1989.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "brown": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Clifford_Brown_1956.jpg/330px-Clifford_Brown_1956.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "rollins": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Sonny_Rollins_1974_press_photo.jpg/330px-Sonny_Rollins_1974_press_photo.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "cannonball": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/Cannonball_Adderley_press_photo_1966.jpg/330px-Cannonball_Adderley_press_photo_1966.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "tyner": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Mccoy_Tyner_1973_gh_%28cropped%29.jpg/330px-Mccoy_Tyner_1973_gh_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "dolphy": "https://upload.wikimedia.org/wikipedia/en/8/86/Eric_Dolphy.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled", "sunra": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Sun_Ra_%281973_publicity_photo_-_Impulse_ABC_Dunhill%29.jpg/330px-Sun_Ra_%281973_publicity_photo_-_Impulse_ABC_Dunhill%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "cecil": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/Cecil_taylor_E5122329-2.jpg/330px-Cecil_taylor_E5122329-2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "alice": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bd/Alice_Coltrane_1972.jpg/330px-Alice_Coltrane_1972.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "pharoah": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/Pharoah_Sanders_photo.jpg/330px-Pharoah_Sanders_photo.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "shorter": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Wayne-Shorter_in_Amsterdam%2C_1980.jpg/330px-Wayne-Shorter_in_Amsterdam%2C_1980.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "hubbard": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Freddie_Hubbard_1976.jpg/330px-Freddie_Hubbard_1976.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "corea": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Chick_Corea_1976.JPG/330px-Chick_Corea_1976.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "metheny": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Pat_metheny_orch2.jpg/330px-Pat_metheny_orch2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "marsalis": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Wynton_Marsalis_2009_09_13.jpg/330px-Wynton_Marsalis_2009_09_13.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "kamasi": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f6/POS17_%40Kristsll-397_%2836005903335%29_%28cropped%29.jpg/330px-POS17_%40Kristsll-397_%2836005903335%29_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "bjork": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Bjork_Orkestral_Paris_%28cropped%29.png/330px-Bjork_Orkestral_Paris_%28cropped%29.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "kate": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Kate_Bush_Hounds_of_Love_%281985_EMI_publicity_photo%29_02_%28cropped%29.jpg/330px-Kate_Bush_Hounds_of_Love_%281985_EMI_publicity_photo%29_02_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "waits": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/TomWaits-byPhilipRomano3.jpg/330px-TomWaits-byPhilipRomano3.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "nina": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Nina_Simone_-1969.jpg/330px-Nina_Simone_-1969.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "paert": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/Arvo_P%C3%A4rt.jpg/330px-Arvo_P%C3%A4rt.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "krall": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/Diana_krall.jpg/330px-Diana_krall.jpg"};
 /* ================= DATA: timeline (public history) ================= */
@@ -1180,11 +1224,16 @@ function mergeData(a,b){
     if(Array.isArray(merged.works_list) && Array.isArray(lose.works_list)){
       const essTitles=new Set(lose.works_list.filter(w=>w && w.essential && w.title).map(w=>w.title));
       const imgByTitle={}; lose.works_list.forEach(w=>{ if(w && w.img && w.title) imgByTitle[w.title]=w.img; });
-      if(essTitles.size || Object.keys(imgByTitle).length) merged.works_list=merged.works_list.map(w=>{
+      /* v3.105: the same carry-over for the album overview (note) —
+         a winner whose works_list predates the overview write must
+         not wipe the notes the data side added. */
+      const noteByTitle={}; lose.works_list.forEach(w=>{ if(w && w.note && w.title) noteByTitle[w.title]=w.note; });
+      if(essTitles.size || Object.keys(imgByTitle).length || Object.keys(noteByTitle).length) merged.works_list=merged.works_list.map(w=>{
         if(!w) return w;
         let nw=w;
         if(!nw.essential && essTitles.has(nw.title)) nw=Object.assign({}, nw, {essential:true});
         if(!nw.img && imgByTitle[nw.title]) nw=Object.assign({}, nw, {img:imgByTitle[nw.title]});
+        if(!nw.note && noteByTitle[nw.title]) nw=Object.assign({}, nw, {note:noteByTitle[nw.title]});
         return nw;
       });
     }
@@ -1576,13 +1625,19 @@ function findArtistIdByAnyName(name){
    the request moved behind a long-press menu (initSimChips), so a
    stray tap can no longer send a request the user never meant. The
    name rides in data-simname (esc() covers attribute quoting) and is
-   read back from the dataset, so no name needs JS-string escaping. */
+   read back from the dataset, so no name needs JS-string escaping.
+   v3.105 (the user's reversal): the triggers swap back and extend.
+   A plain tap files the 'add' request again (sendSimilarRequest),
+   and the long-press now raises the ♫ menu (openSimilarAM) — on
+   BOTH chip kinds: a registered chip's tap still opens its in-app
+   page (via regChipTap, which shares the long-press suppression),
+   and its long-press offers the same ♫ jump to Apple Music. */
 function similarChipHtml(name){
   const nm=String(name||'');
   const hit=findArtistIdByAnyName(nm);
-  if(hit) return '<button class="tagchip reg" onclick="openArtist(\''+esc(hit)+'\')">'+esc(nm)+'</button>';
+  if(hit) return '<button class="tagchip reg simhold" data-simname="'+esc(nm)+'" onclick="regChipTap(this,\''+esc(hit)+'\')">'+esc(nm)+'</button>';
   if(reqPendingFor(nm)) return '<button class="tagchip" disabled>'+esc(nm)+'（順番待ち）</button>';
-  return '<button class="tagchip simchip" data-simname="'+esc(nm)+'" onclick="simChipTap(this)">'+esc(nm)+'</button>';
+  return '<button class="tagchip simchip simhold" data-simname="'+esc(nm)+'" onclick="simChipTap(this)">'+esc(nm)+'</button>';
 }
 /* v3.49: send the 'add' request for an unregistered similar artist through
    the same single submit path as the search panel. The button is disabled
@@ -1596,33 +1651,72 @@ async function sendSimilarRequest(btn, name){
   if(r.ok){ if(btn){ btn.disabled=true; btn.textContent=name+'（順番待ち）'; } renderReqHist(); }
   else if(btn){ btn.disabled=false; btn.textContent=name; }
 }
-/* ============ similar chips: Apple Music tap + long-press add (v3.102) ============
+/* ============ similar chips: tap = add request, long-press = ♫ (v3.105) ============
    Resolution follows the app's Apple Music pattern (amLink /
    playAmUrl): a resolved link wins — here the iTunes Search API's
    artistLinkUrl for entity=musicArtist — and the Apple Music search
    URL for the name is the fallback when the lookup finds nothing or
    the network is down. */
+/* v3.105: AM resolution is VERIFIED and PRE-RESOLVED.
+   Verified: the old resolvers trusted the iTunes search's FIRST
+   hit with no name check, so "Alice in Chains" could land on a
+   stranger's "Alice - Single" and a Queen jacket on the Bohemian
+   Rhapsody soundtrack (both on the user's videos / reports). A
+   hit is now opened directly only when its artist name (and, for
+   albums, its title) matches the query under normalization —
+   equality, never containment ("Alice" must NOT match "Alice in
+   Chains"). Anything unconfirmed falls back to the Apple Music
+   search URL for the full artist + title text, which cannot land
+   on a wrong album page.
+   Pre-resolved: the old flow opened a blank tab synchronously and
+   pointed it at the URL when the fetch landed — an about:blank
+   white flash on every tap. Resolutions now start when the
+   surface renders (album panel, ♫ menu) into the caches below,
+   and a tap opens the cached URL — or, if it is somehow still in
+   flight, the search URL — synchronously. No blank tab, ever. */
+function amNorm(s){
+  return String(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
+    .replace(/＆/g,' and ').replace(/&/g,' and ')
+    .replace(/[^a-z0-9\u3040-\u30ff\u4e00-\u9faf]+/g,' ').replace(/\s+/g,' ').trim();
+}
+function amArtistEq(hitName, wantName){
+  const a=amNorm(hitName).replace(/^the /,''), b=amNorm(wantName).replace(/^the /,'');
+  return !!a && a===b;
+}
+function amTitleEq(hitTitle, wantTitle){
+  const base=s=>amNorm(s).replace(/\s*\(([^)]*)\)\s*/g,' ').replace(/\s+-\s+.*$/,'')
+    .replace(/\s+(remaster|remastered|deluxe|expanded|anniversary|reissue|edition|version|soundtrack|original soundtrack|mono|stereo).*$/,'')
+    .replace(/\s+/g,' ').trim();
+  const a=base(hitTitle), b=base(wantTitle);
+  if(a && a===b) return true;
+  return amNorm(hitTitle)===amNorm(wantTitle) && !!amNorm(wantTitle);
+}
+function amSearchUrl(q){ return 'https://music.apple.com/jp/search?term='+encodeURIComponent(q); }
 async function resolveArtistAmUrl(name){
   try{
-    const r=await fetch('https://itunes.apple.com/search?term='+encodeURIComponent(name)+'&entity=musicArtist&country=JP&limit=1');
+    const r=await fetch('https://itunes.apple.com/search?term='+encodeURIComponent(name)+'&entity=musicArtist&country=JP&limit=10');
     const j=await r.json();
-    const hit=j && j.results && j.results[0];
-    if(hit && hit.artistLinkUrl) return hit.artistLinkUrl;
-  }catch(e){ /* no hit / offline — the search fallback below stands */ }
-  return 'https://music.apple.com/jp/search?term='+encodeURIComponent(name);
+    const hits=(j && j.results) || [];
+    for(let i=0;i<hits.length;i++){
+      if(hits[i] && hits[i].artistLinkUrl && amArtistEq(hits[i].artistName, name)) return hits[i].artistLinkUrl;
+    }
+  }catch(e){ /* no confirmed hit / offline — the search fallback below stands */ }
+  return amSearchUrl(name);
+}
+const amArtistCache={}, amAlbumCache={};
+function amPrefetchArtist(name){
+  if(!name || amArtistCache[name]!==undefined) return;
+  amArtistCache[name]=resolveArtistAmUrl(name).then(u=>{ amArtistCache[name]=u; return u; });
+}
+function amPrefetchAlbum(artist, title){
+  const key=String(artist||'')+'|'+String(title||'');
+  if(amAlbumCache[key]!==undefined) return;
+  amAlbumCache[key]=resolveAlbumAmUrl(artist, title).then(u=>{ amAlbumCache[key]=u; return u; });
 }
 function openSimilarAM(name){
-  /* The blank tab opens synchronously inside the tap: iOS only
-     honours window.open from the gesture's own call stack, so the
-     tab is created first and pointed at the resolved URL when the
-     lookup lands. If even the blank tab was blocked, the resolved
-     URL gets a second open attempt. */
-  const w=window.open('', '_blank');
-  if(w){ try{ w.opener=null; }catch(e){} }
-  resolveArtistAmUrl(name).then(url=>{
-    if(w){ try{ w.location=url; return; }catch(e){} }
-    window.open(url, '_blank', 'noopener');
-  });
+  amPrefetchArtist(name);
+  const v=amArtistCache[name];
+  window.open(typeof v==='string'? v : amSearchUrl(name), '_blank', 'noopener');
 }
 /* v3.104: the same resolution pattern for ALBUMS (the artist page's
    アルバム tab): the iTunes Search API's collectionViewUrl for
@@ -1630,20 +1724,20 @@ function openSimilarAM(name){
    search for the pair is the fallback. */
 async function resolveAlbumAmUrl(artist, title){
   try{
-    const r=await fetch('https://itunes.apple.com/search?term='+encodeURIComponent((artist+' '+title).trim())+'&entity=album&country=JP&limit=1');
+    const r=await fetch('https://itunes.apple.com/search?term='+encodeURIComponent((artist+' '+title).trim())+'&entity=album&country=JP&limit=10');
     const j=await r.json();
-    const hit=j && j.results && j.results[0];
-    if(hit && hit.collectionViewUrl) return hit.collectionViewUrl;
-  }catch(e){ /* no hit / offline — the search fallback below stands */ }
-  return 'https://music.apple.com/jp/search?term='+encodeURIComponent((artist+' '+title).trim());
+    const hits=(j && j.results) || [];
+    for(let i=0;i<hits.length;i++){
+      const h=hits[i];
+      if(h && h.collectionViewUrl && amArtistEq(h.artistName, artist) && amTitleEq(h.collectionName, title)) return h.collectionViewUrl;
+    }
+  }catch(e){ /* no confirmed hit / offline — the search fallback below stands */ }
+  return amSearchUrl((artist+' '+title).trim());
 }
 function openAlbumAM(artist, title){
-  const w=window.open('', '_blank');
-  if(w){ try{ w.opener=null; }catch(e){} }
-  resolveAlbumAmUrl(artist, title).then(url=>{
-    if(w){ try{ w.location=url; return; }catch(e){} }
-    window.open(url, '_blank', 'noopener');
-  });
+  amPrefetchAlbum(artist, title);
+  const v=amAlbumCache[String(artist||'')+'|'+String(title||'')];
+  window.open(typeof v==='string'? v : amSearchUrl((artist+' '+title).trim()), '_blank', 'noopener');
 }
 /* v3.104: a works-card jacket tap flies to the album's Apple Music
    page (this replaces the jacket lightbox on these cards — the
@@ -1653,19 +1747,44 @@ function openWorkJacketAM(i){
   const a=artPageId? allArtists().find(x=>x[0]===artPageId) : null;
   openAlbumAM(a? a[1] : '', w.title || '');
 }
+/* v3.105: a work with no catalog entry but an overview (note) gets
+   a simple detail sheet in the catalog detail's own form (jacket /
+   title / artist / year / 概要 / Apple Music button) — the name
+   tap's second destination, after the catalog detail itself. */
+function openWorkDetail(i){
+  const w=artAlbumList[i]; if(!w || !w.note) return;
+  const a=artPageId? allArtists().find(x=>x[0]===artPageId) : null;
+  amPrefetchAlbum(a? a[1] : '', w.title || '');
+  let h='<div style="display:flex;gap:14px;align-items:flex-start">'
+    +(w.img? '<img src="'+esc(w.img)+'" alt="" style="width:118px;height:118px;object-fit:cover;border-radius:12px;border:1px solid var(--line)">':'')
+    +'<div style="flex:1;min-width:0"><div class="atitle" style="font-size:1.12em">'+esc(w.title)+'</div>'
+    +(a? '<div class="aartist" style="margin-top:5px">'+esc(a[1])+'</div>' : '')
+    +(w.year? '<div class="ameta" style="margin-top:5px">'+esc(String(w.year))+'</div>' : '')
+    +'</div>'
+    +'<button class="btn small" onclick="closeDetail()">✕</button></div>';
+  h+='<h3 class="subhead">概要</h3><div class="areason">'+esc(w.note)+'</div>';
+  h+='<div class="btnrow"><button class="btn small" onclick="openAlbumAM(\''+esc(a? a[1] : '').replace(/'/g, "\\'")+'\',\''+esc(w.title || '').replace(/'/g, "\\'")+'\')">Apple Musicで開く</button></div>';
+  openSheet(h);
+}
 /* Set when a long-press fires on a chip. The release that follows
-   still produces a click on the chip; simChipTap checks this first
-   so that click never turns into an Apple Music jump. */
+   still produces a click on the chip; both tap handlers check this
+   first so that click never turns into an add request (unregistered)
+   or an artist jump (registered). */
 let simSuppress=null;
 function simChipTap(btn){
   if(simSuppress && simSuppress.el===btn && Date.now()-simSuppress.at<1200){ simSuppress=null; return; }
   const name=(btn && btn.dataset && btn.dataset.simname) || '';
-  if(name) openSimilarAM(name);
+  if(name) sendSimilarRequest(btn, name);
+}
+function regChipTap(btn, id){
+  if(simSuppress && simSuppress.el===btn && Date.now()-simSuppress.at<1200){ simSuppress=null; return; }
+  if(id) openArtist(id);
 }
 /* The long-press menu: the play tab's .lpmenu form (v3.91) with a
-   single 追加する action. The action runs the chip's existing
-   request path (sendSimilarRequest -> submitRequestEntry, instant
-   toast included) untouched — only the trigger changed. */
+   single ♫ action that flies to the artist's Apple Music page
+   (openSimilarAM). It serves both chip kinds — for an unregistered
+   chip the add request is the plain tap now, so the menu carries
+   no second action. */
 let simMenu=null, simPress=null;
 function hideSimMenu(){
   if(!simMenu) return;
@@ -1674,14 +1793,17 @@ function hideSimMenu(){
 }
 function showSimMenu(chip, name){
   hideSimMenu();
+  /* v3.105: the ♫ resolution starts with the menu, so by the time
+     the finger reaches the button the URL is usually cached. */
+  amPrefetchArtist(name);
   const el=document.createElement('div');
   el.className='lpmenu';
-  el.innerHTML='<button type="button">追加する</button>';
+  el.innerHTML='<button type="button" aria-label="Apple Musicで開く">♫</button>';
   document.body.appendChild(el);
   const btn=el.querySelector? el.querySelector('button') : null;
   if(btn) btn.addEventListener('click', ()=>{
     const m=simMenu; hideSimMenu();
-    if(m && m.chip) sendSimilarRequest(m.chip, m.name);
+    if(m && m.name) openSimilarAM(m.name);
   });
   const r=chip.getBoundingClientRect();
   const mw=el.offsetWidth||120, mh=el.offsetHeight||48;
@@ -1698,7 +1820,7 @@ function initSimChips(){
        phase, so the dismissal lands before the press's own work. */
     if(simMenu && t && simMenu.el && (!simMenu.el.contains || !simMenu.el.contains(t))) hideSimMenu();
     if(!t || !t.closest) return;
-    const chip=t.closest('.simchip'); if(!chip || chip.disabled) return;
+    const chip=t.closest('.simhold'); if(!chip || chip.disabled) return;
     simPress={ id:e.pointerId, chip:chip, name:(chip.dataset && chip.dataset.simname) || '', timer:null,
       x0:(e.clientX||0), y0:(e.clientY||0) };
     simPress.timer=setTimeout(()=>{
@@ -1720,7 +1842,7 @@ function initSimChips(){
   document.addEventListener('scroll', ()=>{ hideSimMenu(); }, true);
   document.addEventListener('contextmenu', e=>{
     const t=e.target;
-    if(t && t.closest && t.closest('.simchip')) e.preventDefault();
+    if(t && t.closest && t.closest('.simhold')) e.preventDefault();
   });
 }
 /* v3.50: artist detail is a full-screen page in the writer-zukan format —
@@ -1982,6 +2104,10 @@ function sortedWorksList(rec){
 function buildAlbumsPanelHTML(rec, a){
   const wl = sortedWorksList(rec);
   artAlbumList = wl;
+  /* v3.105: pre-resolve every work's AM link as the panel renders,
+     so a jacket tap opens the confirmed URL synchronously (no
+     blank tab, no tap-time fetch). */
+  wl.forEach(w=>{ if(w && w.title) amPrefetchAlbum(a[1], w.title); });
   const alb = CATALOG.filter(c=>c[2]===a[1]);
   let h = '';
   if(wl.length){
@@ -1999,13 +2125,16 @@ function buildAlbumsPanelHTML(rec, a){
      opens the catalog album detail when this artist's catalog holds
      an entry whose title matches the work's (exact match after
      normText). A work with no catalog entry keeps an inert title,
-     and a work with no jacket keeps an inert plate. */
+     and a work with no jacket keeps an inert plate.
+     v3.105: the title's destinations gain a second rung — no
+     catalog entry but an overview (note) opens the work's simple
+     detail (openWorkDetail); neither keeps the title inert. */
   h += '<div class="gallery wm-' + artAlbumMode + '" id="artGallery">'
       + wl.map((w, i)=>{
         const cat=alb.find(c=>normText(c[1])===normText(w.title));
         return '<figure class="work">'
         + '<div class="ph"' + (w.img? ' onclick="openWorkJacketAM(' + i + ')" style="cursor:pointer"': '') + '>' + (w.img? '<img src="' + esc(w.img) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">': '<span class="noimg">' + esc(w.title) + '</span>') + '</div>'
-        + '<figcaption><div class="nm"' + (cat? ' onclick="openAlbum(\'' + cat[0] + '\')" style="cursor:pointer"': '') + '>' + esc(w.title) + (w.essential? ' <span class="mschip">必聴</span>': '') + '</div>'
+        + '<figcaption><div class="nm"' + (cat? ' onclick="openAlbum(\'' + cat[0] + '\')" style="cursor:pointer"': (w.note? ' onclick="openWorkDetail(' + i + ')" style="cursor:pointer"': '')) + '>' + esc(w.title) + (w.essential? ' <span class="mschip">必聴</span>': '') + '</div>'
         + (w.year? '<div class="yrs">' + esc(String(w.year)) + '</div>': '')
         + '</figcaption></figure>';
       }).join('')
@@ -2293,6 +2422,10 @@ function openAlbum(id){
     +'<button class="btn small" onclick="closeDetail()">✕</button></div>';
   h+='<div style="margin-top:12px">'+AXES.map(([k,l],i)=>'<div class="axisrow"><span style="width:64px;color:var(--sub)">'+l+'</span><div class="axisbar"><i style="width:'+(c[5][i]/5*100)+'%"></i></div><span style="width:16px;text-align:right">'+c[5][i]+'</span></div>').join('')+'</div>';
   if(c[6]) h+='<div class="areason" style="margin-top:10px">'+esc(c[6])+'</div>';
+  /* v3.105: the album overview (c[9] — what kind of album it is,
+     written from sourced notes) in its own headed frame, kept apart
+     from the recommendation reason above. */
+  if(c[9]) h+='<h3 class="subhead">概要</h3><div class="areason">'+esc(c[9])+'</div>';
   h+='<div class="btnrow"><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="'+amLink(c)+'" target="_blank" rel="noopener">Apple Musicで開く</a></div>';
   openSheet(h);
 }
@@ -2712,6 +2845,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.105','2026-11-30','まとめて10件。①「関係」タブのチップの操作を入れ替えた：タップで図鑑への追加リクエスト（前と同じ送り方）、長押しすると♫が出て、押すとそのアーティストの Apple Music ページへ飛ぶ。登録済みのチップも長押しで♫を出せるようにした（タップは今までどおり詳細ページ）。②コード逆引きとコード編集の指板がスライド入力に対応：指を滑らせてなぞった位置に点が置ける。弦に沿って滑らせれば点が動き、弦を横切ればその弦のそのフレットに点が付く。タップでの入力と音も今までどおり。③アルバムに「概要」を追加：おすすめのアルバム詳細に、その盤がどんなアルバムかを書いた概要欄を付けた。図鑑のアーティストの作品にも概要を入れて、作品名をタップすると（カタログに詳細がある作品はそちら優先で）概要つきの簡易詳細が開くようにした。④下部のナビが画面の下端から浮いてしまう問題を直した：アプリ全体の土台を画面の表示領域そのものに固定する方式に変えたので、バーは常に画面の一番下に付き、コンテンツが裏に回ることもない。⑤通知の一括開封の場所を訂正：前回入れた「その他タブを2回タップ」は取りやめ、通知ページの「通知」ピルを2回続けてタップすると通知を、「更新履歴」ピルを2回続けてタップすると更新履歴を、それぞれ全件開封済みにできるようにした（1回タップの切替は今までどおり）。⑥編集モードのドラッグで、コードの無い行の行頭スロットなど独立したスロットへ落としても移動できなかった問題を直した：編集画面に見えているスロット全部（行頭・行末・セクション先頭の○・小節行の末尾）を正規の落下先として扱い、ドラッグ中はそのスロット自体が光るようにした。⑦ドラッグ中に譜面全体ががたがた震える問題を直した：落下先の候補はドラッグ開始時点の座標で固定し、落下先の表示は譜面のレイアウトに触れない重ね表示のマーカーに変えた。ドラッグ中、置いてあるコードは一切動かない。⑧Apple Musicへの飛び方を直した：行き先はアーティスト名とタイトルが一致を確認できた時だけ直接開き、確信できない時は検索結果に落とす（別人の同名アルバムに飛ばない）。あわせて、押してから真っ白な画面が一瞬開く経由をやめ、リンクは表示した時点で解決しておく形にした。⑨全体の動きを「ぬるっと」に統一：画面切替・ピルやチップの選択・メニューやトーストや詳細シートの出現・セクションへのスクロールを、共通のイージングと短い時間で滑らかにした。ドラッグ中のコードの影は指にわずかに遅れて付いてくる。⑩バージョン表記を上部の真ん中に戻し、起動時にじわーっとフェードインしてそのまま残る形にした。'],
  ['3.104','2026-11-30','まとめて7件。①譜面の編集モードで、置いてあるコードの位置が通常表示と寸分変わらないようにした。＋の空き枠は行の末尾など余っているスペースにだけ出し、行の途中へはドラッグで持っていくと間が滑らかに開いて置ける（長押しメニューの「後ろに追加」からも足せる）。コードの並びは1行4個までで、次の行に置きたい時は1行目の下へドラッグすると次の行の先頭に置ける。②下部の「その他」タブを2回続けてタップすると、通知を全部開封済みにしてベルの数字を消すようにした。③図鑑一覧とメンバーカードの写真の切り抜きを上寄せにして、顔が切れにくくした（アーティストごとに位置を記録できる受け入れも用意）。④アーティスト詳細のアルバムタブで、ジャケットを押すとそのアルバムの Apple Music ページへ飛び、アルバム名を押すと詳細がある作品はその詳細ページが開くようにした。⑤アプリを離れて戻ると弦の音が鳴らなくなる問題に対策した。戻ってきた時に音声を起こし直す。再生中だったループとメトロノームは、離れた時点で止める（戻った時に勝手に鳴り出さない）。⑥おすすめページの末尾に余白を足し、最後の行が下部のナビに半分隠れないようにした。⑦おすすめページの見た目を図鑑側の体裁に寄せた（アルバム名を明朝に、ヒーローのジャケットに枠、順位を金の数字に、小見出しを追加）。'],
  ['3.103','2026-11-30','歌詞の編集を、その場で書き換える形にした。編集モードで歌詞をタップすると、下からシートは出ず、譜面の歌詞そのものがその場所でそのまま編集できる。他の場所をタップするかキーボードを閉じると保存される。改行で行が分かれることや、コードの位置が付け直されることは今までどおり。あわせて、バージョン表記をタイトルの横に常設した（以前は画面の上に3秒だけ出て消えていた）'],
  ['3.102','2026-11-30','「関係」タブの未登録アーティストのチップの操作を変えた。タップすると、そのアーティストの Apple Music のページが開く（見つからない時は Apple Music 内の検索が開く）。図鑑への追加リクエストは、チップを長押しすると出る「追加する」から送る形にしたので、うっかり触れただけでリクエストが飛ぶことはなくなった。登録済みのチップ（金枠・タップで詳細ページ）と順番待ちの表示は今までどおり'],
@@ -2941,8 +3075,8 @@ function renderBellPage(){
   let h='<div class="aroot"><div class="ahead nt-head"><button class="ppill pback" onclick="closeBellPage()">‹ 戻る</button><div class="nt-title">通知</div></div>'
     +'<div class="ascroll" id="bellScroll">'
     +'<div class="nttabs">'
-    +'<button class="ntpill'+(bellTab==='nt'?' on':'')+'" onclick="bellSetTab(\'nt\')">通知'+(done.length? '<span class="ntbdg">'+done.length+'</span>':'')+'</button>'
-    +'<button class="ntpill'+(bellTab==='hist'?' on':'')+'" onclick="bellSetTab(\'hist\')">更新履歴'+(vUnread? '<span class="ntbdg" id="ntHistBdg">'+vUnread+'</span>':'')+'</button>'
+    +'<button class="ntpill'+(bellTab==='nt'?' on':'')+'" onclick="bellPillTap(\'nt\')">通知'+(done.length? '<span class="ntbdg">'+done.length+'</span>':'')+'</button>'
+    +'<button class="ntpill'+(bellTab==='hist'?' on':'')+'" onclick="bellPillTap(\'hist\')">更新履歴'+(vUnread? '<span class="ntbdg" id="ntHistBdg">'+vUnread+'</span>':'')+'</button>'
     +'</div><div id="bellBody">';
   if(bellTab==='nt') h+=allReq.length? allReq.map(ntCardHtml).join('') : '<div class="libempty">お知らせはまだありません。</div>';
   else h+=HISTORY.map(hvRowHtml).join('');
@@ -3024,39 +3158,33 @@ function closeBellPage(){
   setAppHeaderHidden(false);
   renderBell();
 }
-/* v3.104: mark EVERYTHING read without opening the bell page —
-   both watermarks bellUnread() counts from jump past the newest
-   entry (the version watermark to the newest HISTORY version, the
-   request watermark to the newest completed request's updatedAt,
-   the same values openHistory() writes when the page is opened).
-   The bell badge re-renders from the watermarks, so it clears on
-   the spot. */
-function markAllNotificationsRead(){
-  storeSet(LS_BELL, HISTORY.length? HISTORY[0][0] : APP_VERSION);
+/* v3.105 (the user's correction): mark-all-read lives on the bell
+   page's own pills, NOT on the bottom nav — the v3.104 nav
+   double-tap on その他 is removed. Each pill is independent:
+   double-tapping 通知 marks every notification (request) read,
+   double-tapping 更新履歴 marks every history entry confirmed.
+   A single tap keeps its plain meaning (tab switch). */
+function markAllRequestsRead(){
   const done=reqDoneList();
-  storeSet(LS_BELL_REQ, String(done.length? Math.max.apply(null, done.map(r=>r.updatedAt||0)) : Date.now()));
+  const wm=done.length? Math.max.apply(null, done.map(r=>r.updatedAt||0)) : Date.now();
+  storeSet(LS_BELL_REQ, String(wm));
+  /* the NEW badges on the cards read from this visit snapshot —
+     advance it too, or the re-render would keep them lit. */
+  bellReqSeenSnap=wm;
+  renderBellPage();
   renderBell();
 }
-/* v3.104: the trigger is a double tap (two taps within 300ms) on
-   the bottom nav's その他 tab — the tab that carries the bell's
-   world. A single tap keeps its plain meaning (go() runs as
-   before; the listener only watches). Taps on the other tabs are
-   tracked solely so a stray cross-tab pair never counts. */
-let navTapAt=0, navTapView='';
-document.addEventListener('click', e=>{
-  const t=e.target;
-  if(!t || !t.closest) return;
-  const b=t.closest('#nav button[data-v]');
-  if(!b) return;
-  const v=(b.dataset && b.dataset.v) || b.getAttribute('data-v');
+function markAllHistoryRead(){
+  if(HISTORY.length) ackVersion(HISTORY[0][0]);
+}
+const bellPillTapAt={nt:0, hist:0};
+function bellPillTap(tab){
   const now=Date.now();
-  if(v==='set' && navTapView==='set' && now-navTapAt<=300){
-    navTapAt=0; navTapView='';
-    markAllNotificationsRead();
-    return;
-  }
-  navTapView=v; navTapAt=now;
-});
+  const dbl=bellPillTapAt[tab] && now-bellPillTapAt[tab]<=300;
+  bellPillTapAt[tab]=dbl? 0 : now;
+  bellSetTab(tab);
+  if(dbl){ if(tab==='nt') markAllRequestsRead(); else markAllHistoryRead(); }
+}
 /* ================= settings ================= */
 let relayDraft=null;
 function captureRelayDraft(){ const u=$('relay-url-in'), s=$('relay-secret-in'); if(u||s) relayDraft={url:u? u.value:null, secret:s? s.value:null}; }
@@ -4620,7 +4748,14 @@ function renderSong(){
   scheduleOverlayLayout();
   if(insMarkCtx) showInsMark();
 }
-function playScrollToSec(i){ const wrap=$('sheetWrap'), t=$('psec-'+i); if(!wrap || !t) return; const wr=wrap.getBoundingClientRect(), r=t.getBoundingClientRect(); wrap.scrollTop=Math.max(0, wrap.scrollTop + (r.top - wr.top) - 6); if(playState.scrolling) scrollPos=wrap.scrollTop; }
+function playScrollToSec(i){ const wrap=$('sheetWrap'), t=$('psec-'+i); if(!wrap || !t) return; const wr=wrap.getBoundingClientRect(), r=t.getBoundingClientRect(); const target=Math.max(0, wrap.scrollTop + (r.top - wr.top) - 6);
+  /* v3.105 motion: a chip jump glides (programmatic scrolls are
+     smooth in the app's one motion language) — except while the
+     auto-scroll loop owns the position, where it stays instant so
+     the loop's cursor never desyncs from the painted position. */
+  if(playState.scrolling){ wrap.scrollTop=target; scrollPos=wrap.scrollTop; return; }
+  if(wrap.scrollTo){ try{ wrap.scrollTo({top:target, behavior:'smooth'}); return; }catch(e){} }
+  wrap.scrollTop=target; }
 /* v3.55: correct the song's original key from the 設定 popup. This is
    metadata only — the chart's chords are NOT transposed (that is what
    移調 / カポ are for). Own songs update their data.songs record;
@@ -5429,10 +5564,10 @@ function fbBoardHTML(id, sess){
     const st=sess.strings[i];
     const mark=(st==='o')? '○' : (st==='x')? '×' : '・';
     rows+='<div class="fbrow"><button class="fbmark'+((st==='o'||st==='x')?' set':'')+'" onclick="fbMark(\''+id+'\','+i+')" aria-label="弦の開放／ミュート切替">'+mark+'</button>';
-    for(let f=1;f<=11;f++) rows+='<button class="fbcell" onclick="fbTap(\''+id+'\','+i+','+f+')" aria-label="'+(i+1)+'弦 '+f+'フレット">'+(st===f? '<span class="fbdot"></span>':'')+'</button>';
+    for(let f=1;f<=11;f++) rows+='<button class="fbcell" data-fbs="'+i+'" data-fbf="'+f+'" onclick="fbTap(\''+id+'\','+i+','+f+')" aria-label="'+(i+1)+'弦 '+f+'フレット">'+(st===f? '<span class="fbdot"></span>':'')+'</button>';
     rows+='</div>';
   }
-  return '<div class="fretboard">'+hd+rows+'</div>';
+  return '<div class="fretboard" data-fbid="'+id+'">'+hd+rows+'</div>';
 }
 /* Rebuilding the board replaces the tapped button itself; without restoring the
    surrounding scrollers, the browser can jump the sheet/page between taps (v3.21). */
@@ -5814,12 +5949,77 @@ function fbPlayArp(id){
   fbStopPlayback();
   fbSeqStart(id, 'arp', !!fbPbState[id].loop);
 }
+/* v3.105: slide input on both boards — press and glide, and the
+   cells the finger crosses take the dot (painting, one fret per
+   string: gliding along a string moves its dot, crossing a string
+   sets that string at the crossed fret). fbSetCell is the paint
+   step (set + sound + render + candidates, the same tail as a
+   tap). A plain tap keeps its old meaning: fbTap toggles, and a
+   tap that lands on an already-set cell without moving still
+   toggles it off — the slide handler defers that case to
+   pointerup, and fbSlideSwallow eats the click the release then
+   produces so the cell is not toggled twice. */
+let fbSlide=null, fbSlideSwallow=null;
+function fbSetCell(id, strIdx, fret){
+  const sess=fbSessions[id]; if(!sess) return;
+  sess.strings[strIdx]=fret;
+  sess.sel=null;
+  fbPlayString(id, strIdx, fret);
+  fbRender(id); if(id==='rc') renderRevResult();
+}
 function fbTap(id, strIdx, fret){
+  if(fbSlideSwallow && Date.now()-fbSlideSwallow.at<800){ fbSlideSwallow=null; return; }
   const sess=fbSessions[id]; if(!sess) return;
   sess.strings[strIdx]=(sess.strings[strIdx]===fret)? null : fret;
   sess.sel=null;
   if(typeof sess.strings[strIdx]==='number') fbPlayString(id, strIdx, sess.strings[strIdx]);
   fbRender(id); if(id==='rc') renderRevResult();
+}
+function fbSlideCellAt(x, y, boardId){
+  if(!document.elementFromPoint) return null;
+  const el=document.elementFromPoint(x, y);
+  const cell=el && el.closest? el.closest('.fbcell') : null;
+  if(!cell) return null;
+  const board=cell.closest? cell.closest('.fretboard') : null;
+  if(!board || !board.dataset || board.dataset.fbid!==boardId) return null;
+  return { s:+(cell.dataset? cell.dataset.fbs : NaN), f:+(cell.dataset? cell.dataset.fbf : NaN) };
+}
+function initFbSlide(){
+  document.addEventListener('pointerdown', e=>{
+    fbSlideSwallow=null;
+    const t=e.target;
+    if(!t || !t.closest) return;
+    const cell=t.closest('.fbcell'); if(!cell) return;
+    const board=t.closest('.fretboard');
+    const id=board && board.dataset? board.dataset.fbid : '';
+    const sess=fbSessions[id]; if(!sess) return;
+    const s=+(cell.dataset? cell.dataset.fbs : NaN), f=+(cell.dataset? cell.dataset.fbf : NaN);
+    if(!(s>=0) || !(f>=1)) return;
+    fbSlide={ id:id, pid:e.pointerId, s0:s, f0:f, wasSet:sess.strings[s]===f, moved:false, lastS:s, lastF:f };
+    if(!fbSlide.wasSet) fbSetCell(id, s, f);
+  }, {passive:true});
+  document.addEventListener('pointermove', e=>{
+    if(!fbSlide || e.pointerId!==fbSlide.pid) return;
+    const hit=fbSlideCellAt(e.clientX||0, e.clientY||0, fbSlide.id);
+    if(!hit || !(hit.s>=0) || !(hit.f>=1)) return;
+    if(hit.s===fbSlide.lastS && hit.f===fbSlide.lastF) return;
+    fbSlide.lastS=hit.s; fbSlide.lastF=hit.f; fbSlide.moved=true;
+    fbSetCell(fbSlide.id, hit.s, hit.f);
+  }, {passive:true});
+  const end=e=>{
+    if(!fbSlide || e.pointerId!==fbSlide.pid) return;
+    const sl=fbSlide; fbSlide=null;
+    if(!sl.moved && sl.wasSet){
+      const sess=fbSessions[sl.id];
+      if(sess && sess.strings[sl.s0]===sl.f0){
+        sess.strings[sl.s0]=null; sess.sel=null;
+        fbRender(sl.id); if(sl.id==='rc') renderRevResult();
+      }
+    }
+    fbSlideSwallow={at:Date.now()};
+  };
+  document.addEventListener('pointerup', end);
+  document.addEventListener('pointercancel', end);
 }
 function fbMark(id, strIdx){
   const sess=fbSessions[id]; if(!sess) return;
@@ -6327,6 +6527,10 @@ function activateChordDrag(ced){
   ghost.style.transform='';
   ghost.style.left=dc.x0+'px'; ghost.style.top=dc.y0+'px';
   dc.ghost=ghost;
+  /* v3.105 motion: the ghost trails the finger with a short lerp
+     (see moveChordDrag) — purely visual; drop maths always reads
+     the event's own coordinates. */
+  dc.gx=dc.x0; dc.gy=dc.y0; dc.cx=dc.x0; dc.cy=dc.y0; dc.raf=0;
   /* v3.91: freeze the sheet layout for the whole drag. The source
      element is NOT removed or display:none'd — it stays in flow as
      a same-size placeholder with only its paint hidden
@@ -6336,6 +6540,18 @@ function activateChordDrag(ced){
      until the drop commits in playMoveChord. */
   dc.srcEl=ced;
   ced.style.visibility='hidden';
+  /* v3.105: freeze the drop geometry at drag start. The candidates
+     (unit boundaries + standalone slots) are measured ONCE, here;
+     moveChordDrag never re-measures, and the highlight is an
+     overlay marker, not an in-flow element. The v3.104 in-flow
+     .dropgap reflowed the run each time it opened or closed, the
+     shifted coordinates flipped the nearest candidate, and the run
+     juddered in a feedback loop (the user's video). With frozen
+     coordinates there is nothing left to feed back. */
+  const gaps0=dragGapCandidates();
+  gaps0.forEach(c=>{ c.key='G'+gapKeyOf(c.dst); });
+  dc.cands=gaps0.concat(dragSlotCandidates());
+  dc.cand=null;
   /* v3.91: the long-press mini menu (split/join + delete) appears
      with the lift; it floats, so it moves nothing either. */
   showLpMenu(ced, dc.src);
@@ -6347,8 +6563,10 @@ function activateChordDrag(ced){
    line, in the SAME addressing the slots used (seg: at = segment
    index; bar: pi/ti part addressing), so playMoveChord and
    dragDstOf are untouched. Each candidate carries an anchor point
-   the finger is measured against and the DOM spot (refEl/parent)
-   where the animated .dropgap is inserted. A boundary whose next
+   the finger is measured against (and the DOM spot it came from).
+   v3.105: the list is frozen at drag start and the highlight is an
+   overlay marker — the refEl/parent fields are kept only as the
+   record of where each boundary lives. A boundary whose next
    unit wrapped onto a new run row (rows of 4) anchors at that
    unit's left edge instead of the previous unit's right — so
    dragging under the first row lights the head of the next row,
@@ -6421,6 +6639,32 @@ function dragGapCandidates(){
   });
   return out;
 }
+/* v3.105: the standalone slots are drop targets too. dragGapCandidates
+   only sees lines that HAVE chord units — a chord-less lyric line has
+   no units, so its line-head slot (the dashed ＋ at the head of the
+   next line in the user's video) never became a candidate and the
+   drop silently bounced home. Every [data-slot] element the edit
+   sheet renders — the chord-less line's head slot, the line-end
+   slots, the section bar's ○, the bar rows' end slot — is therefore
+   ALSO a candidate, addressed by its own dataset (the same
+   dragDstOf / playMoveChord addressing the tap insert uses, so the
+   round-trip is the slot's own). A slot highlights ITSELF with
+   .draghit (the pre-v3.104 drag's outline) instead of opening a
+   gap: nothing is inserted, so the frozen-layout rule still holds. */
+function dragSlotCandidates(){
+  const sw=$('sheetWrap'); if(!sw || !sw.querySelectorAll) return [];
+  const els=sw.querySelectorAll('[data-slot]');
+  const out=[];
+  for(let i=0;i<els.length;i++){
+    const el=els[i];
+    if(el.classList && el.classList.contains('dropmark')) continue;
+    const dst=dragDstOf(el); if(!dst) continue;
+    const r=el.getBoundingClientRect();
+    if(!r.width && !r.height) continue;
+    out.push({dst:dst, x:r.left+r.width/2, y:r.top+r.height/2, slotEl:el, key:'S'+i+'|'+gapKeyOf(dst)});
+  }
+  return out;
+}
 function gapKeyOf(dst){
   if(!dst) return '';
   return dst.kind+'|'+dst.si+'|'+dst.li+'|'+(dst.kind==='seg'? dst.at : (dst.pi+':'+dst.ti));
@@ -6432,34 +6676,79 @@ function setGapDataset(g, dst){
   else { g.dataset.pi=String(dst.pi); g.dataset.ti=String(dst.ti); }
 }
 function removeDropGap(dc){
-  if(dc.gapEl && dc.gapEl.parentNode) dc.gapEl.parentNode.removeChild(dc.gapEl);
-  dc.gapEl=null; dc.hit=null; dc.gapKey='';
+  if(dc.markEl && dc.markEl.parentNode) dc.markEl.parentNode.removeChild(dc.markEl);
+  if(dc.slotEl && dc.slotEl.classList) dc.slotEl.classList.remove('draghit');
+  dc.markEl=null; dc.slotEl=null; dc.hit=null; dc.gapKey=''; dc.cand=null;
+}
+function ghostTrail(dc){
+  if(dc.raf) return;
+  const step=()=>{
+    dc.raf=0;
+    if(chordDrag!==dc || !dc.ghost) return;
+    dc.cx+=(dc.gx-dc.cx)*0.38; dc.cy+=(dc.gy-dc.cy)*0.38;
+    if(Math.abs(dc.gx-dc.cx)<0.6 && Math.abs(dc.gy-dc.cy)<0.6){ dc.cx=dc.gx; dc.cy=dc.gy; }
+    dc.ghost.style.left=dc.cx+'px'; dc.ghost.style.top=dc.cy+'px';
+    if(dc.cx!==dc.gx || dc.cy!==dc.gy) dc.raf=requestAnimationFrame(step);
+  };
+  dc.raf=requestAnimationFrame(step);
 }
 function moveChordDrag(e){
   const dc=chordDrag; if(!dc || !dc.ghost) return;
-  dc.ghost.style.left=e.clientX+'px'; dc.ghost.style.top=e.clientY+'px';
-  const cand=nearestGap(dragGapCandidates(), e.clientX, e.clientY, 64);
-  const key=cand? gapKeyOf(cand.dst) : '';
-  if(key===dc.gapKey) return;
-  removeDropGap(dc);
-  if(!cand) return;
-  /* the gap itself is the highlight now: a dashed slot element is
-     inserted at the boundary and its width animates open, so the
-     neighbouring chords slide apart (ニュルッと) while the finger
-     hovers. Nothing else in the sheet moves — and the moment the
-     drag ends, the element is gone again. */
-  const g=document.createElement('span');
-  g.className='dropgap';
-  setGapDataset(g, cand.dst);
-  const parent=cand.parent || (cand.refEl && cand.refEl.parentNode);
-  if(!parent) return;
-  if(cand.refEl && cand.refEl.parentNode===parent) parent.insertBefore(g, cand.refEl);
-  else parent.appendChild(g);
-  dc.gapEl=g; dc.hit=g; dc.gapKey=key;
-  void g.offsetWidth;
-  g.classList.add('open');
+  /* the ghost lerps after the finger (ぬるっと); the candidate
+     scan below still uses the event's raw coordinates, so the
+     trail can never move a drop. */
+  dc.gx=e.clientX||0; dc.gy=e.clientY||0;
+  if(window.requestAnimationFrame) ghostTrail(dc);
+  else { dc.ghost.style.left=dc.gx+'px'; dc.ghost.style.top=dc.gy+'px'; }
+  /* v3.105: the scan runs over the FROZEN candidate list from drag
+     start (activateChordDrag) — coordinates never move mid-drag.
+     The switch carries a 14px hysteresis: a rival boundary must
+     beat the current one by more than the dead zone before the
+     marker jumps, so a finger hovering on a boundary cannot make
+     the selection oscillate. */
+  const cands=dc.cands||[];
+  const x=e.clientX||0, y=e.clientY||0;
+  let best=null, bestD=64;
+  for(let i=0;i<cands.length;i++){
+    const d=Math.hypot(x-cands[i].x, y-cands[i].y);
+    if(d<bestD){ bestD=d; best=cands[i]; }
+  }
+  const cur=dc.cand||null;
+  let next=best;
+  if(cur && best!==cur){
+    const curD=Math.hypot(x-cur.x, y-cur.y);
+    if(curD<=64 && !(best && bestD<curD-14)) next=cur;
+    if(!best && curD<=64) next=cur;
+  }
+  if(next===cur) return;
+  if(dc.markEl && dc.markEl.parentNode) dc.markEl.parentNode.removeChild(dc.markEl);
+  dc.markEl=null;
+  if(dc.slotEl && dc.slotEl.classList) dc.slotEl.classList.remove('draghit');
+  dc.slotEl=null; dc.hit=null;
+  dc.cand=next;
+  if(!next) return;
+  if(next.slotEl){
+    /* a standalone slot highlights itself (.draghit is outline +
+       background only — no layout impact) */
+    next.slotEl.classList.add('draghit');
+    dc.slotEl=next.slotEl; dc.hit=next.slotEl;
+    return;
+  }
+  /* the landing spot is an OVERLAY marker (fixed, on body): the
+     sheet's DOM is never inserted into or widened mid-drag, so
+     every placed chord keeps its drag-start coordinates. The
+     marker carries the destination dataset, so finishChordDrag's
+     dragDstOf reads it exactly like the old gap element. */
+  const g=document.createElement('div');
+  g.className='dropmark';
+  setGapDataset(g, next.dst);
+  g.style.left=next.x+'px'; g.style.top=next.y+'px';
+  document.body.appendChild(g);
+  dc.markEl=g; dc.hit=g;
 }
 function finishChordDrag(dc){
+  if(dc.raf && window.cancelAnimationFrame) cancelAnimationFrame(dc.raf);
+  dc.raf=0;
   if(dc.ghost && dc.ghost.parentNode) dc.ghost.parentNode.removeChild(dc.ghost);
   if(dc.srcEl) dc.srcEl.style.visibility='';
   const dst=dc.hit? dragDstOf(dc.hit) : null;
@@ -7310,6 +7599,10 @@ function initSheetSwipe(){
   const sh=$('dsheet'); if(!sh) return;
   sh.addEventListener('pointerdown', e=>{
     if(sheetDrag || !sh.classList.contains('on')) return;
+    /* v3.105: a press that starts on a fretboard cell belongs to
+       the board's slide input — the swipe-to-close must not drag
+       the card (or close the sheet) mid-slide. */
+    if(e.target && e.target.closest && e.target.closest('.fbcell')) return;
     sheetDrag={id:e.pointerId, x0:e.clientX, y0:e.clientY, dx:0, mode:null};
   });
   sh.addEventListener('pointermove', e=>{
@@ -7415,7 +7708,7 @@ function boot(){
   /* v3.103: the version badge sits in the header title row and
      stays — no fade-out timer (see the #verBadge CSS note). */
   $('verBadge').textContent='v'+APP_VERSION;
-  applyUi(); renderBell(); initSwipe(); initSheetSwipe(); initChordDrag(); initSimChips();
+  applyUi(); renderBell(); initSwipe(); initSheetSwipe(); initChordDrag(); initSimChips(); initFbSlide();
   renderRec(); renderSet(); renderArtists(); renderSyncStatus(); try{ renderPlay(); }catch(e){}
   loadRequests(); /* v3.47: fetch requests at boot too, so the bell badge/panel can show completions (zukan-style notifications) */
   loadFeed(); /* v3.66: same cache-first pattern for the 読む feed */
