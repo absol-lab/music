@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.125">
+<meta name="app-version" content="3.126">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -825,7 +825,14 @@ h3.subhead:first-child{ margin-top:8px; }
 .pdiv{ flex:none; width:1px; align-self:stretch; background:var(--line); margin:3px 2px; }
 .songops{ display:flex; gap:6px; justify-content:flex-end; margin-top:6px; }
 .songops button{ appearance:none; background:none; border:none; color:var(--sub); font-size:.78em; cursor:pointer; padding:5px 8px; font-family:inherit; }
-.scrollbadge{ position:fixed; right:22px; bottom:89px; z-index:26; pointer-events:none; transition:opacity .2s; }
+/* v3.126: the badge's bottom is measured from the NAV's top edge,
+   not the screen's: the nav pill sits at inset + 10px with a 56px
+   height, so its top edge is inset + 66px, and the badge parks 8px
+   above it on every device. The old fixed 89px ignored the safe-
+   area inset — on a home-indicator iPhone (inset ~34px, nav top
+   at ~100px) the badge's lower slice slid under the nav's right
+   end (badge z 26 < nav z 40) and the text read as cut in half. */
+.scrollbadge{ position:fixed; right:22px; bottom:calc(env(safe-area-inset-bottom, 0px) + 74px); z-index:26; pointer-events:none; transition:opacity .2s; }
 .scrollbadge span{ background:rgba(38,32,25,.88); color:var(--acc); font-size:.72em; padding:5px 11px; border-radius:999px; letter-spacing:.04em; }
 .scrollbadge.off{ opacity:0; }
 /* song settings row lives at the top of the white sheet (v3.9) */
@@ -906,6 +913,18 @@ h3.subhead:first-child{ margin-top:8px; }
    fixed ghost; the drop slot under the finger lights up. */
 .dragghost{ position:fixed; z-index:1200; pointer-events:none; opacity:.94; transform:translate(-50%,-50%) scale(1.07); filter:drop-shadow(0 12px 24px rgba(0,0,0,.6)); }
 .insbtn.draghit{ outline:2px solid #d8a24a; outline-offset:1px; background:rgba(216,162,74,.4); }
+/* v3.126: while a chord is dragged, its home cell shows the EMPTY
+   TAB in its place (see showDragSrcTab). The tab is an overlay in
+   the cell's own box — the cell keeps its size and the frozen
+   layout never moves; the real chip + name are only paint-hidden
+   underneath. Before this, the run cell's name (a sibling of the
+   chip since v3.125) stayed visible at the home position, so the
+   sheet showed the name with no diagram while the ghost carried
+   the diagram away. */
+.segrun .seg.dragsrc{ position:relative; }
+.bar-cell.dragsrc{ position:relative; }
+.dragsrctab{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; pointer-events:none; }
+.dragsrctab-bar{ border:1px dashed rgba(216,162,74,.7); background:rgba(216,162,74,.08); border-radius:6px; color:#d8a24a; font-size:22px; line-height:1; justify-content:center; }
 /* v3.92: a long press on the score means drag / mini menu, never
    copy — suppress the iOS text-selection callout and the selection
    highlight on the sheet and on the edit-mode controls. Form
@@ -946,6 +965,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 .sheetwrap.editing .ced{ cursor:pointer; }
 .sheetwrap.editing .ced .cname{ text-decoration:underline dashed #d8a24a; text-underline-offset:3px; }
 .sheetwrap.editing .ced .dgchip{ outline:1px dashed rgba(216,162,74,.7); outline-offset:1px; }
+.sheetwrap.editing .ced .ncbox{ outline:1px dashed rgba(216,162,74,.7); outline-offset:1px; }
 /* chord insert + fretboard input + reverse lookup (v3.18) */
 .insbtn{ appearance:none; border:1px dashed rgba(216,162,74,.65); background:rgba(216,162,74,.13); color:#d8a24a; border-radius:50%; width:20px; height:20px; font-size:13px; line-height:1; cursor:pointer; padding:0; margin:0 1px; vertical-align:bottom; font-family:inherit; flex:none; align-self:center; }
 /* v3.28: breathing room between the diagram chip and its ＋ (segment row and
@@ -1251,6 +1271,11 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 .secchips::-webkit-scrollbar{ display:none; }
 .secchip{ flex:none; appearance:none; border:1px solid var(--line); background:var(--panel); color:var(--tx); border-radius:999px; padding:4px 10px; font-size:.75em; min-height:28px; cursor:pointer; font-family:inherit; }
 .dgchip{ background:#ffffff; border-radius:6px; padding:2px; display:inline-flex; align-items:center; justify-content:center; line-height:0; }
+/* v3.126: the N.C. (no chord) cell's box — the chip's exact box
+   (44-wide content + 2px padding = 48x45, white, same radius)
+   carrying the letters instead of a diagram, so an N.C. cell
+   stands in a bar frame exactly where a diagram would. */
+.ncbox{ background:#ffffff; border-radius:6px; width:48px; height:45px; box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; color:#241f18; font-weight:800; font-size:13px; letter-spacing:.02em; }
 /* v3.62: tap-to-play diagrams (song sheet chips, reverse-lookup big
    diagram) — pointer affordance + the accent-ring flash while the
    strum sounds (playChartFingering toggles .playing). */
@@ -1444,7 +1469,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.125';
+const APP_VERSION='3.126';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4168,6 +4193,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.126','2026-11-30','ドラッグした元のマスに空きタブが出るようになった：コードをドラッグすると、元のマスが空きタブの表示に切り替わる。名前だけが残って見えることがなくなった\n「自動スクロール中」の表示が下のタブと被らなくなった：表示の位置をタブの真上にずらした\n自動スクロールがイントロで速く進む問題を直した：歌詞のないコードだけの行（Bm の繰り返しのような行）は、行の幅いっぱいの4小節分の長さで流れるようになった\nN.C. を含む行が小節の行として表示されるようになった：『二限の窓』のイントロも他の行と同じコード図のマスで並び、N.C. のマスは文字だけで出る'],
  ['3.125','2026-11-30','コードのマスを小節の行とまったく同じ作りにした：破線の枠はコード図だけを囲み、名前は枠の真下に1行で出る\n長いコード名が1行に収まるようになった：C#mMaj7 のような長い名前も、文字が小さくなって折り返さず1行で収まる。枠からはみ出して歌詞に被ることがなくなった\n空きマスも同じ作りに揃えた：枠の大きさは中身で変わらず、コード入りと寸分違わず並ぶ'],
  ['3.124','2026-11-30','コードのマスの大きさを小節の行と揃えた：ランのマスは小節フレームのマスと同じ寸法になり、左に詰まって右側が空く並びになった。右端のボタン類に被らない\nスクロール速度の調節バーを消した：速さは曲の BPM から決まる。BPM の無い曲は今までの標準の速さで流れる'],
  ['3.123','2026-11-30','コードの並びを型どおりに作り替えた：コード入りも空きマスも同じ部品の正方形で、左から詰めて並ぶ（右側は空く）\n×N バッジの位置を直した：最後のマスに被らず、行の右上に離れて出る\n自動スクロールが繰り返しに合うようになった：×2 の行は2回分の長さをかけて流れるので、曲より先に進まなくなった\nコード編集が前のコードで開く問題を直した：自分で付けた運指のコードはその運指のまま開き、名前を変えずに保存しても運指が消えなくなった\n離れて戻ると音が出なくなる問題に対策を入れた：復帰直後に音声の状態を確認し、止まっていたら最初のタップで作り直す\n更新直後に画面が横へずれる件に対策を入れた：再読み込みの時に表示位置を引き直し、横方向に動かないようにした'],
@@ -5223,6 +5249,19 @@ function isChordToken(tok){
      the v3.43 annotated free names). */
   return CHORD_NAME_RE.test(s) || !!parseCoinedName(s);
 }
+/* v3.126: N.C. (no chord) is a bar-line citizen without being a
+   chord. A bar line may consist of chord tokens, separators and
+   N.C. tokens only; before this, the single N.C. in 『二限の窓』's
+   intro (Gb | Fm | Bbm | Ebm | Ab | N.C.) failed isChordToken,
+   barLineParse gave up on the whole line, and the intro fell
+   back to a lyric line that printed the raw stored text — flat
+   spellings and all — instead of diagram cells. The class is
+   deliberately tiny (N.C. and its dot/case variants) so ordinary
+   lyric lines can never qualify: a line still needs at least
+   one real chord part (barLineParse's anyChord) to be a bar
+   line at all. */
+function isNoChordToken(tok){ return /^N\.?C\.?$/i.test(String(tok||'').trim()); }
+function isBarToken(tok){ return isChordToken(tok) || isNoChordToken(tok); }
 function splitBarParts(line){
   // Split a bar line on its '|' separators WITHOUT breaking fingering annotations:
   // in 'Name|hhhhhh' the pipe belongs to the token, so protect exact 6-char annotations first.
@@ -5232,7 +5271,10 @@ function splitBarParts(line){
 function isBarLine(line){
   const toks=splitBarParts(line).join(' ').split(/\s+/).filter(Boolean);
   if(!toks.length) return false;
-  return toks.every(isChordToken);
+  /* v3.126: the same membership as barLineParse — chords plus
+     the N.C. class — and at least one real chord, so a stray
+     'N.C.' in prose can never read as a bar line. */
+  return toks.every(isBarToken) && toks.some(isChordToken);
 }
 function parseLyricLine(line){
   const segs=[]; let last=0; const re=/\[([^\]]+)\]/g; let m; let curChord=null; let started=false;
@@ -5282,7 +5324,7 @@ function barLineParse(core){
       }
       repParts[parts.length]=n; toks.pop(); marked=true;
     }
-    if(toks.length){ if(!toks.every(isChordToken)) return null; anyChord=true; }
+    if(toks.length){ if(!toks.every(isBarToken)) return null; if(toks.some(isChordToken)) anyChord=true; }
     parts.push(toks);
   }
   if(!anyChord) return null;
@@ -5376,7 +5418,10 @@ function applyBpmScrollSpeed(){
                  repeat marks multiplied in) × 240/BPM;
      lyric line: chord slots (the one-slot-one-bar reading,
                  as v3.122) × the line's ×N repeat × 240/BPM;
-                 a chordless line counts the 型's four bars.
+                 a chordless line counts the 型's four bars,
+                 and so does a text-less (instrumental) line —
+                 its chords are a vamp filling the row, never
+                 fewer than the row's four bars (v3.126).
    While the scroll position is inside a row, the speed is
    that row's pitch / duration, so a repeat row is traversed
    slowly, for exactly as long as it plays. The plan rebuilds
@@ -5391,8 +5436,26 @@ function lineScrollDurSec(ln, bpm){
   const barSec=240/bpm;
   if(ln.type==='bar') return Math.max(1, lineBarUnits(ln, true))*barSec;
   if(ln.type==='lyric'){
-    const slots=(ln.segs||[]).filter(sg=>!!sg.chord).length;
-    return (slots>0? slots : 4)*(ln.repeat||1)*barSec;
+    const segs=ln.segs||[];
+    const slots=segs.filter(sg=>!!sg.chord).length;
+    /* v3.126: a lyric line with NO text anywhere is an
+       instrumental vamp line — its written chords stand for
+       the row's full four bars (the 型's unit), not one bar
+       per written chord. 『世界は広いよ』's intro is a single
+       [Bm]: the vamp repeats Bm for the whole opening, but
+       the slot count gave the line ONE bar while its pitch
+       spans the intro row plus the next section's header, so
+       the sheet raced through the opening ~5x faster than
+       the Aメロ. (The same reading confirms itself in the
+       サビ: the text-less [E][F#][B] lines are the 4-bar
+       group the progression writes as E | F# | B | B.)
+       Lines WITH text keep the slot count — their chords
+       track the phrase — and written repeats (×N marks,
+       written-out duplicate lines) were already counted:
+       this is the one repeat form that had no count. */
+    const hasText=segs.some(sg=>String(sg.text||'').trim());
+    const bars=slots>0? (hasText? slots : Math.max(slots, 4)) : 4;
+    return bars*(ln.repeat||1)*barSec;
   }
   return 4*barSec;
 }
@@ -7892,6 +7955,15 @@ function segHTML(si, li, sgi, sg, inRun, headAt){
   return '<span class="seg" data-idx="'+sgi+'"><span class="seg-top ced" data-mv="seg" data-si="'+si+'" data-li="'+li+'" data-idx="'+sgi+'" onclick="playEditChord(event,'+si+','+li+','+sgi+')">'+top+'</span><span class="seg-lyr" onclick="playEditLyric(event,'+si+','+li+')">'+esc(sg.text)+'</span></span>';
 }
 function barCellHTML(si, li, pi, ti, tok){
+  /* v3.126: an N.C. (no chord) token has no diagram — the
+     chip's box carries the letters instead (.ncbox, the
+     chip's exact 48x45), and the name line under it is the
+     blank pad the run row's empty tab uses, so the cell's
+     height and the frame's rhythm match its neighbours.
+     No data-frets: there is nothing to strum. */
+  if(isNoChordToken(tok)){
+    return '<div class="bar-cell ced" data-mv="bar" data-si="'+si+'" data-li="'+li+'" data-pi="'+pi+'" data-ti="'+ti+'" onclick="playEditChordBar(event,'+si+','+li+','+pi+','+ti+')"><span class="ncbox">N.C.</span><div class="cname cname-pad" aria-hidden="true">&nbsp;</div></div>';
+  }
   const cd=chordDiagram(tok, 44), dc=cd.name;
   /* v3.125: the bar name gets the same one-line fit as the
      run name (cnameFitAttr) — a long name shrinks onto one
@@ -9326,6 +9398,60 @@ function dragDstOf(el){
   if(d.slot==='bar') return {kind:'bar', si:+d.si, li:+d.li, pi:+d.pi, ti:+d.ti};
   return null;
 }
+/* v3.126: while a chord is dragged, its home cell shows the
+   EMPTY TAB in its place — the user's "後ろにカラタブ表示させて".
+   The tab is an overlay inside the cell's own box (absolutely
+   positioned, pointer-events:none), built from the same parts
+   as the real empty tabs: for a run cell, the runslot frame +
+   the blank name pad (runSlotHTML's component); for a bar
+   cell, a full-cell dashed box like the frame's .barslot. The
+   real content is only paint-hidden underneath (chip via the
+   caller's visibility, the run name via ours), nothing is
+   removed or resized, so the drag's frozen layout — candidate
+   anchors included — never moves. Returns a handle for
+   hideDragSrcTab, or null where the home already reads empty:
+   a classic stacked segment keeps its name INSIDE the chip
+   element, so hiding the chip already empties the home. */
+function showDragSrcTab(ced){
+  const d=ced.dataset||{};
+  if(d.mv==='seg'){
+    const wrap=ced.parentNode;
+    if(!wrap || !wrap.classList || !wrap.classList.contains('seg')) return null;
+    if(!ced.closest || !ced.closest('.segrun')) return null;
+    let nameEl=null;
+    const kids=wrap.children||[];
+    for(let i=0;i<kids.length;i++){ if(kids[i].classList && kids[i].classList.contains('cname')){ nameEl=kids[i]; break; } }
+    if(nameEl) nameEl.style.visibility='hidden';
+    wrap.classList.add('dragsrc');
+    const tab=document.createElement('span');
+    tab.className='dragsrctab';
+    tab.setAttribute('aria-hidden','true');
+    tab.innerHTML='<span class="seg-top runslot">＋</span><span class="cname cname-pad">&nbsp;</span>';
+    wrap.appendChild(tab);
+    return {el:tab, wrap:wrap, nameEl:nameEl};
+  }
+  if(d.mv==='bar'){
+    /* the bar cell IS the [data-mv] element and the caller has
+       paint-hidden it whole; the overlay is its child and must
+       opt back into visibility on its own. */
+    ced.classList.add('dragsrc');
+    const tab=document.createElement('span');
+    tab.className='dragsrctab dragsrctab-bar';
+    tab.setAttribute('aria-hidden','true');
+    tab.style.visibility='visible';
+    tab.textContent='＋';
+    ced.appendChild(tab);
+    return {el:tab, wrap:ced, nameEl:null};
+  }
+  return null;
+}
+function hideDragSrcTab(dc){
+  const t=dc && dc.srcTab; if(!t) return;
+  if(t.el && t.el.parentNode) t.el.parentNode.removeChild(t.el);
+  if(t.nameEl) t.nameEl.style.visibility='';
+  if(t.wrap && t.wrap.classList) t.wrap.classList.remove('dragsrc');
+  dc.srcTab=null;
+}
 function activateChordDrag(ced){
   const dc=chordDrag; if(!dc) return;
   dc.active=true;
@@ -9371,6 +9497,11 @@ function activateChordDrag(ced){
      until the drop commits in playMoveChord. */
   dc.srcEl=ced;
   ced.style.visibility='hidden';
+  /* v3.126: the home cell wears the empty tab for the drag's
+     whole lifetime (see showDragSrcTab) — the chip alone was
+     hidden before, which left a run cell's name standing at
+     the home position with no diagram. */
+  dc.srcTab=showDragSrcTab(ced);
   /* v3.105: freeze the drop CANDIDATE LIST at drag start. The
      candidates (unit boundaries + standalone slots) are measured
      here; the highlight is an overlay marker, not an in-flow
@@ -9659,6 +9790,7 @@ function finishChordDrag(dc){
   dc.raf=0;
   if(dc.ghost && dc.ghost.parentNode) dc.ghost.parentNode.removeChild(dc.ghost);
   if(dc.srcEl) dc.srcEl.style.visibility='';
+  hideDragSrcTab(dc);
   const dst=dc.hit? dragDstOf(dc.hit) : null;
   removeDropGap(dc);
   const sw=$('sheetWrap');
