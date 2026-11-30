@@ -1494,7 +1494,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.135';
+const APP_VERSION='3.136';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4354,6 +4354,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.136','2026-11-30','曲の設定で原曲キーを変えると、譜面のコードも新しいキーに移調されるようにした'],
  ['3.135','2026-11-30','全曲リストを1つのボックスにまとめた：曲ごとに枠で分けるのをやめて、全部を1つのボックスに入れて細い線で区切るようにした'],
  ['3.134','2026-11-30','曲の行をコンパクトにした：枠はそのままに、行の余白とボタンを小さくして詰めて並ぶようにした'],
  ['3.133','2026-11-30','通知の全開封を直した：「通知」「更新履歴」のピルを2回続けて押すと、その側が全部開封済みになる\nアーティストページのアルバム詳細にも全曲リストを付けた：図鑑のアーティストページから開くアルバムでも、収録曲が全部出る\n曲リストのカードに大きさ切替を付けた：アーティストとアルバムのカードは、図鑑と同じ切替で大きさを変えられる。大きさは図鑑と共通で覚えている\n曲の行に枠を付けた：アルバムの中の曲の行が、カードと同じ枠で並ぶ\n曲の行にキーとBPMを書いた：登録済みの曲は、行にキーとBPMが出る\nリクエスト済みの表示を✓にした：＋を押してリクエストを送ると、その場で✓に切り替わる'],
@@ -7738,21 +7739,80 @@ function playScrollToSec(i){ const wrap=$('sheetWrap'), t=$('psec-'+i); if(!wrap
   if(playState.scrolling){ wrap.scrollTop=target; scrollPos=wrap.scrollTop; return; }
   if(wrap.scrollTo){ try{ wrap.scrollTo({top:target, behavior:'smooth'}); return; }catch(e){} }
   wrap.scrollTop=target; }
-/* v3.55: correct the song's original key from the 設定 popup. This is
-   metadata only — the chart's chords are NOT transposed (that is what
-   移調 / カポ are for). Own songs update their data.songs record;
-   built-in songs store a songMeta key override (see metaKeyOf), which
-   the merge keeps like every other songMeta field. Either way the
-   write bumps u and rides saveLocal() into the Drive sync, and the
-   header meta / sounding key / diatonic row re-render from the new
-   key immediately. */
+/* v3.55: correct the song's original key from the 設定 popup.
+   v3.136: a key change is no longer metadata-only — for own songs
+   (data.songs records) the chart itself is transposed by the root
+   distance between the old and new keys, so the body is rewritten
+   in the new key before the label is stored. A root distance of 0
+   (F# -> F#m, or an empty old key) changes the label only. Built-in
+   songs stay label-only: their chart text lives in BUILTIN_SONGS /
+   songMeta body overrides, not in a body field this picker rewrites,
+   so they keep the songMeta key override (see metaKeyOf). Either way
+   the write bumps u and rides saveLocal() into the Drive sync, and
+   the header meta / sounding key / diatonic row re-render from the
+   new key immediately. The song editor's save (playSaveSong) runs
+   the same re-key through keyRootShift + transposeBodyText. */
+function keyRootShift(oldKey, newKey){
+  const o=parseChord(String(oldKey||'').trim()), n=parseChord(String(newKey||'').trim());
+  if(!o || !n) return 0;
+  let s=((n.idx-o.idx)%12+12)%12;
+  if(s>6) s-=12;
+  return s;
+}
+/* Shift a fingering annotation (|hhhhhh, F0 terms) by the same
+   semitone distance as the chord name: every string's fret moves by
+   shift ('x' stays muted, an open '0' becomes fret `shift`). When
+   any string would land below 0 or above 24 the annotation no
+   longer describes a playable shape, so it is dropped (null) and
+   the caller keeps the bare transposed name — the diagram then
+   falls back to the standard fingering, as unannotated tokens do. */
+function shiftAnnFrets(ann, shift){
+  let out='';
+  for(let i=0;i<ann.length;i++){
+    const ch=ann[i];
+    if(ch==='x'){ out+='x'; continue; }
+    const v=parseInt(ch,36)+shift;
+    if(!(v>=0 && v<=24)) return null;
+    out+=v.toString(36);
+  }
+  return out;
+}
+function transposeTokenText(tok, shift){
+  if(!tok || isNoChordToken(tok) || REP_MARK_RE.test(tok)) return tok;
+  const sp=splitChordToken(tok);
+  if(sp.ann){
+    if(!sp.name) return tok;
+    const nn=transposeChord(sp.name, shift);
+    const na=shiftAnnFrets(sp.ann, shift);
+    return na? nn+'|'+na : nn;
+  }
+  if(!isChordToken(tok)) return tok;
+  return transposeChord(tok, shift);
+}
+/* Rewrite a stored body in a new key, in place: bar lines get every
+   chord token transposed (separators, whitespace and repeat marks
+   untouched), lyric lines get only their [Chord] brackets
+   transposed (the lyric text itself is never touched), and section
+   headings / blank lines pass through verbatim. Line classification
+   reuses the app's own parser (barLineParse), so a line is treated
+   as a bar line here exactly when the sheet renders it as one. */
+function transposeBodyText(body, shift){
+  if(!body || !shift) return body;
+  return String(body).split('\n').map(line=>{
+    const trimmed=line.trim();
+    if(!trimmed || trimmed[0]==='#') return line;
+    if(barLineParse(trimmed)){
+      return line.replace(/[^\s|]+(?:\|[0-9a-zx]{6}(?![0-9a-zx]))?/g, tok=>transposeTokenText(tok, shift));
+    }
+    return line.replace(/\[([^\]]+)\]/g, (m, inner)=>'['+transposeTokenText(inner, shift)+']');
+  }).join('\n');
+}
 const SONG_KEY_OPTIONS=[...NOTES, ...NOTES.map(n=>n+'m')];
 function playOpenKeyPicker(){
   const song=playSongById(playState.openId); if(!song) return;
   const cur=song.key||'';
   const row=(label, keys)=>'<div class="playform"><label>'+label+'</label><div style="display:flex;flex-wrap:wrap;gap:6px">'+keys.map(k=>'<button class="ppill'+(cur===k?' on':'')+'" onclick="playSetSongKey(\''+k+'\')">'+k+'</button>').join('')+'</div></div>';
   let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">原曲キーを変更</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
-  h+='<div class="note" style="margin:6px 0 10px">キーはメタ情報の修正です。譜面のコードは移調されません（移調・カポとは別のものです）。</div>';
   h+=row('メジャー', NOTES);
   h+=row('マイナー', NOTES.map(n=>n+'m'));
   openSheet(h);
@@ -7766,7 +7826,10 @@ function playSetSongKey(key){
     data.songMeta[song.id]=Object.assign({}, cur, {key:k, u:Date.now()});
   }else{
     const rec=(data.songs||{})[song.id]; if(!rec) return;
-    data.songs[song.id]=Object.assign({}, rec, {key:k, u:Date.now()});
+    const shift=keyRootShift(rec.key, k);
+    const patch={key:k, u:Date.now()};
+    if(shift) patch.body=transposeBodyText(rec.body||'', shift);
+    data.songs[song.id]=Object.assign({}, rec, patch);
   }
   saveLocal();
   closeDetail();
@@ -11007,7 +11070,14 @@ function playSaveSong(){
   const editId=playState.editingId;
   const _es=editId? playSongById(editId):null; const existing=(_es && !_es.builtin)? (data.songs||{})[editId] : null;
   const id=existing? editId : ('s'+Date.now());
-  data.songs[id]=Object.assign({}, existing||{}, {title:title, artist:artist, bpm:bpm, key:key, capo:capo, body:body, memo:memo, strum:memo, u:Date.now(), del:false});
+  /* v3.136: the editor's key field is a re-key, not a relabel — when
+     the root moved against the stored key, the body text from the
+     form is transposed by the same keyRootShift/transposeBodyText
+     the 設定 popup's key picker uses. New songs (no stored key) and
+     root-0 changes save the body exactly as typed. */
+  const kShift=keyRootShift(existing? existing.key : (_es? _es.key : ''), key);
+  const saveBody=kShift? transposeBodyText(body, kShift) : body;
+  data.songs[id]=Object.assign({}, existing||{}, {title:title, artist:artist, bpm:bpm, key:key, capo:capo, body:saveBody, memo:memo, strum:memo, u:Date.now(), del:false});
   saveLocal();
   playState.editingId=null;
   openPlaySong(id);
