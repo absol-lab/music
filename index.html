@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.100">
+<meta name="app-version" content="3.101">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -90,6 +90,10 @@ input.artq{ border-radius:999px; min-height:48px; padding:11px 50px 11px 16px; b
 .chiprow.slim .tagchip{ flex:none; min-height:32px; padding:4px 11px; font-size:.78em; white-space:nowrap; }
 .tagchip{ border:1px solid var(--line); background:var(--panel); color:var(--sub); border-radius:999px; padding:7px 13px; font-size:.8em; min-height:44px; cursor:pointer; }
 .tagchip.on{ background:var(--acc); color:#1c1508; border-color:var(--acc); }
+/* v3.101: a similar-artist chip whose artist is already registered in
+   the 図鑑 gets the accent on its border only — the fill stays the
+   plain panel colour so it never reads as "selected" (.on). */
+.tagchip.reg{ border-color:var(--acc); }
 /* timeline */
 .tl{ position:relative; margin:6px 0 0 6px; padding-left:26px; }
 .tl::before{ content:""; position:absolute; left:8px; top:0; bottom:0; width:3px; border-radius:2px; background:linear-gradient(to bottom,#8a6d3b,#b08968 18%,#7fb0a5 38%,#a26769 55%,#5e548e 72%,#d8a24a 88%,#ece5d8); }
@@ -914,7 +918,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.100';
+const APP_VERSION='3.101';
 const $=id=>document.getElementById(id);
 /* v3.100: <main> is the app shell's only scroller (see the CSS body
    note), so view-level scroll reads/writes go through these helpers
@@ -1487,7 +1491,14 @@ function openSheet(h){ if(typeof closeCtlPop==='function') closeCtlPop(); $('dca
    artists by display name or latin name, case-insensitively (trimmed). */
 function findArtistIdByAnyName(name){
   const k=String(name||'').trim().toLowerCase(); if(!k) return null;
-  const rec=Object.values(data.artists||{}).find(x=>x && !x.del && x.name && (String(x.name).trim().toLowerCase()===k || String(x.name_latin||'').trim().toLowerCase()===k));
+  const eq=v=>String(v||'').trim().toLowerCase()===k;
+  /* v3.101: also match name_kana and the ALIASES table — the names the
+     rest of the app already treats as the artist's own (search text,
+     detail-page kana line). Similar lists are often written in kana
+     (ビョーク for the artist registered as Björk); without these the
+     chip fell through to "unregistered" and offered an add request
+     for an artist who is already in the 図鑑. */
+  const rec=Object.values(data.artists||{}).find(x=>x && !x.del && x.name && (eq(x.name) || eq(x.name_latin) || eq(x.name_kana) || (ALIASES[x.id]||[]).some(eq)));
   return rec? rec.id : null;
 }
 /* v3.49: one similar-artist chip. Registered -> tap switches the sheet to
@@ -1496,7 +1507,7 @@ function findArtistIdByAnyName(name){
 function similarChipHtml(name){
   const nm=String(name||'');
   const hit=findArtistIdByAnyName(nm);
-  if(hit) return '<button class="tagchip" onclick="openArtist(\''+esc(hit)+'\')">'+esc(nm)+'</button>';
+  if(hit) return '<button class="tagchip reg" onclick="openArtist(\''+esc(hit)+'\')">'+esc(nm)+'</button>';
   if(reqPendingFor(nm)) return '<button class="tagchip" disabled>'+esc(nm)+'（順番待ち）</button>';
   return '<button class="tagchip" onclick="sendSimilarRequest(this,\''+esc(nm).replace(/'/g,"\\'")+'\')">'+esc(nm)+'</button>';
 }
@@ -1882,9 +1893,30 @@ function buildInterviewsPanelHTML(rec){
     return h + '</div>';
   }).join('');
 }
+/* v3.101: the メンバー tab in card form — the 図鑑 list's card pattern
+   (artistTiles: .pgrid grid + figure.work skeleton, .ph plate with the
+   artNoPhotoHTML placeholder, figcaption .nm name + .yrs meta line)
+   ported as-is, member data slotted in: photo = members[].img, name =
+   .nm, meta line = role (former-member / support notes ride inside
+   the role string in the data). A card with a photo keeps the old
+   tap-to-enlarge (openMemberPhoto); a card without one is inert, like
+   the albums tab's jacket-less cards. */
+function buildMembersPanelHTML(rec){
+  const ms = membersOf(rec);
+  return '<div class="pgrid">' + ms.map((m, i)=>{
+    const ph = m.img
+      ? '<div class="ph"><img src="' + esc(m.img) + '" alt="" loading="lazy" onerror="artPhErr(this)"></div>'
+      : '<div class="ph noplate">' + artNoPhotoHTML() + '</div>';
+    const meta = [m.role, m.note].filter(Boolean).join(' ・ ');
+    return '<figure class="work"' + (m.img? ' role="button" tabindex="0" onclick="openMemberPhoto(' + i + ')"': '') + '>' + ph
+      + '<figcaption><div class="nm">' + esc(m.name) + '</div>'
+      + (meta? '<div class="yrs">' + esc(meta) + '</div>': '')
+      + '</figcaption></figure>';
+  }).join('') + '</div>';
+}
 function artPanelHTML(t, rec, a){
   if(t === 'albums') return buildAlbumsPanelHTML(rec, a);
-  if(t === 'members') return membersOf(rec).map((m, i)=>'<div class="grow2">' + (m.img? '<img src="' + esc(m.img) + '" alt="" loading="lazy" style="width:46px;height:46px;object-fit:cover;border-radius:10px;border:1px solid var(--line);flex:none;cursor:zoom-in" onclick="openMemberPhoto(' + i + ')" onerror="this.style.display=\'none\'">': '') + '<span style="flex:1;min-width:0">' + esc(m.name) + '</span>' + (m.role? '<span class="ameta" style="margin-top:0">' + esc(m.role) + '</span>': '') + '</div>').join('');
+  if(t === 'members') return buildMembersPanelHTML(rec);
   if(t === 'relations') return '<div class="chiprow">' + similarOf(rec).map(s=>similarChipHtml(s.name)).join('') + '</div>';
   if(t === 'photos') return buildPhotosPanelHTML(rec);
   if(t === 'interviews') return buildInterviewsPanelHTML(rec);
@@ -2466,6 +2498,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.101','2026-11-30','アーティスト詳細のメンバー表示をカード式に変えた。図鑑一覧と同じ縦カード（大きな写真＋名前＋役割のメタ行）で並ぶ形にし、写真が無いメンバーは一覧と同じ「写真なし」のプレートでカードの形を保つ。写真があるメンバーのカードを押すと、今までどおり写真が拡大表示される。あわせて「関係」タブのチップは、図鑑に登録済みのアーティストのものだけ枠に金色を付けた（中身の色は変えていない）。未登録のチップは今までどおりで、順番待ちの表示もそのまま'],
  ['3.100','2026-11-30','下部ナビの位置がページによって違って見える問題を直した。ピルの幅は最初から4等分で合っていて、ズレていたのはナビ全体の縦位置だった（浮いていたナビがブラウザの表示状態で約59px上下して、図鑑では下に隙間が空き、おすすめではコンテンツに被っていた）。アプリ全体を「ヘッダー／本文／ナビ」の3段構造に変え、本文だけがスクロールして、ナビは一番下の段に固定される形にした。ナビが浮かなくなったので、位置が動くことも、コンテンツに被ることも構造的に起きない。本文のスクロールもこの構造に合わせて移した'],
  ['3.99','2026-11-30','アルペジオと「順番」のリズムを作り直した。全ての再生をオーディオ時計基準の先読みスケジュールに統一して、スマホで音の間隔が揺れないようにした。間隔は8分音符のグリッドに60:40のスウィングを付け、全体を15msだけ後ろに置いた D\'Angelo 的なポケット。ベース側の音は丸く強め、内側の弦は控えめにして、機械的な均一さも無くした。ループ時はパターンを8音の小節に揃えて、頭の位置が毎回同じになるようにした。ストロークループの真っ直ぐな刻みはそのまま。あわせて逆引きの指板でも、弦を押さえたら編集の指板と同じくその弦の音が鳴るようにした'],
  ['3.98','2026-11-30','コード追加・編集のパネルと逆引きを、1画面に収まるよう余白を詰めた。候補のチップと「（○が加わります）」の注釈を小さくし、候補の枠も106pxから86pxに縮めた（主候補が全部見える高さは維持し、はみ出す分は今までどおり枠の中でスクロール）。クリアは再生ボタンの行に同居させ、ボタンも小さくした。パネル全体が画面に収まる時は、シートが無駄にスクロールしないようロックする（収まらない時は今までどおりスクロールできる）'],
