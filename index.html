@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.115">
+<meta name="app-version" content="3.116">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -270,6 +270,10 @@ input,textarea,select{ font-size:16px; }
 .hvchev{ appearance:none; flex:none; width:30px; height:30px; border-radius:50%; border:none; background:none; color:var(--sub); font-size:1.15em; cursor:pointer; font-family:inherit; padding:0; }
 .hvchev.open{ transform:rotate(90deg); }
 .hvbody{ padding:2px 12px 13px; font-size:.86em; line-height:1.65; }
+.hvlead{ color:var(--sub); font-size:.92em; margin-bottom:9px; }
+.hvitem{ margin-bottom:10px; }
+.hvitem:last-child{ margin-bottom:0; }
+.hvhead{ font-weight:700; color:var(--acc); }
 .reqst{ display:inline-block; font-size:.7em; border-radius:6px; padding:2px 8px; border:1px solid var(--line); color:var(--sub); }
 .reqst.done{ color:var(--green); border-color:var(--green); }
 .reqst.working{ color:var(--acc); border-color:var(--acc); }
@@ -1309,7 +1313,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.115';
+const APP_VERSION='3.116';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -2580,10 +2584,28 @@ function amPrefetchAlbum(artist, title){
   if(amAlbumCache[key]!==undefined) return;
   amAlbumCache[key]=resolveAlbumAmUrl(artist, title).then(u=>{ amAlbumCache[key]=u; return u; });
 }
+/* v3.116: every Apple Music jump goes by SAME-VIEW navigation —
+   a synthetic anchor click with no target — never window.open
+   ('_blank'). A _blank open leaves the in-app browser sheet (a
+   white page) parked behind the Music app, and coming back meant
+   dismissing it by hand (his report, with video). A plain anchor
+   navigation to music.apple.com is handed to the Music app by
+   its universal link and leaves nothing behind; the app's own
+   state is untouched by this (the page is not rebuilt — iOS
+   keeps it, or the usual place-restore applies after a reload). */
+function amGo(url){
+  if(!url) return;
+  const a=document.createElement('a');
+  a.href=url;
+  a.style.display='none';
+  document.body.appendChild(a);
+  a.click();
+  if(a.parentNode) a.parentNode.removeChild(a);
+}
 function openSimilarAM(name){
   amPrefetchArtist(name);
   const v=amArtistCache[name];
-  window.open(typeof v==='string'? v : amSearchUrl(name), '_blank', 'noopener');
+  amGo(typeof v==='string'? v : amSearchUrl(name));
 }
 /* v3.104: the same resolution pattern for ALBUMS (the artist page's
    アルバム tab): the iTunes Search API's collectionViewUrl for
@@ -2625,7 +2647,7 @@ async function resolveAlbumAmUrl(artist, title){
 function openAlbumAM(artist, title){
   amPrefetchAlbum(artist, title);
   const v=amAlbumCache[String(artist||'')+'|'+String(title||'')];
-  window.open(typeof v==='string'? v : amSearchUrl((artist+' '+title).trim()), '_blank', 'noopener');
+  amGo(typeof v==='string'? v : amSearchUrl((artist+' '+title).trim()));
 }
 /* v3.104: a works-card jacket tap flies to the album's Apple Music
    page (this replaces the jacket lightbox on these cards — the
@@ -3491,7 +3513,8 @@ function openAlbum(id){
      written from sourced notes) in its own headed frame, kept apart
      from the recommendation reason above. */
   if(c[9]) h+='<h3 class="subhead">概要</h3><div class="areason">'+esc(c[9])+'</div>';
-  h+='<div class="btnrow"><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="'+amLink(c)+'" target="_blank" rel="noopener">Apple Musicで開く</a></div>';
+  /* v3.116: no target — the AM jump is same-view navigation (see amGo). */
+  h+='<div class="btnrow"><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="'+amLink(c)+'">Apple Musicで開く</a></div>';
   openSheet(h);
 }
 const REQ_FILE='music-requests.json'; const LS_REQ='music.requests.cache.v1';
@@ -3909,12 +3932,20 @@ function playTap(){
   }catch(e){}
 }
 /* ================= update history / bell ================= */
+/* HISTORY writing format (v3.116, his rule): an entry body is a
+   set of SHORT ITEM LINES, one item per line (\n-separated).
+   Each item is "短い見出し：短い補足" — the part before the
+   first "：" renders as the bold gold headline, so put the
+   "what was done" summary there; the supplement may be omitted.
+   User language only: no internal mechanism, no technical
+   cause analysis, no ①②③ walls of text. */
 const HISTORY=[
- ['3.115','2026-11-30','まとめて3件。①図鑑の検索を、作家図鑑アプリと全く同じ照合の仕組みに作り替えた（型を移植）。ひらがな・カタカナ・全角半角・大文字小文字の違いはもちろん、長音（ー）の有無、「デヴィッド」と「デビッド」のような表記ゆれ、Björk の ö のような英字の飾り記号の違いでも当たる。スペースで区切った語は全部に一致する人を出すので、名前の順番が逆でも、名前とジャンルの組み合わせでも見つかる。ローマ字で打っても読み仮名に当たる（tomu でトム・ウェイツ）。探す範囲も、名前・別名・ジャンル・代表作だけから、読み仮名・紹介文・全作品のタイトル・メンバー名・関連の名前まで広げた。②タブ・ボタン・チップ・カード・下部ナビ・指板など、操作する要素は全部、長押しやタップで iOS のコピー／選択の吹き出しが出ないようにした。紹介文・概要などの読み物の文章と、入力・編集の面は今までどおり選択・コピーできる。③水色の枠（順番待ち）の関連チップは、長押ししても♫メニューが出なかった。無効化した状態で描いていたため長押し自体が効かなくなっていたので、押せる状態に戻した。タップしても二重にリクエストは送られない。'],
- ['3.114','2026-11-30','関連アーティストのチップに出ていた「順番待ち」の文字表示をやめた。状態は枠の色で分かるようにした：図鑑に登録済みのチップは今までどおり金色の枠、追加リクエストを送信済みでまだ登録されていないチップは水色の枠、まだリクエストしていない名前は通常の枠。チップの文字は名前だけになる。対象はアーティスト詳細の関連チップ（影響を受けた／与えた含む）と、図鑑「関連」の名前チップ。タップで追加リクエスト、長押しで♫という操作は今までどおり。'],
- ['3.113','2026-11-30','まとめて3件。①アポストロフィ入りのタイトル（例：Sgt. Pepper\u2019s のような盤）でボタンが効かなくなる問題を修正。アルバム詳細の「Apple Musicで開く」と、アーティストページの「この人の情報をリクエスト」が、タイトルや名前の引き渡し方のために壊れていたので、v3.112 で入れた専用のエスケープ（escJs）に統一した。②Apple Music への照合を改善：タイトル末尾の括弧内の版表記（(Remastered)、(Anniversary Edition)、(2011 Remaster) など、版を表す語だけ）を取り除いてから完全一致を判定するようにした。版名つきでしか売られていない盤（Tom Waits『Alice』など）が検索落ちしなくなった。版と関係ない括弧（サウンドトラック表記など）は取り除かず、部分一致もしないので、別アルバムに飛ぶことはない。③作曲タブの「型から始める」カードを整えた：コードの表示をダイアトニック行と同じ形（横向きの図の下にコード名と度数）に統一し、コード図を押すとその運指の音が鳴るようにした。「使う」ボタンは見出し行の右端に移し、度数の列に被って文字を隠さなくなった。あわせて、コードページの「コードの見つけ方」に重複して残っていた進行の型は撤去した（型は作曲タブに一本化）。④Apple Music 照合の第2層を追加：JP ストアはアーティスト名を日本語表記で返す（Tom Waits が「トム・ウェイツ」になる）ため、原語名との照合で落ちてアルバムに飛べない盤があった。JP で見つからなかった時だけ、同じ検索を US ストアでも行い（アーティスト名が原語で返る）、同じ完全一致の基準（版名の除去込み）でヒットしたら、その collectionId（JP／US 共通）から JP のアルバム URL を組み立てる。照合基準は緩めておらず、別人の同名盤は拾わない。'],
- ['3.112','2026-11-30','まとめて3件。①おすすめのアルバムカードの操作を、アーティストページのアルバムカードと統一：「今日の必聴アルバム」とおすすめリストの両方で、ジャケットを押すとそのアルバムの Apple Music ページへ飛ぶ（行き先は表示した時点で解決しておき、アーティスト名とタイトルが一致した時だけ直接開く。合わなければ検索に落とす）。「Apple Musicで開く」ボタンは両方から撤去。おすすめリストは、ジャケット以外のカード全体を押すとアルバム詳細が開くようにした。②弾くの中に「作詞」タブを追加：歌詞の下書きを複数作って編集でき、書いた内容はその場で保存される（タブを切り替えても消えない）。下には手引きとして、betcover!! の歌詞の作り方の分解（小さな言葉を軸にする、日常の断片を切って置く、視点の置き方、抽象を物にする比喩、反復のずらし方など）を入れた。③弾くの中に「作曲」タブを追加：キーを選ぶとそのキーの7つのダイアトニックコードが図で並び、タップでセクション（Aメロ／サビ等）に並べて、その場で鳴らして確かめられる。進行の型12種を今のキーに移して流し込むこともできる。出来た進行は「曲として保存」で譜面になり、曲リストに出てそのまま開ける。'],
- ['3.111','2026-11-30','まとめて10件。①アルバムタブで長いタイトルが固まって流れなかった問題を修正：画面の外にあるカードは中身の計測が省略されるため、はみ出すタイトルが「収まっている」と誤判定され、二度と流れ始めなかった。カードが実際に表示される瞬間に測り直す仕組みと、表示の切り替え・画像の読み込み後に測り直す経路を追加し、はみ出すタイトルは必ずマーキーで流れるようにした。図鑑グリッドの名前も同じ仕組みで守られる。②譜面のラン（コードの横並び）を本当の意味で固定グリッドに作り直し：1行を正確に4等分し、コードのマスと空タブが完全に同じ幅・同じ高さで並ぶ（編集モードではコードのマス全体に枠が出て、空タブと見た目も揃う）。コードが1個だけの行（イントロ等）もグリッドに入るようになり、マスが欠けることがなくなった。×2等の繰り返しバッジは行の右上に固定され、グリッドの幅を奪ったり外に浮いたりしない。小節行も、空き拍のタブが隣のコードと同じ高さに揃う。③逆引きで候補を選んだ後のコード表示をコンパクトに：大きな図＋名前＋構成音の縦積みをやめ、小さい図の横に名前と構成音を並べた1行のブロックにした。下部のナビに隠れず、構成音まで全部見える。④逆引きと編集ボードの再生ボタン群を整理：全弦／アルペジオはそれぞれのパターン選択と組にして2列に整列し、順番、ループ／クリアも幅を揃えた。逆引きページ全体が1画面で見渡しやすくなった。⑤「デフォルト」のストラムにグルーヴが漏れないようにした：パターンをポケットからデフォルトへ切り替えた直後にループを押すと、デフォルトのはずが揺れたタイミングで回り続ける経路があったので塞いだ。デフォルトは常に拍の真上、素直なダウンストローク。⑥グルーヴは専用の設定タブ「フィール」に分離：コードページのタブに「フィール」を追加し、スウィングのオン／オフと量、後ノリの量を自分で調整できるようにした。初期値は全部ストレート（オフ）。設定は保存され、順番・アルペジオ・ポケットのタイミングにだけ効く。⑦「コード」を独立したメインビューにした：下部ナビで「弾く」の右隣に「コード」のピルを追加（おすすめ／図鑑／弾く／コード／その他の5タブ）。弾くタブ先頭のコードカードは撤去し、弾くは曲リストとリクエストだけになった。これで、曲を編集している最中にコードタブへ調べに行き、戻ってきても編集がそのまま続く（開いている曲・編集モード・編集中の変更・譜面のスクロール位置はタブ切り替えで壊れない）。更新時の場所復元も新しいビュー構成に合わせた。⑧曲リストのカードから「編集」「削除」ボタンを外した：カードはタップで開くだけの形に揃い、収録曲のカードと見た目の差がなくなった。曲自体の編集・削除は曲ページの「設定」の中に残してある（譜面の編集は今までどおり鉛筆の編集モード）。⑨図鑑のツールバーを作家図鑑アプリと完全に同じ配置・仕組みに統一：検索行の右端に丸い矢印ボタン（∧）を追加し、タップでファセット・大きさ・並び替え・地域の操作パネル一式をまとめて隠せるようにした（状態は保存され、隠れている間も絞り込みは効いたまま）。件数（27名など）は並び替え行の中から、グリッドの直上・右寄せの独立した位置へ移した。⑩おすすめの並び替えから「世論」を外した（並び替えはおすすめ順／新しい順／古い順／気分／シャッフルの自分の軸だけ）。カードの出典表示も整理：「世論（客観指標）」というラベルをやめ、Pitchfork 9.5 のように出典そのままで出す（RYM のデータがある盤は併記）。Rolling Stone 500 は従来どおり出典表示に出さない。'],
+ ['3.116','2026-11-30','Apple Music から戻る時の白いページを消した：ジャケットや♫から飛んだ後、後ろにブラウザの白いページが残らなくなった\n更新履歴を読みやすくした：1件ずつ行を分けて、見出しを太字の金色で目立たせた。文章も短く書き直した'],
+ ['3.115','2026-11-30','図鑑の検索が賢くなった：ひらがな・カタカナ・表記ゆれ・ローマ字でも当たる。探す範囲も作品名やメンバー名まで広げた\nボタンやタブでコピーの吹き出しが出なくなった：読み物の文章と入力する面は今までどおり選択できる\n水色の枠のチップで長押しの♫が出ない問題を直した'],
+ ['3.114','2026-11-30','関連チップの「順番待ち」の文字を消した：代わりに枠の色で分かるようにした（登録済みは金、リクエスト済みは水色）'],
+ ['3.113','2026-11-30','アポストロフィ入りのタイトルでボタンが効かない問題を直した\n版名つきのアルバムが Apple Music で見つかるようになった：『Alice』のような (Remastered) の版表記を除いて照合する\nアーティスト名が日本語表記で返る盤も見つかるようになった\n作曲タブの型カードを整えた：コード図を押すと音が鳴る。「使う」ボタンが文字に被らなくなった\nコードページに残っていた進行の型を消した：作曲タブに一本化'],
+ ['3.112','2026-11-30','ジャケットを押すと Apple Music のアルバムへ飛ぶようになった：「Apple Musicで開く」ボタンは消した\n「作詞」タブを追加：歌詞の下書きを書いて残せる。betcover!! の歌詞の作り方の手引きつき\n「作曲」タブを追加：コードを並べて鳴らして確かめられる。出来た進行は曲として保存できる'],
+ ['3.111','2026-11-30','長いタイトルが流れない問題を直した\n譜面のコード並びを1行4マスの固定グリッドに作り直した：コードのマスと空のマスが同じ幅・高さで並ぶ\n逆引きのコード表示を小さくした：下のナビに隠れず全部見える\n逆引きの再生ボタンを整理して並べ直した\n「デフォルト」の弾き方に揺れが混ざらないよう直した：常に拍の真上に素直に鳴る\nグルーヴの設定タブ「フィール」を追加：スウィングと後ノリを自分で調整できる（最初はオフ）\n「コード」を下のタブにした（弾くの右）：編集中にコードを調べに行って戻っても、編集はそのまま続く\n曲リストのカードから「編集」「削除」を外した：編集と削除は曲ページの設定の中にある\n図鑑の上のバー一式を矢印ボタンで畳めるようにした：件数の場所も図鑑アプリと同じ位置に揃えた\n並び替えから「世論」を外した：カードの評価は Pitchfork 9.5 のように出典そのままで出す'],
  ['3.110','2026-11-30','まとめて5件。①ドラッグのドロップ先がずれる問題を修正：編集モードでコードをドラッグしている途中に画面がスクロールすると、ドロップ先のマーカーが実際のスロットから外れて表示されていた。候補の位置を「基準の要素」から毎回測り直す方式に変え、スクロールしてもマーカーとスロットが常に本物の位置に重なるようにした。②編集モードのラン（コードの横並び）を固定幅の4スロットに：1行を4等分した幅はコードの有無・個数で一切変わらず、空いているスロットは空タブとして全部表示される（タップで挿入、ドラッグの落下先にもなる）。小節行も同じ考え方で、1小節＝4拍の枠を全部表示し、空き拍は空タブにした。あわせてラン末尾の＋タブが小さく浮いて見えた問題も、タブをコードチップと同じ高さ・幅に揃えて解消。③曲ページ上部のダイアトニック表示を作り替え：テキストのチップをやめ、各コードを小さなコード図（横向きダイアグラム）で描き、真下にコード名と度数を置いた。7つが一列に、画面の横幅ぴったりに収まる大きさで並ぶ。タップするとその運指の音が鳴る。④アーティスト詳細のアルバムで、「必聴」バッジをタイトルの横からジャケット画像の右上コーナーへ移動（重ね表示）。タイトルがバッジの下に隠れることもなくなった。⑤長いタイトルのマーキー（横流れ）を作り直し：冒頭で1秒以上しっかり止まってから、ゆっくり流れて末尾を全部見せ、少し止まって、フェードで冒頭に戻るサイクルにした（カクッとしたジャンプはしない）。同じ画面のマーキーは全部、開始のタイミングを揃えて同じリズムで動く。はみ出さないタイトルは今までどおり静止。⑥図鑑グリッドのアーティスト名も、アルバムタイトルと同じ扱いに：名前は常に1行（折り返してカードの高さがバラバラになるのを解消）。はみ出す長い名前だけ、⑤と同じサイクルのマーキーで流れる。全グリッドモード共通。⑦図鑑に地域タブ（世界／日本／海外）を追加。作家図鑑の地域セグメントと同じ作りで、一覧・ジャンル／年代／関連の母数・検索の全部に効く。選択は保持される。⑧ジャンル／年代／関連のファセットは、開いているものをもう一度押すと閉じて素の一覧に戻る（選択も解除）。⑨「確認した」を版ごとに効くようにした：押した版だけが確認済みになる（前は1つ押すとそれ以前が全部確認済みになった）。通知も同じく1件ごと：カードを開くとその1件だけ既読になる。全件まとめて確認済みにできるのは、「通知」「更新履歴」のピルを2回続けて押した時だけ（ページを開いただけでは何も既読にならないよう、開いた瞬間に進んでいた内部の目印も撤去）。⑩自動スクロールの速度バーを5段階の切り替え式にした（遅い／やや遅い／普通／やや速い／速い）。一番速い段でも前の最大よりはっきり遅く、真ん中の「普通」は今までのデフォルトと同じ速さ。'],
  ['3.109','2026-11-30','図鑑まわりを3点。①「関連」の中身は、まだ図鑑に追加していない名前だけに（登録済みは「アーティスト」の一覧にいるので出さない）。並びは多くのアーティストから挙げられている順のまま、表示はカード式をやめて、アーティストのページの中にある関連チップと同じ名前だけのチップにした（タップで追加リクエスト、長押しで♫、リクエスト済みは「順番待ち」表示）。②ジャンルと年代の中身を英語表記に：ジャンルは Art Rock / Alternative のような英語名、年代は 90s / 00s の形にした。③図鑑のツールバー周りの余白を詰めた（絞り込みチップとバーの高さ・間隔を圧縮）。'],
  ['3.108','2026-11-30','図鑑の入口タブの並びを変更：「関連」を一番右へ（アーティスト／ジャンル／年代／関連）。'],
@@ -4159,6 +4190,67 @@ function ntCardHtml(r){
     +'<div class="ntdate">'+fmtNtDate(r.updatedAt||r.createdAt||0)+'</div></div>'
     +'<span class="ntchev">›</span></div>';
 }
+/* v3.116: a history body renders as ITEM BLOCKS, never a wall
+   of text. Items come from the entry's own structure: newline-
+   separated lines (the current writing format — see the note
+   above HISTORY), or the older circled-number markers ①②… .
+   Any lead-in before the first item ("まとめてN件。" etc.) rides
+   as a small plain line. Each item's HEADLINE — its short "what
+   was done" summary, up to the first top-level "：" or "。" —
+   is bold gold; the rest of the item follows as a supplement.
+   A short item with no supplement IS the headline. */
+function hvSplitItems(s){
+  s=String(s||'').trim();
+  if(!s) return {lead:'', items:[]};
+  if(s.indexOf('\n')>=0) return {lead:'', items:s.split('\n').map(t=>t.trim()).filter(Boolean)};
+  if(/[①-⑳]/.test(s)){
+    /* markers count only IN SEQUENCE (①, then ②, then ③…):
+       a circled number quoted inside an item's own text
+       ("⑤と同じサイクル" etc.) is a cross-reference, not a
+       new item, and must not split the item it sits in. */
+    const cuts=[]; let expect=1;
+    for(let i=0;i<s.length;i++){
+      const v=s.charCodeAt(i)-0x245F;
+      if(v>=1 && v<=20 && v===expect){ cuts.push(i); expect++; }
+    }
+    if(!cuts.length) return {lead:'', items:[s]};
+    const items=[];
+    for(let k=0;k<cuts.length;k++){
+      const end=(k+1<cuts.length)? cuts[k+1] : s.length;
+      const t=s.slice(cuts[k]+1, end).trim();
+      if(t) items.push(t);
+    }
+    return {lead:s.slice(0,cuts[0]).trim(), items:items};
+  }
+  return {lead:'', items:[s]};
+}
+function hvHeadSplit(t){
+  /* the first "：" or "。" NOT inside brackets, within the
+     first 60 chars, ends the headline. */
+  let depth=0;
+  const lim=Math.min(t.length, 60);
+  for(let i=0;i<lim;i++){
+    const ch=t[i];
+    if(ch==='（'||ch==='('||ch==='「'||ch==='『'||ch==='[') depth++;
+    else if(ch==='）'||ch===')'||ch==='」'||ch==='』'||ch===']'){ if(depth>0) depth--; }
+    else if(depth===0 && (ch==='：'||ch==='。') && i>=3){
+      return {head:t.slice(0,i), sep:ch, rest:t.slice(i+1).trim()};
+    }
+  }
+  return null;
+}
+function hvBodyHtml(body){
+  const sp=hvSplitItems(body);
+  let h='';
+  if(sp.lead) h+='<div class="hvlead">'+esc(sp.lead)+'</div>';
+  for(let i=0;i<sp.items.length;i++){
+    const t=sp.items[i], hs=hvHeadSplit(t);
+    if(hs && hs.head) h+='<div class="hvitem"><span class="hvhead">'+esc(hs.head)+'</span>'+(hs.rest? esc(hs.sep)+esc(hs.rest) : '')+'</div>';
+    else if(t.length<=60) h+='<div class="hvitem"><span class="hvhead">'+esc(t)+'</span></div>';
+    else h+='<div class="hvitem">'+esc(t)+'</div>';
+  }
+  return h || esc(String(body||''));
+}
 function hvRowHtml(x){
   /* v3.110: this row's own membership in the acked set decides
      — never a comparison against a shared watermark. */
@@ -4177,7 +4269,7 @@ function hvRowHtml(x){
     +'</div></div>'
     +(unread? '<button class="hvack" onclick="ackVersion(\''+x[0]+'\')">確認した</button>' : '<span class="hvacked">確認済み</span>')
     +'<button class="hvchev'+(open?' open':'')+'" id="hvchev-'+key+'" onclick="bellHistToggle(\''+x[0]+'\')" aria-label="変更内容を開く">›</button></div>'
-    +'<div class="hvbody" id="hvbody-'+key+'" style="display:'+(open?'block':'none')+'">'+esc(x[2])+'</div></div>';
+    +'<div class="hvbody" id="hvbody-'+key+'" style="display:'+(open?'block':'none')+'">'+hvBodyHtml(x[2])+'</div></div>';
 }
 function renderBellPage(){
   const bp=$('bellpage'); if(!bp) return;
@@ -6550,7 +6642,7 @@ function renderSong(){
   h+='<div class="prow sheetctl" id="sheetCtl">'
     +'<div class="pstep"><span>カポ</span><button onclick="playAdjCapo(-1)">−</button><span class="pv"><b>'+playState.capo+'</b></span><button onclick="playAdjCapo(1)">＋</button></div>'
     +'<button class="ppill'+(playState.easy?' on':'')+'" onclick="playToggleEasy()">かんたん</button>'
-    +'<a class="ppill ambtn" href="'+esc(playAmUrl(song))+'" target="_blank" rel="noopener" aria-label="Apple Musicで開く">♫</a>'
+    +'<a class="ppill ambtn" href="'+esc(playAmUrl(song))+'" aria-label="Apple Musicで開く">♫</a>'
     +'</div>';
   if(secs.some(s=>s.name)){
     h+='<div class="secchips">'+secs.map((sec,i)=> sec.name? '<button class="secchip" onclick="playScrollToSec('+i+')">'+esc(sec.name)+'</button>':'').join('')+'</div>';
@@ -6616,7 +6708,7 @@ function renderSong(){
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">カポ</span><span class="pstep"><button onclick="playAdjCapo(-1)">−</button><span class="pv"><b>'+playState.capo+'</b></span><button onclick="playAdjCapo(1)">＋</button></span></div>'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">かんたん</span><button class="ppill'+(playState.easy?' on':'')+'" onclick="playToggleEasy()">かんたん</button></div>'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">原曲キー</span><button class="ppill" onclick="playOpenKeyPicker()">'+esc(song.key||'-')+'</button></div>'
-    +'<div class="ctlpop-row"><span class="ctlpop-lbl">Apple Music</span><a class="ppill ambtn" href="'+esc(playAmUrl(song))+'" target="_blank" rel="noopener" aria-label="Apple Musicで開く">♫</a></div>'
+    +'<div class="ctlpop-row"><span class="ctlpop-lbl">Apple Music</span><a class="ppill ambtn" href="'+esc(playAmUrl(song))+'" aria-label="Apple Musicで開く">♫</a></div>'
     /* v3.111: an own song's 編集 / 削除 live here now — they
        left the list cards (see renderPlay), and the song page
        is where they belong. */
