@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.123">
+<meta name="app-version" content="3.124">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <style>
-:root{ --bg:#141210; --panel:#1e1a17; --panel2:#262019; --line:#3a332a; --tx:#ece5d8; --sub:#a99e8c; --acc:#d8a24a; --acc2:#7fb0a5; --sky:#64b2d8; --red:#e5484d; --green:#46a758; --ease:cubic-bezier(.22,.9,.28,1); --mot:.2s; --runcell:68px; }
+:root{ --bg:#141210; --panel:#1e1a17; --panel2:#262019; --line:#3a332a; --tx:#ece5d8; --sub:#a99e8c; --acc:#d8a24a; --acc2:#7fb0a5; --sky:#64b2d8; --red:#e5484d; --green:#46a758; --ease:cubic-bezier(.22,.9,.28,1); --mot:.2s; --cell:60px; }
 *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 html,body{ margin:0; padding:0; background:var(--bg); color:var(--tx); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; touch-action:manipulation; overscroll-behavior:none; overflow-x:clip; }
 /* overflow-x:clip (v3.123): the document itself never holds a
@@ -402,12 +402,14 @@ select.textin{ appearance:none; }
 .sheet-sec:last-child{ margin-bottom:4px; }
 .sheet-secname{ font-weight:800; font-size:.92em; color:#d8a24a; border-bottom:2px solid #453b2f; padding-bottom:5px; margin-bottom:8px; letter-spacing:.06em; }
 .bar-row{ display:flex; flex-wrap:wrap; align-items:flex-start; padding-bottom:8px; margin-bottom:20px; border-bottom:1px solid rgba(236,229,216,.07); }
-.bar-cell{ display:flex; flex-direction:column; align-items:center; width:60px; padding:1px 2px 3px; border-left:1px solid #453b2f; }
+.bar-cell{ display:flex; flex-direction:column; align-items:center; width:var(--cell); padding:1px 2px 3px; border-left:1px solid #453b2f; }
 .barpart:first-child .bar-cell:first-child{ border-left:none; }
 /* v3.110: each bar (part) of a bar row is a fixed four-beat
    frame — four 60px slots (the .bar-cell width) that never
    change as chords come and go, the bar-row form of the run
-   grid's fixed-width rule. Empty beats render as .barslot
+   grid's fixed-width rule. v3.124: the 60px is --cell, the
+   single cell dimension the run grid now shares (see the
+   .segrun block). Empty beats render as .barslot
    tabs (edit mode only, via the .insbtn gate); the frame
    holds its width in view mode too, so the beats keep their
    places. The tab matches the 45px diagram band, like
@@ -415,7 +417,7 @@ select.textin{ appearance:none; }
 /* v3.111: the four beats stretch to one shared height, so an empty
    beat's tab is exactly as tall as its neighbouring chord cells
    (the slot used to sit at a fixed 45px next to ~60px cells). */
-.barpart{ display:grid; grid-template-columns:repeat(4,60px); align-items:stretch; flex:none; }
+.barpart{ display:grid; grid-template-columns:repeat(4,var(--cell)); align-items:stretch; flex:none; }
 .barpart .insbtn.barslot{ width:100%; height:auto; align-self:stretch; margin:0; }
 .bar-cell .cname{ font-weight:800; font-size:.92em; color:#d8a24a; margin-top:2px; line-height:1.2; text-align:center; }
 .lyr-line{ line-height:1.25; padding-bottom:8px; margin-bottom:20px; border-bottom:1px solid rgba(236,229,216,.07); word-break:break-all; position:relative; }
@@ -444,7 +446,7 @@ select.textin{ appearance:none; }
    .sheet: the artist page's own .seg (a pill row under .aroot)
    keeps the base rule. */
 .sheet .seg{ vertical-align:top; }
-.seg-top{ height:64px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; min-width:60px; }
+.seg-top{ height:64px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; min-width:var(--cell); }
 /* seg-row (v3.26): chip and its ＋ sit in one horizontal row — ＋ immediately
    to the RIGHT of the diagram, vertically centered on it; the name goes below. */
 .seg-row{ display:flex; flex-direction:row; align-items:center; }
@@ -827,21 +829,21 @@ h3.subhead:first-child{ margin-top:8px; }
 .sheetctl .ppill{ background:var(--panel2); border-color:var(--line); color:var(--tx); }
 .sheetctl .ppill.on{ background:#d8a24a; border-color:#d8a24a; color:#1c1508; }
 /* ctlstack (v3.90; the button itself dates to v3.24): a fixed stack on
-   the sheet frame's top-right corner, ALWAYS on screen (it replaced
-   the scroll-away #sheetCtl slider and the popup's scroll row — the
-   song view now has exactly one scroll-speed slider). Top row: the
-   scroll-speed bar in a pill. Under it: the settings button, smaller
-   than the old float. layoutSheetWrap() sets the stack's top (and
+   the sheet frame's top-right corner, ALWAYS on screen. It used to
+   carry the scroll-speed bar in a pill over the settings button;
+   v3.124 removed the bar at the user's instruction — with the
+   auto-scroll speed derived from the song's BPM (v3.122 plan /
+   derived speed; the standard 36px/s for BPM-less songs) there is
+   nothing left to adjust by hand. The stack now holds only the
+   settings button. layoutSheetWrap() sets the stack's top (and
    the popup's top below it); the tops here are pre-layout fallbacks. */
 .ctlstack{ position:fixed; top:calc(env(safe-area-inset-top, 0px) + 128px); right:14px; z-index:27; display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
-.scrollfloat{ background:rgba(30,26,23,.92); border:1px solid var(--line); border-radius:999px; padding:6px 10px; box-shadow:0 4px 14px rgba(0,0,0,.45); display:flex; align-items:center; }
-.scrollfloat input[type=range]{ accent-color:#d8a24a; width:104px; margin:0; }
 .ctlfloat{ appearance:none; border:1px solid var(--acc); background:rgba(30,26,23,.92); color:var(--acc); border-radius:999px; padding:5px 11px; min-height:28px; font-size:.74em; font-weight:700; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.45); font-family:inherit; }
 /* ctlpop (v3.25): settings popup opened from #ctlFloat. Fixed overlay on the
    right side, just below the stack (right edge aligned with the frame's right
    edge); the settings are stacked vertically, one per row. Its top is
    set by layoutSheetWrap() (stack top + stack height + 6px); fallback here. */
-.ctlpop{ position:fixed; top:calc(env(safe-area-inset-top, 0px) + 208px); right:14px; z-index:28; width:236px; max-width:calc(100vw - 28px); background:rgba(30,26,23,.97); border:1px solid var(--acc); border-radius:14px; padding:12px 14px; box-shadow:0 8px 24px rgba(0,0,0,.55); display:flex; flex-direction:column; gap:12px; font-family:inherit; }
+.ctlpop{ position:fixed; top:calc(env(safe-area-inset-top, 0px) + 172px); right:14px; z-index:28; width:236px; max-width:calc(100vw - 28px); background:rgba(30,26,23,.97); border:1px solid var(--acc); border-radius:14px; padding:12px 14px; box-shadow:0 8px 24px rgba(0,0,0,.55); display:flex; flex-direction:column; gap:12px; font-family:inherit; }
 .ctlpop.off{ display:none; }
 .ctlpop-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .ctlpop-lbl{ font-size:.8em; font-weight:700; color:var(--sub); flex:none; }
@@ -879,13 +881,15 @@ h3.subhead:first-child{ margin-top:8px; }
    the badge is display-only (pointer-events:none — the repeat
    popup opens from the line's empty space, as it did in v3.91). */
 /* v3.123: the badge band is the run row's own height
-   (--runcell, was a hard-coded 64px), and the badge anchors
+   (was a hard-coded 64px), and the badge anchors
    to the LINE's top-right corner. Run rows are left-packed
    fixed squares now, so the line's right end is empty space
    by construction — the badge sits there, clear of every
    cell's content (on the stretched rows it used to land on
-   the last cell and ride over its ＋). */
-.segtail{ position:absolute; right:0; top:0; height:var(--runcell); display:flex; align-items:center; pointer-events:none; z-index:2; }
+   the last cell and ride over its ＋).
+   v3.124: the band height is --cell, the one shared cell
+   dimension (see the .segrun block below). */
+.segtail{ position:absolute; right:0; top:0; height:var(--cell); display:flex; align-items:center; pointer-events:none; z-index:2; }
 .segtail-top{ display:flex; align-items:center; }
 .segtail .repbadge{ margin-left:0; }
 .bartail{ display:inline-flex; align-items:center; height:45px; flex:none; }
@@ -974,7 +978,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
    now, pinned to the line's corner (.segtail above). */
 /* v3.123: the run grid is the 型 the user drew and confirmed
    on the bar-row screenshot — every cell is the SAME fixed
-   square (--runcell), packed from the LEFT at the usual gap;
+   square, packed from the LEFT at the usual gap;
    the row does NOT stretch its cells to fill the width, and
    the right side of the row stays empty. v3.121's equal
    quarters (minmax(0,1fr) tracks + aspect-ratio boxes) still
@@ -987,10 +991,27 @@ button, #nav, #nav *, .fretboard, .fretboard *,
    the same .seg-top box, and the single rule below sizes
    both. The diagram is drawn to fit the square (the chip
    scales with the cell, capped at its long-standing 52px)
-   and chip + name centre in the square. */
-.segrun{ display:grid; grid-template-columns:repeat(4,var(--runcell)); gap:10px; align-items:start; justify-content:start; width:100%; box-sizing:border-box; margin-bottom:8px; }
+   and chip + name centre in the square.
+   v3.124: the square's size was still a run-only invention
+   (--runcell:68px), while the bar frame's cell — the form
+   the user pointed at and called correct — is 60px
+   (.barpart's columns, .bar-cell's width). Measured on his
+   own screenshots: run cells drew at 68pt on a 78pt pitch
+   (a 302pt row ending at x≈329pt, under the fixed right-side
+   UI), bar cells at exactly 60pt pitch (a 240pt frame
+   ending at x≈269pt, clear of everything). There is now ONE
+   cell dimension, --cell:60px, and every cell-sized rule
+   reads it: .barpart's columns, .bar-cell's width, this
+   grid's columns, the .seg-top box below, .segtail's band.
+   A run row is 4×60 + 3×10 = 270px wide and ends ~95pt
+   clear of the right edge. (Edit mode never had a separate
+   grid: one .segrun rule, one render path — renderSong
+   builds both modes and .editing only adds outlines. The
+   68px width was simply there in both, visible in edit
+   mode because all four boxes draw.) */
+.segrun{ display:grid; grid-template-columns:repeat(4,var(--cell)); gap:10px; align-items:start; justify-content:start; width:100%; box-sizing:border-box; margin-bottom:8px; }
 .segrun .seg{ margin-bottom:0; width:auto; justify-self:start; }
-.segrun .seg-top{ width:var(--runcell); height:var(--runcell); box-sizing:border-box; justify-content:center; }
+.segrun .seg-top{ width:var(--cell); height:var(--cell); box-sizing:border-box; justify-content:center; }
 .segrun .seg-row{ width:100%; justify-content:center; }
 .segrun .dgchip{ width:68%; max-width:52px; box-sizing:border-box; }
 .segrun .dgchip svg{ display:block; width:100%; height:auto; }
@@ -1392,7 +1413,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.123';
+const APP_VERSION='3.124';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4116,6 +4137,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.124','2026-11-30','コードのマスの大きさを小節の行と揃えた：ランのマスは小節フレームのマスと同じ寸法になり、左に詰まって右側が空く並びになった。右端のボタン類に被らない\nスクロール速度の調節バーを消した：速さは曲の BPM から決まる。BPM の無い曲は今までの標準の速さで流れる'],
  ['3.123','2026-11-30','コードの並びを型どおりに作り替えた：コード入りも空きマスも同じ部品の正方形で、左から詰めて並ぶ（右側は空く）\n×N バッジの位置を直した：最後のマスに被らず、行の右上に離れて出る\n自動スクロールが繰り返しに合うようになった：×2 の行は2回分の長さをかけて流れるので、曲より先に進まなくなった\nコード編集が前のコードで開く問題を直した：自分で付けた運指のコードはその運指のまま開き、名前を変えずに保存しても運指が消えなくなった\n離れて戻ると音が出なくなる問題に対策を入れた：復帰直後に音声の状態を確認し、止まっていたら最初のタップで作り直す\n更新直後に画面が横へずれる件に対策を入れた：再読み込みの時に表示位置を引き直し、横方向に動かないようにした'],
  ['3.122','2026-11-30','自動スクロールが BPM に合うようになった：BPM のある曲では、開いた時にその速さで流れ始める。バーでの手動調整も今までどおり効く'],
  ['3.121','2026-11-30','コードの並びを正方形の格子に揃えた：コード入りも空きマスも全部同じ大きさの正方形で、行ごとに寸分違わず並ぶ\n小節の行を4コードずつにまとめた：1コードごとに割れていた行が、4コードで1行の格子になった'],
@@ -5272,23 +5294,15 @@ let playState={openId:null, mode:'list', editingId:null, transpose:0, capo:0, ea
 let drillState={idx:0, shown:1, ok:0, ng:0, easy:false, auto:false, autoSec:8, timer:null};
 function effectiveBpm(){ return Math.max(1, Math.round(playState.bpm*(playState.speedPct||100)/100)); }
 function effectiveScrollSpeed(){ return playState.scrollSpeed*(playState.speedPct||100)/100; }
-/* v3.110: the speed bar is a 5-detent switch, not a free
-   slider — 遅い / やや遅い / 普通 / やや速い / 速い. The top
-   step (72) sits far below the old free-slider maximum
-   (120), which ran away; the middle step is 36, exactly the
-   long-standing default, so the resting feel is unchanged.
-   playState.scrollSpeed keeps holding px/s — only the bar's
-   mapping changed. */
-const SCROLL_SPD_STEPS=[18,27,36,52,72];
-function scrollSpdStepIdx(v){
-  let best=0, bd=1e9;
-  SCROLL_SPD_STEPS.forEach((s,i)=>{ const d=Math.abs(s-(+v||36)); if(d<bd){ bd=d; best=i; } });
-  return best;
-}
-function playSetScrollSpeedStep(i){
-  const idx=Math.max(0, Math.min(SCROLL_SPD_STEPS.length-1, Math.round(+i||0)));
-  playState.scrollSpeed=SCROLL_SPD_STEPS[idx];
-}
+/* v3.124: the manual speed bar is gone (the v3.110 5-step
+   switch and its step table went with it) — at the user's
+   instruction, once the auto-scroll follows the song's BPM
+   there is nothing left to adjust by hand. playState.
+   scrollSpeed now has exactly two sources: the BPM-derived
+   speed below for songs that carry a BPM, and the standard
+   36px/s from the open reset for songs that do not. Nothing
+   persists a manual step any more (nothing ever wrote one
+   to storage — the bar only ever set playState in memory). */
 /* v3.122: a song that carries a BPM gets its auto-scroll speed
    derived from that BPM when it is opened. Reading: 4/4, one
    bar is 4 beats (240/BPM seconds), and a run row of four
@@ -5300,11 +5314,10 @@ function playSetScrollSpeedStep(i){
    that duration: speed = pitch * BPM / 960 (px/s). The
    one-slot-one-bar reading is an approximation applied
    uniformly to every song. Songs whose stored BPM is empty
-   keep the manual 5-step bar exactly as before (the open
-   reset to 36 stands). The bar still overrides the derived
-   speed while the song stays open; reopening the song
-   derives it again — which is also how a BPM edit follows
-   through, since saving the editor reopens the song. */
+   keep the standard speed (the open reset to 36px/s).
+   Reopening the song derives it again — which is also how
+   a BPM edit follows through, since saving the editor
+   reopens the song. */
 function applyBpmScrollSpeed(){
   const s=playState.openId? playSongById(playState.openId) : null;
   const bpm=s? (+s.bpm||0) : 0;
@@ -5318,8 +5331,6 @@ function applyBpmScrollSpeed(){
   for(let i=1;i<tops.length;i++){ const d=tops[i]-tops[i-1]; if(d>0){ sum+=d; n++; } }
   if(!n) return;
   playState.scrollSpeed=(sum/n)*bpm/960;
-  const inp=document.querySelector('.scrollfloat input');
-  if(inp) inp.value=scrollSpdStepIdx(playState.scrollSpeed);
 }
 /* v3.123: repeat-aware timing. v3.122's single derived speed
    reads every row as the same four bars, so a row folded with
@@ -6845,7 +6856,7 @@ function layoutSheetWrap(){
   const topPx=Math.max(Math.round(hr.bottom - vr.top + 6), (head.offsetTop||0) + (head.offsetHeight||0) + 6);
   wrap.style.top=topPx+'px';
   if(stack) stack.style.top=(topPx + 8)+'px';
-  if(pop){ const sh=stack? (stack.offsetHeight||0) : 0; pop.style.top=(topPx + 8 + (sh||72) + 6)+'px'; }
+  if(pop){ const sh=stack? (stack.offsetHeight||0) : 0; pop.style.top=(topPx + 8 + (sh||30) + 6)+'px'; }
   if(keepY && wrap.scrollTop!==keepY) wrap.scrollTop=keepY;
 }
 window.addEventListener('resize', layoutSongOverlay);
@@ -7073,7 +7084,6 @@ function renderSong(){
   h+='<button class="editfab'+(playState.chordEdit?' on':'')+'" id="editFab" onclick="playToggleChordEdit()" aria-label="コード編集"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></button>';
   h+='</div>';
   h+='<div class="ctlstack" id="ctlStack">'
-    +'<div class="scrollfloat"><input type="range" min="0" max="4" step="1" value="'+scrollSpdStepIdx(playState.scrollSpeed)+'" oninput="playSetScrollSpeedStep(this.value)" aria-label="スクロール速度"></div>'
     +'<button class="ctlfloat" id="ctlFloat" onclick="playShowSettings()">設定</button>'
     +'</div>';
   h+='<div class="ctlpop'+(ctlPopOpen?'':' off')+'" id="ctlPop">'
@@ -7146,7 +7156,6 @@ function playSetSongKey(key){
 function playAdjCapo(d){ playState.capo=Math.max(0, Math.min(7, playState.capo+d)); renderSong(); }
 function playToggleEasy(){ playState.easy=!playState.easy; renderSong(); }
 function playSetFont(v){ playState.font=+v; const sh=$('playSheet'); if(sh) sh.style.fontSize=(playState.font*16)+'px'; const l=$('fontLbl'); if(l) l.textContent=Math.round(playState.font*100)+'%'; }
-function playSetScrollSpeed(v){ playState.scrollSpeed=+v; const l=$('scrollSpdLbl'); if(l) l.textContent=v; }
 function updEffBpm(){ const e=effectiveBpm(); const a=$('effBpm'); if(a) a.textContent=e; const b=$('effBpmLbl'); if(b) b.textContent=e; }
 /* v3.72: bar counting with repeat marks. Folded = the written units;
    expanded = what actually plays (×N multiplied in). The loop scroll
