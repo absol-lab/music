@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.112">
+<meta name="app-version" content="3.113">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -1164,6 +1164,8 @@ h3.subhead:first-child{ margin-top:8px; }
 .gcard .gchord{ background:transparent; border:none; padding:0 2px; }
 .gcard.on{ border-color:#d8a24a; background:#3a2d13; box-shadow:0 0 10px rgba(216,162,74,.45); }
 .gtype-t{ display:flex; align-items:center; }
+.gtype-t .gtype-name{ flex:1 1 auto; min-width:0; }
+.gtype-t .guse{ flex:none; margin-left:10px; }
 .progbtn{ margin-left:auto; flex:none; min-height:36px; padding:5px 13px; font-size:.8em; }
 .garr{ color:var(--sub); font-size:.8em; }
 /* chord chart page (v3.44): all 12 roots × the engine's 22 types, diagrams from
@@ -1285,7 +1287,7 @@ h3.subhead:first-child{ margin-top:8px; }
 
 <script>
 "use strict";
-const APP_VERSION='3.112';
+const APP_VERSION='3.113';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -2325,13 +2327,42 @@ function amArtistEq(hitName, wantName){
   const a=amNorm(hitName).replace(/^the /,''), b=amNorm(wantName).replace(/^the /,'');
   return !!a && a===b;
 }
+/* v3.113: an edition suffix is a TRAILING bracketed segment —
+   (...) or [...] — whose words are edition vocabulary ONLY:
+   remaster / anniversary / deluxe / edition words, a year, an
+   ordinal (20th). The suffix is stripped from the raw candidate
+   title (before amNorm can erase the brackets), and only when
+   at least one strong edition word is present; what remains
+   must then equal the wanted title EXACTLY under amNorm.
+   Bracketed text that is not edition vocabulary — a soundtrack
+   tag, a subtitle, a featured artist — is part of the title
+   and is never stripped, so a different album that merely
+   shares the base name still cannot pass. No partial or fuzzy
+   matching anywhere: equality only, as before. */
+const AM_EDITION_TOKEN=/^(?:\d{4}|\d{1,3}(?:st|nd|rd|th)|remaster|remastered|anniversary|deluxe|expanded|special|edition|limited|collector|collectors|reissue|reissued|version|bonus)$/;
+const AM_EDITION_STRONG=/^(?:remaster|remastered|anniversary|deluxe|expanded|edition|reissue|reissued)$/;
+function amStripEditionSuffix(title){
+  let s=String(title||'');
+  for(;;){
+    const m=s.match(/[\(\[（［]([^\(\)\[\]（）［］]*)[\)\]）］]\s*$/);
+    if(!m) return s;
+    const toks=m[1].toLowerCase().replace(/['’]/g,'').split(/[^a-z0-9]+/).filter(Boolean);
+    if(!toks.length) return s;
+    let strong=false;
+    for(let i=0;i<toks.length;i++){
+      if(!AM_EDITION_TOKEN.test(toks[i])) return s;
+      if(AM_EDITION_STRONG.test(toks[i])) strong=true;
+    }
+    if(!strong) return s;
+    s=s.slice(0, m.index).replace(/\s+$/,'');
+  }
+}
 function amTitleEq(hitTitle, wantTitle){
-  const base=s=>amNorm(s).replace(/\s*\(([^)]*)\)\s*/g,' ').replace(/\s+-\s+.*$/,'')
-    .replace(/\s+(remaster|remastered|deluxe|expanded|anniversary|reissue|edition|version|soundtrack|original soundtrack|mono|stereo).*$/,'')
-    .replace(/\s+/g,' ').trim();
-  const a=base(hitTitle), b=base(wantTitle);
-  if(a && a===b) return true;
-  return amNorm(hitTitle)===amNorm(wantTitle) && !!amNorm(wantTitle);
+  const want=amNorm(wantTitle);
+  if(!want) return false;
+  if(amNorm(hitTitle)===want) return true;
+  const stripped=amStripEditionSuffix(hitTitle);
+  return stripped!==String(hitTitle||'') && amNorm(stripped)===want;
 }
 function amSearchUrl(q){ return 'https://music.apple.com/jp/search?term='+encodeURIComponent(q); }
 async function resolveArtistAmUrl(name){
@@ -2365,13 +2396,34 @@ function openSimilarAM(name){
    entity=album, searched by artist + title, wins; the Apple Music
    search for the pair is the fallback. */
 async function resolveAlbumAmUrl(artist, title){
+  const term=encodeURIComponent((artist+' '+title).trim());
   try{
-    const r=await fetch('https://itunes.apple.com/search?term='+encodeURIComponent((artist+' '+title).trim())+'&entity=album&country=JP&limit=10');
+    const r=await fetch('https://itunes.apple.com/search?term='+term+'&entity=album&country=JP&limit=10');
     const j=await r.json();
     const hits=(j && j.results) || [];
     for(let i=0;i<hits.length;i++){
       const h=hits[i];
       if(h && h.collectionViewUrl && amArtistEq(h.artistName, artist) && amTitleEq(h.collectionName, title)) return h.collectionViewUrl;
+    }
+  }catch(e){ /* JP pass failed — the US pass below still runs */ }
+  /* v3.113, second layer: the JP store localizes artistName —
+     Tom Waits comes back as トム・ウェイツ — which amArtistEq
+     cannot match against the Latin name we hold, so the album
+     is lost even when the title side would pass. Collection
+     IDs are global (the JP and US stores share them), so run
+     the SAME search against the US store, where artistName
+     stays in Latin script, under the SAME matching rules
+     (artist exact + title exact, edition suffix stripped).
+     A confirmed US hit's collectionId rebuilds the JP album
+     URL. The criteria are not loosened at all: equality only,
+     so a different artist's same-titled album still fails. */
+  try{
+    const r=await fetch('https://itunes.apple.com/search?term='+term+'&entity=album&country=US&limit=10');
+    const j=await r.json();
+    const hits=(j && j.results) || [];
+    for(let i=0;i<hits.length;i++){
+      const h=hits[i];
+      if(h && h.collectionId && amArtistEq(h.artistName, artist) && amTitleEq(h.collectionName, title)) return 'https://music.apple.com/jp/album/'+h.collectionId;
     }
   }catch(e){ /* no confirmed hit / offline — the search fallback below stands */ }
   return amSearchUrl((artist+' '+title).trim());
@@ -2405,7 +2457,7 @@ function openWorkDetail(i){
     +'</div>'
     +'<button class="btn small" onclick="closeDetail()">✕</button></div>';
   h+='<h3 class="subhead">概要</h3><div class="areason">'+esc(w.note)+'</div>';
-  h+='<div class="btnrow"><button class="btn small" onclick="openAlbumAM(\''+esc(a? a[1] : '').replace(/'/g, "\\'")+'\',\''+esc(w.title || '').replace(/'/g, "\\'")+'\')">Apple Musicで開く</button></div>';
+  h+='<div class="btnrow"><button class="btn small" onclick="openAlbumAM(\''+escJs(a? a[1] : '')+'\',\''+escJs(w.title || '')+'\')">Apple Musicで開く</button></div>';
   openSheet(h);
 }
 /* Set when a long-press fires on a chip. The release that follows
@@ -3219,7 +3271,7 @@ function openArtist(id){
   }
   h += '</div>';
   if(reqPendingFor(a[1])) h += '<div class="btnrow" style="margin-top:18px"><button class="btn small" data-endreq="1" disabled>リクエスト済み</button></div>';
-  else h += '<div class="btnrow" style="margin-top:18px"><button class="btn small" data-endreq="1" onclick="sendArtistRequest(this,\'' + esc(a[1]).replace(/'/g, "\\'") + '\')">この人の情報をリクエスト</button><span class="note" id="artistreqmsg"></span></div>';
+  else h += '<div class="btnrow" style="margin-top:18px"><button class="btn small" data-endreq="1" onclick="sendArtistRequest(this,\'' + escJs(a[1]) + '\')">この人の情報をリクエスト</button><span class="note" id="artistreqmsg"></span></div>';
   h += '</div></div>';
   if(va) va.innerHTML = h;
   const bar = $('artTabs'); if(bar && bar.addEventListener) bar.addEventListener('scroll', artTabsFade, {passive: true});
@@ -3664,6 +3716,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.113','2026-11-30','まとめて3件。①アポストロフィ入りのタイトル（例：Sgt. Pepper\u2019s のような盤）でボタンが効かなくなる問題を修正。アルバム詳細の「Apple Musicで開く」と、アーティストページの「この人の情報をリクエスト」が、タイトルや名前の引き渡し方のために壊れていたので、v3.112 で入れた専用のエスケープ（escJs）に統一した。②Apple Music への照合を改善：タイトル末尾の括弧内の版表記（(Remastered)、(Anniversary Edition)、(2011 Remaster) など、版を表す語だけ）を取り除いてから完全一致を判定するようにした。版名つきでしか売られていない盤（Tom Waits『Alice』など）が検索落ちしなくなった。版と関係ない括弧（サウンドトラック表記など）は取り除かず、部分一致もしないので、別アルバムに飛ぶことはない。③作曲タブの「型から始める」カードを整えた：コードの表示をダイアトニック行と同じ形（横向きの図の下にコード名と度数）に統一し、コード図を押すとその運指の音が鳴るようにした。「使う」ボタンは見出し行の右端に移し、度数の列に被って文字を隠さなくなった。あわせて、コードページの「コードの見つけ方」に重複して残っていた進行の型は撤去した（型は作曲タブに一本化）。④Apple Music 照合の第2層を追加：JP ストアはアーティスト名を日本語表記で返す（Tom Waits が「トム・ウェイツ」になる）ため、原語名との照合で落ちてアルバムに飛べない盤があった。JP で見つからなかった時だけ、同じ検索を US ストアでも行い（アーティスト名が原語で返る）、同じ完全一致の基準（版名の除去込み）でヒットしたら、その collectionId（JP／US 共通）から JP のアルバム URL を組み立てる。照合基準は緩めておらず、別人の同名盤は拾わない。'],
  ['3.112','2026-11-30','まとめて3件。①おすすめのアルバムカードの操作を、アーティストページのアルバムカードと統一：「今日の必聴アルバム」とおすすめリストの両方で、ジャケットを押すとそのアルバムの Apple Music ページへ飛ぶ（行き先は表示した時点で解決しておき、アーティスト名とタイトルが一致した時だけ直接開く。合わなければ検索に落とす）。「Apple Musicで開く」ボタンは両方から撤去。おすすめリストは、ジャケット以外のカード全体を押すとアルバム詳細が開くようにした。②弾くの中に「作詞」タブを追加：歌詞の下書きを複数作って編集でき、書いた内容はその場で保存される（タブを切り替えても消えない）。下には手引きとして、betcover!! の歌詞の作り方の分解（小さな言葉を軸にする、日常の断片を切って置く、視点の置き方、抽象を物にする比喩、反復のずらし方など）を入れた。③弾くの中に「作曲」タブを追加：キーを選ぶとそのキーの7つのダイアトニックコードが図で並び、タップでセクション（Aメロ／サビ等）に並べて、その場で鳴らして確かめられる。進行の型12種を今のキーに移して流し込むこともできる。出来た進行は「曲として保存」で譜面になり、曲リストに出てそのまま開ける。'],
  ['3.111','2026-11-30','まとめて10件。①アルバムタブで長いタイトルが固まって流れなかった問題を修正：画面の外にあるカードは中身の計測が省略されるため、はみ出すタイトルが「収まっている」と誤判定され、二度と流れ始めなかった。カードが実際に表示される瞬間に測り直す仕組みと、表示の切り替え・画像の読み込み後に測り直す経路を追加し、はみ出すタイトルは必ずマーキーで流れるようにした。図鑑グリッドの名前も同じ仕組みで守られる。②譜面のラン（コードの横並び）を本当の意味で固定グリッドに作り直し：1行を正確に4等分し、コードのマスと空タブが完全に同じ幅・同じ高さで並ぶ（編集モードではコードのマス全体に枠が出て、空タブと見た目も揃う）。コードが1個だけの行（イントロ等）もグリッドに入るようになり、マスが欠けることがなくなった。×2等の繰り返しバッジは行の右上に固定され、グリッドの幅を奪ったり外に浮いたりしない。小節行も、空き拍のタブが隣のコードと同じ高さに揃う。③逆引きで候補を選んだ後のコード表示をコンパクトに：大きな図＋名前＋構成音の縦積みをやめ、小さい図の横に名前と構成音を並べた1行のブロックにした。下部のナビに隠れず、構成音まで全部見える。④逆引きと編集ボードの再生ボタン群を整理：全弦／アルペジオはそれぞれのパターン選択と組にして2列に整列し、順番、ループ／クリアも幅を揃えた。逆引きページ全体が1画面で見渡しやすくなった。⑤「デフォルト」のストラムにグルーヴが漏れないようにした：パターンをポケットからデフォルトへ切り替えた直後にループを押すと、デフォルトのはずが揺れたタイミングで回り続ける経路があったので塞いだ。デフォルトは常に拍の真上、素直なダウンストローク。⑥グルーヴは専用の設定タブ「フィール」に分離：コードページのタブに「フィール」を追加し、スウィングのオン／オフと量、後ノリの量を自分で調整できるようにした。初期値は全部ストレート（オフ）。設定は保存され、順番・アルペジオ・ポケットのタイミングにだけ効く。⑦「コード」を独立したメインビューにした：下部ナビで「弾く」の右隣に「コード」のピルを追加（おすすめ／図鑑／弾く／コード／その他の5タブ）。弾くタブ先頭のコードカードは撤去し、弾くは曲リストとリクエストだけになった。これで、曲を編集している最中にコードタブへ調べに行き、戻ってきても編集がそのまま続く（開いている曲・編集モード・編集中の変更・譜面のスクロール位置はタブ切り替えで壊れない）。更新時の場所復元も新しいビュー構成に合わせた。⑧曲リストのカードから「編集」「削除」ボタンを外した：カードはタップで開くだけの形に揃い、収録曲のカードと見た目の差がなくなった。曲自体の編集・削除は曲ページの「設定」の中に残してある（譜面の編集は今までどおり鉛筆の編集モード）。⑨図鑑のツールバーを作家図鑑アプリと完全に同じ配置・仕組みに統一：検索行の右端に丸い矢印ボタン（∧）を追加し、タップでファセット・大きさ・並び替え・地域の操作パネル一式をまとめて隠せるようにした（状態は保存され、隠れている間も絞り込みは効いたまま）。件数（27名など）は並び替え行の中から、グリッドの直上・右寄せの独立した位置へ移した。⑩おすすめの並び替えから「世論」を外した（並び替えはおすすめ順／新しい順／古い順／気分／シャッフルの自分の軸だけ）。カードの出典表示も整理：「世論（客観指標）」というラベルをやめ、Pitchfork 9.5 のように出典そのままで出す（RYM のデータがある盤は併記）。Rolling Stone 500 は従来どおり出典表示に出さない。'],
  ['3.110','2026-11-30','まとめて5件。①ドラッグのドロップ先がずれる問題を修正：編集モードでコードをドラッグしている途中に画面がスクロールすると、ドロップ先のマーカーが実際のスロットから外れて表示されていた。候補の位置を「基準の要素」から毎回測り直す方式に変え、スクロールしてもマーカーとスロットが常に本物の位置に重なるようにした。②編集モードのラン（コードの横並び）を固定幅の4スロットに：1行を4等分した幅はコードの有無・個数で一切変わらず、空いているスロットは空タブとして全部表示される（タップで挿入、ドラッグの落下先にもなる）。小節行も同じ考え方で、1小節＝4拍の枠を全部表示し、空き拍は空タブにした。あわせてラン末尾の＋タブが小さく浮いて見えた問題も、タブをコードチップと同じ高さ・幅に揃えて解消。③曲ページ上部のダイアトニック表示を作り替え：テキストのチップをやめ、各コードを小さなコード図（横向きダイアグラム）で描き、真下にコード名と度数を置いた。7つが一列に、画面の横幅ぴったりに収まる大きさで並ぶ。タップするとその運指の音が鳴る。④アーティスト詳細のアルバムで、「必聴」バッジをタイトルの横からジャケット画像の右上コーナーへ移動（重ね表示）。タイトルがバッジの下に隠れることもなくなった。⑤長いタイトルのマーキー（横流れ）を作り直し：冒頭で1秒以上しっかり止まってから、ゆっくり流れて末尾を全部見せ、少し止まって、フェードで冒頭に戻るサイクルにした（カクッとしたジャンプはしない）。同じ画面のマーキーは全部、開始のタイミングを揃えて同じリズムで動く。はみ出さないタイトルは今までどおり静止。⑥図鑑グリッドのアーティスト名も、アルバムタイトルと同じ扱いに：名前は常に1行（折り返してカードの高さがバラバラになるのを解消）。はみ出す長い名前だけ、⑤と同じサイクルのマーキーで流れる。全グリッドモード共通。⑦図鑑に地域タブ（世界／日本／海外）を追加。作家図鑑の地域セグメントと同じ作りで、一覧・ジャンル／年代／関連の母数・検索の全部に効く。選択は保持される。⑧ジャンル／年代／関連のファセットは、開いているものをもう一度押すと閉じて素の一覧に戻る（選択も解除）。⑨「確認した」を版ごとに効くようにした：押した版だけが確認済みになる（前は1つ押すとそれ以前が全部確認済みになった）。通知も同じく1件ごと：カードを開くとその1件だけ既読になる。全件まとめて確認済みにできるのは、「通知」「更新履歴」のピルを2回続けて押した時だけ（ページを開いただけでは何も既読にならないよう、開いた瞬間に進んでいた内部の目印も撤去）。⑩自動スクロールの速度バーを5段階の切り替え式にした（遅い／やや遅い／普通／やや速い／速い）。一番速い段でも前の最大よりはっきり遅く、真ん中の「普通」は今までのデフォルトと同じ速さ。'],
@@ -5001,17 +5054,28 @@ function composeTabHtml(){
   });
   h+='<div class="chiprow" style="margin-bottom:12px">'+COMPOSE_SEC_PRESETS.map(n=>'<button class="tagchip" onclick="composeAddSection(\''+n+'\')">＋ '+n+'</button>').join('')+'</div>';
   h+='<div class="btnrow"><button class="btn primary" id="compPlayAllBtn" onclick="compPlayAll()">▶ 全部聞く</button></div>';
-  /* start from a type: the 12 PROG_FLOWS, each shown as its
-     diagram cards (the howto section's own form) with a 使う
-     button that pours the type — transposed into the current
-     key — into the current section. The cards double as the
-     作曲 guide: the types ARE the knowledge. */
+  /* start from a type: the 12 PROG_FLOWS, each shown with the
+     diatonic row's own cells (v3.113: the v3.110 form — the
+     standard horizontal diagram, the chord name + degree under
+     it, a tap strums the fingering it shows via diaTap) and a
+     使う button at the heading row's right end that pours the
+     type — transposed into the current key — into the current
+     section. The cards double as the 作曲 guide: the types ARE
+     the knowledge. */
   h+='<h3 class="subhead" style="margin-top:20px">型から始める</h3>'
     +'<div class="gnote" style="margin-bottom:10px">進行の型は、コード名ではなく度数（IV → V → iii → vi のような並び）で覚えると、どのキーでも同じ型が使える。「使う」を押すと、今のキーに移したコード列が今のセクションに入る。</div>'
-    +PROG_FLOWS.map((f,fi)=>'<div class="gtype"><div class="gtype-t">'+esc(f.name)+'<span class="gdeg">'+esc(f.deg)+'</span>'
-      +'<button class="btn small" onclick="composeApplyFlow('+fi+')">使う</button></div><div class="gflow">'
-      +f.chords.map((c,ci)=>(ci? '<span class="garr">→</span>':'')+'<span class="gcard"><span class="gchord">'+esc(c)+'</span><span class="dgchip">'+diagramSVG(c, {w:52})+'</span></span>').join('')
-      +'</div><div class="gnote">'+esc(f.note)+'</div></div>').join('');
+    +PROG_FLOWS.map((f,fi)=>{
+      const degs=String(f.deg||'').split('→').map(s=>s.trim());
+      return '<div class="gtype"><div class="gtype-t"><span class="gtype-name">'+esc(f.name)+'<span class="gdeg">'+esc(f.deg)+'</span></span>'
+      +'<button class="btn small guse" onclick="composeApplyFlow('+fi+')">使う</button></div><div class="gflow">'
+      +f.chords.map((c,ci)=>{
+        const fr=getFingering(c, false);
+        const okF=Array.isArray(fr) && fr.length===6;
+        return (ci? '<span class="garr">→</span>':'')+'<span class="diacell"><span class="dgchip"'+(okF? ' data-frets="'+fr.join(',')+'" onclick="diaTap(event,this)"' : '')+'>'+diagramSVG(c, {w:52})+'</span>'
+          +'<span class="dianame"><b>'+esc(c)+'</b>'+(degs[ci]? '<span class="dianum">'+esc(degs[ci])+'</span>' : '')+'</span></span>';
+      }).join('')
+      +'</div><div class="gnote">'+esc(f.note)+'</div></div>';
+    }).join('');
   h+='<div class="gsec"><div class="sheet-secname">セクションで役割を分ける</div><div class="gnote">Aメロには循環する型（ターンアラウンド、マイナー循環）、サビには盛り上がる型（王道進行、Let It Be型）を置くのが定石。同じ型を繰り返して、サビだけ型を変えると、曲の形が見えてくる。</div></div>';
   h+='<div class="playform"><label>タイトル</label><input class="textin" value="'+escA(composeState.title||'')+'" placeholder="曲のタイトル" oninput="composeState.title=this.value"></div>'
     +'<div class="btnrow"><button class="btn primary" onclick="composeSaveSong()">曲として保存</button></div>'
@@ -5230,10 +5294,6 @@ function renderCodePage(){
      a loop must never keep sounding with no stop button on
      screen. */
   if(codeTab!=='rev') fbStopPlayback();
-  /* v3.106: a progression playing in the howto tab stops being
-     scheduled whenever the code page is rebuilt (tab switch,
-     leaving) — its struck voices ring out, never cut. */
-  progStop();
   if(codeTab==='rev' && !fbSessions.rc) fbSessions.rc=fbNewSession(true);
   let h='<div class="songroot">';
   /* v3.111: a main view has nothing behind it to go back to —
@@ -5330,16 +5390,11 @@ const PROG_FLOWS=[
   {name:'iii経由進行', deg:'I → iii → IV → V', chords:['C','Em','F','G'], note:'IVへ直行せず iii を経由する分、なだらかで浮遊感のあるメジャー進行。'},
   {name:'アンダルシア', deg:'i → VII → VI → V', chords:['Am','G','F','E'], note:'フラメンコの下降進行（例は Am）。一段ずつ落ちていく緊張感が特徴。'}
 ];
-/* v3.106: progression playback — one デフォルト strum per chord
-   (the strum pattern's default: an accented down-stroke), one
-   pass through the type, on the same audio-clock lookahead as
-   the boards. Stopping (the same button again, leaving the
-   page, any global playback stop) stops only the SCHEDULING:
-   voices already struck ring out on their own decay, per the
-   mid-loop fingering-change invariant — nothing is hard-cut.
-   The sounding chord's card lights up from the same clock. */
-const PROG_BPM=96;
-let progPlay=null, progHlQ=[], progHlRaf=0;
+/* v3.106: the strum the 作曲 builder's playback and chord
+   auditions are built on — one デフォルト strum per chord name,
+   from the chord engine's primary fingering. (The code page's
+   own progression player that also used it was retired in
+   v3.113, when the types moved to the 作曲 tab for good.) */
 function progChordMidis(name){
   const frets=getFingering(name, false), out=[];
   for(let i=0;i<6;i++) if(frets[i]>=0) out.push(CHART_OPEN_MIDI[i]+frets[i]);
@@ -5347,78 +5402,6 @@ function progChordMidis(name){
 }
 function progStrumAt(name, t){
   progChordMidis(name).forEach((m,k)=>{ try{ chartPluck(m, t+k*0.015, null); }catch(e){} });
-}
-function progHlPush(fi, ci, when){ progHlQ.push({fi:fi, ci:ci, when:when}); progHlPump(); }
-function progHlPump(){
-  if(progHlRaf || !progHlQ.length) return;
-  if(typeof window==='undefined' || !window.requestAnimationFrame) return;
-  const step=()=>{
-    progHlRaf=0;
-    if(!chartAC){ progHlQ=[]; return; }
-    const now=chartAC.currentTime;
-    for(let i=progHlQ.length-1;i>=0;i--){
-      const g=progHlQ[i];
-      if(g.when<=now+0.005){ progHlQ.splice(i,1); progHlApply(g.fi, g.ci); }
-      else if(g.when<now-1) progHlQ.splice(i,1);
-    }
-    if(progHlQ.length) progHlRaf=window.requestAnimationFrame(step);
-  };
-  progHlRaf=window.requestAnimationFrame(step);
-}
-function progHlApply(fi, ci){
-  progClearHl();
-  if(ci<0) return;
-  const el=document.getElementById('progCard'+fi+'-'+ci);
-  if(el && el.classList) el.classList.add('on');
-}
-function progClearHl(){
-  for(let fi=0; fi<PROG_FLOWS.length; fi++){
-    for(let ci=0; ci<PROG_FLOWS[fi].chords.length; ci++){
-      const el=document.getElementById('progCard'+fi+'-'+ci);
-      if(el && el.classList) el.classList.remove('on');
-    }
-  }
-}
-function progBtnSync(){
-  PROG_FLOWS.forEach((f,fi)=>{
-    const b=document.getElementById('progBtn'+fi);
-    if(!b) return;
-    const on=!!progPlay && progPlay.idx===fi;
-    b.textContent=on? '■ 止める' : '▶ 聞く';
-    if(b.classList) b.classList.toggle('on', on);
-  });
-}
-function progTick(){
-  if(!progPlay) return;
-  progPlay.timer=null;
-  if(!chartAC){ progPlay=null; progBtnSync(); return; }
-  const ahead=chartAC.currentTime+0.16, dur=60/PROG_BPM;
-  while(progPlay.nextT<ahead){
-    const f=PROG_FLOWS[progPlay.idx];
-    if(progPlay.step>=f.chords.length){
-      progHlPush(progPlay.idx, -1, progPlay.nextT);
-      progPlay=null; progBtnSync(); return;
-    }
-    progStrumAt(f.chords[progPlay.step], progPlay.nextT);
-    progHlPush(progPlay.idx, progPlay.step, progPlay.nextT);
-    progPlay.nextT+=dur; progPlay.step++;
-  }
-  progPlay.timer=setTimeout(progTick, 55);
-}
-function progStop(){
-  if(progPlay && progPlay.timer) clearTimeout(progPlay.timer);
-  progPlay=null;
-  progHlQ=[];
-  progClearHl();
-  progBtnSync();
-}
-function progToggle(fi){
-  if(progPlay && progPlay.idx===fi){ progStop(); return; }
-  progStop();
-  if(!chartEnsure()) return;
-  progPlay={idx:fi, step:0, nextT:chartAC.currentTime+0.06, timer:null};
-  progBtnSync();
-  progTick();
 }
 function howtoPanelHTML(){
   let h='';
@@ -5453,16 +5436,11 @@ function howtoPanelHTML(){
     +diaHeads.map(x=>'<th>'+x+'</th>').join('')+'</tr>'
     +diaRows.map(r=>'<tr><th>'+r[0]+'</th>'+r.slice(1).map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')
     +'</table></div><div class="gnote" style="margin-top:8px">進行に出てくるコードは、ほぼこの7つの中にある。表に無いコードが出たら「借り物」（ほかのキーからの借用）の合図。</div></div>';
-  /* 4. 進行の型 (v3.106: PROG_FLOWS — 12 types, each chord a
-     name + diagram card, each type playable) */
-  h+='<div class="gsec"><div class="sheet-secname">4. よくある進行の型</div>'
-    +PROG_FLOWS.map((f,fi)=>'<div class="gtype"><div class="gtype-t">'+esc(f.name)+'<span class="gdeg">'+esc(f.deg)+'</span>'
-      +'<button class="btn small progbtn" id="progBtn'+fi+'" onclick="progToggle('+fi+')">▶ 聞く</button></div><div class="gflow">'
-      +f.chords.map((c,ci)=>(ci? '<span class="garr">→</span>':'')+'<span class="gcard" id="progCard'+fi+'-'+ci+'"><span class="gchord">'+esc(c)+'</span><span class="dgchip">'+diagramSVG(c, {w:52})+'</span></span>').join('')
-      +'</div><div class="gnote">'+esc(f.note)+'</div></div>').join('')
-    +'</div>';
-  /* 5. 答え合わせ */
-  h+='<div class="gsec"><div class="sheet-secname">5. 答え合わせ</div>'
+  /* (v3.113: the 進行の型 section that lived here as #4 moved
+     to the 作曲 tab in v3.112; the code page no longer carries
+     a second copy. PROG_FLOWS itself stays — 作曲 reads it.) */
+  /* 4. 答え合わせ */
+  h+='<div class="gsec"><div class="sheet-secname">4. 答え合わせ</div>'
     +'<div class="gtool"><a href="https://www.ufret.jp/" target="_blank" rel="noopener">U-FRET</a><div class="gnote">公開コード譜の大手。キー変更やカポ表示もできる。</div></div>'
     +'<div class="gtool"><a href="https://ja.chordwiki.org/" target="_blank" rel="noopener">ChordWiki</a><div class="gnote">みんなで直し合うコード譜のwiki。</div></div>'
     +'<div class="gtool"><a href="https://music.j-total.net/" target="_blank" rel="noopener">J-Total</a><div class="gnote">歌詞＋コードの老舗データベース。</div></div>'
@@ -7563,7 +7541,6 @@ function fbStopSchedulers(){
 function fbStopPlayback(){
   fbStopSchedulers();
   fbGlowClear();
-  if(typeof progStop==='function') progStop();
   stopChartStrum();
 }
 /* v3.98: when a fretboard panel fits its screen whole, lock its
