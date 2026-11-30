@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.114">
+<meta name="app-version" content="3.115">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -858,6 +858,22 @@ h3.subhead:first-child{ margin-top:8px; }
    (song / lyric edit forms) never live under the sheet, and they
    keep their native selection behaviour. */
 #sheetWrap, #sheetWrap .sheet, .insbtn, .ced, .lpmenu, .reppop{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+/* v3.115: the same suppression for EVERY control, app-wide (his
+   standing rule): tabs, pills, chips, cards, the bottom nav and
+   the fretboard (a press-and-slide surface) never raise the iOS
+   copy callout or a selection. Reading prose (intros, overviews,
+   bios) and form fields are deliberately NOT in this list and
+   stay selectable; the lyric inline editor also re-enables
+   selection for itself (.seg-lyr.lyredit). */
+button, #nav, #nav *, .fretboard, .fretboard *,
+.tagchip, .candchip, .secchip, .gchip, .ppill, .ntpill, .cetab,
+.atile, .ptile, .songcard, .feedcard, .chartcard, .ntcard,
+.diacell, .fbcell, .drilldiag, .altdd, .arpsel, .compx, .ctlfloat,
+.editfab, .fbmark, .gnode, .gnode2, .hvack, .hvchev, .loopbtn,
+.searchclear, .seccopybtn, .setrow, .strumstrip, .chartmain,
+.chartplay, .tbcollapse, figure.work, #bell, #syncdot{
+ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
+}
 #sheetWrap.dragging{ user-select:none; -webkit-user-select:none; }
 /* v3.91: the head slot (before a line's first chord) mirrors the
    after-slot's 10px gap on its other side: no left margin of its
@@ -1293,7 +1309,7 @@ h3.subhead:first-child{ margin-top:8px; }
 
 <script>
 "use strict";
-const APP_VERSION='3.114';
+const APP_VERSION='3.115';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -2124,7 +2140,7 @@ function refreshArtResults(){
   const ss=$('artsortseg'); if(ss) ss.innerHTML=artSortSegHtml();
   const rs2=$('artregseg'); if(rs2) rs2.innerHTML=artRegionSegHtml();
   const sr=$('artsortrow'), cntEl=$('artcnt');
-  if(!normText(artQuery) && artBrowse!=='list'){
+  if(!artQueryToks().length && artBrowse!=='list'){
     if(lb) lb.innerHTML='';
     if(s) s.innerHTML='';
     if(al) al.innerHTML='';
@@ -2143,13 +2159,13 @@ function refreshArtResults(){
     return;
   }
   if(sr) sr.style.display='';
-  if(lb) lb.innerHTML=normText(artQuery)? '<div class="gseclbl" style="margin:2px 0 6px">検索結果</div>' : '';
+  if(lb) lb.innerHTML=artQueryToks().length? '<div class="gseclbl" style="margin:2px 0 6px">検索結果</div>' : '';
   if(g) g.innerHTML=artGridHtml();
   if(s) s.innerHTML=artSuggestHtml();
   if(al) al.innerHTML=artAlbumHtml();
   if(cntEl){
-    const q=normText(artQuery);
-    cntEl.textContent=artPop().filter(a=>!q || normText(artistSearchText(a)).includes(q)).length+'名';
+    const toks=artQueryToks();
+    cntEl.textContent=artPop().filter(a=>artistMatchesQuery(a, toks)).length+'名';
   }
   wireArtMarqueesIn($('v-art'));
 }
@@ -2158,14 +2174,15 @@ function refreshArtResults(){
 function onArtQueryInput(el){ artQuery=el.value; refreshArtResults(); syncArtClear(); viewScrollTo(0); }
 function syncArtClear(){ const b=$('artqx'); if(!b || !b.classList) return; b.classList.toggle('hidden', !artQuery); }
 function clearArtQuery(){ const inp=$('artq'); artQuery=''; if(inp) inp.value=''; refreshArtResults(); syncArtClear(); viewScrollTo(0); if(inp) inp.focus({preventScroll:true}); }
-function artGridHtml(){ const q=normText(artQuery); const all=artPop(); const list=all.filter(a=>!q || normText(artistSearchText(a)).includes(q)); if(!list.length){ if(!all.length && !q) return '<div class="note">まだ誰も登録されていません。追加したい人は、上の検索欄に名前を入れるとそのままリクエストできます。</div>'; return ''; } return artistTiles(artSorted(list)); }
-function artAlbumHtml(){ const q=normText(artQuery); if(!q) return ''; const list=CATALOG.filter(c=>normText(c[1]+' '+c[2]).includes(q)); if(!list.length) return ''; return '<div class="gseclbl">アルバム</div>'+albumRows(list); }
+function artGridHtml(){ const toks=artQueryToks(); const all=artPop(); const list=all.filter(a=>artistMatchesQuery(a, toks)); if(!list.length){ if(!all.length && !toks.length) return '<div class="note">まだ誰も登録されていません。追加したい人は、上の検索欄に名前を入れるとそのままリクエストできます。</div>'; return ''; } return artistTiles(artSorted(list)); }
+function artAlbumHtml(){ const toks=artQueryToks(); if(!toks.length) return ''; const list=CATALOG.filter(c=>hayToksMatch(normSearch(c[1]+' '+c[2]), toks)); if(!list.length) return ''; return '<div class="gseclbl">アルバム</div>'+albumRows(list); }
 function artSuggestHtml(){
-  const q=normText(artQuery); if(!q) return '';
-  const hit=artPop().some(a=>normText(artistSearchText(a)).includes(q));
+  const toks=artQueryToks(); if(!toks.length) return '';
+  const hit=artPop().some(a=>artistMatchesQuery(a, toks));
   if(hit) return '';
   let h='';
-  const cand=artPop().map(a=>{ const names=[a[1]].concat(ALIASES[a[0]]||[]); return {a:a, d:Math.min.apply(null, names.map(n=>lev(q, normText(n))))}; })
+  const q=normSearch(artQuery);
+  const cand=artPop().map(a=>{ const rec=artRecOf(a); const names=[a[1], rec? (rec.name_kana||'') : ''].concat(ALIASES[a[0]]||[]).filter(Boolean); return {a:a, d:Math.min.apply(null, names.map(n=>lev(q, normSearch(n))))}; })
     .filter(x=>x.d<=Math.max(2, Math.floor(q.length/2))).sort((x,y)=>x.d-y.d).slice(0,3);
   if(cand.length) h+='<div class="note">もしかして：</div><div class="chiprow">'+cand.map(x=>'<button class="tagchip" onclick="artQuery=\''+x.a[1]+'\';renderArtists()">'+esc(x.a[1])+'</button>').join('')+'</div>';
   h+=reqPanelHtml();
@@ -2202,7 +2219,7 @@ async function sendSearchRequest(){
 function renderArtists(){
   $('v-art').innerHTML='<div class="secttl">アーティスト図鑑</div>'
    +'<div class="toolbar" id="artToolbar"><div class="searchrow"><div class="searchwrap">'
-   +'<input id="artq" type="search" placeholder="名前・別名・ジャンルで検索" value="'+esc(artQuery)+'" oninput="onArtQueryInput(this)">'
+   +'<input id="artq" type="search" placeholder="名前・別名・ジャンル・作品名で検索" value="'+esc(artQuery)+'" oninput="onArtQueryInput(this)">'
    +'<button id="artqx" class="searchclear'+(artQuery?'':' hidden')+'" type="button" aria-label="検索をクリア" onclick="clearArtQuery()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'
    +'</div>'
    /* v3.111: the type's collapse chevron at the search row's
@@ -2250,7 +2267,163 @@ function lev(a,b){
   for(let i=1;i<=m;i++){ cur[0]=i; for(let j=1;j<=n;j++){ cur[j]=Math.min(prev[j]+1, cur[j-1]+1, prev[j-1]+(a[i-1]===b[j-1]?0:1)); } [prev,cur]=[cur,prev]; }
   return prev[n];
 }
-function artistSearchText(a){ return a[1]+' '+((ALIASES[a[0]]||[]).join(' '))+' '+a[3].join(' ')+' '+(a[5]||''); }
+/* ================= encyclopedia search (v3.115) =================
+   The matcher is PORTED from the writer-zukan source (absol-lab/
+   zukan artists/index.html HEAD 98ac7ad: normSearch, the romaji
+   machinery and the tokenized-AND haystack matcher below), with
+   the haystack slots rebound to Musilabo's record fields. What
+   made the zukan search precise: (1) ONE loose folding applied
+   to BOTH the query and the index \u2014 width, case, hiragana/
+   katakana, kanji variants, Latin diacritics (Bj\u00f6rk = bjork),
+   small kana, the \u30c2\u30c5/\u30f4 rows, and long-vowel dropping
+   (\u30c7\u30a4 = \u30c7, \u30b3\u30a6\u30b8 = \u30b3\u30b8; the \u30fc mark itself is
+   stripped); (2) the query splits into whitespace tokens and
+   EVERY token must land somewhere in the person's haystack, so
+   word order and field mixtures (name + genre) stop mattering;
+   (3) a romaji token also tries its kana readings, so "tomu"
+   reaches \u30c8\u30e0; (4) the haystack is wide \u2014 every name form,
+   readings, genres, prose, work titles, members, relations.
+   Musilabo's old search was a single substring test over name +
+   aliases + genres + the key-works string under a weaker
+   folding, which is why plain "bjork", a dropped long vowel, a
+   reversed name or a work title all missed. */
+/* v2.77: loose search normalization — the SAME folding applied to
+   the query and to the person fields, so ひらがなで打っても
+   カタカナでも、・があってもなくても、英字の大文字小文字や
+   全角半角が違っても当たる (his words). Folds: full-width
+   alphanumerics to half-width, hiragana to katakana, lowercase,
+   and ・･, spaces, hyphens and the long-vowel mark removed. */
+/* v8.0: variant glyphs fold into one form on BOTH sides (query
+   and index), so 會見 finds 会見， 齋藤 finds 斎藤， ヴァ/ヂヅ/small
+   kana spellings stop mattering. */
+const KANJI_VARIANTS = { '會':'会','齋':'斎','斉':'斎','櫻':'桜','邊':'辺','髙':'高','淸':'清','瀨':'瀬','澤':'沢','廣':'広','德':'徳','眞':'真','龍':'竜','龜':'亀','亞':'亜','國':'国','圓':'円','繪':'絵','絲':'糸','黑':'黒','﨑':'崎','嶋':'島','嶌':'島','藝':'芸','檜':'桧','冨':'富','瀧':'滝',
+/* v8.5 (search audit): the forms a Japanese speaker actually
+   types — 彌生 for 彌生 (Kusama), 齊 for the three 斎 names,
+   禮/惠/榮 and the rest of the audit's expansion list. */
+'彌':'弥','齊':'斎','禮':'礼','榮':'栄','惠':'恵','藏':'蔵','靜':'静','寬':'寛','將':'将','壽':'寿','穰':'穣','遙':'遥','凜':'凛','峯':'峰','嶽':'岳','祢':'禰','濱':'浜','曽':'曾' };
+const KANJI_VARIANT_RE = new RegExp('[' + Object.keys(KANJI_VARIANTS).join('') + ']', 'g');
+/* v8.5: Latin diacritics fold (Dali for Dalí, Cezanne,
+   Muller-Brockmann, Ōkyo) — surname-only Latin queries had no
+   rescue at all, so these were complete misses. */
+const DIACRITICS = { 'á':'a','à':'a','â':'a','ä':'a','ã':'a','å':'a','ā':'a','ă':'a','ą':'a','é':'e','è':'e','ê':'e','ë':'e','ē':'e','ĕ':'e','ė':'e','ę':'e','ě':'e','í':'i','ì':'i','î':'i','ï':'i','ī':'i','ĭ':'i','į':'i','ı':'i','ó':'o','ò':'o','ô':'o','ö':'o','õ':'o','ō':'o','ŏ':'o','ő':'o','ú':'u','ù':'u','û':'u','ü':'u','ū':'u','ŭ':'u','ů':'u','ű':'u','ų':'u','ý':'y','ÿ':'y','ñ':'n','ń':'n','ç':'c','ć':'c','č':'c','ś':'s','š':'s','ş':'s','ź':'z','ż':'z','ž':'z','ł':'l','đ':'d','ð':'d','þ':'th','æ':'ae','œ':'oe','ø':'o','ß':'ss' };
+const DIACRITIC_RE = new RegExp('[' + Object.keys(DIACRITICS).join('') + ']', 'g');
+const SMALL_KANA = { 'ァ':'ア','ィ':'イ','ゥ':'ウ','ェ':'エ','ォ':'オ','ャ':'ヤ','ュ':'ユ','ョ':'ヨ','ッ':'ツ','ヮ':'ワ','ヵ':'カ','ヶ':'ケ' };
+function normSearch(s){
+let t = String(s||'');
+t = t.replace(/[Ａ-Ｚａ-ｚ０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+t = t.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60));
+t = t.toLowerCase();
+t = t.replace(KANJI_VARIANT_RE, c => KANJI_VARIANTS[c] || c);
+t = t.replace(DIACRITIC_RE, c => DIACRITICS[c] || c);
+/* v8.5: long vowels fold on BOTH sides (index and query), so a
+   dropped long vowel still lands: コウジ＝コジ (koji),
+   ソウタツ＝ソタツ (sotatsu), リュウ＝リュ. The generalised
+   rules drop ウ after any o-row kana and イ after any e-row
+   kana — that is also what makes デイ＝デ, hence "deviddo"
+   reach デイヴィッド (the audit's flagship miss). */
+t = t.replace(/オウ/g, 'オ').replace(/オオ/g, 'オ').replace(/エイ/g, 'エ').replace(/エエ/g, 'エ').replace(/ウウ/g, 'ウ').replace(/イイ/g, 'イ').replace(/アア/g, 'ア').replace(/ュウ/g, 'ュ').replace(/ョウ/g, 'ョ');
+t = t.replace(/([オコソトノホモヨロヲゴゾドボポ])ウ/g, '$1').replace(/([エケセテネヘメレゲゼデベペ])イ/g, '$1');
+/* v8.5: the ヴ fold must catch ヴ + LARGE vowel too (ヴイ for
+   ヴィ) — the small-only patterns let ブイ through (audit V5c). */
+t = t.replace(/ヴ[ァア]/g, 'バ').replace(/ヴ[ィイ]/g, 'ビ').replace(/ヴ[ェエ]/g, 'ベ').replace(/ヴ[ォオ]/g, 'ボ').replace(/ヴ/g, 'ブ');
+t = t.replace(/ヂ/g, 'ジ').replace(/ヅ/g, 'ズ');
+t = t.replace(/[ァィゥェォャュョッヮヵヶ]/g, c => SMALL_KANA[c] || c);
+/* v8.5: ＝ and ＆ join the stripped separators (audit V1b:
+   14 names could not be hit with the separators dropped). */
+t = t.replace(/[・･\s　\-‐ー―–—_＝＆=&]/g, '');
+return t;
+}
+/* v4.3: romaji → kana query variants. A romaji token also matches
+   its kana reading, so "gokita" finds ごきた readings (name_kana)
+   as well as the Latin name — the readings themselves are data
+   (collected into name_kana); this makes both directions work. */
+const ROMAJI_MAP = { a:'あ', i:'い', u:'う', e:'え', o:'お',
+ka:'か', ki:'き', ku:'く', ke:'け', ko:'こ', sa:'さ', shi:'し', su:'す', se:'せ', so:'そ',
+ta:'た', chi:'ち', tsu:'つ', te:'て', to:'と', na:'な', ni:'に', nu:'ぬ', ne:'ね', no:'の',
+ha:'は', hi:'ひ', fu:'ふ', he:'へ', ho:'ほ', ma:'ま', mi:'み', mu:'む', me:'め', mo:'も',
+ya:'や', yu:'ゆ', yo:'よ', ra:'ら', ri:'り', ru:'る', re:'れ', ro:'ろ', wa:'わ', wo:'を',
+ga:'が', gi:'ぎ', gu:'ぐ', ge:'げ', go:'ご', za:'ざ', ji:'じ', zu:'ず', ze:'ぜ', zo:'ぞ',
+da:'だ', de:'で', do:'ど', ba:'ば', bi:'び', bu:'ぶ', be:'べ', bo:'ぼ',
+pa:'ぱ', pi:'ぴ', pu:'ぷ', pe:'ぺ', po:'ぽ',
+kya:'きゃ', kyu:'きゅ', kyo:'きょ', sha:'しゃ', shu:'しゅ', sho:'しょ', cha:'ちゃ', chu:'ちゅ', cho:'ちょ',
+nya:'にゃ', nyu:'にゅ', nyo:'にょ', hya:'ひゃ', hyu:'ひゅ', hyo:'ひょ', mya:'みゃ', myu:'みゅ', myo:'みょ',
+rya:'りゃ', ryu:'りゅ', ryo:'りょ', gya:'ぎゃ', gyu:'ぎゅ', gyo:'ぎょ', ja:'じゃ', ju:'じゅ', jo:'じょ',
+bya:'びゃ', byu:'びゅ', byo:'びょ', pya:'ぴゃ', pyu:'ぴゅ', pyo:'ぴょ',
+/* v8.5 (search audit, the biggest hole: 143 full-name misses):
+   the loanword morae the old table lacked — ティ/ディ/トゥ/
+   ドゥ/ファ行/ヴァ行/ウィ/ウェ/シェ/ジェ/チェ/デュ/テュ/ツァ行. */
+ti:'てぃ', di:'でぃ', tu:'とぅ', du:'どぅ', si:'し', zi:'じ',
+fa:'ふぁ', fi:'ふぃ', fe:'ふぇ', fo:'ふぉ', va:'ゔぁ', vi:'ゔぃ', ve:'ゔぇ', vo:'ゔぉ',
+je:'じぇ', she:'しぇ', che:'ちぇ', dyu:'でゅ', tyu:'てゅ',
+wi:'うぃ', we:'うぇ', tsa:'つぁ', tsi:'つぃ', tse:'つぇ', tso:'つぉ',
+vya:'ゔゃ', vyu:'ゔゅ', vyo:'ゔょ' };
+function romajiParse(s, nAlt, woAlt){
+if(!/^[a-z]+$/.test(s)) return null;
+const MAP = ROMAJI_MAP;
+let out = '', i = 0;
+while(i < s.length){
+if(i + 1 < s.length && s[i] === s[i + 1] && 'aeioun'.indexOf(s[i]) < 0){ out += 'っ'; i++; continue; }
+if(s[i] === 'n'){
+const nx = s[i + 1];
+/* nAlt: also read n+vowel as ん (genichiro = ゲンイチロウ) */
+if(nx === undefined || 'aeiouy'.indexOf(nx) < 0 || nAlt){ out += 'ん'; i++; continue; }
+}
+if(woAlt && s.substr(i, 2) === 'wo'){ out += 'うぉ'; i += 2; continue; }
+let hit = null;
+for(const len of [3, 2, 1]){ const sub = s.substr(i, len); if(MAP[sub]){ hit = MAP[sub]; i += len; break; } }
+if(!hit) return null;
+out += hit;
+}
+return out;
+}
+function romajiToKana(s){ return romajiParse(s, false, false); }
+/* Ambiguous spellings get every plausible reading tried
+   (n before a vowel: に vs ん+母音; wo: ヲ vs ウォ). */
+function romajiToKanaVariants(s){
+const out = [];
+[[false, false], [true, false], [false, true], [true, true]].forEach(fl=>{
+const kv = romajiParse(s, fl[0], fl[1]);
+if(kv && out.indexOf(kv) < 0) out.push(kv);
+});
+return out;
+}
+/* The haystack, on Musilabo's fields (the zukan artistHay slot
+   mapping: name / name_latin / name_native / name_kana / years /
+   genres for field / the key-works string plus works_list
+   titles for work captions / bio + intro for notes / ALIASES /
+   similar + influences + influenced for relation / member
+   names \u2014 a Musilabo-only widening, so a band is findable by
+   its members). Musilabo records have no tags or section
+   field, so those zukan slots have no counterpart here. */
+function artRecOf(a){ return Object.values(data.artists||{}).find(x=>x && x.id===a[0]) || null; }
+function artistHayText(a){
+  const rec=artRecOf(a);
+  const parts=[a[1], a[2], (a[3]||[]).join(' '), a[4], a[5], (ALIASES[a[0]]||[]).join(' ')];
+  if(rec){
+    parts.push(rec.name_latin||'', rec.name_native||'', rec.name_kana||'', rec.intro||'');
+    parts.push(worksListOf(rec).map(w=>w.title||'').join(' '));
+    parts.push(membersOf(rec).map(m=>m.name||'').join(' '));
+    parts.push(similarOf(rec).map(s=>s.name||'').join(' '));
+    parts.push(influencesOf(rec).map(s=>s.name||'').join(' '));
+    parts.push(influencedOf(rec).map(s=>s.name||'').join(' '));
+  }
+  return normSearch(parts.join('\n'));
+}
+function artQueryToks(){
+  const q=String(artQuery||'');
+  if(!q.trim()) return [];
+  return q.split(/\s+/).map(normSearch).filter(Boolean);
+}
+function hayToksMatch(hay, toks){
+  return toks.every(tok=>{
+    if(hay.indexOf(tok)>=0) return true;
+    return romajiToKanaVariants(tok).some(kv=> hay.indexOf(normSearch(kv))>=0);
+  });
+}
+function artistMatchesQuery(a, toks){
+  if(!toks || !toks.length) return true;
+  return hayToksMatch(artistHayText(a), toks);
+}
 function findArtistByName(name){ return allArtists().find(a=>a[1]===name) || null; }
 function closeDetail(){ const s=$('dsheet'); if(s){ s.classList.remove('on'); s.style.background=''; } document.body.style.overflow=''; const c=$('dcard'); if(c){ c.style.transform=''; c.style.transition=''; c.classList.remove('fbstable'); c.classList.remove('fitlock'); } if(typeof insMarkCtx!=='undefined' && insMarkCtx){ insMarkCtx=null; hideInsMark(); } if(typeof chordEditCtx!=='undefined') chordEditCtx=null; if(typeof secCopyCtx!=='undefined') secCopyCtx=null; if(typeof lyricEditCtx!=='undefined') lyricEditCtx=null; if(typeof fbStopPlayback==='function') fbStopPlayback(); }
 function openSheet(h){ if(typeof closeCtlPop==='function') closeCtlPop(); $('dcard').innerHTML=h; $('dcard').classList.remove('fitlock'); $('dsheet').classList.add('on'); document.body.style.overflow='hidden'; $('dcard').scrollTop=0; }
@@ -2286,25 +2459,35 @@ function findArtistIdByAnyName(name){
    v3.114: the pending (request-filed) state is a sky-blue border
    (.queued) — the text label it used to append is gone, so the
    three states read by frame colour: gold = registered, sky =
-   queued, plain = not yet requested. */
+   queued, plain = not yet requested.
+   v3.115: a queued chip stays ENABLED and wired exactly like a
+   plain chip (simhold + simChipTap): as first rendered in
+   v3.114 it was disabled, which swallowed the long-press
+   itself, so the \u266b menu never opened on a queued chip. A
+   tap on it lands in sendSimilarRequest's pending guard and
+   sends nothing twice. */
 function similarChipHtml(name){
   const nm=String(name||'');
   const hit=findArtistIdByAnyName(nm);
   if(hit) return '<button class="tagchip reg simhold" data-simname="'+esc(nm)+'" onclick="regChipTap(this,\''+esc(hit)+'\')">'+esc(nm)+'</button>';
-  if(reqPendingFor(nm)) return '<button class="tagchip queued" disabled>'+esc(nm)+'</button>';
+  if(reqPendingFor(nm)) return '<button class="tagchip queued simhold" data-simname="'+esc(nm)+'" onclick="simChipTap(this)">'+esc(nm)+'</button>';
   return '<button class="tagchip simchip simhold" data-simname="'+esc(nm)+'" onclick="simChipTap(this)">'+esc(nm)+'</button>';
 }
 /* v3.49: send the 'add' request for an unregistered similar artist through
-   the same single submit path as the search panel. The button is disabled
-   synchronously, so a double-tap cannot double-send; reqPendingFor (which
-   submitRequestEntry refreshes) is the second guard. */
+   the same single submit path as the search panel.
+   v3.115: the button is never disabled \u2014 a disabled chip
+   swallows the long-press, and a queued chip must keep its
+   \u266b menu. Double-send protection is the in-flight marker
+   below plus reqPendingFor (which submitRequestEntry
+   refreshes) as the second guard. */
 async function sendSimilarRequest(btn, name){
-  if(btn && btn.disabled) return;
-  if(reqPendingFor(name)){ if(btn){ btn.disabled=true; btn.textContent=name; btn.classList.add('queued'); } return; }
-  if(btn){ btn.disabled=true; btn.textContent='送信中…'; }
+  if(btn && btn.dataset && btn.dataset.sending) return;
+  if(reqPendingFor(name)){ if(btn){ btn.textContent=name; btn.classList.add('queued'); } return; }
+  if(btn){ if(btn.dataset) btn.dataset.sending='1'; btn.textContent='送信中\u2026'; }
   const r=await submitRequestEntry('add', name, '');
-  if(r.ok){ if(btn){ btn.disabled=true; btn.textContent=name; btn.classList.add('queued'); } renderReqHist(); }
-  else if(btn){ btn.disabled=false; btn.textContent=name; }
+  if(btn && btn.dataset) delete btn.dataset.sending;
+  if(r.ok){ if(btn){ btn.textContent=name; btn.classList.add('queued'); } renderReqHist(); }
+  else if(btn){ btn.textContent=name; }
 }
 /* ============ similar chips: tap = add request, long-press = ♫ (v3.105) ============
    Resolution follows the app's Apple Music pattern (amLink /
@@ -3727,6 +3910,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.115','2026-11-30','まとめて3件。①図鑑の検索を、作家図鑑アプリと全く同じ照合の仕組みに作り替えた（型を移植）。ひらがな・カタカナ・全角半角・大文字小文字の違いはもちろん、長音（ー）の有無、「デヴィッド」と「デビッド」のような表記ゆれ、Björk の ö のような英字の飾り記号の違いでも当たる。スペースで区切った語は全部に一致する人を出すので、名前の順番が逆でも、名前とジャンルの組み合わせでも見つかる。ローマ字で打っても読み仮名に当たる（tomu でトム・ウェイツ）。探す範囲も、名前・別名・ジャンル・代表作だけから、読み仮名・紹介文・全作品のタイトル・メンバー名・関連の名前まで広げた。②タブ・ボタン・チップ・カード・下部ナビ・指板など、操作する要素は全部、長押しやタップで iOS のコピー／選択の吹き出しが出ないようにした。紹介文・概要などの読み物の文章と、入力・編集の面は今までどおり選択・コピーできる。③水色の枠（順番待ち）の関連チップは、長押ししても♫メニューが出なかった。無効化した状態で描いていたため長押し自体が効かなくなっていたので、押せる状態に戻した。タップしても二重にリクエストは送られない。'],
  ['3.114','2026-11-30','関連アーティストのチップに出ていた「順番待ち」の文字表示をやめた。状態は枠の色で分かるようにした：図鑑に登録済みのチップは今までどおり金色の枠、追加リクエストを送信済みでまだ登録されていないチップは水色の枠、まだリクエストしていない名前は通常の枠。チップの文字は名前だけになる。対象はアーティスト詳細の関連チップ（影響を受けた／与えた含む）と、図鑑「関連」の名前チップ。タップで追加リクエスト、長押しで♫という操作は今までどおり。'],
  ['3.113','2026-11-30','まとめて3件。①アポストロフィ入りのタイトル（例：Sgt. Pepper\u2019s のような盤）でボタンが効かなくなる問題を修正。アルバム詳細の「Apple Musicで開く」と、アーティストページの「この人の情報をリクエスト」が、タイトルや名前の引き渡し方のために壊れていたので、v3.112 で入れた専用のエスケープ（escJs）に統一した。②Apple Music への照合を改善：タイトル末尾の括弧内の版表記（(Remastered)、(Anniversary Edition)、(2011 Remaster) など、版を表す語だけ）を取り除いてから完全一致を判定するようにした。版名つきでしか売られていない盤（Tom Waits『Alice』など）が検索落ちしなくなった。版と関係ない括弧（サウンドトラック表記など）は取り除かず、部分一致もしないので、別アルバムに飛ぶことはない。③作曲タブの「型から始める」カードを整えた：コードの表示をダイアトニック行と同じ形（横向きの図の下にコード名と度数）に統一し、コード図を押すとその運指の音が鳴るようにした。「使う」ボタンは見出し行の右端に移し、度数の列に被って文字を隠さなくなった。あわせて、コードページの「コードの見つけ方」に重複して残っていた進行の型は撤去した（型は作曲タブに一本化）。④Apple Music 照合の第2層を追加：JP ストアはアーティスト名を日本語表記で返す（Tom Waits が「トム・ウェイツ」になる）ため、原語名との照合で落ちてアルバムに飛べない盤があった。JP で見つからなかった時だけ、同じ検索を US ストアでも行い（アーティスト名が原語で返る）、同じ完全一致の基準（版名の除去込み）でヒットしたら、その collectionId（JP／US 共通）から JP のアルバム URL を組み立てる。照合基準は緩めておらず、別人の同名盤は拾わない。'],
  ['3.112','2026-11-30','まとめて3件。①おすすめのアルバムカードの操作を、アーティストページのアルバムカードと統一：「今日の必聴アルバム」とおすすめリストの両方で、ジャケットを押すとそのアルバムの Apple Music ページへ飛ぶ（行き先は表示した時点で解決しておき、アーティスト名とタイトルが一致した時だけ直接開く。合わなければ検索に落とす）。「Apple Musicで開く」ボタンは両方から撤去。おすすめリストは、ジャケット以外のカード全体を押すとアルバム詳細が開くようにした。②弾くの中に「作詞」タブを追加：歌詞の下書きを複数作って編集でき、書いた内容はその場で保存される（タブを切り替えても消えない）。下には手引きとして、betcover!! の歌詞の作り方の分解（小さな言葉を軸にする、日常の断片を切って置く、視点の置き方、抽象を物にする比喩、反復のずらし方など）を入れた。③弾くの中に「作曲」タブを追加：キーを選ぶとそのキーの7つのダイアトニックコードが図で並び、タップでセクション（Aメロ／サビ等）に並べて、その場で鳴らして確かめられる。進行の型12種を今のキーに移して流し込むこともできる。出来た進行は「曲として保存」で譜面になり、曲リストに出てそのまま開ける。'],
@@ -8006,6 +8190,14 @@ function fbSlideCellAt(x, y, boardId){
   return { s:+(cell.dataset? cell.dataset.fbs : NaN), f:+(cell.dataset? cell.dataset.fbf : NaN) };
 }
 function initFbSlide(){
+  /* v3.115: the board is a press-and-slide surface \u2014 a long
+     press on it is input, never a copy callout (the .fretboard
+     CSS suppression covers iOS; this swallows the context menu
+     the same way the sheet and the similar chips do). */
+  document.addEventListener('contextmenu', e=>{
+    const t=e.target;
+    if(t && t.closest && t.closest('.fretboard')) e.preventDefault();
+  });
   document.addEventListener('pointerdown', e=>{
     fbSlideSwallow=null;
     const t=e.target;
