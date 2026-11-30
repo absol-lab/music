@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.131">
+<meta name="app-version" content="3.132">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -289,6 +289,9 @@ input,textarea,select{ font-size:16px; }
 .reqst{ display:inline-block; font-size:.7em; border-radius:6px; padding:2px 8px; border:1px solid var(--line); color:var(--sub); }
 .reqst.done{ color:var(--green); border-color:var(--green); }
 .reqst.working{ color:var(--acc); border-color:var(--acc); }
+/* v3.132: the waiting state joins the set in the app's queued
+   language — the sky blue of .tagchip.queued / .reqqueued. */
+.reqst.pending{ color:var(--sky); border-color:var(--sky); }
 
 input[type=range]{ -webkit-appearance:none; appearance:none; accent-color:var(--acc); height:26px; background:transparent; cursor:pointer; }
 input[type=range]::-webkit-slider-runnable-track{ height:4px; border-radius:2px; background:#4a4033; }
@@ -1472,7 +1475,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.131';
+const APP_VERSION='3.132';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -2825,6 +2828,51 @@ function openAlbumAM(artist, title){
   const v=amAlbumCache[String(artist||'')+'|'+String(title||'')];
   amGo(typeof v==='string'? v : amSearchUrl((artist+' '+title).trim()));
 }
+/* v3.132: the same resolution pattern for TRACKS (the album
+   detail's 収録曲 rows): the iTunes Search API's trackViewUrl
+   for entity=song, searched by artist + album + track, wins
+   only when ALL THREE match exactly — artist (amArtistEq),
+   album and track (amTitleEq, the album rules including the
+   edition-suffix strip). Anything less confirmed falls back
+   to the Apple Music search for artist + track, which cannot
+   land on a stranger's song. The US second pass mirrors the
+   album one (the JP store localizes artist names): a confirmed
+   US hit rebuilds the JP track URL from its ids. */
+const amTrackCache={};
+function amTrackKey(artist, album, track){ return String(artist||'')+'|'+String(album||'')+'|'+String(track||''); }
+function amPrefetchTrack(artist, album, track){
+  const key=amTrackKey(artist, album, track);
+  if(amTrackCache[key]!==undefined) return;
+  amTrackCache[key]=resolveTrackAmUrl(artist, album, track).then(u=>{ amTrackCache[key]=u; return u; });
+}
+async function resolveTrackAmUrl(artist, album, track){
+  const term=encodeURIComponent((artist+' '+album+' '+track).trim());
+  try{
+    const r=await fetch('https://itunes.apple.com/search?term='+term+'&entity=song&country=JP&limit=10');
+    const j=await r.json();
+    const hits=(j && j.results) || [];
+    for(let i=0;i<hits.length;i++){
+      const h=hits[i];
+      if(h && h.trackViewUrl && amArtistEq(h.artistName, artist) && amTitleEq(h.collectionName, album) && amTitleEq(h.trackName, track)) return h.trackViewUrl;
+    }
+  }catch(e){ /* JP pass failed — the US pass below still runs */ }
+  try{
+    const r=await fetch('https://itunes.apple.com/search?term='+term+'&entity=song&country=US&limit=10');
+    const j=await r.json();
+    const hits=(j && j.results) || [];
+    for(let i=0;i<hits.length;i++){
+      const h=hits[i];
+      if(h && h.collectionId && h.trackId && amArtistEq(h.artistName, artist) && amTitleEq(h.collectionName, album) && amTitleEq(h.trackName, track)) return 'https://music.apple.com/jp/album/'+h.collectionId+'?i='+h.trackId;
+    }
+  }catch(e){ /* no confirmed hit / offline — the search fallback below stands */ }
+  return amSearchUrl((artist+' '+track).trim());
+}
+function openTrackAM(i){
+  const t=albumTrackList[i]; if(!t) return;
+  amPrefetchTrack(albumTrackCtx.artist, albumTrackCtx.album, t);
+  const v=amTrackCache[amTrackKey(albumTrackCtx.artist, albumTrackCtx.album, t)];
+  amGo(typeof v==='string'? v : amSearchUrl((albumTrackCtx.artist+' '+t).trim()));
+}
 /* v3.104: a works-card jacket tap flies to the album's Apple Music
    page (this replaces the jacket lightbox on these cards — the
    artist is the page's own artist). */
@@ -3729,6 +3777,45 @@ function openArtist(id){
   const asc = $('artScroll'); if(asc) asc.scrollTop = reopenSame? prevArtScroll: 0;
 }
 
+/* v3.132: the album detail's track list. The tracks live on
+   the artist record's works_list entry for this album (a
+   `tracks` array in album order — the data lands per album,
+   betcover first); the catalog album and the work match by
+   title under normText, the same rule the albums panel uses.
+   No tracks on the entry, no section at all. The current
+   list and its context ride in module state so the row
+   handlers can work by index (the artAlbumList pattern). */
+let albumTrackList=[], albumTrackCtx={artist:'', album:''};
+function albumTracksOf(c){
+  const a=findArtistByName(c[2]); if(!a) return [];
+  const rec=Object.values(data.artists||{}).find(x=>x && x.id===a[0]); if(!rec) return [];
+  const w=worksListOf(rec).find(w=>normText(w.title)===normText(c[1])); if(!w) return [];
+  return (Array.isArray(w.tracks)? w.tracks: []).filter(t=>typeof t==='string' && t.trim()).map(t=>t.trim());
+}
+/* The right-edge control of a track row: a song already in
+   the 弾く tab reads 登録済み (a plain state, not a button);
+   one already requested reads 順番待ち in the queued sky;
+   anything else is the ＋ that files the request. */
+function trackCtlHtml(t, i){
+  if(findPlaySongByTitle(t)) return '<span class="reqst done">登録済み</span>';
+  if(reqSongPendingFor(t)) return '<span class="reqst pending">順番待ち</span>';
+  return '<button class="btn small" onclick="sendTrackRequest('+i+')" aria-label="弾きたい曲としてリクエスト">＋</button>';
+}
+function trackRowHtml(t, i){
+  return '<div class="grow2"><div style="flex:1;min-width:0;font-size:.92em">'+esc(t)+'</div>'
+    +'<button type="button" class="ppill ambtn" onclick="openTrackAM('+i+')" aria-label="Apple Musicで開く">♫</button>'
+    +'<span id="trkctl'+i+'" style="display:inline-flex">'+trackCtlHtml(t, i)+'</span></div>';
+}
+function refreshTrackCtl(i){
+  const el=$('trkctl'+i); if(!el) return;
+  const t=albumTrackList[i]; if(t) el.innerHTML=trackCtlHtml(t, i);
+}
+async function sendTrackRequest(i){
+  const t=albumTrackList[i]; if(!t) return;
+  if(findPlaySongByTitle(t) || reqSongPendingFor(t)){ refreshTrackCtl(i); return; }
+  const r=await submitRequestEntry('song', t, '', {artist:albumTrackCtx.artist, album:albumTrackCtx.album});
+  if(r.ok) refreshTrackCtl(i);
+}
 function openAlbum(id){
   const c=catById(id); if(!c) return;
   const t=targetProfile(); const sc=scoreOf(c,t);
@@ -3747,6 +3834,17 @@ function openAlbum(id){
   if(c[9]) h+='<h3 class="subhead">概要</h3><div class="areason">'+esc(c[9])+'</div>';
   /* v3.116: no target — the AM jump is same-view navigation (see amGo). */
   h+='<div class="btnrow"><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="'+amLink(c)+'">Apple Musicで開く</a></div>';
+  /* v3.132: the full track list, when the works_list entry
+     carries tracks. Every track's ♫ is pre-resolved as the
+     sheet renders (the album panel's pattern), so a tap
+     flies directly. The row itself carries no tap — only
+     the ♫ and the right-edge control act. */
+  albumTrackList=albumTracksOf(c);
+  albumTrackCtx={artist:c[2], album:c[1]};
+  if(albumTrackList.length){
+    albumTrackList.forEach(t=>amPrefetchTrack(c[2], c[1], t));
+    h+='<h3 class="subhead">収録曲</h3>'+albumTrackList.map((t,i)=>trackRowHtml(t, i)).join('');
+  }
   openSheet(h);
 }
 const REQ_FILE='music-requests.json'; const LS_REQ='music.requests.cache.v1';
@@ -3787,11 +3885,28 @@ function renderReqHist(){
   if(!reqCache.length){ el.innerHTML='<div class="note">まだリクエストはありません。</div>'; return; }
   el.innerHTML=reqCache.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(reqHistRowHtml).join('');
 }
+/* v3.132: one reader for the requests file's shape. The
+   server form is {requests:[...]}, but a bare array IS the
+   same list and is accepted as such — a writer once put the
+   bare array in, the readers below mistook it for "empty",
+   and the next flush rebuilt the file from the outbox alone
+   and erased the whole history (2026-11-30, recovered from
+   Drive revisions). Anything else — an object without a
+   requests array, a scalar, broken JSON — is uninterpretable
+   and returns null, which callers must treat as "unknown",
+   never as "empty". */
+function parseReqFile(content){
+  let d=null;
+  try{ d=JSON.parse(content); }catch(e){ return null; }
+  if(Array.isArray(d)) return d;
+  if(d && Array.isArray(d.requests)) return d.requests;
+  return null;
+}
 async function loadRequests(){
   renderReqHist();
   if(reqLoaded || !relayReady()){ flushReqOutbox(); return; }
   reqLoaded=true;
-  try{ const j=await relayCall('get', REQ_FILE); const d=JSON.parse(j.content); if(d && Array.isArray(d.requests)){ reqCache=mergeReqLists(d.requests, reqOutbox); reqSaveCache(); renderReqHist(); renderBell(); } }catch(e){}
+  try{ const j=await relayCall('get', REQ_FILE); const list=parseReqFile(j.content); if(list){ reqCache=mergeReqLists(list, reqOutbox); reqSaveCache(); renderReqHist(); renderBell(); } }catch(e){}
   flushReqOutbox();
 }
 /* Server list wins per id (it carries status/reply progress); local
@@ -3817,8 +3932,15 @@ async function flushReqOutbox(){
     let list=[];
     if(st && st.exists){
       const j=await relayCall('get', REQ_FILE);
-      const d=JSON.parse(j.content);
-      if(d && Array.isArray(d.requests)) list=d.requests;
+      list=parseReqFile(j.content);
+      /* v3.132: the file exists but its shape cannot be read.
+         Abort the flush WITHOUT putting — a put here would
+         rebuild the file from the outbox alone and erase
+         everything the server holds. The throw lands in the
+         catch below, which leaves the outbox intact for the
+         next trigger. A shrinking write is structurally
+         impossible from this path now. */
+      if(!list) throw new Error('requests file shape unreadable');
     }
     const remoteIds=new Set(list.map(r=>r && r.id));
     const fresh=reqOutbox.filter(e=>e && e.id && !remoteIds.has(e.id));
@@ -4172,6 +4294,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.132','2026-11-30','アルバム詳細に全曲リストを追加：収録曲のデータがあるアルバムでは、詳細に全曲が並ぶ。各曲の♫で Apple Music のその曲へ飛び（行き先は開いた時点で解決しておき、一致が確認できた時だけ直接開く）、右端の＋でその曲を「弾きたい曲」としてリクエストできる。リクエスト済みは「順番待ち」、弾くタブにある曲は「登録済み」の表示になる\n曲リストを図鑑と同じ形の木にした：弾くタブの曲リストは、図鑑と同じアーティストカードから潜っていく形。開くとその人のアルバム、さらに開くと曲の行が出る。出るのは弾く用に登録済みの曲だけで、行の右端の♫でその曲の Apple Music へ飛び、行をタップすると譜面が開く\nリクエストのファイルを守る直し：ファイルの形が想定と違っても、空と誤認してリクエスト履歴を上書きしないようにした'],
  ['3.131','2026-11-30','設定ボタンの出し方を元に戻した：前回付けた常時表示の帯は取りやめ。曲ページの一番上では譜面の上の設定が見えているので何も出さず、下にスクロールして上の設定が見えなくなった時だけ、右側に「設定」のタブが出るようにした\n調節バーを設定の中へ移した：自動スクロールの速度バーは浮かせておくのをやめ、設定を開いた中（モード切替の下）に収めた。デフォルトモードの時だけ出る\n「再生」を削除した：曲ページの「▶ 再生」ボタンと、アプリが鳴らしながら譜面が流れる再生モード自体を無くした。自動スクロールは今までどおり残っている\n速度のレンジを遅くした：調節バーの一番速い段を、今までの真ん中の速さに合わせた。下の段も合わせて全体に遅くなっている。バーの段の位置の意味は今までと同じで、真ん中が開いた時の速さ'],
  ['3.130','2026-11-30','おすすめの「今日の必聴アルバム」を削除：日替わりの1枚を大きく出すのをやめて、おすすめはリストだけにした'],
  ['3.129','2026-11-30','文字を入力している途中でキーボードが勝手に閉じる問題を直した：下書きも検索も、入力中は裏の同期で画面が作り直されないようにした。作り直しは入力が終わってからまとめて効く\n自動スクロールにモード切替を追加：設定から「デフォルト」と「BPMに合わせる」を選べる。デフォルトは元の一定速度で、5段階の調節バーも戻した。BPM の方は今までどおり曲の速さで流れる\n曲ページの右上のボタンが譜面に被らなくなった：「再生」と「設定」のボタン専用の帯を譜面の上に確保して、どれだけスクロールしても中身の上に重ならないようにした'],
@@ -5635,23 +5758,168 @@ function renderPlay(){
   let h=playTabsHtml();
   /* v3.111: the コード card is gone (コード is a main view now,
      the nav pill right of 弾く) — the list is songs + request. */
-  h+='<div class="btnrow" style="margin-bottom:12px"><button class="btn primary small" onclick="openSongRequest()">＋ 曲をリクエスト</button></div>';
   const songs=allPlaySongs();
-  if(!songs.length) h+='<div class="libempty">まだ曲がありません。</div>';
-  songs.forEach(s=>{
-    const meta=(data.songMeta||{})[s.id];
-    const hasAligned=!!(s.builtin && meta && typeof meta.alignedBody==='string' && meta.alignedBody.trim());
-    h+='<div class="card songcard" onclick="openPlaySong(\''+s.id+'\')"><div class="atitle">'+esc(s.title||'無題')+(s.builtin?' <span class="reqst done">収録曲</span>':'')+(hasAligned?' <span class="reqst done">歌詞つき</span>':'')+'</div>'
-      +'<div class="aartist">'+esc(s.artist||'')+'</div>'
-      +'<div class="ameta">BPM '+(s.bpm||'-')+' ・ キー '+esc(s.key||'-')+' ・ カポ '+(s.capo||0)+'</div>'
-      /* v3.111: no 編集/削除 on list cards (the user's word:
-         not here) — the card is tap-to-open only, identical in
-         shape to a built-in song's card. Editing and deleting
-         live on the song page: the pencil edit mode for the
-         sheet, and the 設定 popup for the song itself. */
-      +'</div>';
-  });
+  /* v3.132: the 曲リスト is the 図鑑 artist page's tree,
+     transplanted — artist card -> that artist's albums ->
+     track rows, in the 図鑑 side's own forms (the grid card,
+     the works gallery card, the album detail's track row).
+     The differences are exactly two, the user's fixed spec:
+     a song that is not registered for playing never appears
+     here, and there is no ＋ button (the full track list
+     with ＋ and the request states stays in the catalog
+     album detail, openAlbum). A track row's tap opens the
+     song's chart — the play tab's own behaviour — and the
+     ♫ at the row's right end flies to that track on Apple
+     Music. The drill position rides in module state, so a
+     re-render (sync, tab return, coming back from a song)
+     keeps the level the user is standing on. */
+  h+=(playDrillArtist || playDrillAlbum)? playDrillHtml(songs) : playArtistListHtml(songs);
   el.innerHTML=h;
+}
+/* ---------- v3.132: the 曲リスト drill-down tree ---------- */
+let playDrillArtist=null, playDrillAlbum=null;
+let playTrkList=[], playTrkSongs=[], playTrkCtx={artist:'', album:''};
+function playSongKey(t){ return String(t||'').trim().toLowerCase(); }
+function playDrillIntoArtist(id){ playDrillArtist=id; playDrillAlbum=null; renderPlay(); viewScrollTo(0); }
+function playDrillIntoAlbum(title){ playDrillAlbum=title; renderPlay(); viewScrollTo(0); }
+function playDrillBack(){
+  if(playDrillAlbum) playDrillAlbum=null; else playDrillArtist=null;
+  renderPlay(); viewScrollTo(0);
+}
+/* The 図鑑 grid's artist card (artistTiles' figure), with
+   the tap rerouted from the artist page to the drill. */
+function playArtistCardHtml(a){
+  const p=artistPortrait(a);
+  const pos=p? artistPortraitPos(a) : '';
+  const ph = p
+    ? '<div class="ph"><img src="'+p+'" alt="" loading="lazy"'+(pos? ' style="object-position:'+esc(pos)+'"' : '')+' onerror="artPhErr(this)"></div>'
+    : '<div class="ph noplate">'+artNoPhotoHTML()+'</div>';
+  const yrs=[a[2], (a[3]&&a[3].length)? a[3].join('／') : ''].filter(Boolean).join(' ・ ');
+  return '<figure class="work" role="button" tabindex="0" onclick="playDrillIntoArtist(\''+a[0]+'\')">'+ph
+    +'<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">'+esc(a[1])+'</span></span></div>'
+    +(yrs? '<div class="yrs">'+esc(yrs)+'</div>' : '')
+    +'</figcaption></figure>';
+}
+/* The albums panel's works card (buildAlbumsPanelHTML's
+   figure), with the tap rerouted to the drill. */
+function playAlbumCardHtml(w){
+  return '<figure class="work" role="button" tabindex="0" onclick="playDrillIntoAlbum(\''+escJs(w.title||'')+'\')">'
+    +'<div class="ph">'+(w.img? '<img src="'+esc(w.img)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">': '<span class="noimg">'+esc(w.title)+'</span>')+(w.essential? '<span class="mschip onimg">必聴</span>': '')+'</div>'
+    +'<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">'+esc(w.title)+'</span></span></div>'
+    +(w.year? '<div class="yrs">'+esc(String(w.year))+'</div>': '')
+    +'</figcaption></figure>';
+}
+/* The list's song card, unchanged — now only the fallback
+   for an artist who is not in the 図鑑 (no card to head
+   their group, but their songs are never dropped). */
+function playSongCardHtml(s){
+  const meta=(data.songMeta||{})[s.id];
+  const hasAligned=!!(s.builtin && meta && typeof meta.alignedBody==='string' && meta.alignedBody.trim());
+  return '<div class="card songcard" onclick="openPlaySong(\''+s.id+'\')"><div class="atitle">'+esc(s.title||'無題')+(s.builtin?' <span class="reqst done">収録曲</span>':'')+(hasAligned?' <span class="reqst done">歌詞つき</span>':'')+'</div>'
+    +'<div class="aartist">'+esc(s.artist||'')+'</div>'
+    +'<div class="ameta">BPM '+(s.bpm||'-')+' ・ キー '+esc(s.key||'-')+' ・ カポ '+(s.capo||0)+'</div>'
+    /* v3.111: no 編集/削除 on list cards (the user's word:
+       not here) — the card is tap-to-open only, identical in
+       shape to a built-in song's card. Editing and deleting
+       live on the song page: the pencil edit mode for the
+       sheet, and the 設定 popup for the song itself. */
+    +'</div>';
+}
+/* A track row inside an album: the album detail's row form
+   (grow2, title left, ♫ at the right end) minus the ＋ —
+   the row's tap opens the chart, the ♫ flies to the track
+   (pre-resolved, the openAlbum pattern). */
+function playAlbumTrkRowHtml(s, i){
+  return '<div class="grow2" onclick="openPlaySong(\''+s.id+'\')" style="cursor:pointer"><div style="flex:1;min-width:0;font-size:.92em">'+esc(s.title||'')+'</div>'
+    +'<button type="button" class="ppill ambtn" onclick="event.stopPropagation();openPlayTrkAM('+i+')" aria-label="Apple Musicで開く">♫</button></div>';
+}
+/* A registered song in no album's tracks: the same row,
+   directly under the artist. Its ♫ is the song's own AM
+   link (playAmUrl), the play tab's existing song ♫ form. */
+function playLooseTrkRowHtml(s){
+  return '<div class="grow2" onclick="openPlaySong(\''+s.id+'\')" style="cursor:pointer"><div style="flex:1;min-width:0;font-size:.92em">'+esc(s.title||'')+'</div>'
+    +'<a class="ppill ambtn" href="'+esc(playAmUrl(s))+'" onclick="event.stopPropagation()" aria-label="Apple Musicで開く">♫</a></div>';
+}
+function openPlayTrkAM(i){
+  const t=playTrkList[i]; if(!t) return;
+  amPrefetchTrack(playTrkCtx.artist, playTrkCtx.album, t);
+  const v=amTrackCache[amTrackKey(playTrkCtx.artist, playTrkCtx.album, t)];
+  amGo(typeof v==='string'? v : amSearchUrl((playTrkCtx.artist+' '+t).trim()));
+}
+/* The artist's albums that hold at least one of these
+   registered songs in their tracks (an album with none
+   never appears), in the albums panel's own order, plus
+   the set of songs those albums claim. */
+function playAlbumsFor(rec, songs){
+  const used=new Set();
+  if(!rec) return {albums:[], used:used};
+  const albums=sortedWorksList(rec).filter(w=>Array.isArray(w.tracks) && w.tracks.some(t=>songs.some(s=>playSongKey(s.title)===playSongKey(t))));
+  albums.forEach(w=>{
+    (w.tracks||[]).forEach(t=>{
+      const s=songs.find(s=>playSongKey(s.title)===playSongKey(t));
+      if(s) used.add(s);
+    });
+  });
+  return {albums:albums, used:used};
+}
+/* The album's registered songs, in track order. */
+function playAlbumSongs(w, songs){
+  const out=[];
+  (w.tracks||[]).forEach(t=>{
+    const s=songs.find(s=>playSongKey(s.title)===playSongKey(t));
+    if(s && out.indexOf(s)<0) out.push(s);
+  });
+  return out;
+}
+function playArtistListHtml(songs){
+  let h='<div class="btnrow" style="margin-bottom:12px"><button class="btn primary small" onclick="openSongRequest()">＋ 曲をリクエスト</button></div>';
+  if(!songs.length) return h+'<div class="libempty">まだ曲がありません。</div>';
+  const groups=[], gidx={};
+  songs.forEach(s=>{
+    const key=String(s.artist||'');
+    if(!(key in gidx)){ gidx[key]=groups.length; groups.push({artist:key, songs:[]}); }
+    groups[gidx[key]].songs.push(s);
+  });
+  const cards=[], loose=[];
+  groups.forEach(g=>{
+    const a=findArtistByName(g.artist);
+    if(a) cards.push(playArtistCardHtml(a));
+    else g.songs.forEach(s=>loose.push(s));
+  });
+  if(cards.length) h+='<div class="grid '+artGridMode+'">'+cards.join('')+'</div>';
+  loose.forEach(s=>{ h+=playSongCardHtml(s); });
+  return h;
+}
+function playDrillHtml(songs){
+  const a=playDrillArtist? allArtists().find(x=>x[0]===playDrillArtist) : null;
+  if(!a){ playDrillArtist=null; playDrillAlbum=null; return playArtistListHtml(songs); }
+  const mine=songs.filter(s=>String(s.artist||'')===a[1]);
+  const rec=Object.values(data.artists||{}).find(x=>x && x.id===a[0]) || null;
+  let h='<div style="margin-bottom:10px"><button class="btn small" onclick="playDrillBack()">← '+(playDrillAlbum? 'アルバム一覧' : '曲リスト')+'</button></div>';
+  if(playDrillAlbum){
+    const w=rec? worksListOf(rec).find(w=>normText(w.title)===normText(playDrillAlbum)) : null;
+    const inAlbum=w? playAlbumSongs(w, mine) : [];
+    if(!w || !inAlbum.length){ playDrillAlbum=null; return playDrillHtml(songs); }
+    /* the catalog album detail's header form (openAlbum):
+       jacket + title + artist + year, then the track rows */
+    h+='<div style="display:flex;gap:14px;align-items:flex-start">'
+      +(w.img? '<img src="'+esc(w.img)+'" alt="" style="width:118px;height:118px;object-fit:cover;border-radius:12px;border:1px solid var(--line)">': '')
+      +'<div style="flex:1;min-width:0"><div class="atitle" style="font-size:1.12em">'+esc(w.title)+'</div>'
+      +'<div class="aartist" style="margin-top:5px">'+esc(a[1])+'</div>'
+      +(w.year? '<div class="ameta" style="margin-top:5px">'+esc(String(w.year))+'</div>': '')
+      +'</div></div>';
+    playTrkList=inAlbum.map(s=>String(s.title||''));
+    playTrkSongs=inAlbum;
+    playTrkCtx={artist:a[1], album:String(w.title||'')};
+    inAlbum.forEach(s=>amPrefetchTrack(a[1], w.title, s.title));
+    h+='<h3 class="subhead">収録曲</h3>'+inAlbum.map((s,i)=>playAlbumTrkRowHtml(s, i)).join('');
+    return h;
+  }
+  const pack=playAlbumsFor(rec, mine);
+  h+='<h3 class="subhead">'+esc(a[1])+'</h3>';
+  if(pack.albums.length) h+='<div class="gallery wm-'+artAlbumMode+'">'+pack.albums.map(w=>playAlbumCardHtml(w)).join('')+'</div>';
+  mine.forEach(s=>{ if(!pack.used.has(s)) h+=playLooseTrkRowHtml(s); });
+  return h;
 }
 function openPlaySong(id){
   const s=playSongById(id); if(!s) return;
