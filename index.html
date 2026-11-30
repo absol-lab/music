@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.124">
+<meta name="app-version" content="3.125">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -419,7 +419,16 @@ select.textin{ appearance:none; }
    (the slot used to sit at a fixed 45px next to ~60px cells). */
 .barpart{ display:grid; grid-template-columns:repeat(4,var(--cell)); align-items:stretch; flex:none; }
 .barpart .insbtn.barslot{ width:100%; height:auto; align-self:stretch; margin:0; }
-.bar-cell .cname{ font-weight:800; font-size:.92em; color:#d8a24a; margin-top:2px; line-height:1.2; text-align:center; }
+/* v3.125: the run row's name wears this same rule — one
+   name style for both cell forms (bar cell and run cell),
+   transplanted, not approximated. Names never wrap
+   (white-space:nowrap + the cnameFitAttr shrink in the
+   renderers); the run name is a full-cell-width block so a
+   name at the shrink floor clips inside its own cell
+   instead of spilling over a neighbour. */
+.bar-cell .cname, .segrun .cname{ font-weight:800; font-size:.92em; color:#d8a24a; margin-top:2px; line-height:1.2; text-align:center; white-space:nowrap; }
+.segrun .cname{ display:block; width:100%; overflow:hidden; }
+.sheetwrap.editing .segrun .cname{ text-decoration:underline dashed #d8a24a; text-underline-offset:3px; }
 .lyr-line{ line-height:1.25; padding-bottom:8px; margin-bottom:20px; border-bottom:1px solid rgba(236,229,216,.07); word-break:break-all; position:relative; }
 /* v3.85: line units (a chord row + the lyric directly under it = one
    .lyr-line / .bar-row) get a wider gap and a faint hairline between
@@ -1009,18 +1018,32 @@ button, #nav, #nav *, .fretboard, .fretboard *,
    builds both modes and .editing only adds outlines. The
    68px width was simply there in both, visible in edit
    mode because all four boxes draw.) */
+/* v3.125: the run cell is now a transplant of the BAR
+   cell, the form the user pointed at on 『平和の大使』's
+   intro and called right. What failed through v3.124: the
+   name lived INSIDE the framed box (.seg-top), so the box
+   had to contain chip + name; a long name (C#mMaj7) wrapped
+   to two lines inside the fixed 60px box, the content
+   outgrew the box and spilled both ways — chip above the
+   frame, the name's tail below it, over the lyric. Now the
+   structure is the bar cell's: .seg is a 60px column flex
+   like .bar-cell; .seg-top wraps the CHIP ALONE (the chip
+   is the frame — a 44-wide diagram, 48x45 with padding,
+   the same box as a bar chip); the name sits UNDER the
+   frame, outside it, on one line across the cell's width.
+   The frame's size no longer depends on any content: the
+   name cannot inflate it, wrap out of it, or hang below
+   it. The grid (four --cell columns, left-packed) is
+   unchanged. */
 .segrun{ display:grid; grid-template-columns:repeat(4,var(--cell)); gap:10px; align-items:start; justify-content:start; width:100%; box-sizing:border-box; margin-bottom:8px; }
-.segrun .seg{ margin-bottom:0; width:auto; justify-self:start; }
-.segrun .seg-top{ width:var(--cell); height:var(--cell); box-sizing:border-box; justify-content:center; }
-.segrun .seg-row{ width:100%; justify-content:center; }
-.segrun .dgchip{ width:68%; max-width:52px; box-sizing:border-box; }
-.segrun .dgchip svg{ display:block; width:100%; height:auto; }
-/* v3.111: in edit mode a run cell reads as one full-cell box —
-   the dashed outline moves from the chip to the cell itself,
-   the same box an empty tab draws, so all four slots of a row
-   are visibly identical in size (outline only: no layout moves). */
-.sheetwrap.editing .segrun .ced{ outline:1px dashed rgba(216,162,74,.7); outline-offset:-1px; border-radius:6px; }
-.sheetwrap.editing .segrun .ced .dgchip{ outline:none; }
+.segrun .seg{ margin-bottom:0; width:var(--cell); justify-self:start; align-items:center; }
+.segrun .seg-top{ width:auto; height:auto; min-width:0; justify-content:center; }
+/* v3.125: NO run-specific edit outline. The v3.111–3.124
+   whole-box outline on .ced (and its suppression of the
+   chip outline) are gone; the shared edit rule
+   (.sheetwrap.editing .ced .dgchip — the bar rows' rule)
+   draws the dashed frame on the run chip alone, exactly
+   as in a bar row. */
 .segrun-lyr{ display:block; }
 /* v3.123: the empty tab of a run row is the SAME component
    as a filled cell — runSlotHTML emits the identical .seg
@@ -1033,8 +1056,16 @@ button, #nav, #nav *, .fretboard, .fretboard *,
    lone <button> grid item — 52×48, then 64px, then an
    aspect-ratio square — and each time the device laid it
    out taller than the chord cells beside it; matching by
-   calculation kept losing to the shared structure.) */
-.segrun .seg-top.runslot{ appearance:none; border:1px dashed rgba(216,162,74,.7); background:rgba(216,162,74,.08); border-radius:6px; color:#d8a24a; font-size:22px; line-height:1; padding:0; margin:0; cursor:pointer; font-family:inherit; }
+   calculation kept losing to the shared structure.)
+   v3.125: with the cell rebuilt as the bar-cell form, the
+   tab's frame is the CHIP's box, so this rule now sets
+   exactly that size — 48x45: a 44-wide diagramSVG (44x41
+   with its rounded height) plus the .dgchip's 2px padding
+   on every side, the identical rectangle the filled cell's
+   outlined chip occupies. The name-line placeholder
+   (runSlotHTML's .cname-pad) under the button keeps the
+   cell's total height equal to a filled cell's. */
+.segrun .seg-top.runslot{ appearance:none; width:48px; height:45px; box-sizing:border-box; border:1px dashed rgba(216,162,74,.7); background:rgba(216,162,74,.08); border-radius:6px; color:#d8a24a; font-size:22px; line-height:1; padding:0; margin:0; cursor:pointer; font-family:inherit; }
 /* v3.39 (change 2): the insert affordance is an empty chord SLOT — a dashed
    placeholder with the same outer size as the diagram chip beside it
    (segment chip 52x48, bar chip 48x45) and the same dashed gold as the
@@ -1413,7 +1444,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.124';
+const APP_VERSION='3.125';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4137,6 +4168,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.125','2026-11-30','コードのマスを小節の行とまったく同じ作りにした：破線の枠はコード図だけを囲み、名前は枠の真下に1行で出る\n長いコード名が1行に収まるようになった：C#mMaj7 のような長い名前も、文字が小さくなって折り返さず1行で収まる。枠からはみ出して歌詞に被ることがなくなった\n空きマスも同じ作りに揃えた：枠の大きさは中身で変わらず、コード入りと寸分違わず並ぶ'],
  ['3.124','2026-11-30','コードのマスの大きさを小節の行と揃えた：ランのマスは小節フレームのマスと同じ寸法になり、左に詰まって右側が空く並びになった。右端のボタン類に被らない\nスクロール速度の調節バーを消した：速さは曲の BPM から決まる。BPM の無い曲は今までの標準の速さで流れる'],
  ['3.123','2026-11-30','コードの並びを型どおりに作り替えた：コード入りも空きマスも同じ部品の正方形で、左から詰めて並ぶ（右側は空く）\n×N バッジの位置を直した：最後のマスに被らず、行の右上に離れて出る\n自動スクロールが繰り返しに合うようになった：×2 の行は2回分の長さをかけて流れるので、曲より先に進まなくなった\nコード編集が前のコードで開く問題を直した：自分で付けた運指のコードはその運指のまま開き、名前を変えずに保存しても運指が消えなくなった\n離れて戻ると音が出なくなる問題に対策を入れた：復帰直後に音声の状態を確認し、止まっていたら最初のタップで作り直す\n更新直後に画面が横へずれる件に対策を入れた：再読み込みの時に表示位置を引き直し、横方向に動かないようにした'],
  ['3.122','2026-11-30','自動スクロールが BPM に合うようになった：BPM のある曲では、開いた時にその速さで流れ始める。バーでの手動調整も今までどおり効く'],
@@ -7634,9 +7666,14 @@ function runChunkHTML(si, li, idxs, segs, firstChordIdx){
    (＋ instead of diagram + name); the box, and therefore
    the size, is shared by structure. The wrapper carries
    .runcell-empty so segEls keeps counting real segments
-   only (the tabs are not segments). */
+   only (the tabs are not segments).
+   v3.125: the structure follows the bar-cell form like the
+   filled cell does — the button is the chip-sized frame
+   (see the .runslot CSS), and an empty .cname line under
+   it holds the name line's place, so the tab's total
+   height and the row's rhythm match a filled cell exactly. */
 function runSlotHTML(si, li, at){
-  return '<span class="seg runcell-empty"><button class="insbtn seg-top runslot" data-slot="seg" data-si="'+si+'" data-li="'+li+'" data-at="'+at+'" onclick="playInsertChord(event,'+si+','+li+','+at+')" aria-label="空きスロットにコードを追加">＋</button></span>';
+  return '<span class="seg runcell-empty"><button class="insbtn seg-top runslot" data-slot="seg" data-si="'+si+'" data-li="'+li+'" data-at="'+at+'" onclick="playInsertChord(event,'+si+','+li+','+at+')" aria-label="空きスロットにコードを追加">＋</button><span class="cname cname-pad" aria-hidden="true">&nbsp;</span></span>';
 }
 /* v3.104: the one in-line insert slot a lyric line still carries —
    at the line's very end, in the leftover space after its last
@@ -7787,9 +7824,54 @@ function lyrLineHTML(si, li, segs, ln){
    on the line (sheetEditTap / openRepPop), reusing repCtx and
    playSetLineRepeat. playLineRepeat's sheet is no longer reachable
    from the sheet UI and is kept only as the popup's model. */
+/* v3.125: one-line fit for a chord name under a cell. A name
+   renders on ONE line (the user's standing rule); when the
+   name at the base .92em would exceed the cell's inner width,
+   this returns an inline font-size that shrinks it to fit.
+   Widths are estimated per glyph in em units of the name's
+   own font (weight 800 Latin): capitals ~.72, m/M wide,
+   i/j/l narrow, digits ~.58, # ~.72. The floor is .60em
+   (~9.6px); a name still wider than the cell at the floor
+   keeps the floor size and is clipped by the .cname rule's
+   overflow:hidden rather than spilling over its neighbours
+   or the lyric below. Returns '' when the name fits as-is. */
+function cnameFitAttr(name, availPx){
+  const BASE=0.92, FLOOR=0.60, ROOT=16;
+  const WIDE={M:.88,W:.96,m:.88,w:.82};
+  const NARROW={I:.36,i:.30,j:.32,l:.30,f:.36,t:.40,r:.42};
+  let units=0;
+  for(const ch of String(name)){
+    if(WIDE[ch]!==undefined) units+=WIDE[ch];
+    else if(NARROW[ch]!==undefined) units+=NARROW[ch];
+    else if(ch>='A'&&ch<='Z') units+=.72;
+    else if(ch>='a'&&ch<='z') units+=.56;
+    else if(ch>='0'&&ch<='9') units+=.58;
+    else if(ch==='#'||ch==='♯') units+=.72;
+    else if(ch==='♭') units+=.60;
+    else if(ch==='('||ch===')') units+=.40;
+    else if(ch==='/') units+=.42;
+    else if(ch==='+') units+=.62;
+    else if(ch==='-'||ch==='.') units+=.34;
+    else if(ch===' ') units+=.30;
+    else units+=.60;
+  }
+  const full=units*BASE*ROOT;
+  if(full<=availPx) return '';
+  const em=Math.max(FLOOR, BASE*availPx/full);
+  return ' style="font-size:'+em.toFixed(3)+'em"';
+}
 function segHTML(si, li, sgi, sg, inRun, headAt){
   if(!sg.chord) return '<span class="seg plain" data-idx="'+sgi+'"><span class="seg-top"></span><span class="seg-lyr" onclick="playEditLyric(event,'+si+','+li+')">'+esc(sg.text)+'</span></span>';
-  const cd=chordDiagram(sg.chord, 48), dc=cd.name;
+  /* v3.125: a run unit is a transplant of the bar cell
+     (barCellHTML): the diagram at the bar size (44), the chip
+     alone inside .seg-top — the chip IS the framed box — and
+     the name under the frame, outside it, on one line. The
+     classic stacked segment keeps its 48 diagram and the
+     name inside the 64px .seg-top band, untouched. */
+  const cd=chordDiagram(sg.chord, inRun? 44:48), dc=cd.name;
+  if(inRun){
+    return '<span class="seg" data-idx="'+sgi+'"><span class="seg-top ced" data-mv="seg" data-si="'+si+'" data-li="'+li+'" data-idx="'+sgi+'" onclick="playEditChord(event,'+si+','+li+','+sgi+')"><span class="dgchip" data-frets="'+cd.frets.join(',')+'">'+cd.svg+'</span></span><span class="cname"'+cnameFitAttr(dc, 58)+' onclick="playEditChord(event,'+si+','+li+','+sgi+')">'+esc(dc)+'</span></span>';
+  }
   /* v3.104: NO insert slot rides inside the unit any more. The
      v3.26–3.103 form put a 52px dashed slot after every chord (and a
      head slot before a line's first chord): hidden in view mode,
@@ -7804,12 +7886,20 @@ function segHTML(si, li, sgi, sg, inRun, headAt){
      and ignored. */
   const top='<span class="seg-row"><span class="dgchip" data-frets="'+cd.frets.join(',')+'">'+cd.svg+'</span></span><span class="cname">'+esc(dc)+'</span>';
   /* v3.41: inside a .segrun row the unit is diagram + name (+ slot) only;
-     the lyric is emitted by lyrLineHTML as a block after the row. */
-  return '<span class="seg" data-idx="'+sgi+'"><span class="seg-top ced" data-mv="seg" data-si="'+si+'" data-li="'+li+'" data-idx="'+sgi+'" onclick="playEditChord(event,'+si+','+li+','+sgi+')">'+top+'</span>'+(inRun? '' : '<span class="seg-lyr" onclick="playEditLyric(event,'+si+','+li+')">'+esc(sg.text)+'</span>')+'</span>';
+     the lyric is emitted by lyrLineHTML as a block after the row.
+     v3.125: run units return earlier (the bar-cell form above);
+     this path is the classic stacked segment only. */
+  return '<span class="seg" data-idx="'+sgi+'"><span class="seg-top ced" data-mv="seg" data-si="'+si+'" data-li="'+li+'" data-idx="'+sgi+'" onclick="playEditChord(event,'+si+','+li+','+sgi+')">'+top+'</span><span class="seg-lyr" onclick="playEditLyric(event,'+si+','+li+')">'+esc(sg.text)+'</span></span>';
 }
 function barCellHTML(si, li, pi, ti, tok){
   const cd=chordDiagram(tok, 44), dc=cd.name;
-  const cell='<span class="dgchip" data-frets="'+cd.frets.join(',')+'">'+cd.svg+'</span><div class="cname">'+esc(dc)+((!cd.annotated && playState.easy && EASY_SHAPES[dc])?' <span style="font-size:.68em;color:#b3a68c">簡易</span>':'')+'</div>';
+  /* v3.125: the bar name gets the same one-line fit as the
+     run name (cnameFitAttr) — a long name shrinks onto one
+     line instead of wrapping inside the cell. Short names
+     are byte-identical to before. The 簡易 suffix reserves
+     its width in the estimate. */
+  const easyTag=(!cd.annotated && playState.easy && EASY_SHAPES[dc]);
+  const cell='<span class="dgchip" data-frets="'+cd.frets.join(',')+'">'+cd.svg+'</span><div class="cname"'+cnameFitAttr(dc, easyTag? 36:54)+'>'+esc(dc)+(easyTag?' <span style="font-size:.68em;color:#b3a68c">簡易</span>':'')+'</div>';
   return '<div class="bar-cell ced" data-mv="bar" data-si="'+si+'" data-li="'+li+'" data-pi="'+pi+'" data-ti="'+ti+'" onclick="playEditChordBar(event,'+si+','+li+','+pi+','+ti+')">'+cell+'</div>';
 }
 /* v3.110: one bar (part) of a bar row, as a fixed four-beat
