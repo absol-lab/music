@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.132">
+<meta name="app-version" content="3.133">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -311,6 +311,13 @@ input[type=range]::-moz-range-thumb{ width:22px; height:22px; border-radius:50%;
 .gchip span{ display:block; margin-top:3px; font-size:12px; font-weight:400; color:var(--sub); }
 .gseclbl{ font-weight:700; margin:16px 0 4px; color:var(--acc); }
 .grow2{ display:flex; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); }
+/* v3.133: track rows wear the card frame — the .card/.ntcard
+   language (panel ground, 1px line border, 14px radius) —
+   instead of the bare bottom rule. */
+.grow2.framed{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin-bottom:8px; }
+/* v3.133: a requested track's ＋ turns into a ✓ in the same
+   button frame, in the queued sky. */
+.btn.small.trkck{ color:var(--sky); border-color:var(--sky); display:inline-flex; align-items:center; justify-content:center; cursor:default; }
 .gsm{ width:52px; height:52px; border-radius:8px; object-fit:cover; flex:none; border:1px solid var(--line); background:var(--panel2); }
 .gwrap{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:6px; overflow:hidden; }
 svg text{ fill:var(--tx); font-size:10.5px; }
@@ -599,13 +606,17 @@ button.backbtn{ background:var(--bg); border:1.5px solid var(--line); border-rad
    stack (flex-direction:column; align-items:flex-start;
    margin-bottom:8px), and any property this rule omits leaks through
    it no matter the specificity. v3.53 omitted flex-direction, so the
-   shelf's seg groups rendered as ~110px-wide vertical columns. */
-.aroot .worksreq .seg{ display:inline-flex; flex-direction:row; align-items:center; margin:0; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; gap:6px; }
-.aroot .worksreq .seg::-webkit-scrollbar{ display:none; }
-.aroot .worksreq .seg button{ flex:none; white-space:nowrap; background:var(--panel2); border:1px solid var(--line); color:var(--tx); letter-spacing:.06em; border-radius:999px; font-family:inherit; min-height:32px; padding:5px 11px; font-size:12.5px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
-.aroot .worksreq .seg button.on{ background:var(--acc); color:var(--bg); border-color:var(--acc); }
-.aroot .worksreq .seg button svg{ width:17px; height:17px; display:block; }
-.aroot .worksreq .wcount{ flex:none; white-space:nowrap; font-size:11px; color:var(--sub); }
+   shelf's seg groups rendered as ~110px-wide vertical columns.
+   v3.133: the scope widens from .aroot .worksreq to .worksreq —
+   the play tab's album shelf reuses the same shelf part. The
+   declarations are unchanged, and Musilabo's sheet .seg never
+   sits inside .worksreq, so no other surface moves. */
+.worksreq .seg{ display:inline-flex; flex-direction:row; align-items:center; margin:0; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; gap:6px; }
+.worksreq .seg::-webkit-scrollbar{ display:none; }
+.worksreq .seg button{ flex:none; white-space:nowrap; background:var(--panel2); border:1px solid var(--line); color:var(--tx); letter-spacing:.06em; border-radius:999px; font-family:inherit; min-height:32px; padding:5px 11px; font-size:12.5px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
+.worksreq .seg button.on{ background:var(--acc); color:var(--bg); border-color:var(--acc); }
+.worksreq .seg button svg{ width:17px; height:17px; display:block; }
+.worksreq .wcount{ flex:none; white-space:nowrap; font-size:11px; color:var(--sub); }
 figure.work{ margin:0; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:6px; cursor:pointer; overflow:hidden; }
 figure.work:active{ background:var(--panel2); }
 figure.work .ph{ position:relative; aspect-ratio:4/3; background:var(--panel2); display:flex; align-items:center; justify-content:center; overflow:hidden; border-radius:9px; }
@@ -1475,7 +1486,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.132';
+const APP_VERSION='3.133';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -2123,7 +2134,10 @@ function artSetRegion(r){
 }
 function artSetSort(m){ artSort=m; artUiSave(); refreshArtResults(); }
 function artToggleSortRev(){ artSortRev=!artSortRev; artUiSave(); refreshArtResults(); }
-function artSetGridMode(m){ artGridMode=m; artUiSave(); refreshArtResults(); }
+/* v3.133: the play tab's artist cards carry this same
+   modebar (see playArtistListHtml) — the mode is shared, so
+   a change made there re-renders the play list too. */
+function artSetGridMode(m){ artGridMode=m; artUiSave(); refreshArtResults(); if(curView==='play' && playTab==='list' && playState.mode==='list') renderPlay(); }
 function artSorted(list){
   let out;
   if(artSort==='era'){
@@ -2884,9 +2898,14 @@ function openWorkJacketAM(i){
 /* v3.105: a work with no catalog entry but an overview (note) gets
    a simple detail sheet in the catalog detail's own form (jacket /
    title / artist / year / 概要 / Apple Music button) — the name
-   tap's second destination, after the catalog detail itself. */
+   tap's second destination, after the catalog detail itself.
+   v3.133: a work carrying tracks opens the sheet too, and the
+   sheet carries the same track list as the catalog detail —
+   this is an album detail surface like any other. */
 function openWorkDetail(i){
-  const w=artAlbumList[i]; if(!w || !w.note) return;
+  const w=artAlbumList[i]; if(!w) return;
+  const wTracks=(Array.isArray(w.tracks)? w.tracks: []).filter(t=>typeof t==='string' && t.trim()).map(t=>t.trim());
+  if(!w.note && !wTracks.length) return;
   const a=artPageId? allArtists().find(x=>x[0]===artPageId) : null;
   amPrefetchAlbum(a? a[1] : '', w.title || '');
   let h='<div style="display:flex;gap:14px;align-items:flex-start">'
@@ -2896,8 +2915,9 @@ function openWorkDetail(i){
     +(w.year? '<div class="ameta" style="margin-top:5px">'+esc(String(w.year))+'</div>' : '')
     +'</div>'
     +'<button class="btn small" onclick="closeDetail()">✕</button></div>';
-  h+='<h3 class="subhead">概要</h3><div class="areason">'+esc(w.note)+'</div>';
+  if(w.note) h+='<h3 class="subhead">概要</h3><div class="areason">'+esc(w.note)+'</div>';
   h+='<div class="btnrow"><button class="btn small" onclick="openAlbumAM(\''+escJs(a? a[1] : '')+'\',\''+escJs(w.title || '')+'\')">Apple Musicで開く</button></div>';
+  h+=albumTrackSectionHtml(a? a[1] : '', w.title || '', wTracks);
   openSheet(h);
 }
 /* Set when a long-press fires on a chip. The release that follows
@@ -3283,7 +3303,7 @@ function buildAlbumsPanelHTML(rec, a){
       + wl.map((w, i)=>{
         const cat=alb.find(c=>normText(c[1])===normText(w.title));
         const tap = cat? ' onclick="openAlbum(\'' + cat[0] + '\')"'
-          : (w.note? ' onclick="openWorkDetail(' + i + ')"' : '');
+          : ((w.note || (Array.isArray(w.tracks) && w.tracks.length))? ' onclick="openWorkDetail(' + i + ')"' : '');
         return '<figure class="work"' + tap + '>'
         + '<div class="ph"' + (w.img? ' onclick="event.stopPropagation();openWorkJacketAM(' + i + ')" style="cursor:pointer"': '') + '>' + (w.img? '<img src="' + esc(w.img) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">': '<span class="noimg">' + esc(w.title) + '</span>') + (w.essential? '<span class="mschip onimg">必聴</span>': '') + '</div>'
         + '<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">' + esc(w.title) + '</span></span></div>'
@@ -3715,6 +3735,10 @@ function artSetAlbumMode(m){
   if(pg && pg.querySelectorAll) pg.querySelectorAll('[data-amode]').forEach(b=>b.classList.toggle('on', b.getAttribute('data-amode') === m));
   wireArtMarquees();
   scheduleArtFit();
+  /* v3.133: the play tab's album shelf carries this same
+     mode seg (see playDrillHtml) — the mode is shared, so a
+     change made there re-renders the play list too. */
+  if(curView==='play' && playTab==='list' && playState.mode==='list') renderPlay();
 }
 function refreshArtAlbumsPanel(){
   if(!artPageId) return;
@@ -3786,23 +3810,51 @@ function openArtist(id){
    list and its context ride in module state so the row
    handlers can work by index (the artAlbumList pattern). */
 let albumTrackList=[], albumTrackCtx={artist:'', album:''};
-function albumTracksOf(c){
-  const a=findArtistByName(c[2]); if(!a) return [];
+function albumTracksOf(c){ return albumTracksFor(c[2], c[1]); }
+/* The one lookup rule for every album detail surface:
+   the artist by name, the work by normText title, the
+   entry's tracks in album order. */
+function albumTracksFor(artistName, albumTitle){
+  const a=findArtistByName(artistName); if(!a) return [];
   const rec=Object.values(data.artists||{}).find(x=>x && x.id===a[0]); if(!rec) return [];
-  const w=worksListOf(rec).find(w=>normText(w.title)===normText(c[1])); if(!w) return [];
+  const w=worksListOf(rec).find(w=>normText(w.title)===normText(albumTitle)); if(!w) return [];
   return (Array.isArray(w.tracks)? w.tracks: []).filter(t=>typeof t==='string' && t.trim()).map(t=>t.trim());
+}
+/* v3.133: the one track-list section, shared by every
+   album detail surface (the catalog's openAlbum, the
+   artist page's openWorkDetail, the feed's album page).
+   Sets the module state the row handlers read, pre-resolves
+   every track's ♫ as it renders, and returns '' when the
+   album carries no tracks. */
+function albumTrackSectionHtml(artistName, albumTitle, tracks){
+  albumTrackList=tracks;
+  albumTrackCtx={artist:artistName, album:albumTitle};
+  if(!tracks.length) return '';
+  tracks.forEach(t=>amPrefetchTrack(artistName, albumTitle, t));
+  return '<h3 class="subhead">収録曲</h3>'+tracks.map((t,i)=>trackRowHtml(t, i)).join('');
 }
 /* The right-edge control of a track row: a song already in
    the 弾く tab reads 登録済み (a plain state, not a button);
-   one already requested reads 順番待ち in the queued sky;
-   anything else is the ＋ that files the request. */
+   one already requested shows a ✓ in the ＋ button's own
+   frame, in the queued sky; anything else is the ＋ that
+   files the request. */
 function trackCtlHtml(t, i){
   if(findPlaySongByTitle(t)) return '<span class="reqst done">登録済み</span>';
-  if(reqSongPendingFor(t)) return '<span class="reqst pending">順番待ち</span>';
+  if(reqSongPendingFor(t)) return '<span class="btn small trkck" aria-label="リクエスト済み">✓</span>';
   return '<button class="btn small" onclick="sendTrackRequest('+i+')" aria-label="弾きたい曲としてリクエスト">＋</button>';
 }
+/* v3.133: a registered song's key / BPM line on a track
+   row — the song card's .ameta language, each item shown
+   only when the song carries it. */
+function trkMetaHtml(s){
+  if(!s) return '';
+  const parts=[];
+  if(s.bpm) parts.push('BPM '+esc(String(s.bpm)));
+  if(s.key) parts.push('キー '+esc(s.key));
+  return parts.length? '<div class="ameta">'+parts.join(' ・ ')+'</div>' : '';
+}
 function trackRowHtml(t, i){
-  return '<div class="grow2"><div style="flex:1;min-width:0;font-size:.92em">'+esc(t)+'</div>'
+  return '<div class="grow2 framed"><div style="flex:1;min-width:0"><div style="font-size:.92em">'+esc(t)+'</div>'+trkMetaHtml(findPlaySongByTitle(t))+'</div>'
     +'<button type="button" class="ppill ambtn" onclick="openTrackAM('+i+')" aria-label="Apple Musicで開く">♫</button>'
     +'<span id="trkctl'+i+'" style="display:inline-flex">'+trackCtlHtml(t, i)+'</span></div>';
 }
@@ -3835,16 +3887,11 @@ function openAlbum(id){
   /* v3.116: no target — the AM jump is same-view navigation (see amGo). */
   h+='<div class="btnrow"><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="'+amLink(c)+'">Apple Musicで開く</a></div>';
   /* v3.132: the full track list, when the works_list entry
-     carries tracks. Every track's ♫ is pre-resolved as the
-     sheet renders (the album panel's pattern), so a tap
-     flies directly. The row itself carries no tap — only
-     the ♫ and the right-edge control act. */
-  albumTrackList=albumTracksOf(c);
-  albumTrackCtx={artist:c[2], album:c[1]};
-  if(albumTrackList.length){
-    albumTrackList.forEach(t=>amPrefetchTrack(c[2], c[1], t));
-    h+='<h3 class="subhead">収録曲</h3>'+albumTrackList.map((t,i)=>trackRowHtml(t, i)).join('');
-  }
+     carries tracks (v3.133: the shared section — the same
+     list renders on every album detail surface). The row
+     itself carries no tap — only the ♫ and the right-edge
+     control act. */
+  h+=albumTrackSectionHtml(c[2], c[1], albumTracksOf(c));
   openSheet(h);
 }
 const REQ_FILE='music-requests.json'; const LS_REQ='music.requests.cache.v1';
@@ -4086,6 +4133,10 @@ function feedDetailHtml(it){
      unchanged either way. */
   if(it.artist_about) h+='<h3 class="subhead">アーティスト</h3><div class="areason" style="white-space:pre-wrap">'+esc(it.artist_about)+'</div>';
   if(it.detail_ja) h+='<h3 class="subhead">この作品</h3><div class="areason" style="white-space:pre-wrap">'+esc(it.detail_ja)+'</div>';
+  /* v3.133: an album this page introduces gets the same
+     track list when the encyclopedia's entry for it carries
+     tracks (the shared section; '' when it does not). */
+  if(it.kind==='album' && it.artist && (it.album || it.title)) h+=albumTrackSectionHtml(it.artist, it.album || it.title, albumTracksFor(it.artist, it.album || it.title));
   const btns=[];
   if(pfUrl) btns.push('<a class="btn primary srcbtn" href="'+escA(pfUrl)+'" target="_blank" rel="noopener">'+feedSrcIcon('pf')+'<span>Pitchforkで読む</span></a>');
   if(rymUrl) btns.push('<a class="btn srcbtn" href="'+escA(rymUrl)+'" target="_blank" rel="noopener">'+feedSrcIcon('rym')+'<span>RYMで見る</span></a>');
@@ -4294,7 +4345,8 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
- ['3.132','2026-11-30','アルバム詳細に全曲リストを追加：収録曲のデータがあるアルバムでは、詳細に全曲が並ぶ。各曲の♫で Apple Music のその曲へ飛び（行き先は開いた時点で解決しておき、一致が確認できた時だけ直接開く）、右端の＋でその曲を「弾きたい曲」としてリクエストできる。リクエスト済みは「順番待ち」、弾くタブにある曲は「登録済み」の表示になる\n曲リストを図鑑と同じ形の木にした：弾くタブの曲リストは、図鑑と同じアーティストカードから潜っていく形。開くとその人のアルバム、さらに開くと曲の行が出る。出るのは弾く用に登録済みの曲だけで、行の右端の♫でその曲の Apple Music へ飛び、行をタップすると譜面が開く\nリクエストのファイルを守る直し：ファイルの形が想定と違っても、空と誤認してリクエスト履歴を上書きしないようにした'],
+ ['3.133','2026-11-30','通知の全開封を直した：「通知」「更新履歴」のピルを2回続けて押すと、その側が全部開封済みになる\nアーティストページのアルバム詳細にも全曲リストを付けた：図鑑のアーティストページから開くアルバムでも、収録曲が全部出る\n曲リストのカードに大きさ切替を付けた：アーティストとアルバムのカードは、図鑑と同じ切替で大きさを変えられる。大きさは図鑑と共通で覚えている\n曲の行に枠を付けた：アルバムの中の曲の行が、カードと同じ枠で並ぶ\n曲の行にキーとBPMを書いた：登録済みの曲は、行にキーとBPMが出る\nリクエスト済みの表示を✓にした：＋を押してリクエストを送ると、その場で✓に切り替わる'],
+ ['3.132','2026-11-30','アルバム詳細に全曲リストを追加：収録曲のデータがあるアルバムでは、詳細に全曲が並ぶ。各曲の♫で Apple Music のその曲へ飛び（行き先は開いた時点で解決しておき、一致が確認できた時だけ直接開く）、右端の＋でその曲を「弾きたい曲」としてリクエストできる。リクエストを送ると＋は✓に切り替わり、弾くタブにある曲は「登録済み」の表示になる\n曲リストを図鑑と同じ形の木にした：弾くタブの曲リストは、図鑑と同じアーティストカードから潜っていく形。開くとその人のアルバム、さらに開くと曲の行が出る。出るのは弾く用に登録済みの曲だけで、行の右端の♫でその曲の Apple Music へ飛び、行をタップすると譜面が開く\nリクエストのファイルを守る直し：ファイルの形が想定と違っても、空と誤認してリクエスト履歴を上書きしないようにした'],
  ['3.131','2026-11-30','設定ボタンの出し方を元に戻した：前回付けた常時表示の帯は取りやめ。曲ページの一番上では譜面の上の設定が見えているので何も出さず、下にスクロールして上の設定が見えなくなった時だけ、右側に「設定」のタブが出るようにした\n調節バーを設定の中へ移した：自動スクロールの速度バーは浮かせておくのをやめ、設定を開いた中（モード切替の下）に収めた。デフォルトモードの時だけ出る\n「再生」を削除した：曲ページの「▶ 再生」ボタンと、アプリが鳴らしながら譜面が流れる再生モード自体を無くした。自動スクロールは今までどおり残っている\n速度のレンジを遅くした：調節バーの一番速い段を、今までの真ん中の速さに合わせた。下の段も合わせて全体に遅くなっている。バーの段の位置の意味は今までと同じで、真ん中が開いた時の速さ'],
  ['3.130','2026-11-30','おすすめの「今日の必聴アルバム」を削除：日替わりの1枚を大きく出すのをやめて、おすすめはリストだけにした'],
  ['3.129','2026-11-30','文字を入力している途中でキーボードが勝手に閉じる問題を直した：下書きも検索も、入力中は裏の同期で画面が作り直されないようにした。作り直しは入力が終わってからまとめて効く\n自動スクロールにモード切替を追加：設定から「デフォルト」と「BPMに合わせる」を選べる。デフォルトは元の一定速度で、5段階の調節バーも戻した。BPM の方は今までどおり曲の速さで流れる\n曲ページの右上のボタンが譜面に被らなくなった：「再生」と「設定」のボタン専用の帯を譜面の上に確保して、どれだけスクロールしても中身の上に重ならないようにした'],
@@ -4658,8 +4710,8 @@ function renderBellPage(){
   let h='<div class="aroot"><div class="ahead nt-head"><button class="ppill pback" onclick="closeBellPage()">‹ 戻る</button><div class="nt-title">通知</div></div>'
     +'<div class="ascroll" id="bellScroll">'
     +'<div class="nttabs">'
-    +'<button class="ntpill'+(bellTab==='nt'?' on':'')+'" onclick="bellPillTap(\'nt\')">通知'+(done.length? '<span class="ntbdg">'+done.length+'</span>':'')+'</button>'
-    +'<button class="ntpill'+(bellTab==='hist'?' on':'')+'" onclick="bellPillTap(\'hist\')">更新履歴'+(vUnread? '<span class="ntbdg" id="ntHistBdg">'+vUnread+'</span>':'')+'</button>'
+    +'<button class="ntpill'+(bellTab==='nt'?' on':'')+'" onclick="bellPillTap(\'nt\',event)">通知'+(done.length? '<span class="ntbdg">'+done.length+'</span>':'')+'</button>'
+    +'<button class="ntpill'+(bellTab==='hist'?' on':'')+'" onclick="bellPillTap(\'hist\',event)">更新履歴'+(vUnread? '<span class="ntbdg" id="ntHistBdg">'+vUnread+'</span>':'')+'</button>'
     +'</div><div id="bellBody">';
   if(bellTab==='nt') h+=allReq.length? allReq.map(ntCardHtml).join('') : '<div class="libempty">お知らせはまだありません。</div>';
   else h+=HISTORY.map(hvRowHtml).join('');
@@ -4680,7 +4732,11 @@ function scheduleBellLayout(){
   setTimeout(layoutBellPage, 350);
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>layoutBellPage());
 }
-function bellSetTab(tab){ bellTab=tab; bellResetScroll=true; renderBellPage(); scheduleBellLayout(); }
+/* v3.133: a tap on the already-active pill skips the
+   re-render entirely — a same-tab tap means nothing on its
+   own, and leaving the heavy rebuild out is what lets the
+   second tap of a double-tap be handled at once. */
+function bellSetTab(tab){ if(tab===bellTab) return; bellTab=tab; bellResetScroll=true; renderBellPage(); scheduleBellLayout(); }
 function bellHistToggle(v){
   bellHistOpen[v]=!bellHistOpen[v];
   const key=v.replace(/\./g,'');
@@ -4795,9 +4851,14 @@ function markAllHistoryRead(){
   renderBell();
 }
 const bellPillTapAt={nt:0, hist:0};
-function bellPillTap(tab){
-  const now=Date.now();
-  const dbl=bellPillTapAt[tab] && now-bellPillTapAt[tab]<=300;
+/* v3.133: the double-tap is judged on the taps' own
+   timestamps (the event's timeStamp; Date.now() only as a
+   fallback) over a 600ms window. Judging by handler time
+   lost the second tap whenever the first tap's re-render
+   kept the main thread busy past the old 300ms window. */
+function bellPillTap(tab, ev){
+  const now=(ev && typeof ev.timeStamp==='number' && ev.timeStamp>0)? ev.timeStamp : Date.now();
+  const dbl=bellPillTapAt[tab] && now-bellPillTapAt[tab]<=600;
   bellPillTapAt[tab]=dbl? 0 : now;
   bellSetTab(tab);
   if(dbl){ if(tab==='nt') markAllRequestsRead(); else markAllHistoryRead(); }
@@ -5830,14 +5891,14 @@ function playSongCardHtml(s){
    the row's tap opens the chart, the ♫ flies to the track
    (pre-resolved, the openAlbum pattern). */
 function playAlbumTrkRowHtml(s, i){
-  return '<div class="grow2" onclick="openPlaySong(\''+s.id+'\')" style="cursor:pointer"><div style="flex:1;min-width:0;font-size:.92em">'+esc(s.title||'')+'</div>'
+  return '<div class="grow2 framed" onclick="openPlaySong(\''+s.id+'\')" style="cursor:pointer"><div style="flex:1;min-width:0"><div style="font-size:.92em">'+esc(s.title||'')+'</div>'+trkMetaHtml(s)+'</div>'
     +'<button type="button" class="ppill ambtn" onclick="event.stopPropagation();openPlayTrkAM('+i+')" aria-label="Apple Musicで開く">♫</button></div>';
 }
 /* A registered song in no album's tracks: the same row,
    directly under the artist. Its ♫ is the song's own AM
    link (playAmUrl), the play tab's existing song ♫ form. */
 function playLooseTrkRowHtml(s){
-  return '<div class="grow2" onclick="openPlaySong(\''+s.id+'\')" style="cursor:pointer"><div style="flex:1;min-width:0;font-size:.92em">'+esc(s.title||'')+'</div>'
+  return '<div class="grow2 framed" onclick="openPlaySong(\''+s.id+'\')" style="cursor:pointer"><div style="flex:1;min-width:0"><div style="font-size:.92em">'+esc(s.title||'')+'</div>'+trkMetaHtml(s)+'</div>'
     +'<a class="ppill ambtn" href="'+esc(playAmUrl(s))+'" onclick="event.stopPropagation()" aria-label="Apple Musicで開く">♫</a></div>';
 }
 function openPlayTrkAM(i){
@@ -5886,7 +5947,11 @@ function playArtistListHtml(songs){
     if(a) cards.push(playArtistCardHtml(a));
     else g.songs.forEach(s=>loose.push(s));
   });
-  if(cards.length) h+='<div class="grid '+artGridMode+'">'+cards.join('')+'</div>';
+  /* v3.133: the encyclopedia card list's own modebar over
+     the grid — same part, same artGridMode, same store
+     (music.artui.v1), so the size is shared with the 図鑑
+     tab and set from either place. */
+  if(cards.length) h+='<div class="moderow"><div class="modebar">'+artModeBarHtml()+'</div></div><div class="grid '+artGridMode+'">'+cards.join('')+'</div>';
   loose.forEach(s=>{ h+=playSongCardHtml(s); });
   return h;
 }
@@ -5917,7 +5982,16 @@ function playDrillHtml(songs){
   }
   const pack=playAlbumsFor(rec, mine);
   h+='<h3 class="subhead">'+esc(a[1])+'</h3>';
-  if(pack.albums.length) h+='<div class="gallery wm-'+artAlbumMode+'">'+pack.albums.map(w=>playAlbumCardHtml(w)).join('')+'</div>';
+  if(pack.albums.length){
+    /* v3.133: the albums panel's own shelf — the mode seg
+       is the same part, wired to the same artSetAlbumMode
+       and the same stored mode (music.albumMode), so the
+       size is shared with the artist page's albums. */
+    h+='<div class="worksreq shelf"><div class="wrrow"><span class="seg mini" role="group" aria-label="表示">'
+      + MODES.map(m=>'<button class="'+(artAlbumMode===m? 'on': '')+'" data-amode="'+m+'" aria-label="'+esc(modeLabel(m))+'" onclick="artSetAlbumMode(\''+m+'\')">'+modeIcon(m)+'</button>').join('')
+      + '</span><span class="wcount">アルバム '+pack.albums.length+'枚</span></div></div>';
+    h+='<div class="gallery wm-'+artAlbumMode+'">'+pack.albums.map(w=>playAlbumCardHtml(w)).join('')+'</div>';
+  }
   mine.forEach(s=>{ if(!pack.used.has(s)) h+=playLooseTrkRowHtml(s); });
   return h;
 }
