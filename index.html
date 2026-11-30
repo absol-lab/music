@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.127">
+<meta name="app-version" content="3.128">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -1479,7 +1479,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.127';
+const APP_VERSION='3.128';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4203,6 +4203,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.128','2026-11-30','一部のコードが編集も移動もできなくなる不具合を根本から修正：同期でデータが差し替わっても、開いている譜面が古いまま残ってしまうことがあり、その部分のコードが反応しなくなっていた。データが変わったら譜面も必ず作り直すようにした\nコードの下への挿入が効かなくなっていたのを復旧：同じ原因で、＋タブや長押しメニューの「後ろに追加」などの挿入の入口も反応しなくなっていた\n歌詞を改行で分けたとき、コードが全部後ろの行に付いてしまう問題を修正：コードは全部、頭の方の行に残るようにした\n分けた行を元に戻せるようにした：行の余白をタップして出るパネルに「前の行とつなぐ」を追加。分けてから戻すと、歌詞もコードも元通りになる\n再生モードのタイミングを検証：音・光る行・スクロールが1つの流れから出ていること、一時停止して再開してもずれないことを確認した'],
  ['3.127','2026-11-30','再生モードを追加：曲のページで「再生」を押すと、アプリがコードを鳴らしながら譜面が流れ、今の行が光る。速さは曲の BPM そのまま\n実測の時刻で進む行に対応：曲データに実測の開始時刻が入っている行は、その時刻ぴったりに鳴って光る。入っていない行は BPM の計算でつなぐ'],
  ['3.126','2026-11-30','ドラッグした元のマスに空きタブが出るようになった：コードをドラッグすると、元のマスが空きタブの表示に切り替わる。名前だけが残って見えることがなくなった\n「自動スクロール中」の表示が下のタブと被らなくなった：表示の位置をタブの真上にずらした\n自動スクロールがイントロで速く進む問題を直した：歌詞のないコードだけの行（Bm の繰り返しのような行）は、行の幅いっぱいの4小節分の長さで流れるようになった\nN.C. を含む行が小節の行として表示されるようになった：『二限の窓』のイントロも他の行と同じコード図のマスで並び、N.C. のマスは文字だけで出る'],
  ['3.125','2026-11-30','コードのマスを小節の行とまったく同じ作りにした：破線の枠はコード図だけを囲み、名前は枠の真下に1行で出る\n長いコード名が1行に収まるようになった：C#mMaj7 のような長い名前も、文字が小さくなって折り返さず1行で収まる。枠からはみ出して歌詞に被ることがなくなった\n空きマスも同じ作りに揃えた：枠の大きさは中身で変わらず、コード入りと寸分違わず並ぶ'],
@@ -5376,6 +5377,10 @@ function builtinBody(song){
   return song.sections.map(sec=> '#'+sec.name+'\n'+sec.bars.join('\n')).join('\n');
 }
 let playState={openId:null, mode:'list', editingId:null, transpose:0, capo:0, easy:false, font:1, bpm:136, scrollSpeed:36, scrolling:false, speedPct:100, loopSec:-1, loopRatio:1, showCtl:false, strumOpen:false, chordEdit:false};
+/* v3.128: set by syncNow when a background merge changed the
+   open song's source mid-gesture; the deferred sheet rebuild
+   lands at the gesture's end. See the long note at syncNow. */
+let songSheetStale=false;
 let drillState={idx:0, shown:1, ok:0, ng:0, easy:false, auto:false, autoSec:8, timer:null};
 function effectiveBpm(){ return Math.max(1, Math.round(playState.bpm*(playState.speedPct||100)/100)); }
 function effectiveScrollSpeed(){ return playState.scrollSpeed*(playState.speedPct||100)/100; }
@@ -7356,6 +7361,17 @@ function openRepPop(si, li, x, y){
   const chips=(kind, cur)=>[0,2,3,4].map(n=>'<button class="ppill'+(cur===n?' on':'')+'" onclick="repPopSet(\''+kind+'\','+n+')">'+(n===0? 'なし' : '×'+n)+'</button>').join('');
   let h='<div class="reppop-row"><span class="reppop-lbl">'+(isBar? '行全体の繰り返し' : 'この行の繰り返し')+'</span>'+chips('line', curLine)+'</div>';
   if(isBar) h+='<div class="reppop-row"><span class="reppop-lbl">最後の小節の繰り返し</span>'+chips('part', curPart)+'</div>';
+  /* v3.128: join with the previous line — the inverse of a
+     split, offered HERE (a line-level popup) because the
+     chord-anchored entries (long-press menu / editor panel)
+     cannot reach a chord-free tail line: after a lyric-edit
+     split the tail carries no chord to long-press, so without
+     this row a mistaken split could never be undone. Same-type
+     neighbours only, the playJoinLine rule. */
+  const prevLn=(li>0)? sec.lines[li-1] : null;
+  if(prevLn && prevLn.type===ln.type){
+    h+='<div class="reppop-row"><span class="reppop-lbl">前の行とつなぐ</span><button class="ppill" onclick="repPopJoin()">つなぐ</button></div>';
+  }
   const el=document.createElement('div');
   el.className='reppop';
   el.innerHTML=h;
@@ -7369,6 +7385,62 @@ function openRepPop(si, li, x, y){
 function repPopSet(kind, n){
   hideRepPop();
   playSetLineRepeat(kind, n);
+}
+/* v3.128: join this line onto the previous one, from the repeat
+   popup (see openRepPop for why the entry lives here). The merge
+   itself is playJoinLine's — segment concat for lyric lines
+   (head chords then tail chords, in order), part concat
+   with repParts shifted for bar lines, the previous line's
+   repeat mark winning and the joined line's adopted when it has
+   none — with one extension: a chord-free tail line (the shape
+   a lyric-edit split leaves) folds its text into the head
+   line's last segment rather than concatenating a plain
+   segment, so the joined line's rendered form is the pre-split
+   one. A split → join round trip restores the lyric text
+   and the chord sequence exactly. The write-back follows
+   playSetLineRepeat's discipline: a fresh parse of the current
+   source, type checks, persist, full re-render. */
+function repPopJoin(){
+  hideRepPop();
+  const ctx=repCtx; if(!ctx || ctx.consumed) return;
+  const song=playSongById(ctx.songId); if(!song){ renderSong(); return; }
+  const src=songEditSource(song);
+  if(!src || src.kind!==ctx.srcKind){ renderSong(); return; }
+  const sections=parseSongBody(src.text);
+  const sec=sections[ctx.si]; if(!sec){ renderSong(); return; }
+  const ln=sec.lines[ctx.li], prev=sec.lines[ctx.li-1];
+  if(!ln || !prev || ln.type!==ctx.type || prev.type!==ctx.type){ renderSong(); return; }
+  ctx.consumed=true;
+  if(ctx.type==='lyric'){
+    if(!ln.segs || !prev.segs){ renderSong(); return; }
+    if(ln.segs.some(sg=>sg.chord)){
+      prev.segs=prev.segs.concat(ln.segs);
+    }else{
+      /* a chord-free tail (what a lyric-edit split produces):
+         fold its text back into the head line's last segment
+         instead of appending a plain segment — a plain tail
+         segment would flip the joined line's rendered form
+         (run form collapses to stacked columns), while the
+         fold restores the pre-split segment shape exactly. */
+      const tailText=ln.segs.map(sg=>String(sg.text||'')).join('');
+      if(prev.segs.length) prev.segs[prev.segs.length-1].text=String(prev.segs[prev.segs.length-1].text||'')+tailText;
+      else prev.segs=[{chord:null, text:tailText}];
+    }
+    if(!prev.repeat && ln.repeat) prev.repeat=ln.repeat;
+    prev.raw=lyrRawOf(prev);
+  }else{
+    const pp=barLineTokens(prev.raw), cp=barLineTokens(ln.raw);
+    const rp={};
+    if(prev.repParts) Object.keys(prev.repParts).forEach(k=>{ rp[+k]=prev.repParts[k]; });
+    if(ln.repParts) Object.keys(ln.repParts).forEach(k=>{ rp[pp.length+(+k)]=ln.repParts[k]; });
+    prev.raw=barLineJoin(pp.concat(cp));
+    if(Object.keys(rp).length) prev.repParts=rp; else delete prev.repParts;
+    if(!prev.repLine && ln.repLine) prev.repLine=ln.repLine;
+  }
+  sec.lines.splice(ctx.li, 1);
+  const text=serializeSongBody(sections);
+  if(!persistChordEdit(ctx, text)) return;
+  renderSong();
 }
 function playToggleStrum(){
   playState.strumOpen=!playState.strumOpen;
@@ -7387,6 +7459,10 @@ function playAmUrl(song){
 }
 function renderSong(){
   const el=$('v-play'); if(!el) return;
+  /* v3.128: any full rebuild re-syncs the sheet with the live
+     data by construction — a deferred stale-sheet rebuild (see
+     songSheetStale at syncNow) is discharged by landing here. */
+  songSheetStale=false;
   /* v3.91: a re-render invalidates the floating panels' baked
      indices (long-press menu / repeat popup) — close them first. */
   hideLpMenu(); hideRepPop();
@@ -7752,8 +7828,10 @@ function playJoinLine(){
    text was rewritten and no longer matches, the whole line
    falls back to proportional anchors, so the mapping is always
    deterministic). Newlines in the edited text split the line
-   into separate line units (a chord anchored at or after a
-   break belongs to the following unit); the line's ×N stays
+   into separate line units; since v3.128 ALL of the line's
+   chords stay with the FIRST unit (the user's rule — a split
+   never strips the head line of its chords) and the tail unit
+   starts chord-free; the line's ×N stays
    with the first lyric unit produced, the same rule as
    playSplitLine. Write-back goes through commitSections with
    the line's original text as the freshness anchor.
@@ -7920,13 +7998,26 @@ function lyricEditRebuild(ln, edited){
   }
   const unitStart=k=> k===0? 0 : breaks[k-1];
   const unitEnd=k=> k<breaks.length? breaks[k] : flat.length;
-  const unitOf=pos=>{ let u=0; for(let i=0;i<breaks.length;i++) if(breaks[i]<=pos) u++; return u; };
   const out=[];
   let repeatPlaced=false;
   for(let k=0;k<=breaks.length;k++){
     const us=unitStart(k), ue=unitEnd(k);
     const inUnit=[];
-    chords.forEach((c, j)=>{ if(unitOf(anchors[j])===k) inUnit.push({chord:c.chord, pos:anchors[j]}); });
+    if(k===0){
+      /* v3.128: when the text is split, ALL of the line's chords
+         stay with the FIRST unit — the user's rule (「コードは
+         分けた文章の頭の方にもっていって」). The old per-anchor
+         distribution sent every chord anchored at or after a
+         break to the tail unit, and anchors cluster (trailing
+         chords share the text-end anchor; chords after a leading
+         text segment share that segment's end), so one mid-line
+         break could strip the head line of every chord. Anchors
+         past the head unit's end clamp to it. With NO break this
+         is exactly the old distribution (every anchor's unit is
+         0 and the clamp is a no-op), so ordinary re-anchoring
+         after a plain text edit is untouched. */
+      chords.forEach((c, j)=>{ inUnit.push({chord:c.chord, pos:Math.min(Math.max(anchors[j], us), ue)}); });
+    }
     const unitText=flat.slice(us, ue);
     if(!inUnit.length && !unitText){ out.push({type:'blank'}); continue; }
     const usegs=[];
@@ -10118,6 +10209,11 @@ function finishChordDrag(dc){
   /* the tap that ends a drag must not open the editor */
   swallowClick();
   if(dst) playMoveChord(dc.src, dst);
+  /* v3.128: a sync merge that landed mid-drag deferred its
+     sheet rebuild to here (see songSheetStale at syncNow). A
+     successful drop already re-rendered (and cleared the
+     flag); a failed or cancelled drop rebuilds now. */
+  if(songSheetStale){ songSheetStale=false; renderSong(); }
 }
 /* ============ long-press mini menu (v3.91) ============
    A long-press on a chord in edit mode lifts it into the drag
@@ -10877,6 +10973,38 @@ function relaySaveAndTest(){
     .catch(e=>{ const cst=$('relaystat')||st; if(cst) cst.textContent='接続に失敗しました：'+((e&&e.message)||e); });
 }
 function relayClear(){ relayDraft=null; storeDel(LS_RELAY); syncStatus='disconnected'; renderSyncStatus(); renderSet(); }
+/* v3.128: the open song sheet is a snapshot — every cell and
+   slot bakes its (si, li, idx / pi, ti) address from the parse
+   at render time, while every edit operation re-resolves that
+   address against the LIVE data at gesture time. A background
+   sync merge can replace the open song's text under the sheet,
+   and since v3.33 syncNow deliberately does NOT re-render an
+   open song view (the scroll-jump fix) — so sheet and data
+   could diverge for as long as the song stayed open. Cells
+   whose addresses no longer resolved went silently inert: the
+   editor's validation returns without a word, the long-press
+   context builder returns null (no menu — and with it no
+   後ろに追加）, the drop commit returns false, the insert
+   slots sharing the addressing died the same death; worse,
+   an address that now resolved to a DIFFERENT chord would
+   have edited that chord instead. This is how one B in
+   『世界は広いよ』 ended up visible but untouchable while its
+   neighbours kept working. The fix is structural, not per-cell:
+   syncNow compares the open song's edit source across the
+   merge, and when it moved, the sheet is rebuilt from the live
+   data in the same pass — renderSong preserves the scroll
+   position, so the v3.33 jump does not come back. Mid-gesture
+   (a drag in flight, a lyric inline edit open) the rebuild is
+   deferred via songSheetStale and lands when the gesture ends;
+   every gesture-end path re-renders anyway.
+   (The flag itself is declared with the play state, early in
+   the script, so no reader can meet it uninitialised.) */
+function openSongSrcSig(){
+  if(typeof playState==='undefined' || !playState || playState.mode!=='song' || !playState.openId) return null;
+  const s=playSongById(playState.openId); if(!s) return null;
+  const src=songEditSource(s); if(!src) return null;
+  return src.kind+'\n'+(src.text||'');
+}
 async function syncNow(reason){
   if(syncRunning || !relayReady()) return;
   syncRunning=true; syncStatus='syncing'; renderSyncStatus();
@@ -10884,10 +11012,20 @@ async function syncNow(reason){
     const st=await relayCall('stat', DRIVE_FILE_NAME);
     let remote=null;
     if(st.exists){ const j=await relayCall('get', DRIVE_FILE_NAME); remote=normalizeData(JSON.parse(j.content)); }
+    const sigBefore=openSongSrcSig();
     const merged=remote? mergeData(data, remote) : data;
     const changed=!remote || JSON.stringify(merged)!==JSON.stringify(remote);
     if(changed) await relayCall('put', DRIVE_FILE_NAME, JSON.stringify(merged));
     data=merged; storeSet(LS_DATA, JSON.stringify(data));
+    /* v3.128: the merge moved the open song's source — the
+       on-screen sheet is a stale snapshot now. Rebuild it from
+       the live data, or flag the rebuild for the end of the
+       in-flight gesture. (See the note at songSheetStale.) */
+    if(sigBefore!=null && openSongSrcSig()!==sigBefore){
+      const busy=!!chordDrag || (typeof lyricEditCtx!=='undefined' && lyricEditCtx && !lyricEditCtx.consumed);
+      if(busy) songSheetStale=true;
+      else { songSheetStale=false; try{ renderPlay(); }catch(e){} }
+    }
     syncStatus='synced'; lastSyncAt=Date.now();
     flushReqOutbox(); /* v3.69: a completed sync is a retry trigger for queued requests */
     renderRec(); renderArtists();
