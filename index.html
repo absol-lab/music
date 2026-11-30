@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.111">
+<meta name="app-version" content="3.112">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -739,6 +739,14 @@ h3.subhead:first-child{ margin-top:8px; }
    gaps fill the row's width exactly; space-between absorbs
    any sub-pixel remainder. */
 .diatrow{ flex:1 1 100%; order:4; display:flex; align-items:flex-start; gap:5px; flex-wrap:nowrap; justify-content:space-between; margin-top:5px; }
+/* v3.112: the 作曲 builder's sections and chord chips. */
+.compsec{ border:1px solid var(--line); border-radius:12px; padding:10px; margin-bottom:10px; }
+.compsec.on{ border-color:var(--acc); }
+.compsec-head{ display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap; }
+.compchips{ display:flex; flex-wrap:wrap; gap:6px; }
+.compchip{ display:inline-flex; align-items:center; gap:2px; background:var(--panel2); border:1px solid var(--line); border-radius:999px; padding:4px 4px 4px 10px; font-weight:700; font-size:.9em; }
+.compchip.on{ background:#d8a24a; color:#1c1508; border-color:#d8a24a; }
+.compx{ appearance:none; border:none; background:transparent; color:inherit; font-size:1em; line-height:1; padding:2px 6px; cursor:pointer; font-family:inherit; }
 .diacell{ display:flex; flex-direction:column; align-items:center; gap:2px; flex:none; }
 .diacell .dgchip{ cursor:pointer; }
 .dianame{ font-size:11px; line-height:1.25; white-space:nowrap; letter-spacing:0; }
@@ -1277,7 +1285,7 @@ h3.subhead:first-child{ margin-top:8px; }
 
 <script>
 "use strict";
-const APP_VERSION='3.111';
+const APP_VERSION='3.112';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -1319,6 +1327,13 @@ t.classList.add('on');
 clearTimeout(toast._tm); toast._tm=setTimeout(()=>{ t.classList.remove('on'); }, ms||2600);
 }
 function escA(s){ return esc(s); }
+/* v3.112: escape for a value placed inside a single-quoted JS
+   string in an inline handler. esc() cannot serve here — it
+   turns ' into &#39;, which the HTML parser decodes back to a
+   bare ' before the handler compiles, breaking the string.
+   escJs backslash-escapes for JS first, then neutralises the
+   attribute's double quote. */
+function escJs(s){ return String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;'); }
 /* ---- storage (localStorage with in-memory fallback) ---- */
 const _mem={};
 function storeGet(k){ try{ return localStorage.getItem(k); }catch(e){ return (k in _mem)?_mem[k]:null; } }
@@ -1424,7 +1439,7 @@ const FALLBACK_PROFILE={sen:4,une:4,mel:5,bea:5,raw:3,flo:3};
 let data=loadLocal();
 let syncStatus='disconnected', syncRunning=false, syncTimer=null, lastSyncAt=0;
 let curView='rec';
-function blankData(){ return { version:1, updatedAt:0, ratings:{}, custom:{}, criteria:null, criteriaUpdatedAt:0, artists:{}, world:{nodes:[], edges:[]}, jazz:{nodes:[], edges:[]}, songs:{}, songMeta:{} }; }
+function blankData(){ return { version:1, updatedAt:0, ratings:{}, custom:{}, criteria:null, criteriaUpdatedAt:0, artists:{}, world:{nodes:[], edges:[]}, jazz:{nodes:[], edges:[]}, songs:{}, songMeta:{}, lyrics:{} }; }
 function normalizeData(d){
   const b=blankData(); if(!d || typeof d!=='object') return b;
   b.updatedAt=+d.updatedAt||0;
@@ -1435,6 +1450,10 @@ function normalizeData(d){
   if(d.artists && typeof d.artists==='object') b.artists=d.artists;
   if(d.songs && typeof d.songs==='object') b.songs=d.songs;
   if(d.songMeta && typeof d.songMeta==='object') b.songMeta=d.songMeta;
+  /* v3.112: the 作詞 tab's drafts (data.lyrics) — an explicit
+     acceptance, named like the other collections, so a device
+     save can never drop the field the tab writes. */
+  if(d.lyrics && typeof d.lyrics==='object') b.lyrics=d.lyrics;
   if(d.world && Array.isArray(d.world.nodes) && Array.isArray(d.world.edges)) b.world={nodes:d.world.nodes, edges:d.world.edges};
   if(d.jazz && Array.isArray(d.jazz.nodes) && Array.isArray(d.jazz.edges)) b.jazz={nodes:d.jazz.nodes, edges:d.jazz.edges};
   Object.keys(d).forEach(k=>{ if(!(k in b)) b[k]=d[k]; });
@@ -1460,6 +1479,17 @@ function mergeData(a,b){
     // carries — amlink today, anything tomorrow — is never silently wiped by
     // the merge. The winner still wins every field it actually has.
     out.songs[id]=Object.assign({}, lose, win);
+  });
+  /* v3.112: lyrics drafts merge exactly like songs — the newer
+     u wins, overlaid on the loser so a field only one side
+     carries survives; del tombstones ride along as records. */
+  const lids=new Set([...Object.keys(a.lyrics||{}),...Object.keys(b.lyrics||{})]);
+  lids.forEach(id=>{ const x=(a.lyrics||{})[id], y=(b.lyrics||{})[id];
+    if(!y){ out.lyrics[id]=x; return; }
+    if(!x){ out.lyrics[id]=y; return; }
+    const win=(+y.u||0)>(+x.u||0)? y : x;
+    const lose=(win===y)? x : y;
+    out.lyrics[id]=Object.assign({}, lose, win);
   });
   const smids=new Set([...Object.keys(a.songMeta||{}),...Object.keys(b.songMeta||{})]);
   smids.forEach(id=>{
@@ -1642,8 +1672,15 @@ function scoresHtml(c){
   if(!parts.length) return '';
   return '<div class="publine">'+parts.join(' ・ ')+'</div>';
 }
-function coverHtml(c, cls){
+function coverHtml(c, cls, am){
   if(!c[7]) return '';
+  /* v3.112: with am set, the jacket's tap flies to the album's
+     Apple Music page through the pre-resolved openAlbumAM route
+     (exact-match resolution, search fallback) instead of opening
+     the lightbox — the おすすめ cards' rule, the same split as
+     the artist page's album cards (jacket = AM, the rest of the
+     card = detail). Callers without am keep the lightbox. */
+  if(am) return '<img class="'+cls+'" src="'+c[7]+'" alt="" loading="lazy" style="cursor:pointer" onclick="event.stopPropagation();openAlbumAM(\''+escJs(c[2]||'')+'\',\''+escJs(c[1]||'')+'\')" onerror="this.style.display=\'none\'">';
   return '<img class="'+cls+'" src="'+c[7]+'" alt="" loading="lazy" style="cursor:zoom-in" onclick="event.stopPropagation();openLbox(\''+c[0]+'\')" onerror="this.style.display=\'none\'">';
 }
 function bigArt(u){ return (u && u.indexOf('600x600')>=0)? u.replace('600x600','1200x1200') : u; }
@@ -1715,6 +1752,12 @@ function renderRec(){
   let hsh=0; for(let i=0;i<dstr.length;i++) hsh=(hsh*31+dstr.charCodeAt(i))>>>0;
   const hero=topN.length? topN[hsh%topN.length] : null;
   if(hero) items=items.filter(x=>x.c[0]!==hero.c[0]);
+  /* v3.112: pre-resolve the hero's and the list's AM links as the
+     page renders (the artist page's v3.105 pattern), so a jacket
+     tap opens the confirmed URL synchronously — no blank tab,
+     no tap-time fetch. */
+  if(hero) amPrefetchAlbum(hero.c[2], hero.c[1]);
+  items.forEach(x=>amPrefetchAlbum(x.c[2], x.c[1]));
   let h=recHeadHtml();
   if(hero){ const c=hero.c;
     /* v3.57: compact hero — same information, tighter spacing throughout
@@ -1723,14 +1766,15 @@ function renderRec(){
        top of the bottom nav. */
     h+='<div class="card" style="padding:13px 12px 11px;margin-bottom:12px"><div style="text-align:center;font-size:.8em;letter-spacing:.16em;color:var(--acc);font-weight:700">今日の必聴アルバム</div>'
       +'<div style="text-align:center;color:var(--sub);font-size:.76em;margin:3px 0 9px">'+(nowD.getMonth()+1)+'月'+nowD.getDate()+'日 ・ MATCH '+hero.s+'</div>'
-      +coverHtml(c,'herocov')
+      +coverHtml(c,'herocov',true)
       +'<div style="text-align:center;margin-top:9px"><div class="herotitle" style="font-weight:800;font-size:1.13em;line-height:1.3">'+esc(c[1])+'</div><div class="aartist" style="margin-top:2px;font-size:.95em">'+esc(c[2])+'</div>'
       +'<div class="ameta" style="margin-top:1px">'+c[3]+' ・ '+esc(c[4])+'</div></div>'
       +'<div style="display:flex;justify-content:center;margin-top:4px">'+scoresHtml(c)+'</div>'
       +'<div style="display:flex;justify-content:center">'+axesChips(c)+'</div>'
       +'<div class="areason" style="margin-top:6px">'+esc(c[6])+'</div>'
-      +'<div class="recfoot"><div class="btnrow"><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="'+amLink(c)+'" target="_blank" rel="noopener">Apple Musicで開く</a></div>'
-      +'</div></div>';
+      /* v3.112: the 「Apple Musicで開く」 button is gone — the
+         jacket itself is the flight now (coverHtml am mode). */
+      +'</div>';
   }
   h+='<div class="chiprow slim">'+modes.map(m=>'<button class="tagchip'+(recMode===m[0]?' on':'')+'" onclick="recMode=\''+m[0]+'\';if(recMode===\'shuffle\')recSeed++;renderRec()">'+m[1]+'</button>').join('')+'<button class="tagchip'+(recShowCrit?' on':'')+'" onclick="recShowCrit=!recShowCrit;renderRec()">好みの軸</button></div>';
   if(recMode==='mood') h+='<div class="chiprow slim">'+AXES.map(([k,l])=>'<button class="tagchip'+(recAxis===k?' on':'')+'" onclick="recAxis=\''+k+'\';renderRec()">'+l+'</button>').join('')+'</div>';
@@ -1743,13 +1787,15 @@ function renderRec(){
   if(items.length) h+='<h3 class="subhead" style="margin-top:18px">おすすめアルバム</h3>';
   items.forEach((x,i)=>{
     const c=x.c;
-    h+='<div class="card"><div class="recrow" style="gap:14px"><div class="covwrap">'+coverHtml(c,'')+'<div class="scorebox"><div class="num">'+x.s+'</div><div class="lbl">MATCH</div></div></div><div style="flex:1;min-width:0">'
+    /* v3.112: the same tap split as the artist page's album
+       cards — the jacket (cover + the MATCH box riding on it)
+       flies to Apple Music, the rest of the card opens the
+       catalog detail. The 「Apple Musicで開く」 button is gone. */
+    h+='<div class="card" onclick="openAlbum(\''+c[0]+'\')" style="cursor:pointer"><div class="recrow" style="gap:14px"><div class="covwrap">'+coverHtml(c,'',true)+'<div class="scorebox" onclick="event.stopPropagation();openAlbumAM(\''+escJs(c[2]||'')+'\',\''+escJs(c[1]||'')+'\')"><div class="num">'+x.s+'</div><div class="lbl">MATCH</div></div></div><div style="flex:1;min-width:0">'
       +'<div class="atitle"><span class="recorn">'+(i+1)+'.</span>'+esc(c[1])+'</div><div class="aartist">'+esc(c[2])+'</div>'
       +'<div class="ameta">'+c[3]+' ・ '+esc(c[4])+'</div>'+scoresHtml(c)+axesChips(c)
       +'<div class="areason">'+esc(c[6])+'</div>'
-      +'</div></div><div class="recfoot">'
-      +'<div class="btnrow"><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="'+amLink(c)+'" target="_blank" rel="noopener">Apple Musicで開く</a></div>'
-      +'</div></div>';
+      +'</div></div></div>';
   });
   if(!items.length) h+='<div class="note">この条件のアルバムはありません。</div>';
   $('v-rec').innerHTML=h;
@@ -3618,6 +3664,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.112','2026-11-30','まとめて3件。①おすすめのアルバムカードの操作を、アーティストページのアルバムカードと統一：「今日の必聴アルバム」とおすすめリストの両方で、ジャケットを押すとそのアルバムの Apple Music ページへ飛ぶ（行き先は表示した時点で解決しておき、アーティスト名とタイトルが一致した時だけ直接開く。合わなければ検索に落とす）。「Apple Musicで開く」ボタンは両方から撤去。おすすめリストは、ジャケット以外のカード全体を押すとアルバム詳細が開くようにした。②弾くの中に「作詞」タブを追加：歌詞の下書きを複数作って編集でき、書いた内容はその場で保存される（タブを切り替えても消えない）。下には手引きとして、betcover!! の歌詞の作り方の分解（小さな言葉を軸にする、日常の断片を切って置く、視点の置き方、抽象を物にする比喩、反復のずらし方など）を入れた。③弾くの中に「作曲」タブを追加：キーを選ぶとそのキーの7つのダイアトニックコードが図で並び、タップでセクション（Aメロ／サビ等）に並べて、その場で鳴らして確かめられる。進行の型12種を今のキーに移して流し込むこともできる。出来た進行は「曲として保存」で譜面になり、曲リストに出てそのまま開ける。'],
  ['3.111','2026-11-30','まとめて10件。①アルバムタブで長いタイトルが固まって流れなかった問題を修正：画面の外にあるカードは中身の計測が省略されるため、はみ出すタイトルが「収まっている」と誤判定され、二度と流れ始めなかった。カードが実際に表示される瞬間に測り直す仕組みと、表示の切り替え・画像の読み込み後に測り直す経路を追加し、はみ出すタイトルは必ずマーキーで流れるようにした。図鑑グリッドの名前も同じ仕組みで守られる。②譜面のラン（コードの横並び）を本当の意味で固定グリッドに作り直し：1行を正確に4等分し、コードのマスと空タブが完全に同じ幅・同じ高さで並ぶ（編集モードではコードのマス全体に枠が出て、空タブと見た目も揃う）。コードが1個だけの行（イントロ等）もグリッドに入るようになり、マスが欠けることがなくなった。×2等の繰り返しバッジは行の右上に固定され、グリッドの幅を奪ったり外に浮いたりしない。小節行も、空き拍のタブが隣のコードと同じ高さに揃う。③逆引きで候補を選んだ後のコード表示をコンパクトに：大きな図＋名前＋構成音の縦積みをやめ、小さい図の横に名前と構成音を並べた1行のブロックにした。下部のナビに隠れず、構成音まで全部見える。④逆引きと編集ボードの再生ボタン群を整理：全弦／アルペジオはそれぞれのパターン選択と組にして2列に整列し、順番、ループ／クリアも幅を揃えた。逆引きページ全体が1画面で見渡しやすくなった。⑤「デフォルト」のストラムにグルーヴが漏れないようにした：パターンをポケットからデフォルトへ切り替えた直後にループを押すと、デフォルトのはずが揺れたタイミングで回り続ける経路があったので塞いだ。デフォルトは常に拍の真上、素直なダウンストローク。⑥グルーヴは専用の設定タブ「フィール」に分離：コードページのタブに「フィール」を追加し、スウィングのオン／オフと量、後ノリの量を自分で調整できるようにした。初期値は全部ストレート（オフ）。設定は保存され、順番・アルペジオ・ポケットのタイミングにだけ効く。⑦「コード」を独立したメインビューにした：下部ナビで「弾く」の右隣に「コード」のピルを追加（おすすめ／図鑑／弾く／コード／その他の5タブ）。弾くタブ先頭のコードカードは撤去し、弾くは曲リストとリクエストだけになった。これで、曲を編集している最中にコードタブへ調べに行き、戻ってきても編集がそのまま続く（開いている曲・編集モード・編集中の変更・譜面のスクロール位置はタブ切り替えで壊れない）。更新時の場所復元も新しいビュー構成に合わせた。⑧曲リストのカードから「編集」「削除」ボタンを外した：カードはタップで開くだけの形に揃い、収録曲のカードと見た目の差がなくなった。曲自体の編集・削除は曲ページの「設定」の中に残してある（譜面の編集は今までどおり鉛筆の編集モード）。⑨図鑑のツールバーを作家図鑑アプリと完全に同じ配置・仕組みに統一：検索行の右端に丸い矢印ボタン（∧）を追加し、タップでファセット・大きさ・並び替え・地域の操作パネル一式をまとめて隠せるようにした（状態は保存され、隠れている間も絞り込みは効いたまま）。件数（27名など）は並び替え行の中から、グリッドの直上・右寄せの独立した位置へ移した。⑩おすすめの並び替えから「世論」を外した（並び替えはおすすめ順／新しい順／古い順／気分／シャッフルの自分の軸だけ）。カードの出典表示も整理：「世論（客観指標）」というラベルをやめ、Pitchfork 9.5 のように出典そのままで出す（RYM のデータがある盤は併記）。Rolling Stone 500 は従来どおり出典表示に出さない。'],
  ['3.110','2026-11-30','まとめて5件。①ドラッグのドロップ先がずれる問題を修正：編集モードでコードをドラッグしている途中に画面がスクロールすると、ドロップ先のマーカーが実際のスロットから外れて表示されていた。候補の位置を「基準の要素」から毎回測り直す方式に変え、スクロールしてもマーカーとスロットが常に本物の位置に重なるようにした。②編集モードのラン（コードの横並び）を固定幅の4スロットに：1行を4等分した幅はコードの有無・個数で一切変わらず、空いているスロットは空タブとして全部表示される（タップで挿入、ドラッグの落下先にもなる）。小節行も同じ考え方で、1小節＝4拍の枠を全部表示し、空き拍は空タブにした。あわせてラン末尾の＋タブが小さく浮いて見えた問題も、タブをコードチップと同じ高さ・幅に揃えて解消。③曲ページ上部のダイアトニック表示を作り替え：テキストのチップをやめ、各コードを小さなコード図（横向きダイアグラム）で描き、真下にコード名と度数を置いた。7つが一列に、画面の横幅ぴったりに収まる大きさで並ぶ。タップするとその運指の音が鳴る。④アーティスト詳細のアルバムで、「必聴」バッジをタイトルの横からジャケット画像の右上コーナーへ移動（重ね表示）。タイトルがバッジの下に隠れることもなくなった。⑤長いタイトルのマーキー（横流れ）を作り直し：冒頭で1秒以上しっかり止まってから、ゆっくり流れて末尾を全部見せ、少し止まって、フェードで冒頭に戻るサイクルにした（カクッとしたジャンプはしない）。同じ画面のマーキーは全部、開始のタイミングを揃えて同じリズムで動く。はみ出さないタイトルは今までどおり静止。⑥図鑑グリッドのアーティスト名も、アルバムタイトルと同じ扱いに：名前は常に1行（折り返してカードの高さがバラバラになるのを解消）。はみ出す長い名前だけ、⑤と同じサイクルのマーキーで流れる。全グリッドモード共通。⑦図鑑に地域タブ（世界／日本／海外）を追加。作家図鑑の地域セグメントと同じ作りで、一覧・ジャンル／年代／関連の母数・検索の全部に効く。選択は保持される。⑧ジャンル／年代／関連のファセットは、開いているものをもう一度押すと閉じて素の一覧に戻る（選択も解除）。⑨「確認した」を版ごとに効くようにした：押した版だけが確認済みになる（前は1つ押すとそれ以前が全部確認済みになった）。通知も同じく1件ごと：カードを開くとその1件だけ既読になる。全件まとめて確認済みにできるのは、「通知」「更新履歴」のピルを2回続けて押した時だけ（ページを開いただけでは何も既読にならないよう、開いた瞬間に進んでいた内部の目印も撤去）。⑩自動スクロールの速度バーを5段階の切り替え式にした（遅い／やや遅い／普通／やや速い／速い）。一番速い段でも前の最大よりはっきり遅く、真ん中の「普通」は今までのデフォルトと同じ速さ。'],
  ['3.109','2026-11-30','図鑑まわりを3点。①「関連」の中身は、まだ図鑑に追加していない名前だけに（登録済みは「アーティスト」の一覧にいるので出さない）。並びは多くのアーティストから挙げられている順のまま、表示はカード式をやめて、アーティストのページの中にある関連チップと同じ名前だけのチップにした（タップで追加リクエスト、長押しで♫、リクエスト済みは「順番待ち」表示）。②ジャンルと年代の中身を英語表記に：ジャンルは Art Rock / Alternative のような英語名、年代は 90s / 00s の形にした。③図鑑のツールバー周りの余白を詰めた（絞り込みチップとバーの高さ・間隔を圧縮）。'],
@@ -4783,7 +4830,15 @@ function renderPlay(){
   if(playState.mode==='edit'){ renderSongEditor(); return; }
   if(playState.mode==='songreq'){ renderSongRequest(); return; }
   playState.mode='list';
-  let h='<div class="secttl">弾く</div>';
+  /* v3.112: the play view carries three tabs of its own —
+     曲リスト / 作詞 / 作曲 — switched by the .cetabs pills under
+     the title (the おすすめ view's tab part). The 作詞 drafts
+     save on every input and the 作曲 builder keeps its state in
+     composeState, so switching tabs (or views) never loses work
+     in progress. */
+  if(playTab==='lyrics'){ el.innerHTML=playTabsHtml()+lyricsTabHtml(); return; }
+  if(playTab==='compose'){ el.innerHTML=playTabsHtml()+composeTabHtml(); return; }
+  let h=playTabsHtml();
   /* v3.111: the コード card is gone (コード is a main view now,
      the nav pill right of 弾く) — the list is songs + request. */
   h+='<div class="btnrow" style="margin-bottom:12px"><button class="btn primary small" onclick="openSongRequest()">＋ 曲をリクエスト</button></div>';
@@ -4811,6 +4866,316 @@ function openPlaySong(id){
   renderSong(); viewScrollTo(0);
 }
 function backToPlayList(){ stopPlayFx(); if(typeof fbStopPlayback==='function') fbStopPlayback(); playState.mode='list'; playState.openId=null; playState.chordEdit=false; chordEditCtx=null; ctlPopOpen=false; renderPlay(); }
+/* ================= 弾く tabs: 作詞 / 作曲 (v3.112) =================
+   The play view's own pill tabs (曲リスト / 作詞 / 作曲), the
+   .cetabs part the おすすめ view uses. Nothing here is a blank
+   page: 作詞 carries the lyric-writing guide as knowledge
+   content under the drafts, 作曲 carries the progression types.
+   Work survives tab switches by construction — lyric drafts
+   save on every input (data.lyrics), and the builder's whole
+   state lives in composeState, which renders read from. */
+let playTab='list';
+function playTabsHtml(){
+  return '<div class="secttl">弾く</div>'
+    +'<div class="cetabs" style="margin:0 0 12px"><button class="cetab'+(playTab==='list'?' on':'')+'" onclick="playSetTab(\'list\')">曲リスト</button><button class="cetab'+(playTab==='lyrics'?' on':'')+'" onclick="playSetTab(\'lyrics\')">作詞</button><button class="cetab'+(playTab==='compose'?' on':'')+'" onclick="playSetTab(\'compose\')">作曲</button></div>';
+}
+function playSetTab(t){
+  if(t===playTab) return;
+  compStop();
+  playTab=t;
+  renderPlay();
+  viewScrollTo(0);
+}
+/* ---------- 作詞: drafts in data.lyrics ({title, body, u, del}),
+   the songs collection's tombstone shape. Edits save on input —
+   no save button, so a tab switch mid-writing loses nothing. */
+let lyricEditId=null;
+function lyricDrafts(){
+  return Object.keys(data.lyrics||{}).map(id=>Object.assign({id:id}, data.lyrics[id])).filter(d=>d && !d.del).sort((a,b)=>(+b.u||0)-(+a.u||0));
+}
+function lyricDateLabel(u){
+  if(!u) return '';
+  const dt=new Date(u);
+  return dt.getFullYear()+'年'+(dt.getMonth()+1)+'月'+dt.getDate()+'日';
+}
+function lyricsTabHtml(){
+  let h='';
+  const cur=(lyricEditId && (data.lyrics||{})[lyricEditId] && !data.lyrics[lyricEditId].del)? data.lyrics[lyricEditId] : null;
+  if(cur){
+    h+='<div class="playform"><label>タイトル</label><input class="textin" id="lyr-title" value="'+escA(cur.title||'')+'" placeholder="タイトル" oninput="lyricDraftInput(\'title\', this.value)">'
+      +'<label>歌詞</label><textarea id="lyr-body" style="min-height:260px" placeholder="1行＝1行の歌詞" oninput="lyricDraftInput(\'body\', this.value)">'+esc(cur.body||'')+'</textarea></div>'
+      +'<div class="btnrow"><button class="btn" onclick="closeLyricDraft()">一覧に戻る</button><button class="btn small" onclick="deleteLyricDraft()">この下書きを削除</button></div>';
+    return h;
+  }
+  lyricEditId=null;
+  const drafts=lyricDrafts();
+  h+='<div class="btnrow" style="margin-bottom:12px"><button class="btn primary small" onclick="newLyricDraft()">＋ 新しい下書き</button></div>';
+  if(!drafts.length) h+='<div class="libempty">まだ下書きがありません。</div>';
+  drafts.forEach(d=>{
+    const firstLine=String(d.body||'').split('\n').filter(x=>x.trim())[0]||'';
+    h+='<div class="card songcard" onclick="openLyricDraft(\''+d.id+'\')"><div class="atitle">'+esc(d.title||'無題')+'</div>'
+      +(firstLine? '<div class="aartist">'+esc(firstLine)+'</div>':'')
+      +'<div class="ameta">'+lyricDateLabel(d.u)+'</div></div>';
+  });
+  h+=lyricGuideHtml();
+  return h;
+}
+function newLyricDraft(){
+  if(!data.lyrics) data.lyrics={};
+  const id='l'+Date.now();
+  data.lyrics[id]={title:'', body:'', u:Date.now(), del:false};
+  saveLocal();
+  lyricEditId=id;
+  renderPlay();
+}
+function openLyricDraft(id){ lyricEditId=id; renderPlay(); viewScrollTo(0); }
+function closeLyricDraft(){ lyricEditId=null; renderPlay(); }
+function lyricDraftInput(field, v){
+  const d=(data.lyrics||{})[lyricEditId]; if(!d || d.del) return;
+  d[field]=v; d.u=Date.now();
+  saveLocal();
+}
+function deleteLyricDraft(){
+  const d=(data.lyrics||{})[lyricEditId]; if(!d) return;
+  if(!confirm('この下書きを削除しますか？')) return;
+  data.lyrics[lyricEditId]=Object.assign({}, d, {u:Date.now(), del:true});
+  saveLocal();
+  lyricEditId=null;
+  renderPlay();
+}
+/* The guide: how betcover!!'s lyrics are built, taken apart
+   from the official lyrics collection (36 songs). Knowledge
+   content, not operating instructions; quotations are the
+   short fragments the analysis itself needs. */
+function lyricGuideHtml(){
+  const secs=[
+    ['小さな言葉を軸にする','目立たない副詞を1つ決めて、曲のあちこちで繰り返す。「ちょっと」なら、付ける相手を行ごとに変える（時間がちょっと過ぎる、秒針がちょっとずれる、人がちょっと先走る）。感情の言葉より先に、繰り返せる小さな言葉が曲の背骨になる。'],
+    ['日常の断片を切って置く','後部座席の子供、汚れたコンクリ、昼の月——場面の破片だけを置いて、説明も接続もしない。破片と破片のあいだは、聞く側が埋める。'],
+    ['視点は受ける側に置く','主人公は行動せず、過ぎていくものを受ける。「なにをしてもなにもせず」「見てただけ」。気持ちを直接言わず、状態と物の描写で出す。'],
+    ['抽象を物にする','抽象的な言葉を、具体的な物や場所にくっつけて動かす。「エネルギーの箱」「涙は島へ」。比喩は「AはB」と言い切るより、抽象＋物の組み合わせで作る。'],
+    ['反復は1語だけ替える','同じ言い回しを繰り返して、最後に1語だけずらす（跡が箱に変わる、のように）。ずれた場所に意味が集まるので、替える語は慎重に選ぶ。'],
+    ['短い断定で落とす','長い描写のあいだに「ダメでした」のような短い行を置く。短い行は、溜まった描写の重さを受け止める場所になる。'],
+    ['タイトルは生活の具体語から','「二限」は学校の時間割の言葉。具体的な生活の言葉は、それだけで世界の入口になる。抽象的な題は後からでも付けられる。']
+  ];
+  let h='<h3 class="subhead" style="margin-top:20px">作詞の手引き — betcover!! の歌詞の作り方</h3>';
+  secs.forEach(s=>{ h+='<div class="gsec"><div class="sheet-secname">'+s[0]+'</div><div class="gnote">'+s[1]+'</div></div>'; });
+  return h;
+}
+/* ---------- 作曲: a progression builder. Pick a key, tap the
+   key's seven diatonic diagrams to line chords up per section,
+   hear the line through the shared audio engine (the prog
+   scheduler's pattern), and save the result as a song in the
+   existing body format. All state lives in composeState. */
+let composeState={key:'C', bpm:120, title:'', sections:[{name:'Aメロ', chords:[]}], cur:0};
+const COMPOSE_SEC_PRESETS=['イントロ','Aメロ','Bメロ','サビ','間奏','アウトロ'];
+const COMPOSE_KEYS=['C','G','D','A','E','B','F#','F','Bb','Eb','Ab','Db'];
+const COMPOSE_MKEYS=['Am','Em','Bm','F#m','C#m','G#m','Dm','Gm','Cm','Fm','Bbm','Ebm'];
+/* The diatonic family of a key string — the same computation
+   diatonicRowHtml does for a song's sounding key. */
+function diatonicNames(keyStr){
+  const p=parseChord(keyStr); if(!p) return null;
+  const minor=(p.suffix==='m');
+  const steps=minor? [0,2,3,5,7,8,10] : [0,2,4,5,7,9,11];
+  const sufs=minor? ['m','dim','','m','m','',''] : ['','m','m','','','m','dim'];
+  const nums=minor? ['i','ii°','III','iv','v','VI','VII'] : ['I','ii','iii','IV','V','vi','vii°'];
+  const out=[];
+  for(let i=0;i<7;i++) out.push({name:NOTES[(p.idx+steps[i])%12]+sufs[i], deg:nums[i]});
+  return out;
+}
+function composeTabHtml(){
+  let h='';
+  h+='<div class="playform"><div style="display:flex;gap:10px"><div style="flex:1"><label>キー</label><select class="arpsel" style="width:100%" onchange="composeSetKey(this.value)">'
+    +'<optgroup label="メジャー">'+COMPOSE_KEYS.map(k=>'<option value="'+k+'"'+(composeState.key===k?' selected':'')+'>'+k+'</option>').join('')+'</optgroup>'
+    +'<optgroup label="マイナー">'+COMPOSE_MKEYS.map(k=>'<option value="'+k+'"'+(composeState.key===k?' selected':'')+'>'+k+'</option>').join('')+'</optgroup>'
+    +'</select></div>'
+    +'<div style="flex:1"><label>BPM</label><input class="textin" type="number" inputmode="numeric" value="'+(+composeState.bpm||120)+'" onchange="composeSetBpm(this.value)"></div></div></div>';
+  h+=composePaletteHtml();
+  composeState.sections.forEach((s, si)=>{
+    const on=(si===composeState.cur);
+    h+='<div class="compsec'+(on?' on':'')+'"><div class="compsec-head"><button class="tagchip'+(on?' on':'')+'" onclick="composeSetCur('+si+')">'+esc(s.name)+'</button>'
+      +'<button class="btn small" id="compSecBtn'+si+'" onclick="compPlaySection('+si+')">▶ このセクション</button>'
+      +(composeState.sections.length>1? '<button class="btn small" onclick="composeDelSection('+si+')">削除</button>':'')
+      +'</div><div class="compchips">'
+      +(s.chords.length? s.chords.map((nm,ci)=>'<span class="compchip" id="compChip'+si+'-'+ci+'"><span onclick="composeHear(\''+nm+'\')">'+esc(nm)+'</span><button class="compx" onclick="composeDelChord('+si+','+ci+')" aria-label="削除">×</button></span>').join('') : '<span class="note">まだコードがありません</span>')
+      +'</div></div>';
+  });
+  h+='<div class="chiprow" style="margin-bottom:12px">'+COMPOSE_SEC_PRESETS.map(n=>'<button class="tagchip" onclick="composeAddSection(\''+n+'\')">＋ '+n+'</button>').join('')+'</div>';
+  h+='<div class="btnrow"><button class="btn primary" id="compPlayAllBtn" onclick="compPlayAll()">▶ 全部聞く</button></div>';
+  /* start from a type: the 12 PROG_FLOWS, each shown as its
+     diagram cards (the howto section's own form) with a 使う
+     button that pours the type — transposed into the current
+     key — into the current section. The cards double as the
+     作曲 guide: the types ARE the knowledge. */
+  h+='<h3 class="subhead" style="margin-top:20px">型から始める</h3>'
+    +'<div class="gnote" style="margin-bottom:10px">進行の型は、コード名ではなく度数（IV → V → iii → vi のような並び）で覚えると、どのキーでも同じ型が使える。「使う」を押すと、今のキーに移したコード列が今のセクションに入る。</div>'
+    +PROG_FLOWS.map((f,fi)=>'<div class="gtype"><div class="gtype-t">'+esc(f.name)+'<span class="gdeg">'+esc(f.deg)+'</span>'
+      +'<button class="btn small" onclick="composeApplyFlow('+fi+')">使う</button></div><div class="gflow">'
+      +f.chords.map((c,ci)=>(ci? '<span class="garr">→</span>':'')+'<span class="gcard"><span class="gchord">'+esc(c)+'</span><span class="dgchip">'+diagramSVG(c, {w:52})+'</span></span>').join('')
+      +'</div><div class="gnote">'+esc(f.note)+'</div></div>').join('');
+  h+='<div class="gsec"><div class="sheet-secname">セクションで役割を分ける</div><div class="gnote">Aメロには循環する型（ターンアラウンド、マイナー循環）、サビには盛り上がる型（王道進行、Let It Be型）を置くのが定石。同じ型を繰り返して、サビだけ型を変えると、曲の形が見えてくる。</div></div>';
+  h+='<div class="playform"><label>タイトル</label><input class="textin" value="'+escA(composeState.title||'')+'" placeholder="曲のタイトル" oninput="composeState.title=this.value"></div>'
+    +'<div class="btnrow"><button class="btn primary" onclick="composeSaveSong()">曲として保存</button></div>'
+    +'<div class="note">保存すると「曲リスト」に譜面として出ます。</div>';
+  return h;
+}
+function composePaletteHtml(){
+  const dia=diatonicNames(composeState.key); if(!dia) return '';
+  const vw=(typeof window!=='undefined' && window.innerWidth)? window.innerWidth : 390;
+  const avail=Math.min(vw, 640)-28;
+  const dw=Math.max(26, Math.floor((avail-6*5)/7)-4);
+  let cells='';
+  dia.forEach(d=>{
+    const fr=getFingering(d.name, false);
+    const okF=Array.isArray(fr) && fr.length===6;
+    cells+='<span class="diacell"><span class="dgchip"'+(okF? ' data-frets="'+fr.join(',')+'" onclick="composeAddChord(\''+d.name+'\', this)"' : '')+'>'+diagramSVG(d.name, {w:dw})+'</span>'
+      +'<span class="dianame"><b>'+esc(d.name)+'</b><span class="dianum">'+d.deg+'</span></span></span>';
+  });
+  return '<div class="diatrow" style="flex:none;width:100%;margin:2px 0 12px">'+cells+'</div>';
+}
+function composeSetKey(k){ composeState.key=k; compStop(); renderPlay(); }
+function composeSetBpm(v){ const n=parseInt(v,10); composeState.bpm=(n>=40 && n<=240)? n : 120; }
+function composeSetCur(si){ composeState.cur=si; renderPlay(); }
+function composeAddSection(name){
+  composeState.sections.push({name:name, chords:[]});
+  composeState.cur=composeState.sections.length-1;
+  renderPlay();
+}
+function composeDelSection(si){
+  composeState.sections.splice(si,1);
+  if(composeState.cur>=composeState.sections.length) composeState.cur=composeState.sections.length-1;
+  compStop();
+  renderPlay();
+}
+function composeAddChord(name, el){
+  const s=composeState.sections[composeState.cur]; if(!s) return;
+  if(el && el.getAttribute){
+    const fr=(el.getAttribute('data-frets')||'').split(',').map(Number);
+    if(fr.length===6 && typeof playChartFingering==='function') playChartFingering(fr, el, 0);
+  }
+  s.chords.push(name);
+  renderPlay();
+}
+function composeDelChord(si, ci){
+  const s=composeState.sections[si]; if(!s) return;
+  s.chords.splice(ci,1);
+  compStop();
+  renderPlay();
+}
+function composeHear(name){
+  if(!chartEnsure()) return;
+  progStrumAt(name, chartAC.currentTime+0.03);
+}
+/* The flows are written in the C major / A minor pair; the
+   shift is measured from that pair's root for the current
+   key's mode, so a type keeps its degrees in any key. */
+function composeApplyFlow(fi){
+  const f=PROG_FLOWS[fi]; if(!f) return;
+  const s=composeState.sections[composeState.cur]; if(!s) return;
+  if(s.chords.length && !confirm('今のセクションのコードを「'+f.name+'」で置き換えますか？')) return;
+  const p=parseChord(composeState.key); if(!p) return;
+  const baseIdx=(p.suffix==='m')? 9 : 0;
+  const shift=(p.idx-baseIdx+12)%12;
+  s.chords=f.chords.map(nm=>transposeChord(nm, shift));
+  renderPlay();
+}
+function composeBody(){
+  const parts=[];
+  composeState.sections.forEach(s=>{
+    if(!s.chords.length) return;
+    const lines=[];
+    for(let i=0;i<s.chords.length;i+=4) lines.push(s.chords.slice(i,i+4).join(' | '));
+    parts.push('#'+s.name+'\n'+lines.join('\n'));
+  });
+  return parts.join('\n');
+}
+function composeSaveSong(){
+  const title=(composeState.title||'').trim();
+  if(!title){ alert('タイトルを入れてください'); return; }
+  const body=composeBody();
+  if(!body){ alert('コードを並べてください'); return; }
+  if(!data.songs) data.songs={};
+  const id='s'+Date.now();
+  data.songs[id]={title:title, artist:'', bpm:Math.max(0, parseInt(composeState.bpm,10)||0), key:composeState.key, capo:0, body:body, memo:'', strum:'', u:Date.now(), del:false};
+  saveLocal();
+  compStop();
+  openPlaySong(id);
+}
+/* Playback: one chord per bar on the audio-clock lookahead,
+   the prog scheduler's pattern; the sounding chip lights from
+   the same clock. Stopping stops only the scheduling — struck
+   voices ring out, per the app-wide invariant. */
+let compPlay=null, compHlQ=[], compHlRaf=0;
+function compSeqBuild(scope){
+  const seq=[];
+  const push=(s, si)=>{ s.chords.forEach((nm,ci)=>seq.push({name:nm, si:si, ci:ci})); };
+  if(typeof scope==='number'){ const s=composeState.sections[scope]; if(s) push(s, scope); }
+  else composeState.sections.forEach((s, si)=>push(s, si));
+  return seq;
+}
+function compPlayAll(){ if(compPlay && compPlay.scope==='all'){ compStop(); return; } compPlayStart('all'); }
+function compPlaySection(si){ if(compPlay && compPlay.scope===si){ compStop(); return; } compPlayStart(si); }
+function compPlayStart(scope){
+  compStop();
+  const seq=compSeqBuild(scope);
+  if(!seq.length) return;
+  if(!chartEnsure()) return;
+  compPlay={seq:seq, step:0, nextT:chartAC.currentTime+0.06, timer:null, bpm:Math.max(40, Math.min(240, +composeState.bpm||120)), scope:scope};
+  compBtnSync();
+  compTick();
+}
+function compTick(){
+  if(!compPlay) return;
+  compPlay.timer=null;
+  if(!chartAC){ compPlay=null; compBtnSync(); return; }
+  const ahead=chartAC.currentTime+0.16, dur=4*60/compPlay.bpm;
+  while(compPlay.nextT<ahead){
+    if(compPlay.step>=compPlay.seq.length){ const endT=compPlay.nextT; compPlay=null; compHlPush(-1,-1,endT); compBtnSync(); return; }
+    const it=compPlay.seq[compPlay.step];
+    progStrumAt(it.name, compPlay.nextT);
+    compHlPush(it.si, it.ci, compPlay.nextT);
+    compPlay.nextT+=dur; compPlay.step++;
+  }
+  compPlay.timer=setTimeout(compTick, 55);
+}
+function compStop(){
+  if(!compPlay) return;
+  if(compPlay.timer) clearTimeout(compPlay.timer);
+  compPlay=null;
+  compHlQ=[];
+  compClearHl();
+  compBtnSync();
+}
+function compHlPush(si, ci, when){ compHlQ.push({si:si, ci:ci, when:when}); compHlPump(); }
+function compHlPump(){
+  if(compHlRaf || !compHlQ.length) return;
+  if(typeof window==='undefined' || !window.requestAnimationFrame) return;
+  const step=()=>{
+    compHlRaf=0;
+    if(!chartAC){ compHlQ=[]; return; }
+    const now=chartAC.currentTime;
+    for(let i=compHlQ.length-1;i>=0;i--){
+      const g=compHlQ[i];
+      if(g.when<=now+0.005){ compHlQ.splice(i,1); compHlApply(g.si, g.ci); }
+      else if(g.when<now-1) compHlQ.splice(i,1);
+    }
+    if(compHlQ.length) compHlRaf=window.requestAnimationFrame(step);
+  };
+  compHlRaf=window.requestAnimationFrame(step);
+}
+function compHlApply(si, ci){
+  compClearHl();
+  if(si<0) return;
+  const el=document.getElementById('compChip'+si+'-'+ci);
+  if(el && el.classList) el.classList.add('on');
+}
+function compClearHl(){
+  composeState.sections.forEach((s, si)=>{ s.chords.forEach((nm, ci)=>{ const el=document.getElementById('compChip'+si+'-'+ci); if(el && el.classList) el.classList.remove('on'); }); });
+}
+function compBtnSync(){
+  const b=document.getElementById('compPlayAllBtn');
+  if(b) b.textContent=(compPlay && compPlay.scope==='all')? '■ 止める' : '▶ 全部聞く';
+  composeState.sections.forEach((s, si)=>{ const sb=document.getElementById('compSecBtn'+si); if(sb) sb.textContent=(compPlay && compPlay.scope===si)? '■ 止める' : '▶ このセクション'; });
+}
 /* ================= コード page (v3.57) =================
    The chord tools that used to be four separate pages / entries (コード表,
    コード逆引き, コード進行の割り出し方 + the by-ear guide inside the old
@@ -9023,7 +9388,7 @@ function scrollStep(ts){
 function startScroll(){ if(playState.scrolling) return; playState.scrolling=true; scrollLast=0; const wrap=$('sheetWrap'); scrollPos=wrap? wrap.scrollTop : 0; scrollLastWritten=scrollPos; scrollRaf=requestAnimationFrame(scrollStep); const bd=$('scrollBadge'); if(bd) bd.classList.remove('off'); }
 function stopScroll(){ playState.scrolling=false; scrollPos=null; scrollLastWritten=null; if(scrollRaf) cancelAnimationFrame(scrollRaf); scrollRaf=null; const bd=$('scrollBadge'); if(bd) bd.classList.add('off'); }
 function toggleScroll(){ if(playState.scrolling) stopScroll(); else startScroll(); }
-function stopPlayFx(){ try{ stopMetro(); }catch(e){} try{ stopScroll(); }catch(e){} try{ stopDrillAuto(); }catch(e){} try{ unlockSongOverlay(); }catch(e){} }
+function stopPlayFx(){ try{ stopMetro(); }catch(e){} try{ stopScroll(); }catch(e){} try{ stopDrillAuto(); }catch(e){} try{ compStop(); }catch(e){} try{ unlockSongOverlay(); }catch(e){} }
 /* editor */
 function playNewSong(){ stopPlayFx(); playState.mode='edit'; playState.editingId=null; renderSongEditor(); viewScrollTo(0); }
 /* v3.111: the editor can now be entered from the song page's
