@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.117">
+<meta name="app-version" content="3.118">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -1204,8 +1204,20 @@ button, #nav, #nav *, .fretboard, .fretboard *,
    v3.47: the grid is 3 columns; the diagram SVG keeps its fixed viewBox and
    scales down via max-width:100%/height:auto, so the horizontal diagram's
    proportions never distort — only its size follows the narrower card. */
-.chartchips{ display:flex; gap:7px; overflow-x:auto; padding:2px 2px 8px; margin-bottom:6px; -webkit-overflow-scrolling:touch; }
-.chartchip{ flex:none; }
+/* v3.118: the chart's root selector is a vertical rail fixed to
+   the right edge of the code view (a sibling of #codeWrap inside
+   .songroot, so it never scrolls with the grid). Its top is set
+   by layoutCodeWrap to match the wrap's top (just under the
+   pills); its bottom matches the wrap's (above the bottom nav).
+   The 12 round buttons spread over the rail's height; if a very
+   short screen cannot fit them, the rail alone scrolls. The
+   selected button keeps the .tagchip.on gold highlight. */
+.chartrail{ position:absolute; right:14px; top:120px; bottom:77px; width:42px; z-index:6; display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:4px; overflow-y:auto; padding:2px 0; box-sizing:border-box; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+.chartrail::-webkit-scrollbar{ display:none; }
+.chartrail .chartchip{ flex:none; width:40px; height:40px; min-height:40px; padding:0; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:.78em; }
+/* the chart body keeps clear of the rail (rail spans 14..56px
+   from the right edge; the wrap's own padding ends at 26px). */
+.chartbody{ padding-right:38px; box-sizing:border-box; }
 .chartgrid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
 .chartcard{ background:#2a241d; border:1px solid #453b2f; border-radius:12px; padding:8px 3px; text-align:center; box-sizing:border-box; min-width:0; cursor:pointer; position:relative; }
 /* v3.48: per-card play button (the card tap still opens the detail; this
@@ -1318,7 +1330,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.117';
+const APP_VERSION='3.118';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -3981,6 +3993,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.118','2026-11-30','コード表のルート選択を右端の縦レールに移した：表をスクロールしても右側に固定され、選んでいる音は今までどおり金色に光る'],
  ['3.117','2026-11-30','検索から直接リクエストできるようにした：登録済みの名前と完全一致しない検索では、あいまいな結果が出ていても「登録を依頼する」行を出す。リクエスト済みの名前は水色の枠の行で順番待ちと分かるようにした'],
  ['3.116','2026-11-30','Apple Music から戻る時の白いページを消した：ジャケットや♫から飛んだ後、後ろにブラウザの白いページが残らなくなった\n更新履歴を読みやすくした：1件ずつ行を分けて、見出しを太字の金色で目立たせた。文章も短く書き直した'],
  ['3.115','2026-11-30','図鑑の検索が賢くなった：ひらがな・カタカナ・表記ゆれ・ローマ字でも当たる。探す範囲も作品名やメンバー名まで広げた\nボタンやタブでコピーの吹き出しが出なくなった：読み物の文章と入力する面は今までどおり選択できる\n水色の枠のチップで長押しの♫が出ない問題を直した'],
@@ -5611,11 +5624,15 @@ function layoutCodeWrap(){
   /* v3.111: measured inside #v-code — the song page has a
      .songhead of its own in #v-play, and a global query would
      find that one first. */
+  const rail=$('chartRail');
   const vp=$('v-code'), head=vp? vp.querySelector('.songhead') : null;
-  if(!vp || !head){ wrap.style.top='120px'; return; }
+  if(!vp || !head){ wrap.style.top='120px'; if(rail) rail.style.top='120px'; return; }
   const vr=vp.getBoundingClientRect(), hr=head.getBoundingClientRect();
   /* clamp as in layoutSheetWrap — never above head height + 6px. */
   wrap.style.top=Math.max(Math.round(hr.bottom - vr.top + 6), (head.offsetTop||0) + (head.offsetHeight||0) + 6)+'px';
+  /* v3.118: the chart's root rail starts exactly where the wrap
+     starts (just under the pills). */
+  if(rail) rail.style.top=wrap.style.top;
 }
 function renderCodePage(){
   const el=$('v-code'); if(!el) return;
@@ -5638,7 +5655,14 @@ function renderCodePage(){
   else if(codeTab==='howto') h+=howtoPanelHTML();
   else if(codeTab==='drill') h+=drillPanelHTML();
   else if(codeTab==='feel') h+=feelPanelHTML();
-  h+='</div></div>';
+  h+='</div>';
+  /* v3.118: on the chart tab the root selector rides OUTSIDE the
+     scrolling wrap, as a fixed rail on the right edge of the
+     view (see .chartrail). Rendered only for the chart tab. */
+  if(codeTab==='chart') h+='<div class="chartrail" id="chartRail">'
+    +NOTES.map((n,i)=>'<button class="tagchip chartchip'+(i===chartRoot?' on':'')+'" onclick="chartSelRoot('+i+')">'+n+'</button>').join('')
+    +'</div>';
+  h+='</div>';
   el.innerHTML=h;
   if(codeTab==='chart') renderChartGrid();
   else if(codeTab==='rev'){ fbRender('rc'); renderRevResult(); }
@@ -5675,14 +5699,14 @@ function feelStep(k, d){
   const sv=$('feelSwingVal'); if(sv) sv.textContent=feelCfg.swing+'%';
   const lv=$('feelLayVal'); if(lv) lv.textContent=feelCfg.layback+'ms';
 }
-/* コード表 tab: the old chart page body (root chips + legend + grid). */
+/* コード表 tab: the old chart page body (legend + grid). The root
+   selector is no longer a horizontal chip row here — since
+   v3.118 it is the fixed right rail rendered by renderCodePage
+   (#chartRail); .chartbody keeps the legend + grid clear of it. */
 function chartPanelHTML(){
   let h='';
-  h+='<div class="chartchips" id="chartChips">'
-    +NOTES.map((n,i)=>'<button class="tagchip chartchip'+(i===chartRoot?' on':'')+'" onclick="chartSelRoot('+i+')">'+n+'</button>').join('')
-    +'</div>';
-  h+='<div class="chartlegend">図は横向き：左端がナット、数字はフレット。○は開放弦、×はミュート</div>';
-  h+='<div class="chartgrid" id="chartGrid"></div>';  return h;
+  h+='<div class="chartbody"><div class="chartlegend">図は横向き：左端がナット、数字はフレット。○は開放弦、×はミュート</div>';
+  h+='<div class="chartgrid" id="chartGrid"></div></div>';  return h;
 }
 /* 逆引き tab: the old reverse-lookup body, minus the by-ear guide (it
    moved to the コードの見つけ方 tab). */
@@ -5809,8 +5833,8 @@ function renderRevResult(){
 let chartRoot=0;
 function chartSelRoot(i){
   chartRoot=i;
-  const chips=$('chartChips'); if(!chips) return;
-  chips.querySelectorAll('.chartchip').forEach((c,j)=>c.classList.toggle('on', j===i));
+  const rail=$('chartRail'); if(!rail) return;
+  rail.querySelectorAll('.chartchip').forEach((c,j)=>c.classList.toggle('on', j===i));
   renderChartGrid();
 }
 /* Alternative fingerings (v3.47): real positions from chords-db
