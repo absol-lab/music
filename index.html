@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.110">
+<meta name="app-version" content="3.111">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -387,10 +387,13 @@ select.textin{ appearance:none; }
    holds its width in view mode too, so the beats keep their
    places. The tab matches the 45px diagram band, like
    .bartail. */
-.barpart{ display:grid; grid-template-columns:repeat(4,60px); align-items:start; flex:none; }
-.barpart .insbtn.barslot{ width:100%; height:45px; align-self:start; margin:0; }
+/* v3.111: the four beats stretch to one shared height, so an empty
+   beat's tab is exactly as tall as its neighbouring chord cells
+   (the slot used to sit at a fixed 45px next to ~60px cells). */
+.barpart{ display:grid; grid-template-columns:repeat(4,60px); align-items:stretch; flex:none; }
+.barpart .insbtn.barslot{ width:100%; height:auto; align-self:stretch; margin:0; }
 .bar-cell .cname{ font-weight:800; font-size:.92em; color:#d8a24a; margin-top:2px; line-height:1.2; text-align:center; }
-.lyr-line{ line-height:1.25; padding-bottom:8px; margin-bottom:20px; border-bottom:1px solid rgba(236,229,216,.07); word-break:break-all; }
+.lyr-line{ line-height:1.25; padding-bottom:8px; margin-bottom:20px; border-bottom:1px solid rgba(236,229,216,.07); word-break:break-all; position:relative; }
 /* v3.85: line units (a chord row + the lyric directly under it = one
    .lyr-line / .bar-row) get a wider gap and a faint hairline between
    units, so consecutive lines stop blurring together; the packing
@@ -455,7 +458,7 @@ select.textin{ appearance:none; }
    clear the nav's strip at the screen bottom: safe-area + 10 margin +
    56 height = safe-area + 66 footprint, +6px clearance = safe-area + 72
    (v3.100; was a flat 77px against the old floating nav's 71px). */
-#v-play.songmode{ position:fixed; left:0; right:0; top:0; bottom:0; z-index:25; background:var(--bg); display:block; padding:calc(8px + env(safe-area-inset-top)) 14px calc(72px + env(safe-area-inset-bottom, 0px)); box-sizing:border-box; touch-action:pan-y; overflow:hidden; }
+#v-play.songmode, #v-code.songmode{ position:fixed; left:0; right:0; top:0; bottom:0; z-index:25; background:var(--bg); display:block; padding:calc(8px + env(safe-area-inset-top)) 14px calc(72px + env(safe-area-inset-bottom, 0px)); box-sizing:border-box; touch-action:pan-y; overflow:hidden; }
 html.songlock, body.songlock{ overflow:hidden !important; overscroll-behavior:none; }
 /* v3.48: while any play sub-page is open the app header is REMOVED from the
    rendering (display:none) — its sticky translucent backdrop-filter layer
@@ -663,6 +666,22 @@ figure.work .yrs{ font-size:11px; color:var(--sub); letter-spacing:.03em; line-h
 .regseg button:first-child{ border-left:none; }
 .regseg button.on{ color:var(--tx); font-weight:600; box-shadow:inset 0 -3px 0 var(--acc); }
 .listcnt{ font-size:12.5px; color:var(--sub); letter-spacing:.06em; white-space:nowrap; }
+/* v3.111: the count stands on its own line directly above the
+   grid, right-aligned — the writer-zukan type's placement (its
+   .sechead .cnt position), not inline in the sort row. */
+.listcnt.standalone{ display:block; text-align:right; margin:8px 2px 4px; }
+/* v3.111: the toolbar cluster fold, transplanted from the
+   writer-zukan type (artists, v5.63.1 cluster hide; source
+   checked against GitHub absol-lab/zukan HEAD): the search
+   row's round chevron button folds the WHOLE control cluster
+   under it (facet bar + panel, mode row, sort row) while the
+   search row stays. A class toggle only — no re-render, no
+   scroll handling; every control keeps its state and stays
+   applied while hidden. State persists (music.uicluster.art,
+   the type's zukan.uicluster.<ds> pattern). */
+.tbcollapse{ flex:none; width:48px; height:48px; border-radius:999px; background:var(--panel); border:1px solid var(--line); color:var(--sub); display:inline-flex; align-items:center; justify-content:center; padding:0; cursor:pointer; font-family:inherit; }
+.tbcollapse svg{ width:20px; height:20px; }
+#artToolbar.clustoff .facetbar, #artToolbar.clustoff .facetpanel, #artToolbar.clustoff .moderow, #artToolbar.clustoff .sortrow{ display:none; }
 .grid{ display:grid; gap:10px; margin-top:8px; align-items:start; }
 .grid.wide{ grid-template-columns:1fr; }
 .grid.def{ grid-template-columns:1fr 1fr; }
@@ -803,13 +822,17 @@ h3.subhead:first-child{ margin-top:8px; }
    the seg-top is 64px (a ~48px diagram row over a ~16px name row),
    so the tail centres its content in the top 48px. .bartail matches
    the bar row's 45px slot band. */
-.segtail{ display:inline-flex; vertical-align:top; margin-bottom:8px; position:relative; }
-.segtail-top{ height:64px; display:flex; align-items:center; padding-bottom:16px; box-sizing:border-box; }
+/* v3.111: the tail no longer rides inside the row at all — it is
+   pinned to the line's own top-right corner, over the chord band,
+   so a ×N badge can never widen a row, push a slot sideways, or
+   float outside the grid (the v3.110 hastail auto column did all
+   three). The line is the positioning context (.lyr-line below);
+   the badge is display-only (pointer-events:none — the repeat
+   popup opens from the line's empty space, as it did in v3.91). */
+.segtail{ position:absolute; right:0; top:0; height:64px; display:flex; align-items:center; pointer-events:none; z-index:2; }
+.segtail-top{ display:flex; align-items:center; }
+.segtail .repbadge{ margin-left:0; }
 .bartail{ display:inline-flex; align-items:center; height:45px; flex:none; }
-/* v3.86: inside a .segrun the tail is a flex item of the chord row
-   (see lyrLineHTML) — it drops the segment margin like the run's
-   own units do, and its top aligns with the units' .seg-tops. */
-.segrun .segtail{ margin-bottom:0; }
 /* v3.89: chord drag-move — the lifted chord follows the finger as a
    fixed ghost; the drop slot under the finger lights up. */
 .dragghost{ position:fixed; z-index:1200; pointer-events:none; opacity:.94; transform:translate(-50%,-50%) scale(1.07); filter:drop-shadow(0 12px 24px rgba(0,0,0,.6)); }
@@ -861,13 +884,31 @@ h3.subhead:first-child{ margin-top:8px; }
    sibling block since v3.41, so nothing here can be widened by
    lyric text. Empty slots render as .runslot tabs (edit mode
    only, via the .insbtn gate); in view mode the tabs vanish and
-   the chords keep their grid cells. A row carrying the ×N tail
-   gains one auto column for it (.hastail), so the tail stays in
-   the row without stealing a slot. */
-.segrun{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; align-items:start; width:100%; box-sizing:border-box; margin-bottom:8px; }
-.segrun.hastail{ grid-template-columns:repeat(4,1fr) auto; }
-.segrun .seg{ margin-bottom:0; width:auto; justify-self:center; }
-.segrun .segtail{ align-self:start; }
+   the chords keep their grid cells.
+   v3.111: three structural leaks made the shipped grid unequal
+   on the device, all closed here. (1) repeat(4,1fr) is really
+   minmax(auto,1fr): a track refuses to shrink below its
+   content's minimum size, so content still steered the tracks —
+   now minmax(0,1fr), a true quartering of the row. (2) A chord
+   unit used to size itself to its chip and centre in the track
+   while an empty tab filled its track edge to edge, so the two
+   read as different-sized cells — now the unit's box (.seg-top)
+   spans the full track, exactly like the tab; the chip and name
+   stay centred inside it, and edit mode outlines the whole cell
+   (below), so chord cells and empty tabs are the same size by
+   construction. (3) The ×N tail's auto column (.hastail) stole
+   width from the four slots and left the badge floating past
+   the grid's right edge — the tail is out of the grid entirely
+   now, pinned to the line's corner (.segtail above). */
+.segrun{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; align-items:start; width:100%; box-sizing:border-box; margin-bottom:8px; }
+.segrun .seg{ margin-bottom:0; width:auto; justify-self:stretch; }
+.segrun .seg-top{ width:100%; box-sizing:border-box; }
+/* v3.111: in edit mode a run cell reads as one full-cell box —
+   the dashed outline moves from the chip to the cell itself,
+   the same box an empty tab draws, so all four slots of a row
+   are visibly identical in size (outline only: no layout moves). */
+.sheetwrap.editing .segrun .ced{ outline:1px dashed rgba(216,162,74,.7); outline-offset:-1px; border-radius:6px; }
+.sheetwrap.editing .segrun .ced .dgchip{ outline:none; }
 .segrun-lyr{ display:block; }
 /* v3.110: the empty tab inside a run row fills its grid slot
    (the same width as every other slot in the row) and matches
@@ -1028,9 +1069,27 @@ h3.subhead:first-child{ margin-top:8px; }
 /* v3.98: the boards' play row, compact — every control (全弦 /
    順番 / アルペジオ / pattern select / ループ / クリア) shares
    one row of smaller pills so the panel fits one screen. */
-.fbplayrow{ display:flex; gap:5px; flex-wrap:wrap; align-items:center; margin-top:5px; }
-.fbplayrow .btn.small{ min-height:34px; padding:4px 9px; font-size:.78em; }
-.fbplayrow .arpsel{ min-height:34px; padding:4px 9px; font-size:.78em; }
+/* v3.111: the play controls are a tidy 2x2 grid instead of a
+   wrapping row of uneven buttons — each pattern select sits
+   with the play button it belongs to (strum family / arp
+   family), the order play takes a full cell, and loop + clear
+   share the last cell at equal widths. Same markup on both
+   boards (reverse lookup and the chord editor). */
+.fbplayrow{ margin-top:5px; }
+.fbpgrid{ display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.fbpgrp{ display:flex; gap:6px; min-width:0; }
+.fbpgrp .btn.small{ flex:none; min-height:34px; padding:4px 10px; font-size:.78em; }
+.fbpgrp .arpsel{ flex:1 1 auto; min-width:0; min-height:34px; padding:4px 6px; font-size:.78em; }
+.fbpgrp .btn.small.grow{ flex:1 1 0; }
+.fbpgrid>.btn.small{ min-height:34px; padding:4px 9px; font-size:.78em; width:100%; }
+/* v3.111: the フィール tab's setting rows — label left, control
+   right, hairline between, in the app's existing card language. */
+.feelrow{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); }
+.feelrow:last-of-type{ border-bottom:none; }
+.feellbl{ font-weight:700; font-size:.92em; }
+.feelgrp{ display:flex; gap:6px; }
+.feelgrp .btn.small{ min-height:34px; min-width:64px; }
+.feelrow .stepper .sv{ min-width:58px; }
 /* v3.98: scroll lock for panels that fit their screen whole
    (fbFitLockApply measures and toggles this at display time). */
 #dcard.fitlock{ overflow-y:hidden; }
@@ -1050,6 +1109,14 @@ h3.subhead:first-child{ margin-top:8px; }
 .dgchip.playing{ box-shadow:0 0 0 2px var(--acc); }
 #rcResult .drilldiag{ cursor:pointer; }
 #rcResult .drilldiag.playing{ box-shadow:0 0 0 2px var(--acc); }
+/* v3.111: the selected chord's detail is one compact row (see
+   renderRevResult) — small diagram, name and notes beside it,
+   everything visible above the bottom nav. */
+#rcResult .rcres{ display:flex; align-items:center; gap:14px; padding-top:8px; }
+#rcResult .rcres .drilldiag{ padding:7px 8px; border-radius:12px; flex:none; }
+#rcResult .rcres-meta{ min-width:0; }
+#rcResult .rcres-name{ font-size:1.45em; font-weight:800; color:var(--acc); line-height:1.15; }
+#rcResult .rcres .fbnotes{ text-align:left; }
 .sheetwrap{ position:absolute; left:14px; right:14px; bottom:77px; overflow-y:auto; border-radius:14px; touch-action:pan-y; }
 .sheetwrap .sheet{ margin-top:0; }
 /* guide page (v3.16): same overlay pattern as the song view, content on the sheet panel */
@@ -1192,12 +1259,14 @@ h3.subhead:first-child{ margin-top:8px; }
   <section class="view on" id="v-rec"></section>
   <section class="view" id="v-art"></section>
   <section class="view" id="v-play"></section>
+  <section class="view" id="v-code"></section>
   <section class="view" id="v-set"></section>
 </main>
 <nav id="nav">
   <button data-v="rec" class="on" onclick="go('rec')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg><span>おすすめ</span></button>
   <button data-v="art" onclick="go('art')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span>図鑑</span></button>
   <button data-v="play" onclick="go('play')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span>弾く</span></button>
+  <button data-v="code" onclick="go('code')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v18M10 3v18M14 3v18M18 3v18M3 8h18M3 13h18M3 18h18"/><circle cx="8" cy="10.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="15.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="16" cy="10.5" r="1.6" fill="currentColor" stroke="none"/></svg><span>コード</span></button>
   <button data-v="set" onclick="go('set')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.2v2.7M12 18.1v2.7M3.2 12h2.7M18.1 12h2.7M5.8 5.8l1.9 1.9M16.3 16.3l1.9 1.9M18.2 5.8l-1.9 1.9M7.7 16.3l-1.9 1.9"/></svg><span>その他</span></button>
 </nav>
 <div id="dsheet" onclick="if(event.target===this) closeDetail()"><div id="dcard"></div></div>
@@ -1208,7 +1277,7 @@ h3.subhead:first-child{ margin-top:8px; }
 
 <script>
 "use strict";
-const APP_VERSION='3.110';
+const APP_VERSION='3.111';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -1487,7 +1556,7 @@ function scoreOf(c, t){
   return Math.round(s/AXES.length*100);
 }
 /* ================= views ================= */
-const VIEW_ORDER=['rec','art','play','set'];
+const VIEW_ORDER=['rec','art','play','code','set'];
 let tabHist=[];
 function go(v, isBack){
   if(v==='lib') v='art'; /* v3.40: マイ記録 merged into 図鑑 — stale state/callers land on art */
@@ -1509,11 +1578,14 @@ function go(v, isBack){
     /* v3.48: stopPlayFx() above unlocked the overlay; restore it for EVERY
        overlay sub-page (chart/rev used to come back unlocked, in flow under
        the frosted app header — blurred head, back button scrolled away).
-       Non-overlay sub-pages (edit/songreq) still hide the header.
-       (v3.57: chart/rev/guide/drill are the コード page now, mode 'code'.) */
-    if(playState.mode==='code' || (playState.mode==='song' && playState.openId)){ lockSongOverlay(); if(typeof scheduleOverlayLayout==='function') scheduleOverlayLayout(); }
+       Non-overlay sub-pages (edit/songreq) still hide the header. */
+    if(playState.mode==='song' && playState.openId){ lockSongOverlay(); if(typeof scheduleOverlayLayout==='function') scheduleOverlayLayout(); }
     else if(typeof setAppHeaderHidden==='function') setAppHeaderHidden(true);
   }
+  /* v3.111: コード is its own main view now (#v-code, the pill right
+     of 弾く) with the same fixed-overlay presentation the code page
+     always had — lock it onto ITS view, never onto #v-play. */
+  if(v==='code' && typeof lockSongOverlay==='function'){ lockSongOverlay($('v-code')); if(typeof scheduleOverlayLayout==='function') scheduleOverlayLayout(); }
   const prev=curView;
   if(v!==prev && !isBack){ tabHist.push(prev); if(tabHist.length>30) tabHist.shift(); }
   curView=v;
@@ -1523,8 +1595,13 @@ function go(v, isBack){
   el.classList.add((isBack || VIEW_ORDER.indexOf(v)<VIEW_ORDER.indexOf(prev))? 'bwd':'fwd');
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
   viewScrollTo(0);
-  if(v==='art'){ loadRequests(); if(typeof wireArtMarquees==='function') wireArtMarquees(); }
+  if(v==='art'){ loadRequests(); if(typeof wireArtMarquees==='function'){ wireArtMarquees(); scheduleArtMarquees(); } }
   if(v==='rec') loadFeed();
+  /* v3.111: the code view renders lazily on first entry and then
+     KEEPS its DOM (board session, drill state) across tab switches,
+     exactly like the other views — and #v-play is never touched by
+     it, so a song being edited there survives the round trip. */
+  if(v==='code'){ const vc=$('v-code'); if(vc && !vc.innerHTML && typeof renderCodePage==='function') renderCodePage(); }
 }
 function backTab(){ if(!tabHist.length) return false; const v=tabHist.pop(); go(v, true); return true; }
 function amLink(c){ return c[8] || ('https://music.apple.com/jp/search?term='+encodeURIComponent(c[2]+' '+c[1])); }
@@ -1555,12 +1632,15 @@ const SCORES={
 };
 function scoresHtml(c){
   const s=SCORES[c[0]]; if(!s) return '';
+  /* v3.111: no 「世論（客観指標）」 label — the sources stand as
+     they are (Pitchfork 9.5, RYM 3.82 when present). Rolling
+     Stone 500 stays OUT of this line (the long-standing rule);
+     a source with no data is not shown. */
   const parts=[];
   if(s.pf) parts.push('Pitchfork <b>'+s.pf+'</b>');
   if(s.rym) parts.push('RYM <b>'+s.rym+'</b>');
-  if(s.rs) parts.push('RS500 <b>#'+s.rs+'</b>');
   if(!parts.length) return '';
-  return '<div class="publine">世論（客観指標）：'+parts.join(' ・ ')+'</div>';
+  return '<div class="publine">'+parts.join(' ・ ')+'</div>';
 }
 function coverHtml(c, cls){
   if(!c[7]) return '';
@@ -1595,7 +1675,9 @@ function axesChips(c){
   return '<div class="axchips">'+pairs.map(p=>'<span class="axchip">'+p[0]+' <b>'+p[1]+'</b></span>').join('')+'</div>';
 }
 let recMode='match', recGenreF='all', recAxis='sen', recSeed=1, recShowCrit=false;
-function buzzKey(c){ const sc=SCORES[c[0]]; if(!sc) return -1; let v=0; if(sc.pf) v+=parseFloat(sc.pf)*10; if(sc.rs) v+=(500-(+sc.rs))/10; return v; }
+/* v3.111: the 世論 sort (buzzKey) is gone with its pill — the
+   sort axes are the user's own only (see the modes list in
+   renderRec). The SCORES data stays for the card display. */
 /* v3.75: おすすめ page carries two pill tabs — 'mine' (the scored
    catalog, unchanged) and 'feed' (the v3.66 Pitchfork × RYM feed,
    moved here from the retired 読む view). The choice persists across
@@ -1620,13 +1702,12 @@ function renderRec(){
   let items=CATALOG.map(c=>({c, s:scoreOf(c,t)}));
   if(recGenreF!=='all') items=items.filter(x=>x.c[4]===recGenreF);
   const axI=AXES.findIndex(a=>a[0]===recAxis);
-  if(recMode==='buzz') items.sort((a,b)=> buzzKey(b.c)-buzzKey(a.c) || b.s-a.s);
-  else if(recMode==='new') items.sort((a,b)=> b.c[3]-a.c[3] || b.s-a.s);
+  if(recMode==='new') items.sort((a,b)=> b.c[3]-a.c[3] || b.s-a.s);
   else if(recMode==='old') items.sort((a,b)=> a.c[3]-b.c[3] || b.s-a.s);
   else if(recMode==='mood') items.sort((a,b)=> b.c[5][axI]-a.c[5][axI] || b.s-a.s);
   else if(recMode==='shuffle'){ let seed=(recSeed*7919)%2147483647; if(seed<=0) seed+=2147483646; const rnd=()=>{ seed=(seed*1103515245+12345)%2147483647; return seed/2147483647; }; for(let i=items.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); const tmp=items[i]; items[i]=items[j]; items[j]=tmp; } }
   else items.sort((a,b)=> b.s-a.s);
-  const modes=[['match','おすすめ順'],['buzz','世論'],['new','新しい順'],['old','古い順'],['mood','気分'],['shuffle','シャッフル']];
+  const modes=[['match','おすすめ順'],['new','新しい順'],['old','古い順'],['mood','気分'],['shuffle','シャッフル']];
   const pool=CATALOG.map(c=>({c, s:scoreOf(c,t)})).sort((a,b)=> b.s-a.s);
   const heroSrc=pool.length? pool : CATALOG.map(c=>({c, s:scoreOf(c,t)})).sort((a,b)=> b.s-a.s);
   const topN=heroSrc.slice(0, Math.min(10, heroSrc.length));
@@ -1770,6 +1851,40 @@ try{
   }
 }catch(e){}
 function artUiSave(){ try{ localStorage.setItem('music.artui.v1', JSON.stringify({sort:artSort, rev:artSortRev, mode:artGridMode, region:artRegion})); }catch(e){} }
+/* v3.111: the list control cluster show/hide, transplanted
+   from the writer-zukan type (toggleUiCluster / syncUiCluster
+   / uiClusterOn, v5.63.1): the search row's chevron hides the
+   whole cluster under it; the state persists across view
+   changes and restarts (the type's per-book key pattern, here
+   the single key music.uicluster.art). Toggling touches
+   nothing else — no re-render, no scroll handling — and every
+   control keeps its state and stays applied while hidden. */
+let artClusterHidden=null;
+function uiClusterOn(){
+  if(artClusterHidden==null){
+    let v=null;
+    try{ v=storeGet('music.uicluster.art'); }catch(e){}
+    artClusterHidden=(v==='1');
+  }
+  return artClusterHidden;
+}
+function syncUiCluster(){
+  const tb=$('artToolbar'); if(!tb) return;
+  const hid=uiClusterOn();
+  tb.classList.toggle('clustoff', hid);
+  const cb=$('tbCollapse');
+  if(cb){
+    cb.setAttribute('aria-label', hid? '操作パネルを出す' : '操作パネルを隠す');
+    cb.setAttribute('aria-pressed', hid? 'true' : 'false');
+    const path=cb.querySelector? cb.querySelector('svg path') : null;
+    if(path) path.setAttribute('d', hid? 'M5 9.5l7 7 7-7' : 'M5 14.5l7-7 7 7');
+  }
+}
+function toggleUiCluster(){
+  artClusterHidden=!uiClusterOn();
+  try{ storeSet('music.uicluster.art', artClusterHidden? '1' : '0'); }catch(e){}
+  syncUiCluster();
+}
 function artRegionOk(a){ return artRegion==='all' || (a[7]||'intl')===artRegion; }
 /* the encyclopedia view's population: every list, facet
    count, ranking base and search on this view reads through
@@ -2031,16 +2146,23 @@ async function sendSearchRequest(){
 }
 function renderArtists(){
   $('v-art').innerHTML='<div class="secttl">アーティスト図鑑</div>'
-   +'<div class="toolbar"><div class="searchrow"><div class="searchwrap">'
+   +'<div class="toolbar" id="artToolbar"><div class="searchrow"><div class="searchwrap">'
    +'<input id="artq" type="search" placeholder="名前・別名・ジャンルで検索" value="'+esc(artQuery)+'" oninput="onArtQueryInput(this)">'
    +'<button id="artqx" class="searchclear'+(artQuery?'':' hidden')+'" type="button" aria-label="検索をクリア" onclick="clearArtQuery()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'
-   +'</div></div>'
+   +'</div>'
+   /* v3.111: the type's collapse chevron at the search row's
+      right end (see the .tbcollapse CSS note). */
+   +'<button class="tbcollapse" id="tbCollapse" onclick="toggleUiCluster()" aria-label="操作パネルを隠す" title="操作パネルを隠す／出す"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 14.5l7-7 7 7"/></svg></button>'
+   +'</div>'
    +'<div class="facetbar" id="artbrowse"></div>'
    +'<div class="facetpanel" id="artfacet"></div>'
    +'<div class="moderow"><div class="modebar" id="artmodes"></div></div>'
-   +'<div class="sortrow" id="artsortrow"><span class="sortseg" id="artsortseg" role="group" aria-label="並び替え"></span><span class="regseg" id="artregseg" role="group" aria-label="表示する地域"></span><span class="listcnt" id="artcnt"></span></div>'
+   +'<div class="sortrow" id="artsortrow"><span class="sortseg" id="artsortseg" role="group" aria-label="並び替え"></span><span class="regseg" id="artregseg" role="group" aria-label="表示する地域"></span></div>'
    +'</div>'
-   +'<div id="artlbl"></div><div id="artsugg"></div><div id="artgrid"></div><div id="artalbums"></div>';
+   /* v3.111: the count on its own line directly above the grid
+      (the type's placement) — out of the sort row. */
+   +'<div id="artlbl"></div><div id="artsugg"></div><div class="listcnt standalone" id="artcnt"></div><div id="artgrid"></div><div id="artalbums"></div>';
+  syncUiCluster();
   refreshArtResults();
   /* v3.50: a re-render (sync completion etc.) must not wipe an open
      artist page — reopen it on the fresh data. */
@@ -2865,6 +2987,11 @@ function artSetTab(t){
   if(w > 0){ if(pg.scrollTo) pg.scrollTo({left: idx * w, behavior: 'auto'}); else pg.scrollLeft = idx * w; }
   artTabHighlight();
   scheduleArtFit();
+  /* v3.111: a panel that becomes visible on a tab switch gets a
+     fresh marquee pass (plus the deferred one) — its below-fold
+     cards may never have had a real measurement (see mqMeasure). */
+  wireArtMarquees();
+  scheduleArtMarquees();
 }
 function placeArtPager(){
   const pg = $('artPager'); if(!pg) return;
@@ -2882,8 +3009,9 @@ function placeArtPager(){
 }
 function wireArtPanelImages(){
   const pg = $('artPager'); if(!pg || !pg.querySelectorAll) return;
-  pg.querySelectorAll('img').forEach(im=>{ if(im && !im.complete && im.addEventListener) im.addEventListener('load', scheduleArtFit); });
+  pg.querySelectorAll('img').forEach(im=>{ if(im && !im.complete && im.addEventListener){ im.addEventListener('load', scheduleArtFit); im.addEventListener('load', scheduleArtMarquees); } });
   wireArtMarquees();
+  scheduleArtMarquees();
 }
 /* v3.106: measure the gallery card titles and arm the marquee
    on the ones that overflow their one line (see the .nmtx CSS).
@@ -2893,20 +3021,66 @@ function wireArtPanelImages(){
    keyframes), and each armed title gets a negative delay from
    the shared 10s epoch, so all marquees on screen share one
    phase — the head hold, the drift and the fade land together,
-   whenever each card happened to be armed. */
-function wireArtMarqueesIn(root){
-  if(!root || !root.querySelectorAll) return;
-  root.querySelectorAll('.nmwrap').forEach(w=>{
-    const tx = w.querySelector? w.querySelector('.nmtx') : null;
-    if(!tx || !tx.classList) return;
-    tx.classList.remove('mq');
-    if(tx.style && tx.style.removeProperty){ tx.style.removeProperty('--mqx'); }
-    const over = (tx.scrollWidth || 0) - (w.clientWidth || 0);
-    if(over > 4 && tx.style && tx.style.setProperty){
-      tx.style.setProperty('--mqx', (-over - 2) + 'px');
+   whenever each card happened to be armed.
+   v3.111: THE FREEZE (the user's report: Geordie Greep's
+   『The New Sound』 sat still in the albums tab while other
+   titles flowed). The albums/photos figures carry
+   content-visibility:auto — a card below the fold has its
+   contents' layout SKIPPED, so a build-time measurement reads
+   width 0, concludes "fits", and leaves the title unarmed; and
+   nothing ever re-measured it when the card scrolled into
+   view, so it stayed frozen for good (which card froze was
+   purely a matter of list position). The wiring is now
+   three-layered: (1) a wrap that cannot be measured yet
+   (clientWidth 0 — skipped or hidden) is handed to an
+   IntersectionObserver and measured the moment it actually
+   renders, (2) deferred passes (scheduleArtMarquees, the
+   marquee twin of scheduleArtFit) re-measure after layout,
+   fonts and images settle, and (3) tab switches force a fresh
+   pass (artSetTab). Non-forced passes never touch an armed
+   title, so a flowing marquee's phase is never disturbed. */
+function mqMeasure(w){
+  const tx = w.querySelector? w.querySelector('.nmtx') : null;
+  if(!tx || !tx.classList) return true;
+  const cw = w.clientWidth || 0;
+  if(!cw) return false;   /* not laid out yet — the observer retries */
+  const over = (tx.scrollWidth || 0) - cw;
+  if(over > 4 && tx.style && tx.style.setProperty){
+    const mqx = (-over - 2) + 'px';
+    if(!tx.classList.contains('mq') || tx.style.getPropertyValue('--mqx') !== mqx){
+      tx.style.setProperty('--mqx', mqx);
       tx.style.animationDelay = (-((Date.now() % 10000) / 1000)).toFixed(3) + 's';
       tx.classList.add('mq');
     }
+  } else {
+    tx.classList.remove('mq');
+    if(tx.style && tx.style.removeProperty) tx.style.removeProperty('--mqx');
+  }
+  return true;
+}
+let mqObserver = null;
+function mqObserve(w){
+  if(typeof IntersectionObserver !== 'function') return;
+  if(!mqObserver){
+    mqObserver = new IntersectionObserver(entries=>{
+      entries.forEach(en=>{
+        if(en.isIntersecting && mqMeasure(en.target)) mqUnobserve(en.target);
+      });
+    }, { rootMargin: '600px 0px' });
+  }
+  try{ mqObserver.observe(w); }catch(e){}
+}
+function mqUnobserve(w){
+  if(mqObserver){ try{ mqObserver.unobserve(w); }catch(e){} }
+}
+function wireArtMarqueesIn(root, force){
+  if(!root || !root.querySelectorAll) return;
+  if(force === undefined) force = true;
+  root.querySelectorAll('.nmwrap').forEach(w=>{
+    const tx = w.querySelector? w.querySelector('.nmtx') : null;
+    if(!tx || !tx.classList) return;
+    if(!force && tx.classList.contains('mq')) return;   /* already flowing — leave its phase alone */
+    if(mqMeasure(w)) mqUnobserve(w); else mqObserve(w);
   });
 }
 /* v3.110: the wiring covers the artist page's pager (albums /
@@ -2919,6 +3093,15 @@ function wireArtMarqueesIn(root){
 function wireArtMarquees(){
   wireArtMarqueesIn($('artPager'));
   wireArtMarqueesIn($('v-art'));
+}
+let mqSchedQueued = false;
+function scheduleArtMarquees(){
+  const run = ()=>{ wireArtMarqueesIn($('artPager'), false); wireArtMarqueesIn($('v-art'), false); };
+  if(window.requestAnimationFrame) requestAnimationFrame(run);
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>run());
+  if(mqSchedQueued) return;
+  mqSchedQueued = true;
+  setTimeout(()=>{ mqSchedQueued = false; run(); }, 420);
 }
 function artSetAlbumSort(mode){
   if(mode !== 'old' && mode !== 'new') return;
@@ -3435,6 +3618,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.111','2026-11-30','まとめて10件。①アルバムタブで長いタイトルが固まって流れなかった問題を修正：画面の外にあるカードは中身の計測が省略されるため、はみ出すタイトルが「収まっている」と誤判定され、二度と流れ始めなかった。カードが実際に表示される瞬間に測り直す仕組みと、表示の切り替え・画像の読み込み後に測り直す経路を追加し、はみ出すタイトルは必ずマーキーで流れるようにした。図鑑グリッドの名前も同じ仕組みで守られる。②譜面のラン（コードの横並び）を本当の意味で固定グリッドに作り直し：1行を正確に4等分し、コードのマスと空タブが完全に同じ幅・同じ高さで並ぶ（編集モードではコードのマス全体に枠が出て、空タブと見た目も揃う）。コードが1個だけの行（イントロ等）もグリッドに入るようになり、マスが欠けることがなくなった。×2等の繰り返しバッジは行の右上に固定され、グリッドの幅を奪ったり外に浮いたりしない。小節行も、空き拍のタブが隣のコードと同じ高さに揃う。③逆引きで候補を選んだ後のコード表示をコンパクトに：大きな図＋名前＋構成音の縦積みをやめ、小さい図の横に名前と構成音を並べた1行のブロックにした。下部のナビに隠れず、構成音まで全部見える。④逆引きと編集ボードの再生ボタン群を整理：全弦／アルペジオはそれぞれのパターン選択と組にして2列に整列し、順番、ループ／クリアも幅を揃えた。逆引きページ全体が1画面で見渡しやすくなった。⑤「デフォルト」のストラムにグルーヴが漏れないようにした：パターンをポケットからデフォルトへ切り替えた直後にループを押すと、デフォルトのはずが揺れたタイミングで回り続ける経路があったので塞いだ。デフォルトは常に拍の真上、素直なダウンストローク。⑥グルーヴは専用の設定タブ「フィール」に分離：コードページのタブに「フィール」を追加し、スウィングのオン／オフと量、後ノリの量を自分で調整できるようにした。初期値は全部ストレート（オフ）。設定は保存され、順番・アルペジオ・ポケットのタイミングにだけ効く。⑦「コード」を独立したメインビューにした：下部ナビで「弾く」の右隣に「コード」のピルを追加（おすすめ／図鑑／弾く／コード／その他の5タブ）。弾くタブ先頭のコードカードは撤去し、弾くは曲リストとリクエストだけになった。これで、曲を編集している最中にコードタブへ調べに行き、戻ってきても編集がそのまま続く（開いている曲・編集モード・編集中の変更・譜面のスクロール位置はタブ切り替えで壊れない）。更新時の場所復元も新しいビュー構成に合わせた。⑧曲リストのカードから「編集」「削除」ボタンを外した：カードはタップで開くだけの形に揃い、収録曲のカードと見た目の差がなくなった。曲自体の編集・削除は曲ページの「設定」の中に残してある（譜面の編集は今までどおり鉛筆の編集モード）。⑨図鑑のツールバーを作家図鑑アプリと完全に同じ配置・仕組みに統一：検索行の右端に丸い矢印ボタン（∧）を追加し、タップでファセット・大きさ・並び替え・地域の操作パネル一式をまとめて隠せるようにした（状態は保存され、隠れている間も絞り込みは効いたまま）。件数（27名など）は並び替え行の中から、グリッドの直上・右寄せの独立した位置へ移した。⑩おすすめの並び替えから「世論」を外した（並び替えはおすすめ順／新しい順／古い順／気分／シャッフルの自分の軸だけ）。カードの出典表示も整理：「世論（客観指標）」というラベルをやめ、Pitchfork 9.5 のように出典そのままで出す（RYM のデータがある盤は併記）。Rolling Stone 500 は従来どおり出典表示に出さない。'],
  ['3.110','2026-11-30','まとめて5件。①ドラッグのドロップ先がずれる問題を修正：編集モードでコードをドラッグしている途中に画面がスクロールすると、ドロップ先のマーカーが実際のスロットから外れて表示されていた。候補の位置を「基準の要素」から毎回測り直す方式に変え、スクロールしてもマーカーとスロットが常に本物の位置に重なるようにした。②編集モードのラン（コードの横並び）を固定幅の4スロットに：1行を4等分した幅はコードの有無・個数で一切変わらず、空いているスロットは空タブとして全部表示される（タップで挿入、ドラッグの落下先にもなる）。小節行も同じ考え方で、1小節＝4拍の枠を全部表示し、空き拍は空タブにした。あわせてラン末尾の＋タブが小さく浮いて見えた問題も、タブをコードチップと同じ高さ・幅に揃えて解消。③曲ページ上部のダイアトニック表示を作り替え：テキストのチップをやめ、各コードを小さなコード図（横向きダイアグラム）で描き、真下にコード名と度数を置いた。7つが一列に、画面の横幅ぴったりに収まる大きさで並ぶ。タップするとその運指の音が鳴る。④アーティスト詳細のアルバムで、「必聴」バッジをタイトルの横からジャケット画像の右上コーナーへ移動（重ね表示）。タイトルがバッジの下に隠れることもなくなった。⑤長いタイトルのマーキー（横流れ）を作り直し：冒頭で1秒以上しっかり止まってから、ゆっくり流れて末尾を全部見せ、少し止まって、フェードで冒頭に戻るサイクルにした（カクッとしたジャンプはしない）。同じ画面のマーキーは全部、開始のタイミングを揃えて同じリズムで動く。はみ出さないタイトルは今までどおり静止。⑥図鑑グリッドのアーティスト名も、アルバムタイトルと同じ扱いに：名前は常に1行（折り返してカードの高さがバラバラになるのを解消）。はみ出す長い名前だけ、⑤と同じサイクルのマーキーで流れる。全グリッドモード共通。⑦図鑑に地域タブ（世界／日本／海外）を追加。作家図鑑の地域セグメントと同じ作りで、一覧・ジャンル／年代／関連の母数・検索の全部に効く。選択は保持される。⑧ジャンル／年代／関連のファセットは、開いているものをもう一度押すと閉じて素の一覧に戻る（選択も解除）。⑨「確認した」を版ごとに効くようにした：押した版だけが確認済みになる（前は1つ押すとそれ以前が全部確認済みになった）。通知も同じく1件ごと：カードを開くとその1件だけ既読になる。全件まとめて確認済みにできるのは、「通知」「更新履歴」のピルを2回続けて押した時だけ（ページを開いただけでは何も既読にならないよう、開いた瞬間に進んでいた内部の目印も撤去）。⑩自動スクロールの速度バーを5段階の切り替え式にした（遅い／やや遅い／普通／やや速い／速い）。一番速い段でも前の最大よりはっきり遅く、真ん中の「普通」は今までのデフォルトと同じ速さ。'],
  ['3.109','2026-11-30','図鑑まわりを3点。①「関連」の中身は、まだ図鑑に追加していない名前だけに（登録済みは「アーティスト」の一覧にいるので出さない）。並びは多くのアーティストから挙げられている順のまま、表示はカード式をやめて、アーティストのページの中にある関連チップと同じ名前だけのチップにした（タップで追加リクエスト、長押しで♫、リクエスト済みは「順番待ち」表示）。②ジャンルと年代の中身を英語表記に：ジャンルは Art Rock / Alternative のような英語名、年代は 90s / 00s の形にした。③図鑑のツールバー周りの余白を詰めた（絞り込みチップとバーの高さ・間隔を圧縮）。'],
  ['3.108','2026-11-30','図鑑の入口タブの並びを変更：「関連」を一番右へ（アーティスト／ジャンル／年代／関連）。'],
@@ -4591,7 +4775,6 @@ function builtinAligned(song){
 function renderPlay(){
   const el=$('v-play'); if(!el) return;
   if(playState.mode==='song' && playState.openId){ renderSong(); return; }
-  if(playState.mode==='code'){ renderCodePage(); return; }
   unlockSongOverlay();
   /* v3.48: edit/songreq render in flow (no fixed overlay), but the
      frosted app header must not sit over them either. (v3.57: drill moved
@@ -4601,7 +4784,8 @@ function renderPlay(){
   if(playState.mode==='songreq'){ renderSongRequest(); return; }
   playState.mode='list';
   let h='<div class="secttl">弾く</div>';
-  h+='<div class="card songcard" onclick="openCode()"><div class="atitle">コード</div><div class="gsub">コード表 ・ 逆引き ・ コードの見つけ方 ・ コード練習</div></div>';
+  /* v3.111: the コード card is gone (コード is a main view now,
+     the nav pill right of 弾く) — the list is songs + request. */
   h+='<div class="btnrow" style="margin-bottom:12px"><button class="btn primary small" onclick="openSongRequest()">＋ 曲をリクエスト</button></div>';
   const songs=allPlaySongs();
   if(!songs.length) h+='<div class="libempty">まだ曲がありません。</div>';
@@ -4611,7 +4795,11 @@ function renderPlay(){
     h+='<div class="card songcard" onclick="openPlaySong(\''+s.id+'\')"><div class="atitle">'+esc(s.title||'無題')+(s.builtin?' <span class="reqst done">収録曲</span>':'')+(hasAligned?' <span class="reqst done">歌詞つき</span>':'')+'</div>'
       +'<div class="aartist">'+esc(s.artist||'')+'</div>'
       +'<div class="ameta">BPM '+(s.bpm||'-')+' ・ キー '+esc(s.key||'-')+' ・ カポ '+(s.capo||0)+'</div>'
-      +(!s.builtin? '<div class="songops"><button onclick="event.stopPropagation();playEditSong(\''+s.id+'\')">編集</button><button onclick="event.stopPropagation();playDeleteSong(\''+s.id+'\')">削除</button></div>' : '')
+      /* v3.111: no 編集/削除 on list cards (the user's word:
+         not here) — the card is tap-to-open only, identical in
+         shape to a built-in song's card. Editing and deleting
+         live on the song page: the pencil edit mode for the
+         sheet, and the 設定 popup for the song itself. */
       +'</div>';
   });
   el.innerHTML=h;
@@ -4633,13 +4821,24 @@ function backToPlayList(){ stopPlayFx(); if(typeof fbStopPlayback==='function') 
    reverse-lookup body into the コードの見つけ方 tab, next to the
    割り出し方 sections. */
 let codeTab='chart';
-const CODE_TABS=[['chart','コード表'],['rev','逆引き'],['howto','コードの見つけ方'],['drill','コード練習']];
+/* v3.111: a fifth pill — フィール, the feel (groove) settings.
+   The swing / layback that used to be baked into the sequence
+   grid are the user's to set there; out of the box they are
+   OFF (fully straight). See feelCfg / fbSlotTime. */
+const CODE_TABS=[['chart','コード表'],['rev','逆引き'],['howto','コードの見つけ方'],['drill','コード練習'],['feel','フィール']];
+/* v3.111: コード is a main view (its own #v-code section, the
+   nav pill right of 弾く). Entering it never touches #v-play:
+   a song open there — edit mode, unsaved changes, sheet scroll
+   and all — survives the round trip untouched, which is the
+   point of the split (look a chord up mid-edit, come back,
+   keep editing). The view keeps its DOM between visits; this
+   entry point just selects the pill and renders. */
 function openCode(tab){
-  stopPlayFx();
-  codeTab=CODE_TABS.some(t=>t[0]===tab)? tab : 'chart';
-  playState.mode='code';
-  if(codeTab==='rev') fbSessions.rc=fbNewSession(true);
-  renderPlay(); viewScrollTo(0);
+  if(CODE_TABS.some(t=>t[0]===tab)) codeTab=tab;
+  if(codeTab==='rev' && !fbSessions.rc) fbSessions.rc=fbNewSession(true);
+  go('code');
+  renderCodePage();
+  viewScrollTo(0);
 }
 function codeSetTab(tab){
   if(!CODE_TABS.some(t=>t[0]===tab) || tab===codeTab) return;
@@ -4650,15 +4849,18 @@ function codeSetTab(tab){
 }
 function layoutCodeWrap(){
   const wrap=$('codeWrap'); if(!wrap) return;
-  const vp=$('v-play'), head=document.querySelector('.songhead');
+  /* v3.111: measured inside #v-code — the song page has a
+     .songhead of its own in #v-play, and a global query would
+     find that one first. */
+  const vp=$('v-code'), head=vp? vp.querySelector('.songhead') : null;
   if(!vp || !head){ wrap.style.top='120px'; return; }
   const vr=vp.getBoundingClientRect(), hr=head.getBoundingClientRect();
   /* clamp as in layoutSheetWrap — never above head height + 6px. */
   wrap.style.top=Math.max(Math.round(hr.bottom - vr.top + 6), (head.offsetTop||0) + (head.offsetHeight||0) + 6)+'px';
 }
 function renderCodePage(){
-  const el=$('v-play'); if(!el) return;
-  lockSongOverlay();
+  const el=$('v-code'); if(!el) return;
+  lockSongOverlay($('v-code'));
   /* v3.97: leaving the reverse tab stops its board playback —
      a loop must never keep sounding with no stop button on
      screen. */
@@ -4669,7 +4871,10 @@ function renderCodePage(){
   progStop();
   if(codeTab==='rev' && !fbSessions.rc) fbSessions.rc=fbNewSession(true);
   let h='<div class="songroot">';
-  h+='<div class="songhead"><div class="stitle-row"><button class="ppill pback" onclick="backToPlayList()">← 一覧</button>'
+  /* v3.111: a main view has nothing behind it to go back to —
+     the old ← 一覧 pill (back to the 弾く list) is gone; the
+     bottom nav is how you leave. */
+  h+='<div class="songhead"><div class="stitle-row">'
     +'<div class="stitle-main"><span class="stitle">コード</span></div></div>'
     +'<div class="codetabs" role="tablist">'+CODE_TABS.map(t=>'<button role="tab" class="'+(codeTab===t[0]? 'on' : '')+'" onclick="codeSetTab(\''+t[0]+'\')">'+t[1]+'</button>').join('')+'</div></div>';
   h+='<div class="guidewrap'+(codeTab==='rev'? ' fbstable-wrap' : '')+'" id="codeWrap">';
@@ -4677,12 +4882,43 @@ function renderCodePage(){
   else if(codeTab==='rev') h+=revPanelHTML();
   else if(codeTab==='howto') h+=howtoPanelHTML();
   else if(codeTab==='drill') h+=drillPanelHTML();
+  else if(codeTab==='feel') h+=feelPanelHTML();
   h+='</div></div>';
   el.innerHTML=h;
   if(codeTab==='chart') renderChartGrid();
   else if(codeTab==='rev'){ fbRender('rc'); renderRevResult(); }
   if(window.requestAnimationFrame) requestAnimationFrame(()=>{ layoutCodeWrap(); fbFitLockApply(); }); else { layoutCodeWrap(); fbFitLockApply(); }
   scheduleOverlayLayout();
+}
+/* フィール tab (v3.111): the groove settings. Swing (on/off +
+   amount) and layback are the parameters that used to be baked
+   into the sequence grid; they live here now, start fully
+   straight (OFF / 0ms), persist across launches, and are read
+   live by fbSlotTime — a change lands on the next bar of a
+   playing 順番 / アルペジオ / ポケット. The strum family
+   never reads them: デフォルト is always on the beat. The
+   controls are the app's own (.btn.small toggles, .stepper). */
+function feelPanelHTML(){
+  const sw=feelCfg.swingOn;
+  return '<div class="card feelcard">'
+    +'<div class="feelrow"><span class="feellbl">スウィング</span><span class="feelgrp"><button class="btn small'+(sw? '' : ' on')+'" id="feelSwOff" onclick="feelSetSwing(false)">オフ</button><button class="btn small'+(sw? ' on' : '')+'" id="feelSwOn" onclick="feelSetSwing(true)">オン</button></span></div>'
+    +'<div class="feelrow"><span class="feellbl">スウィング量</span><span class="stepper"><button onclick="feelStep(\'swing\',-5)" aria-label="スウィング量を減らす">−</button><span class="sv" id="feelSwingVal">'+feelCfg.swing+'%</span><button onclick="feelStep(\'swing\',5)" aria-label="スウィング量を増やす">＋</button></span></div>'
+    +'<div class="feelrow"><span class="feellbl">後ノリ</span><span class="stepper"><button onclick="feelStep(\'layback\',-5)" aria-label="後ノリを減らす">−</button><span class="sv" id="feelLayVal">'+feelCfg.layback+'ms</span><button onclick="feelStep(\'layback\',5)" aria-label="後ノリを増やす">＋</button></span></div>'
+    +'<div class="gnote" style="margin-top:8px">順番・アルペジオ・ポケットのタイミングに効きます。ストラム系（デフォルトなど）は常にストレートです。</div>'
+    +'</div>';
+}
+function feelSetSwing(on){
+  feelCfg.swingOn=!!on; feelSave();
+  const b0=$('feelSwOff'), b1=$('feelSwOn');
+  if(b0) b0.classList.toggle('on', !feelCfg.swingOn);
+  if(b1) b1.classList.toggle('on', feelCfg.swingOn);
+}
+function feelStep(k, d){
+  if(k==='swing') feelCfg.swing=Math.min(75, Math.max(50, feelCfg.swing+d));
+  else feelCfg.layback=Math.min(30, Math.max(0, feelCfg.layback+d));
+  feelSave();
+  const sv=$('feelSwingVal'); if(sv) sv.textContent=feelCfg.swing+'%';
+  const lv=$('feelLayVal'); if(lv) lv.textContent=feelCfg.layback+'ms';
 }
 /* コード表 tab: the old chart page body (root chips + legend + grid). */
 function chartPanelHTML(){
@@ -4702,7 +4938,7 @@ function revPanelHTML(){
   /* v3.97: the reverse board gets the editor board's full play
      row — it was silent before; by the user's direction it plays
      now, loop toggle included, same rules on both boards. */
-  h+='<div class="fbplayrow"><button class="btn small" onclick="fbPlayAll(\'rc\')">全弦</button><select class="arpsel" id="rcStrumSel" onchange="fbStrumSelect(\'rc\', this.value)" aria-label="ストラムのパターン">'+fbStrumOptions('rc')+'</select><button class="btn small" onclick="fbPlayOrder(\'rc\')">順番</button><button class="btn small" onclick="fbPlayArp(\'rc\')">アルペジオ</button><select class="arpsel" id="rcArpSel" onchange="fbArpSelect(\'rc\', this.value)" aria-label="アルペジオのパターン">'+FB_ARP_PATTERNS.map(p=>'<option value="'+esc(p.name)+'"'+(p.name===fbPbState.rc.pat? ' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select><button class="btn small'+(fbPbState.rc.loop? ' on':'')+'" id="rcLoopBtn" onclick="fbToggleLoop(\'rc\')">ループ</button><button class="btn small" onclick="fbClear(\'rc\')">クリア</button></div>';
+  h+='<div class="fbplayrow"><div class="fbpgrid"><div class="fbpgrp"><button class="btn small" onclick="fbPlayAll(\'rc\')">全弦</button><select class="arpsel" id="rcStrumSel" onchange="fbStrumSelect(\'rc\', this.value)" aria-label="ストラムのパターン">'+fbStrumOptions('rc')+'</select></div><div class="fbpgrp"><button class="btn small" onclick="fbPlayArp(\'rc\')">アルペジオ</button><select class="arpsel" id="rcArpSel" onchange="fbArpSelect(\'rc\', this.value)" aria-label="アルペジオのパターン">'+FB_ARP_PATTERNS.map(p=>'<option value="'+esc(p.name)+'"'+(p.name===fbPbState.rc.pat? ' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select></div><button class="btn small" onclick="fbPlayOrder(\'rc\')">順番</button><div class="fbpgrp"><button class="btn small grow'+(fbPbState.rc.loop? ' on':'')+'" id="rcLoopBtn" onclick="fbToggleLoop(\'rc\')">ループ</button><button class="btn small grow" onclick="fbClear(\'rc\')">クリア</button></div></div></div>';
   h+='<div id="rcResult"></div>';  return h;
 }
 /* コードの見つけ方 tab: the old コード進行の割り出し方 page body, plus the
@@ -4883,11 +5119,17 @@ function renderRevResult(){
   const sess=fbSessions.rc;
   if(!sess || !sess.sel){ box.innerHTML=''; if(scrollSnap) fbRestoreScroll(scrollSnap); fbFitLockApply(); return; }
   const notes=chordNotesOf(sess.sel);
-  box.innerHTML='<div style="display:flex;flex-direction:column;align-items:center;padding-top:8px">'
-    +'<div class="drilldiag" onclick="playChartFingering(getFingering(sess.sel),this)">'+diagramSVG(sess.sel,{scale:3})+'</div>'
-    +'<div class="drillname">'+esc(sess.sel)+'</div>'
-    +(notes.length? '<div class="fbnotes" style="text-align:center">構成音：<b>'+notes.join('・')+'</b></div>':'')
-    +'</div>';
+  /* v3.111: compact — the v3.110 block stacked a scale:3 diagram,
+     a 2.3em name and the notes vertically (~250px), which pushed
+     the notes under the bottom pill nav where they could not be
+     read. Diagram, name and notes now sit in ONE short row: the
+     diagram at the sheet chips' own size, the name and notes
+     beside it. The diagram still plays on tap. */
+  box.innerHTML='<div class="rcres">'
+    +'<div class="drilldiag" onclick="playChartFingering(getFingering(sess.sel),this)">'+diagramSVG(sess.sel,{w:84})+'</div>'
+    +'<div class="rcres-meta"><div class="rcres-name">'+esc(sess.sel)+'</div>'
+    +(notes.length? '<div class="fbnotes">構成音：<b>'+notes.join('・')+'</b></div>':'')
+    +'</div></div>';
   if(scrollSnap) fbRestoreScroll(scrollSnap);
   fbFitLockApply();
 }
@@ -5203,7 +5445,7 @@ function chartResyncSchedulers(){
   const now=chartAC.currentTime;
   if(typeof fbSeqBoard!=='undefined' && fbSeqBoard){
     const s=(typeof fbSeqSlot!=='undefined')? fbSeqSlot : 0;
-    const off=(Math.floor(s/2)*FB_SLOT*2) + ((s%2)? FB_SLOT*2*FB_SWING : 0) + FB_POCKET;
+    const off=fbSlotTime(0, s);
     fbSeqBarT=now+0.05-off;
   }
   if(typeof fbLoopBoard!=='undefined' && fbLoopBoard) fbLoopNextT=now+0.05;
@@ -5555,8 +5797,15 @@ function playSaveLyrics(){
   data.songMeta[song.id]=Object.assign({}, cur, {lyrics:lyrics, u:Date.now()});
   saveLocal(); closeDetail(); renderSong();
 }
-function lockSongOverlay(){
-  const el=$('v-play'); if(!el) return;
+/* v3.111: the overlay lock takes its view — the song page locks
+   #v-play (the default every existing caller means), the code
+   view locks #v-code. Locking the WRONG view would force a
+   hidden section to display:block over the screen (the
+   .songmode rule outranks .view's display:none), so the code
+   view's call sites pass their element explicitly. Unlocking
+   clears both. */
+function lockSongOverlay(el){
+  el=el||$('v-play'); if(!el) return;
   el.classList.add('songmode');
   document.documentElement.classList.add('songlock');
   if(document.body) document.body.classList.add('songlock');
@@ -5564,6 +5813,7 @@ function lockSongOverlay(){
 }
 function unlockSongOverlay(){
   const el=$('v-play'); if(el) el.classList.remove('songmode');
+  const ec=$('v-code'); if(ec) ec.classList.remove('songmode');
   document.documentElement.classList.remove('songlock');
   if(document.body) document.body.classList.remove('songlock');
   setAppHeaderHidden(false);
@@ -5576,7 +5826,7 @@ function setAppHeaderHidden(on){
   if(!document.body) return;
   document.body.classList.toggle('subpage', !!on);
 }
-function layoutSongOverlay(){ if(typeof playState==='undefined') return; if(playState.mode==='song' && playState.openId){ lockSongOverlay(); layoutSheetWrap(); } else if(playState.mode==='code'){ lockSongOverlay(); layoutCodeWrap(); } }
+function layoutSongOverlay(){ if(typeof playState==='undefined') return; if(playState.mode==='song' && playState.openId){ lockSongOverlay(); layoutSheetWrap(); } else if(typeof curView!=='undefined' && curView==='code'){ lockSongOverlay($('v-code')); layoutCodeWrap(); } }
 /* v3.48: sub-page scroller tops are measured from .songhead rects, which are
    stale mid-slide (the .view animation runs .28s) and before the head's flex
    rows settle. Re-measure immediately, on the next frame, when the view's
@@ -5828,6 +6078,11 @@ function renderSong(){
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">かんたん</span><button class="ppill'+(playState.easy?' on':'')+'" onclick="playToggleEasy()">かんたん</button></div>'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">原曲キー</span><button class="ppill" onclick="playOpenKeyPicker()">'+esc(song.key||'-')+'</button></div>'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">Apple Music</span><a class="ppill ambtn" href="'+esc(playAmUrl(song))+'" target="_blank" rel="noopener" aria-label="Apple Musicで開く">♫</a></div>'
+    /* v3.111: an own song's 編集 / 削除 live here now — they
+       left the list cards (see renderPlay), and the song page
+       is where they belong. */
+    +(!song.builtin? '<div class="ctlpop-row"><span class="ctlpop-lbl">曲の編集</span><button class="ppill" onclick="playEditSong(\''+song.id+'\')">編集</button></div>'
+      +'<div class="ctlpop-row"><span class="ctlpop-lbl">曲の削除</span><button class="ppill" onclick="playDeleteSong(\''+song.id+'\')">削除</button></div>' : '')
     +'</div>';
   h+='</div>';
   el.innerHTML=h;
@@ -6112,10 +6367,13 @@ function startLyricInlineEdit(si, li, e){
   const firstChordIdx=segs.findIndex(sg=>!!sg.chord);
   let h='';
   if(firstChordIdx>=0){
-    h+='<span class="segrun">';
-    for(let k=0;k<n;k++){ if(segs[k].chord) h+=segHTML(si, li, k, segs[k], true, k===firstChordIdx? firstChordIdx : null); }
+    /* v3.111: built by runChunkHTML like every other run row —
+       the hand-rolled copy here put all chords in one unchunked
+       row with no padding tabs, outside the fixed grid. The ×N
+       badge rides the line's corner (.segtail), not the grid. */
+    const idxs=[]; for(let k=0;k<n;k++){ if(segs[k].chord) idxs.push(k); }
+    h+=runChunkHTML(si, li, idxs, segs, firstChordIdx);
     if(ln.repeat) h+='<span class="segtail"><span class="segtail-top"><span class="repbadge">×'+ln.repeat+'</span></span></span>';
-    h+='</span>';
   }
   h+='<span class="seg-lyr segrun-lyr lyredit" id="lyrEditEl" contenteditable="true" spellcheck="false">'+esc(text)+'</span>';
   lineEl.innerHTML=h;
@@ -6331,13 +6589,15 @@ let insMarkCtx=null;
    row drops at the head of the next. Chunking is presentation-only
    and shared by view and edit mode, like every run rule here. */
 const RUN_ROW_MAX=4;
-function runChunkHTML(si, li, idxs, segs, firstChordIdx, extra){
+/* v3.111: the ×N tail is NOT part of the grid any more — the
+   caller appends it to the line itself, where .segtail pins it
+   to the line's corner. A run row is exactly four slots, always. */
+function runChunkHTML(si, li, idxs, segs, firstChordIdx){
   let out='';
   for(let s=0;s<idxs.length;s+=RUN_ROW_MAX){
     if(s>0) out+='<span class="runbreak"></span>';
     const chunk=idxs.slice(s, s+RUN_ROW_MAX);
-    const isLast=(s+RUN_ROW_MAX>=idxs.length);
-    out+='<span class="segrun'+((isLast && extra)? ' hastail':'')+'">';
+    out+='<span class="segrun">';
     chunk.forEach(k=>{ out+=segHTML(si, li, k, segs[k], true, k===firstChordIdx? firstChordIdx : null); });
     /* v3.110: pad the row out to the full four slots with empty
        tabs — every slot of the fixed grid is drawn, chord or
@@ -6350,7 +6610,6 @@ function runChunkHTML(si, li, idxs, segs, firstChordIdx, extra){
        the .insbtn gate hides them and the chords keep their
        cells, so the row's geometry is the same in both modes. */
     for(let p=chunk.length;p<RUN_ROW_MAX;p++) out+=runSlotHTML(si, li, chunk[chunk.length-1]+1);
-    if(isLast && extra) out+=extra;
     out+='</span>';
   }
   return out;
@@ -6432,16 +6691,22 @@ function lyrLineHTML(si, li, segs, ln){
       a=b;
     }else a++;
   }
-  if(hasRun){
-    /* v3.104: the band is built by runChunkHTML (rows of 4); the
-       ×N tail rides inside the LAST chunk, after its last unit.
-       v3.110: the separate line-end slot is gone — the last
-       chunk's padding tabs are addressed at the very position
-       it offered (just past the last unit), and the tail gets
-       the grid's auto column (.hastail) instead of a slot. */
+  /* v3.111: a line whose segments are ALL chords takes the
+     two-band grid too, even when it holds a single chord — the
+     classic per-segment path left a lone chord (the intro's Bm,
+     Aメロ's [Bmaj7]君は何してる？) outside the grid entirely,
+     so its row never quartered and its slots never drew. The
+     spec is unconditional: a chord row is a fixed four-slot
+     grid, one chord per slot, empty slots as tabs. */
+  const allChords=(n>0 && segs.every(sg=>!!sg.chord));
+  if(hasRun || allChords){
+    /* v3.104: the band is built by runChunkHTML (rows of 4).
+       v3.111: the ×N tail is appended to the LINE, not the grid —
+       .segtail pins it to the line's top-right corner, so it can
+       never widen a row or float outside the grid's right edge. */
     const idxs=[]; for(let k=0;k<n;k++){ if(segs[k].chord) idxs.push(k); }
-    const extra=tailHTML;
-    lh+=runChunkHTML(si, li, idxs, segs, firstChordIdx, extra);
+    lh+=runChunkHTML(si, li, idxs, segs, firstChordIdx);
+    if(tailHTML) lh+=tailHTML;
     if(lineText.trim()) lh+='<span class="seg-lyr segrun-lyr" onclick="playEditLyric(event,'+si+','+li+')">'+esc(lineText)+'</span>';
     lh+='</div>';
     return lh;
@@ -6463,7 +6728,7 @@ function lyrLineHTML(si, li, segs, ln){
         /* v3.104: runs are chunked into rows of 4 (runChunkHTML). */
         const ridx=[]; for(let k=i;k<end;k++) ridx.push(k);
         pendRunIdxs=ridx;
-        pendRun=runChunkHTML(si, li, ridx, segs, firstChordIdx, '');
+        pendRun=runChunkHTML(si, li, ridx, segs, firstChordIdx);
         /* v3.41: the run's lyric is a sibling block after the row, never
            inside a unit — see the comment above. */
         const runText=String(segs[end-1].text||'');
@@ -6479,13 +6744,16 @@ function lyrLineHTML(si, li, segs, ln){
      chord-less line keeps its head slot instead).
      v3.110: when the line ends in a run, the end slot is dropped
      (the run's padding tabs cover its position) and the run is
-     rebuilt with the ×N tail as its grid extra, so the tail
-     takes the auto column right of the last chord; the run's
-     lyric block still follows the row. A line that does not end
-     in a run keeps the inline end slot, as before. */
+     rebuilt without it; the run's lyric block still follows the
+     row. A line that does not end in a run keeps the inline end
+     slot, as before.
+     v3.111: the ×N tail is appended after the rebuilt run, as a
+     child of the line — .segtail pins it to the line's corner,
+     outside the grid (see runChunkHTML). */
   const endSlot=(firstChordIdx>=0)? lineEndSlotHTML(si, li, n) : '';
   if(pendRun){
-    lh+=runChunkHTML(si, li, pendRunIdxs, segs, firstChordIdx, tailHTML);
+    lh+=runChunkHTML(si, li, pendRunIdxs, segs, firstChordIdx);
+    if(tailHTML) lh+=tailHTML;
   }else{
     lh+=endSlot;
     if(tailHTML) lh+=tailHTML;
@@ -6958,21 +7226,37 @@ function fbFitLockApply(){
   }
 }
 /* v3.99: the pocket grid for 順番 / アルペジオ. One 8th note
-   at BPM 112; each pair of 8ths swings 60:40 (the off-beat
-   sits late, so consecutive gaps alternate long / short); the
-   whole stream is laid back a fixed 15ms behind the beat —
-   a deliberate, deterministic micro-timing, never random
-   jitter. Per-string gains keep the bass side round and
+   at BPM 112. Per-string gains keep the bass side round and
    strong and the inner strings back, and the sequence's first
-   note takes a light accent on top. */
+   note takes a light accent on top.
+   v3.111: the FEEL (swing ratio + layback) is a user setting
+   now, not a baked-in default — the フィール tab on the code
+   page edits feelCfg (persisted), and fbSlotTime is the ONLY
+   place the feel touches timing. Out of the box everything
+   is straight: swing OFF, layback 0ms, so every slot lands
+   exactly on the grid. The strum family (fbStrumTick) never
+   read this grid and stays straight whatever the setting —
+   the デフォルト pattern is always a plain on-the-beat
+   downstroke, as specified. */
 const FB_GRID_BPM=112;
 const FB_SLOT=60/FB_GRID_BPM/2;   /* one 8th note ≈ 0.268s */
-const FB_SWING=0.6;               /* on-beat share of an 8th pair */
-const FB_POCKET=0.015;            /* behind-the-beat layback (s) */
+const LS_FEEL='music.feel.v1';
+let feelCfg={ swingOn:false, swing:60, layback:0 };
+try{
+  const f=JSON.parse(storeGet(LS_FEEL)||'null');
+  if(f){
+    if(typeof f.swingOn==='boolean') feelCfg.swingOn=f.swingOn;
+    if(f.swing>=50 && f.swing<=75) feelCfg.swing=f.swing|0;
+    if(f.layback>=0 && f.layback<=30) feelCfg.layback=f.layback|0;
+  }
+}catch(e){}
+function feelSave(){ try{ storeSet(LS_FEEL, JSON.stringify(feelCfg)); }catch(e){} }
 const FB_STR_GAIN=[1, 0.95, 0.78, 0.72, 0.82, 0.88];  /* board index 0 = 6th string */
 function fbSlotTime(barT, s){
   const pair=Math.floor(s/2);
-  return barT + pair*FB_SLOT*2 + ((s%2)? FB_SLOT*2*FB_SWING : 0) + FB_POCKET;
+  let t=barT + pair*FB_SLOT*2 + feelCfg.layback/1000;
+  if(s%2) t += FB_SLOT*2*(feelCfg.swingOn? feelCfg.swing/100 : 0.5);
+  return t;
 }
 function fbSeqGain(strIdx, first){ return (FB_STR_GAIN[strIdx]||0.85) * (first? 1 : 0.92); }
 /* The sequences as [{midi, gain}] in play order: 順番 walks
@@ -7126,7 +7410,14 @@ function fbToggleLoop(id){
   if(st.loop){
     const mode=st.mode||'all';
     if(fbSeqBoard===id && fbSeqKind===mode){ fbSeqLoop=true; fbSeqBarLen=Math.max(8, fbSeqOrder.length); return; }
-    if(fbSeqBoard===id && mode==='all' && fbSeqKind==='strum'){ fbSeqLoop=true; return; }
+    /* v3.111: the strum-kind adoption must check the CURRENT
+       pattern, not the one the session started with — a ポケット
+       one-shot adopted after the select was switched to
+       デフォルト would keep looping デフォルト on the feel
+       grid (fbSlotTime) until the bar boundary. With the check,
+       it falls through to the fresh start below, which routes
+       by the current pattern: straight family, on the beat. */
+    if(fbSeqBoard===id && mode==='all' && fbSeqKind==='strum' && fbSpatIsPocket(id)){ fbSeqLoop=true; return; }
     if(fbLoopBoard===id && fbLoopKind==='strum' && mode==='all' && !fbSpatIsPocket(id)){ fbStrumRun=true; return; }
     if(!fbSessions[id] || !fbBoardMidis(id).length) return; /* armed only */
     fbStopSchedulers();
@@ -7533,7 +7824,7 @@ function openChordEditor(ctx){
     +'<div id="ceBoard"></div><div class="fbnotes" id="ceNotes"></div><div class="fbcands" id="ceCands"></div>'
     +'<div class="fbsel" id="ceSel"></div>'
     +'<div class="note" id="ceBoardErr" style="color:#e5484d;visibility:hidden;margin-top:2px;height:15px;line-height:15px;overflow:hidden">候補からコードを選ぶか、下の欄に名前を付けてください</div>'
-    +'<div class="fbplayrow"><button class="btn small" onclick="fbPlayAll(\'ce\')">全弦</button><select class="arpsel" id="ceStrumSel" onchange="fbStrumSelect(\'ce\', this.value)" aria-label="ストラムのパターン">'+fbStrumOptions('ce')+'</select><button class="btn small" onclick="fbPlayOrder(\'ce\')">順番</button><button class="btn small" onclick="fbPlayArp(\'ce\')">アルペジオ</button><select class="arpsel" id="ceArpSel" onchange="fbArpSelect(\'ce\', this.value)" aria-label="アルペジオのパターン">'+FB_ARP_PATTERNS.map(p=>'<option value="'+esc(p.name)+'"'+(p.name===fbPbState.ce.pat? ' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select><button class="btn small'+(fbPbState.ce.loop? ' on':'')+'" id="ceLoopBtn" onclick="fbToggleLoop(\'ce\')">ループ</button><button class="btn small" onclick="fbClear(\'ce\')">クリア</button></div>'
+    +'<div class="fbplayrow"><div class="fbpgrid"><div class="fbpgrp"><button class="btn small" onclick="fbPlayAll(\'ce\')">全弦</button><select class="arpsel" id="ceStrumSel" onchange="fbStrumSelect(\'ce\', this.value)" aria-label="ストラムのパターン">'+fbStrumOptions('ce')+'</select></div><div class="fbpgrp"><button class="btn small" onclick="fbPlayArp(\'ce\')">アルペジオ</button><select class="arpsel" id="ceArpSel" onchange="fbArpSelect(\'ce\', this.value)" aria-label="アルペジオのパターン">'+FB_ARP_PATTERNS.map(p=>'<option value="'+esc(p.name)+'"'+(p.name===fbPbState.ce.pat? ' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select></div><button class="btn small" onclick="fbPlayOrder(\'ce\')">順番</button><div class="fbpgrp"><button class="btn small grow'+(fbPbState.ce.loop? ' on':'')+'" id="ceLoopBtn" onclick="fbToggleLoop(\'ce\')">ループ</button><button class="btn small grow" onclick="fbClear(\'ce\')">クリア</button></div></div></div>'
     +'<div class="playform" style="margin-top:4px"><label>名前を付けて追加</label><input class="textin" id="ceFreeName" value="" oninput="ceFreeNameInput()" autocomplete="off" autocapitalize="off" placeholder="候補にない名前を付けたい時"></div>'
     +'</div>';
   h+='<div class="btnrow"><button class="btn primary" id="ceApplyBtn" onclick="playApplyChordEdit()">'+(isAdd? '追加':'変更')+'</button><button class="btn" onclick="closeDetail()">キャンセル</button></div>';
@@ -8735,7 +9026,11 @@ function toggleScroll(){ if(playState.scrolling) stopScroll(); else startScroll(
 function stopPlayFx(){ try{ stopMetro(); }catch(e){} try{ stopScroll(); }catch(e){} try{ stopDrillAuto(); }catch(e){} try{ unlockSongOverlay(); }catch(e){} }
 /* editor */
 function playNewSong(){ stopPlayFx(); playState.mode='edit'; playState.editingId=null; renderSongEditor(); viewScrollTo(0); }
-function playEditSong(id){ stopPlayFx(); playState.mode='edit'; playState.editingId=id; renderSongEditor(); viewScrollTo(0); }
+/* v3.111: the editor can now be entered from the song page's
+   設定 popup too (it left the list cards) — it prepares the
+   same chrome the list entry always had (overlay unlocked,
+   app header hidden), which stopPlayFx alone does not finish. */
+function playEditSong(id){ stopPlayFx(); setAppHeaderHidden(true); playState.mode='edit'; playState.editingId=id; renderSongEditor(); viewScrollTo(0); }
 /* v3.52: songs arrive by request, not through a self-service form
    (playNewSong above is no longer linked from the UI; the editor stays
    for fixing up songs that already exist). The request form collects
@@ -8882,7 +9177,7 @@ function playDeleteSong(id){
 const DRILL_POOL=['E','F#','B','Bm','D#m','C#m','A','D','G','C','Am','Em','F','Dm','G7','A7','D7','E7','Am7','Em7','Dm7','Cmaj7','Gmaj7','Fmaj7'];
 /* v3.57: the drill is the コード練習 pill of the コード page (mode 'code',
    codeTab 'drill') — there is no standalone drill page any more. */
-function inDrill(){ return playState.mode==='code' && codeTab==='drill'; }
+function inDrill(){ return curView==='code' && codeTab==='drill'; }
 function drillChord(){ return DRILL_POOL[drillState.idx % DRILL_POOL.length]; }
 function bumpDrillTotal(){
   const cur=(data.songMeta||{})['__drill']||{plays:0, last:0, u:0};
@@ -9132,6 +9427,10 @@ function restorePlaceAfterUpdate(){
     reopenSongForRestore(st.songId);
     return;
   }
+  /* v3.111: a stash taken inside the code view (view 'code',
+     codeTab stashed alongside) lands back on that pill of the
+     code view — openCode navigates and renders itself. */
+  if(st.view==='code'){ openCode(st.codeTab||'chart'); return; }
   /* v3.57 fallback: a stash naming a play sub-page lands on the コード
      page. Legacy pre-consolidation modes map to their pill (the tuner no
      longer exists, so it falls back to the コード page's first pill,
@@ -9139,10 +9438,7 @@ function restorePlaceAfterUpdate(){
   if(st.playMode && st.playMode!=='list'){
     const legacy={chart:'chart', rev:'rev', guide:'howto', drill:'drill', tuner:'chart'};
     const tab=(st.playMode==='code')? st.codeTab : legacy[st.playMode];
-    if(tab){
-      if(curView!=='play') go('play', true);
-      openCode(tab);
-    }
+    if(tab) openCode(tab);
   }
 }
 function selfUpdate(fromFg){
