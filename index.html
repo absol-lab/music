@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.102">
+<meta name="app-version" content="3.103">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -272,8 +272,13 @@ svg .node.sel text{ fill:#141210; font-weight:700; }
 #nav button{ min-width:0; background:none; border:none; border-radius:999px; color:var(--sub); height:100%; cursor:pointer; white-space:nowrap; padding:0 1px; font-size:10px; line-height:1.15; transition:background .25s; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; }
 #nav button svg{ width:21px; height:21px; flex:none; }
 #nav button.on{ color:var(--tx); background:rgba(216,162,74,.22); box-shadow:inset 0 0 0 1px rgba(216,162,74,.55); }
-#verBadge{ position:fixed; top:calc(env(safe-area-inset-top, 0px) + 2px); left:50%; transform:translateX(-50%); font-size:11px; letter-spacing:.03em; color:var(--sub); opacity:.85; z-index:39; pointer-events:none; white-space:nowrap; transition:opacity .6s ease, visibility .6s; }
-#verBadge.hide{ opacity:0; visibility:hidden; }
+/* v3.103: the version lives in the header's title row, permanently.
+   The v3.78 form was a fixed overlay at the top-center of the screen
+   that faded out 3s after boot — never there when looked for, and
+   ghosting over the clock area while it lasted. As a small span in
+   the h1 beside the title it is furniture, not a splash: 11px, sub
+   color, always visible, no timer. */
+#verBadge{ font-size:11px; letter-spacing:.03em; color:var(--sub); font-weight:400; margin-left:8px; white-space:nowrap; }
 .hrow{ display:flex; align-items:center; gap:10px; }
 .hrow h1{ flex:1; min-width:0; }
 #bell{ position:relative; flex:none; width:42px; height:42px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--tx); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
@@ -341,6 +346,11 @@ select.textin{ appearance:none; }
 .sec-bar-left{ display:flex; align-items:center; gap:6px; min-width:0; }
 .seg-top .cname{ font-weight:800; font-size:.82em; color:#d8a24a; line-height:1.15; margin-top:1px; }
 .seg-lyr{ font-size:.95em; line-height:1.35; white-space:pre-wrap; color:#ece5d8; min-height:1.35em; }
+/* v3.103: the inline lyric editor IS a .seg-lyr block (the line's own
+   lyric, made contenteditable in place) — no input chrome: no frame,
+   no background, nothing that lifts it off the sheet. Only the text
+   caret shows. */
+.seg-lyr.lyredit{ outline:none; cursor:text; -webkit-user-select:text; user-select:text; }
 .seg.plain .seg-top{ min-width:0; }
 .ctlgrid{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
 .stepper{ display:flex; align-items:center; gap:6px; background:var(--panel2); border:1px solid var(--line); border-radius:999px; padding:4px 6px; }
@@ -900,7 +910,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <body>
 <div id="veil"></div>
 <header>
-  <div class="hrow"><h1>Musilabo<span id="syncdot" onclick="syncBarTap()" title="同期"></span><span class="en">MUSIC ATLAS</span></h1><button id="bell" onclick="openHistory()" aria-label="通知"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span id="bellbdg"></span></button></div>
+  <div class="hrow"><h1>Musilabo<span id="syncdot" onclick="syncBarTap()" title="同期"></span><span class="en">MUSIC ATLAS</span><span id="verBadge"></span></h1><button id="bell" onclick="openHistory()" aria-label="通知"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span id="bellbdg"></span></button></div>
 </header>
 <main>
   <section class="view on" id="v-rec"></section>
@@ -919,10 +929,9 @@ h3.subhead:first-child{ margin-top:8px; }
   <button data-v="play" onclick="go('play')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span>弾く</span></button>
   <button data-v="set" onclick="go('set')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.2v2.7M12 18.1v2.7M3.2 12h2.7M18.1 12h2.7M5.8 5.8l1.9 1.9M16.3 16.3l1.9 1.9M18.2 5.8l-1.9 1.9M7.7 16.3l-1.9 1.9"/></svg><span>その他</span></button>
 </nav></nav>
-<div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.102';
+const APP_VERSION='3.103';
 const $=id=>document.getElementById(id);
 /* v3.100: <main> is the app shell's only scroller (see the CSS body
    note), so view-level scroll reads/writes go through these helpers
@@ -2606,6 +2615,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.103','2026-11-30','歌詞の編集を、その場で書き換える形にした。編集モードで歌詞をタップすると、下からシートは出ず、譜面の歌詞そのものがその場所でそのまま編集できる。他の場所をタップするかキーボードを閉じると保存される。改行で行が分かれることや、コードの位置が付け直されることは今までどおり。あわせて、バージョン表記をタイトルの横に常設した（以前は画面の上に3秒だけ出て消えていた）'],
  ['3.102','2026-11-30','「関係」タブの未登録アーティストのチップの操作を変えた。タップすると、そのアーティストの Apple Music のページが開く（見つからない時は Apple Music 内の検索が開く）。図鑑への追加リクエストは、チップを長押しすると出る「追加する」から送る形にしたので、うっかり触れただけでリクエストが飛ぶことはなくなった。登録済みのチップ（金枠・タップで詳細ページ）と順番待ちの表示は今までどおり'],
  ['3.101','2026-11-30','アーティスト詳細のメンバー表示をカード式に変えた。図鑑一覧と同じ縦カード（大きな写真＋名前＋役割のメタ行）で並ぶ形にし、写真が無いメンバーは一覧と同じ「写真なし」のプレートでカードの形を保つ。写真があるメンバーのカードを押すと、今までどおり写真が拡大表示される。あわせて「関係」タブのチップは、図鑑に登録済みのアーティストのものだけ枠に金色を付けた（中身の色は変えていない）。未登録のチップは今までどおりで、順番待ちの表示もそのまま'],
  ['3.100','2026-11-30','下部ナビの位置がページによって違って見える問題を直した。ピルの幅は最初から4等分で合っていて、ズレていたのはナビ全体の縦位置だった（浮いていたナビがブラウザの表示状態で約59px上下して、図鑑では下に隙間が空き、おすすめではコンテンツに被っていた）。アプリ全体を「ヘッダー／本文／ナビ」の3段構造に変え、本文だけがスクロールして、ナビは一番下の段に固定される形にした。ナビが浮かなくなったので、位置が動くことも、コンテンツに被ることも構造的に起きない。本文のスクロールもこの構造に合わせて移した'],
@@ -4264,6 +4274,10 @@ function sheetTap(e){
    all (swallowClick eats it in the capture phase). */
 let sheetPressT=0;
 function sheetEditTap(e){
+  /* v3.103: the tap that just committed an inline lyric edit (see
+     initLyricInlineCommit) belongs to that commit alone — it must
+     not also open the repeat popup on whatever line it landed on. */
+  if(typeof lyrInlineSwallow!=='undefined' && lyrInlineSwallow){ lyrInlineSwallow=false; return; }
   if(sheetPressT && Date.now()-sheetPressT>450) return;
   const t=e&&e.target;
   if(!t || !t.closest) return;
@@ -4641,39 +4655,153 @@ function playJoinLine(){
   closeDetail();
   renderSong();
 }
-/* v3.93: per-line lyric editing. Tapping a line's lyric text in
-   edit mode opens a sheet holding ONLY that line's plain lyric
-   text (segments concatenated, no chord markup). Saving rewrites
-   the line's text and re-anchors its chords: each chord keeps the
-   anchor it had in the original concatenated text — found again
-   by an in-order exact search of every segment's text in the
-   edited text; when any segment's text was rewritten and no
-   longer matches, the WHOLE line falls back to proportional
-   anchors (original anchor ratio applied to the new length), so
-   the mapping is always deterministic. Newlines in the edited
-   text split the line into separate line units (a chord anchored
-   at or after a break belongs to the following unit); the line's
-   ×N stays with the first lyric unit produced, the same rule as
-   playSplitLine. Write-back goes through commitSections with the
-   line's original text as the freshness anchor. */
+/* v3.103: per-line lyric editing, INLINE (v3.93's bottom sheet is
+   removed). Tapping a line's lyric text in edit mode re-renders
+   THAT line in the sheet's own two-band form — every chord unit
+   in segment order, then one lyric block — and the lyric block
+   itself becomes contenteditable, in place, in the sheet's own
+   .seg-lyr type with no input chrome: the text is rewritten
+   where it sits in the score. The edit scope and the save are
+   exactly v3.93's: ONLY that line's plain lyric text (segments
+   concatenated, no chord markup) is edited, and saving rewrites
+   the line's text and re-anchors its chords (lyricEditRebuild:
+   each chord keeps the anchor it had in the original text,
+   found again by an in-order exact search; when any segment's
+   text was rewritten and no longer matches, the whole line
+   falls back to proportional anchors, so the mapping is always
+   deterministic). Newlines in the edited text split the line
+   into separate line units (a chord anchored at or after a
+   break belongs to the following unit); the line's ×N stays
+   with the first lyric unit produced, the same rule as
+   playSplitLine. Write-back goes through commitSections with
+   the line's original text as the freshness anchor.
+   Commit is focus-driven, the way the rest of the app treats a
+   finished edit: a tap anywhere else commits BEFORE that tap's
+   own click runs (initLyricInlineCommit, capture phase — the
+   committing tap is swallowed for sheetEditTap so the repeat
+   popup cannot barge in on it), and closing the keyboard blurs
+   the block, which commits too. Escape cancels: the untouched
+   line is simply re-rendered. */
 let lyricEditCtx=null;
+let lyrInlineEl=null;
+let lyrInlineSwallow=false;
+let lyrInlineInit=false;
 function playEditLyric(e, si, li){
   if(!playState.chordEdit) return;
   if(e && e.stopPropagation) e.stopPropagation();
-  openLyricEditor(si, li);
+  if(lyricEditCtx && !lyricEditCtx.consumed){
+    if(lyricEditCtx.si===si && lyricEditCtx.li===li && lyrInlineEl) return;
+    playApplyLyricEdit();
+  }
+  startLyricInlineEdit(si, li, e);
 }
-function openLyricEditor(si, li){
+function startLyricInlineEdit(si, li, e){
   const song=playSongById(playState.openId); if(!song) return;
   const src=songEditSource(song);
   const sections=parseSongBody(src.text);
   const sec=sections[si]; if(!sec) return;
   const ln=sec.lines[li]; if(!ln || ln.type!=='lyric' || !ln.segs) return;
+  const lineEl=sheetLineEl(si, li, 'lyr-line'); if(!lineEl) return;
   const text=ln.segs.map(sg=>String(sg.text||'')).join('');
   lyricEditCtx={kind:'lyric', si:si, li:li, songId:song.id, srcKind:src.kind, srcText:src.text, sections:sections, origText:text, consumed:false};
-  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">歌詞を編集</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
-  h+='<div class="playform"><label>この行の歌詞</label><textarea id="lyrInput" style="min-height:110px">'+esc(text)+'</textarea></div>';
-  h+='<div class="btnrow"><button class="btn primary" id="lyrApplyBtn" onclick="playApplyLyricEdit()">完了</button><button class="btn" onclick="closeDetail()">キャンセル</button></div>';
-  openSheet(h);
+  /* the line in two-band form — the same shape lyrLineHTML's run
+     branch emits (chord band first, the ×N badge riding the band,
+     then ONE lyric block) — with the block made editable. */
+  const segs=ln.segs, n=segs.length;
+  const firstChordIdx=segs.findIndex(sg=>!!sg.chord);
+  let h='';
+  if(firstChordIdx>=0){
+    h+='<span class="segrun">';
+    for(let k=0;k<n;k++){ if(segs[k].chord) h+=segHTML(si, li, k, segs[k], true, k===firstChordIdx? firstChordIdx : null); }
+    if(ln.repeat) h+='<span class="segtail"><span class="segtail-top"><span class="repbadge">×'+ln.repeat+'</span></span></span>';
+    h+='</span>';
+  }
+  h+='<span class="seg-lyr segrun-lyr lyredit" id="lyrEditEl" contenteditable="true" spellcheck="false">'+esc(text)+'</span>';
+  lineEl.innerHTML=h;
+  const el=$('lyrEditEl');
+  if(!el){ lyricEditCtx=null; return; }
+  lyrInlineEl=el;
+  el.addEventListener('blur', ()=>{ playApplyLyricEdit(); });
+  el.addEventListener('keydown', ev=>{
+    if(ev.key==='Escape'){ ev.preventDefault(); cancelLyricInlineEdit(); return; }
+    /* sheet-level handlers (scroll toggle, repeat popup, drag)
+       never see keys typed into the lyric */
+    if(ev.stopPropagation) ev.stopPropagation();
+  });
+  el.addEventListener('paste', ev=>{
+    /* plain text only, so pasted markup can never reach the
+       rebuild; lyrEditPlainText would flatten it anyway */
+    ev.preventDefault();
+    const cd=ev.clipboardData || window.clipboardData;
+    const t=cd? (cd.getData('text/plain') || cd.getData('text') || '') : '';
+    if(t){ try{ document.execCommand('insertText', false, t); }catch(_){ } }
+  });
+  initLyricInlineCommit();
+  el.focus();
+  placeLyricCaret(el, e);
+}
+/* Caret where the user tapped when the browser can tell us
+   (caretRangeFromPoint), else at the end of the text. */
+function placeLyricCaret(el, e){
+  try{
+    const sel=window.getSelection? window.getSelection() : null;
+    const x=e&&e.clientX, y=e&&e.clientY;
+    let range=null;
+    if(x!=null && document.caretRangeFromPoint) range=document.caretRangeFromPoint(x, y);
+    if(!range && x!=null && document.webkitCaretRangeFromPoint) range=document.webkitCaretRangeFromPoint(x, y);
+    if(range && sel && el.contains && el.contains(range.startContainer)){ sel.removeAllRanges(); sel.addRange(range); return; }
+    const r=document.createRange();
+    r.selectNodeContents(el); r.collapse(false);
+    if(sel){ sel.removeAllRanges(); sel.addRange(r); }
+  }catch(_){ }
+}
+/* The editable block's plain text — what the v3.93 textarea used
+   to hand over: text nodes verbatim, <br> and block boundaries
+   become newlines (which of those Enter produces is the
+   browser's choice). Trailing newlines are dropped: a block left
+   empty-but-for a placeholder <br> must read as empty, and a
+   trailing break would only mint a phantom blank unit. */
+function lyrEditPlainText(el){
+  let out='';
+  (function walk(node){
+    const kids=node.childNodes||[];
+    for(let i=0;i<kids.length;i++){
+      const c=kids[i];
+      if(c.nodeType===3){ out+=String(c.nodeValue||''); continue; }
+      if(c.nodeType!==1) continue;
+      const tag=String(c.tagName||'').toLowerCase();
+      if(tag==='br'){ out+='\n'; continue; }
+      const block=(tag==='div'||tag==='p');
+      if(block && out && out.charAt(out.length-1)!=='\n') out+='\n';
+      walk(c);
+      if(block && out.charAt(out.length-1)!=='\n') out+='\n';
+    }
+  })(el);
+  return out.replace(/\n+$/,'');
+}
+/* Escape: the edit is abandoned and the line re-renders exactly
+   as it was — nothing is written. */
+function cancelLyricInlineEdit(){
+  const ctx=lyricEditCtx; if(!ctx || ctx.consumed) return;
+  ctx.consumed=true;
+  lyricEditCtx=null; lyrInlineEl=null;
+  renderSong();
+}
+/* A press anywhere outside the block commits the edit. Capture
+   phase, so the commit (and its re-render) lands before the
+   press's own click is dispatched — the same dismissal pattern
+   as the long-press menu / repeat popup. The flag tells
+   sheetEditTap that this click was the commit, not a fresh tap
+   on empty space. */
+function initLyricInlineCommit(){
+  if(lyrInlineInit) return; lyrInlineInit=true;
+  document.addEventListener('pointerdown', e=>{
+    if(!lyricEditCtx || lyricEditCtx.consumed) return;
+    const el=lyrInlineEl;
+    if(el && e && e.target && el.contains && el.contains(e.target)) return;
+    lyrInlineSwallow=true;
+    playApplyLyricEdit();
+  }, true);
 }
 /* Rebuild replacement lines for ln from the edited plain text.
    Returns lyric lines (and blank lines for units left with
@@ -4737,21 +4865,27 @@ function lyricEditRebuild(ln, edited){
 }
 function playApplyLyricEdit(){
   const ctx=lyricEditCtx; if(!ctx || ctx.consumed) return;
-  const ta=$('lyrInput'); if(!ta) return;
-  const edited=String(ta.value||'');
+  /* v3.103: the text comes from the inline editable block, not a
+     sheet field. A block that is no longer in the document (the
+     song was re-rendered or closed around the edit) means the
+     edit died with its view — drop it without writing. */
+  const el=lyrInlineEl||$('lyrEditEl');
+  const attached=el && (!document.body || !document.body.contains || document.body.contains(el));
+  if(!attached){ lyricEditCtx=null; lyrInlineEl=null; return; }
+  const edited=lyrEditPlainText(el);
   /* v3.35 one-shot rule, same as the chord editor: consume before
      writing so a duplicated dispatch cannot apply twice. */
   ctx.consumed=true;
-  const btn=$('lyrApplyBtn'); if(btn) btn.disabled=true;
+  lyrInlineEl=null;
   const freshSecs=commitSections(ctx);
-  if(!freshSecs){ closeDetail(); renderSong(); return; }
+  if(!freshSecs){ lyricEditCtx=null; renderSong(); return; }
   ctx.sections=freshSecs;
-  const sec=ctx.sections[ctx.si]; if(!sec){ closeDetail(); renderSong(); return; }
-  const ln=sec.lines[ctx.li]; if(!ln || ln.type!=='lyric' || !ln.segs){ closeDetail(); renderSong(); return; }
+  const sec=ctx.sections[ctx.si]; if(!sec){ lyricEditCtx=null; renderSong(); return; }
+  const ln=sec.lines[ctx.li]; if(!ln || ln.type!=='lyric' || !ln.segs){ lyricEditCtx=null; renderSong(); return; }
   sec.lines.splice(ctx.li, 1, ...lyricEditRebuild(ln, edited));
   const text=serializeSongBody(ctx.sections);
-  if(!persistChordEdit(ctx, text)) return;
-  closeDetail();
+  lyricEditCtx=null;
+  if(!persistChordEdit(ctx, text)){ renderSong(); return; }
   renderSong();
 }
 /* ================= in-song chord editing (v3.17) =================
@@ -6964,11 +7098,9 @@ function selfUpdate(fromFg){
   }catch(e){}
 }
 function boot(){
+  /* v3.103: the version badge sits in the header title row and
+     stays — no fade-out timer (see the #verBadge CSS note). */
   $('verBadge').textContent='v'+APP_VERSION;
-  /* v3.78: the badge is a boot/update confirmation, not furniture —
-     it used to sit at opacity .85 forever and ghosted over every
-     page's header. Fade it out shortly after boot. */
-  setTimeout(()=>{ const vb=$('verBadge'); if(vb) vb.classList.add('hide'); }, 3000);
   applyUi(); renderBell(); initSwipe(); initSheetSwipe(); initChordDrag(); initSimChips();
   renderRec(); renderSet(); renderArtists(); renderSyncStatus(); try{ renderPlay(); }catch(e){}
   loadRequests(); /* v3.47: fetch requests at boot too, so the bell badge/panel can show completions (zukan-style notifications) */
