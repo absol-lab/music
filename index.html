@@ -3,16 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.122">
+<meta name="app-version" content="3.123">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <style>
-:root{ --bg:#141210; --panel:#1e1a17; --panel2:#262019; --line:#3a332a; --tx:#ece5d8; --sub:#a99e8c; --acc:#d8a24a; --acc2:#7fb0a5; --sky:#64b2d8; --red:#e5484d; --green:#46a758; --ease:cubic-bezier(.22,.9,.28,1); --mot:.2s; }
+:root{ --bg:#141210; --panel:#1e1a17; --panel2:#262019; --line:#3a332a; --tx:#ece5d8; --sub:#a99e8c; --acc:#d8a24a; --acc2:#7fb0a5; --sky:#64b2d8; --red:#e5484d; --green:#46a758; --ease:cubic-bezier(.22,.9,.28,1); --mot:.2s; --runcell:68px; }
 *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-html,body{ margin:0; padding:0; background:var(--bg); color:var(--tx); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; touch-action:manipulation; overscroll-behavior:none; }
+html,body{ margin:0; padding:0; background:var(--bg); color:var(--tx); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; touch-action:manipulation; overscroll-behavior:none; overflow-x:clip; }
+/* overflow-x:clip (v3.123): the document itself never holds a
+   horizontal scroll offset — every horizontal scroller in the
+   app is an inner container. clip (not hidden) creates no
+   scroll container, so fixed/sticky layout is unaffected.
+   Added after the 2026-11-30 v3.122 video, where the whole
+   screen — fixed header and nav included — came back from
+   the update reload offset sideways and settled over ~1.5s:
+   no app transform touches a common ancestor of those
+   elements, so the offset lived in the viewport itself; this
+   removes the page-level horizontal axis it could live on. */
 /* v3.107: the app shell is now the ZUKAN app's shell, transplanted
    from its source (absol-lab/zukan, artists/index.html v5.82.122,
    commit 4f015901) at the user's order — 「図鑑と同じフォーマット
@@ -868,7 +878,14 @@ h3.subhead:first-child{ margin-top:8px; }
    three). The line is the positioning context (.lyr-line below);
    the badge is display-only (pointer-events:none — the repeat
    popup opens from the line's empty space, as it did in v3.91). */
-.segtail{ position:absolute; right:0; top:0; height:64px; display:flex; align-items:center; pointer-events:none; z-index:2; }
+/* v3.123: the badge band is the run row's own height
+   (--runcell, was a hard-coded 64px), and the badge anchors
+   to the LINE's top-right corner. Run rows are left-packed
+   fixed squares now, so the line's right end is empty space
+   by construction — the badge sits there, clear of every
+   cell's content (on the stretched rows it used to land on
+   the last cell and ride over its ＋). */
+.segtail{ position:absolute; right:0; top:0; height:var(--runcell); display:flex; align-items:center; pointer-events:none; z-index:2; }
 .segtail-top{ display:flex; align-items:center; }
 .segtail .repbadge{ margin-left:0; }
 .bartail{ display:inline-flex; align-items:center; height:45px; flex:none; }
@@ -955,19 +972,25 @@ button, #nav, #nav *, .fretboard, .fretboard *,
    width from the four slots and left the badge floating past
    the grid's right edge — the tail is out of the grid entirely
    now, pinned to the line's corner (.segtail above). */
-.segrun{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; align-items:start; width:100%; box-sizing:border-box; margin-bottom:8px; }
-.segrun .seg{ margin-bottom:0; width:auto; justify-self:stretch; }
-/* v3.121: the run grid is the 型 — every cell of a run row is
-   the SAME square, sized by the grid track alone, never by
-   what sits inside it. The chord cell's box (.seg-top) drops
-   the fixed 64px band for a 1:1 aspect ratio on the track
-   width, and the empty tab (below) takes the identical box,
-   so chord cells and empty tabs are one size by construction
-   in edit mode and view mode alike. The diagram is drawn to
-   fit the square (the chip scales with the cell, capped at
-   its long-standing 52px) and chip + name centre in the
-   square instead of hugging its bottom. */
-.segrun .seg-top{ width:100%; box-sizing:border-box; height:auto; aspect-ratio:1/1; justify-content:center; }
+/* v3.123: the run grid is the 型 the user drew and confirmed
+   on the bar-row screenshot — every cell is the SAME fixed
+   square (--runcell), packed from the LEFT at the usual gap;
+   the row does NOT stretch its cells to fill the width, and
+   the right side of the row stays empty. v3.121's equal
+   quarters (minmax(0,1fr) tracks + aspect-ratio boxes) still
+   shipped unequal on the device: the filled cell and the
+   empty tab were different components (a .seg > .seg-top
+   stack vs a lone <button> grid item), so their boxes were
+   only ever matched by calculation, and the calculation
+   lost. Now the two are ONE component (see runSlotHTML):
+   the empty tab is emitted as the same .seg wrapper holding
+   the same .seg-top box, and the single rule below sizes
+   both. The diagram is drawn to fit the square (the chip
+   scales with the cell, capped at its long-standing 52px)
+   and chip + name centre in the square. */
+.segrun{ display:grid; grid-template-columns:repeat(4,var(--runcell)); gap:10px; align-items:start; justify-content:start; width:100%; box-sizing:border-box; margin-bottom:8px; }
+.segrun .seg{ margin-bottom:0; width:auto; justify-self:start; }
+.segrun .seg-top{ width:var(--runcell); height:var(--runcell); box-sizing:border-box; justify-content:center; }
 .segrun .seg-row{ width:100%; justify-content:center; }
 .segrun .dgchip{ width:68%; max-width:52px; box-sizing:border-box; }
 .segrun .dgchip svg{ display:block; width:100%; height:auto; }
@@ -978,18 +1001,19 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 .sheetwrap.editing .segrun .ced{ outline:1px dashed rgba(216,162,74,.7); outline-offset:-1px; border-radius:6px; }
 .sheetwrap.editing .segrun .ced .dgchip{ outline:none; }
 .segrun-lyr{ display:block; }
-/* v3.110: the empty tab inside a run row fills its grid slot
-   (the same width as every other slot in the row) and matches
-   the unit band's height — 64px, the 48px diagram over its
-   name row — so it sits level with the chord chips beside it
-   instead of floating small above them (the old 52x48 end slot
-   did, in the user's video). */
-/* v3.121: the empty tab is the same square as every chord
-   cell of the row (see .segrun .seg-top above) — the square
-   the diagram would have occupied, drawn empty. Its old
-   fixed 64px height let it read as a different, larger box
-   than the chord cells beside it on lyric lines. */
-.insbtn.insslot.runslot{ width:100%; height:auto; aspect-ratio:1/1; align-self:start; margin:0; }
+/* v3.123: the empty tab of a run row is the SAME component
+   as a filled cell — runSlotHTML emits the identical .seg
+   wrapper holding the identical .seg-top box, and this rule
+   only strips the button-ness (native frame, font, margins)
+   and paints the empty state's dashed frame and ＋. It sets
+   NO size and NO geometry: the box comes from the one shared
+   .segrun .seg-top rule, so an empty tab and a chord cell
+   can never diverge again. (v3.110–3.121 sized the tab as a
+   lone <button> grid item — 52×48, then 64px, then an
+   aspect-ratio square — and each time the device laid it
+   out taller than the chord cells beside it; matching by
+   calculation kept losing to the shared structure.) */
+.segrun .seg-top.runslot{ appearance:none; border:1px dashed rgba(216,162,74,.7); background:rgba(216,162,74,.08); border-radius:6px; color:#d8a24a; font-size:22px; line-height:1; padding:0; margin:0; cursor:pointer; font-family:inherit; }
 /* v3.39 (change 2): the insert affordance is an empty chord SLOT — a dashed
    placeholder with the same outer size as the diagram chip beside it
    (segment chip 52x48, bar chip 48x45) and the same dashed gold as the
@@ -1368,7 +1392,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.122';
+const APP_VERSION='3.123';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -1671,6 +1695,11 @@ function scoreOf(c, t){
 /* ================= views ================= */
 const VIEW_ORDER=['rec','art','play','code','set'];
 let tabHist=[];
+/* v3.123: set by restorePlaceAfterUpdate while it navigates —
+   a place restore after the update reload is not a user
+   navigation and must not replay the slide-in animation on
+   top of whatever the reload itself is still settling. */
+let suppressViewAnim=false;
 function go(v, isBack){
   if(v==='lib') v='art'; /* v3.40: マイ記録 merged into 図鑑 — stale state/callers land on art */
   if(v==='read') v='rec'; /* v3.75: 読む merged into おすすめ (as its Pitchfork × RYM tab) — stale state/callers land on rec */
@@ -1705,7 +1734,7 @@ function go(v, isBack){
   document.querySelectorAll('.view').forEach(el=>{ el.classList.remove('on','fwd','bwd'); el.style.transform=''; el.style.transition=''; });
   const el=$('v-'+v);
   el.classList.add('on');
-  el.classList.add((isBack || VIEW_ORDER.indexOf(v)<VIEW_ORDER.indexOf(prev))? 'bwd':'fwd');
+  if(!suppressViewAnim) el.classList.add((isBack || VIEW_ORDER.indexOf(v)<VIEW_ORDER.indexOf(prev))? 'bwd':'fwd');
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
   viewScrollTo(0);
   if(v==='art'){ loadRequests(); if(typeof wireArtMarquees==='function'){ wireArtMarquees(); scheduleArtMarquees(); } }
@@ -4087,6 +4116,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.123','2026-11-30','コードの並びを型どおりに作り替えた：コード入りも空きマスも同じ部品の正方形で、左から詰めて並ぶ（右側は空く）\n×N バッジの位置を直した：最後のマスに被らず、行の右上に離れて出る\n自動スクロールが繰り返しに合うようになった：×2 の行は2回分の長さをかけて流れるので、曲より先に進まなくなった\nコード編集が前のコードで開く問題を直した：自分で付けた運指のコードはその運指のまま開き、名前を変えずに保存しても運指が消えなくなった\n離れて戻ると音が出なくなる問題に対策を入れた：復帰直後に音声の状態を確認し、止まっていたら最初のタップで作り直す\n更新直後に画面が横へずれる件に対策を入れた：再読み込みの時に表示位置を引き直し、横方向に動かないようにした'],
  ['3.122','2026-11-30','自動スクロールが BPM に合うようになった：BPM のある曲では、開いた時にその速さで流れ始める。バーでの手動調整も今までどおり効く'],
  ['3.121','2026-11-30','コードの並びを正方形の格子に揃えた：コード入りも空きマスも全部同じ大きさの正方形で、行ごとに寸分違わず並ぶ\n小節の行を4コードずつにまとめた：1コードごとに割れていた行が、4コードで1行の格子になった'],
  ['3.120','2026-11-30','マーキーの速さを落とした：長いタイトルほど速く流れていたのを、どの長さでも同じ落ち着いた速さで流れるようにした。冒頭と末尾で止まる間合いは今までどおり'],
@@ -5291,6 +5321,73 @@ function applyBpmScrollSpeed(){
   const inp=document.querySelector('.scrollfloat input');
   if(inp) inp.value=scrollSpdStepIdx(playState.scrollSpeed);
 }
+/* v3.123: repeat-aware timing. v3.122's single derived speed
+   reads every row as the same four bars, so a row folded with
+   a ×N repeat — which PLAYS N times — was scrolled past in
+   one pass's time and the sheet ran ahead of the music. The
+   scroll now walks a PLAN: one entry per rendered line unit
+   (.lyr-line / .bar-row in document order, matched 1:1 to the
+   parsed lines), each with its top, its pitch (the measured
+   distance to the next unit's top) and its true duration —
+     bar line:   expanded bar units (lineBarUnits with the
+                 repeat marks multiplied in) × 240/BPM;
+     lyric line: chord slots (the one-slot-one-bar reading,
+                 as v3.122) × the line's ×N repeat × 240/BPM;
+                 a chordless line counts the 型's four bars.
+   While the scroll position is inside a row, the speed is
+   that row's pitch / duration, so a repeat row is traversed
+   slowly, for exactly as long as it plays. The plan rebuilds
+   whenever the sheet's shape changes (song, BPM, font, edit
+   mode, content height). No BPM, or any mismatch between the
+   parsed lines and the rendered rows, falls back to the
+   uniform speed (v3.122 derived, or the manual bar). Repeat
+   marks exist per line only — the body grammar has no
+   section-level repeat notation — so lines are the unit. */
+let scrollPlan=null, scrollPlanSig='';
+function lineScrollDurSec(ln, bpm){
+  const barSec=240/bpm;
+  if(ln.type==='bar') return Math.max(1, lineBarUnits(ln, true))*barSec;
+  if(ln.type==='lyric'){
+    const slots=(ln.segs||[]).filter(sg=>!!sg.chord).length;
+    return (slots>0? slots : 4)*(ln.repeat||1)*barSec;
+  }
+  return 4*barSec;
+}
+function buildScrollPlan(){
+  const wrap=$('sheetWrap'); if(!wrap) return null;
+  const song=playState.openId? playSongById(playState.openId) : null;
+  const bpm=song? (+song.bpm||0) : 0;
+  if(!(bpm>0)) return null;
+  const secs=songSections(song);
+  const lines=[];
+  secs.forEach(sec=>(sec.lines||[]).forEach(ln=>{ if(ln.type==='lyric' || ln.type==='bar') lines.push(ln); }));
+  const rows=wrap.querySelectorAll('.lyr-line, .bar-row');
+  if(!lines.length || rows.length!==lines.length) return null;
+  const wr=wrap.getBoundingClientRect(), st=wrap.scrollTop;
+  const plan=[];
+  for(let i=0;i<rows.length;i++){
+    plan.push({ top: rows[i].getBoundingClientRect().top - wr.top + st, dur: lineScrollDurSec(lines[i], bpm), pitch: 0 });
+  }
+  for(let i=0;i<plan.length;i++){
+    const next=(i+1<plan.length)? plan[i+1].top : plan[i].top + (rows[i].offsetHeight||0) + 20;
+    plan[i].pitch=Math.max(1, next-plan[i].top);
+  }
+  return plan;
+}
+function scrollPlanEnsure(){
+  const wrap=$('sheetWrap'); if(!wrap){ scrollPlan=null; scrollPlanSig=''; return null; }
+  const song=playState.openId? playSongById(playState.openId) : null;
+  const sig=playState.openId+'|'+(song? (+song.bpm||0) : 0)+'|'+wrap.scrollHeight+'|'+playState.font+'|'+(playState.chordEdit? 1:0);
+  if(sig!==scrollPlanSig){ scrollPlanSig=sig; scrollPlan=buildScrollPlan(); }
+  return scrollPlan;
+}
+function scrollPlanSpeedAt(pos){
+  const plan=scrollPlan; if(!plan || !plan.length) return 0;
+  let lo=0, hi=plan.length-1, idx=0;
+  while(lo<=hi){ const mid=(lo+hi)>>1; if(plan[mid].top<=pos){ idx=mid; lo=mid+1; } else hi=mid-1; }
+  const r=plan[idx];
+  return (r.pitch/r.dur)*((playState.speedPct||100)/100);
+}
 let metroTimer=null, metroBeat=0, metroCtx=null, scrollRaf=null, scrollLast=0, scrollPos=null, scrollLastWritten=null;
 /* v3.55: a built-in song's key can be corrected on the device; the
    correction lives in songMeta as a key override and wins over the
@@ -6264,6 +6361,7 @@ function chartRegenerate(){
      context, an unguarded catch->regenerate chain would spin
      forever inside one gesture's microtasks. One regeneration
      per 800ms; a stubborn context is retried on the next gesture. */
+  chartParked=false; /* v3.123: a fresh generation answers the watchdog's mark */
   const nowMs=Date.now();
   if(chartRegenAt && nowMs-chartRegenAt<800) return false;
   chartRegenAt=nowMs;
@@ -6320,12 +6418,25 @@ function chartUnlockPing(){
 function chartClockParked(){
   if(!chartAC || chartAC.state!=='running'){ chartTimeMark=null; return false; }
   const t=chartAC.currentTime, now=Date.now();
-  if(chartTimeMark && now-chartTimeMark.at>=1200 && t===chartTimeMark.t) return true;
+  if(chartTimeMark && t===chartTimeMark.t){
+    /* v3.123: an unchanged clock does NOT earn a fresh
+       timestamp. The old code re-stamped the mark on every
+       sample, so taps arriving <1.2s apart kept pushing the
+       detection window forward and a parked clock was never
+       caught — the user's taps produced silence and reset
+       the very evidence that would have cured it. The mark
+       now moves only when the clock itself moves. */
+    return (now-chartTimeMark.at>=1200);
+  }
   chartTimeMark={t:t, at:now};
   return false;
 }
 function chartWake(){
   if(!chartAC) return;
+  /* v3.123: a context the return watchdog (below) marked
+     parked is regenerated on the spot — no resume roulette
+     first, so the first tap after a return sounds again. */
+  if(chartParked){ chartParked=false; chartRegenerate(); chartUnlockPing(); return; }
   if(chartAC.state==='running'){
     if(chartClockParked()) chartRegenerate();
     chartUnlockPing();
@@ -6338,6 +6449,14 @@ function chartWake(){
     if(p && p.catch) p.catch(()=>{ chartRegenerate(); });
   }
   chartUnlockPing();
+  /* v3.123: the metronome keeps its own context and had no
+     way back at all — a parked one is dropped here (metroClick
+     recreates it on the next click) instead of being resumed
+     forever; a merely suspended one gets the resume attempt. */
+  if(typeof metroCtx!=='undefined' && metroCtx && metroCtx.state!=='running'){
+    if(metroCtx.state==='interrupted' || metroCtx.state==='closed'){ try{ metroCtx.close(); }catch(e){} metroCtx=null; }
+    else if(metroCtx.resume){ try{ const mp=metroCtx.resume(); if(mp && mp.catch) mp.catch(()=>{}); }catch(e){} }
+  }
 }
 function chartEnsure(){
   const AC=window.AudioContext||window.webkitAudioContext;
@@ -6353,9 +6472,35 @@ function chartResume(){
     }
   });
 }
+/* v3.123: the return watchdog. The gentle resume above is
+   all a non-gesture event may do, but nobody was keeping
+   score of whether it WORKED: on iOS an 'interrupted'
+   context's resume() can hang forever — neither resolved
+   nor rejected — and the failure stayed invisible until the
+   user's next taps also produced silence. Now every return
+   samples the context, tries the resume, and checks back
+   ~700ms later: still not running, or running with a clock
+   that has not advanced since the sample, marks the context
+   parked (chartParked) — and the next gesture's chartWake
+   regenerates it on the spot instead of spending that
+   gesture on another resume attempt. Nothing is created
+   outside a gesture; the flag is the whole mechanism. */
+let chartParked=false, chartReturnProbe=null;
+function chartReturnWatch(){
+  chartResume();
+  const ctx=chartAC;
+  if(!ctx) return;
+  const t0=ctx.currentTime;
+  if(chartReturnProbe) clearTimeout(chartReturnProbe);
+  chartReturnProbe=setTimeout(()=>{
+    chartReturnProbe=null;
+    if(chartAC!==ctx) return;
+    if(ctx.state!=='running' || ctx.currentTime===t0) chartParked=true;
+  }, 700);
+}
 document.addEventListener('visibilitychange', ()=>{
   if(document.visibilityState==='visible' || !document.hidden){
-    chartResume();
+    chartReturnWatch();
   }else{
     /* v3.104: leaving stops any loop / metronome outright. The
        lookahead schedulers (fbSeqTick / fbStrumTick) freeze safely
@@ -6368,7 +6513,7 @@ document.addEventListener('visibilitychange', ()=>{
     if(typeof stopMetro==='function') stopMetro();
   }
 });
-window.addEventListener('pageshow', chartResume);
+window.addEventListener('pageshow', chartReturnWatch);
 /* v3.106: gestures wake HARD (chartWake — regenerate if the
    context is parked beyond resume's reach). Three signals,
    capture phase, so the wake lands before the gesture's own
@@ -7472,9 +7617,17 @@ function runChunkHTML(si, li, idxs, segs, firstChordIdx){
   }
   return out;
 }
-/* v3.110: one empty tab of a run row (see runChunkHTML). */
+/* v3.110: one empty tab of a run row (see runChunkHTML).
+   v3.123: the tab is emitted as the SAME component as a
+   filled cell — a .seg wrapper holding a .seg-top box —
+   with a <button> carrying the box's classes for the tap
+   and the drag-candidate data. Only the content differs
+   (＋ instead of diagram + name); the box, and therefore
+   the size, is shared by structure. The wrapper carries
+   .runcell-empty so segEls keeps counting real segments
+   only (the tabs are not segments). */
 function runSlotHTML(si, li, at){
-  return '<button class="insbtn insslot runslot" data-slot="seg" data-si="'+si+'" data-li="'+li+'" data-at="'+at+'" onclick="playInsertChord(event,'+si+','+li+','+at+')" aria-label="空きスロットにコードを追加">＋</button>';
+  return '<span class="seg runcell-empty"><button class="insbtn seg-top runslot" data-slot="seg" data-si="'+si+'" data-li="'+li+'" data-at="'+at+'" onclick="playInsertChord(event,'+si+','+li+','+at+')" aria-label="空きスロットにコードを追加">＋</button></span>';
 }
 /* v3.104: the one in-line insert slot a lyric line still carries —
    at the line's very end, in the leftover space after its last
@@ -7699,7 +7852,10 @@ function segEls(line){
     const kids=node.children||[];
     for(let i=0;i<kids.length;i++){
       const k=kids[i];
-      if(k.classList && k.classList.contains('seg')) out.push(k);
+      /* v3.123: run-row empty tabs wear a .seg wrapper (the
+         shared cell component) but are NOT segments — skip
+         them so segment indices stay the data's indices. */
+      if(k.classList && k.classList.contains('seg') && !k.classList.contains('runcell-empty')) out.push(k);
       else if(k.children && k.children.length) walk(k);
     }
   })(line);
@@ -8686,7 +8842,13 @@ function openChordEditor(ctx){
   h+='<div class="cetabs"><button class="cetab on" id="ceTabBtnName" onclick="chordEditTab(\'name\')">名前</button><button class="cetab" id="ceTabBtnBoard" onclick="chordEditTab(\'board\')">指板</button></div>';
   /* name tab */
   h+='<div id="ceTabName">';
-  h+='<div style="display:flex;align-items:center;gap:12px;margin:6px 0 2px"><span class="dgchip" id="cePrev">'+(isAdd? '' : diagramSVG(disp,{easy:playState.easy, w:48}))+'</span><span id="cePrevName" style="font-weight:800;color:#d8a24a;font-size:1.1em">'+esc(disp)+'</span></div>';
+  /* v3.123: the preview is the chord's OWN diagram — the same
+     chordDiagram resolution the sheet itself uses, annotation
+     fingering included. It used to draw the generated shape
+     (diagramSVG by name), so a chord the user had given his
+     own fingering opened showing a different, default-looking
+     diagram — the "previous chord" he kept meeting. */
+  h+='<div style="display:flex;align-items:center;gap:12px;margin:6px 0 2px"><span class="dgchip" id="cePrev">'+(isAdd? '' : chordDiagram(cur, 48).svg)+'</span><span id="cePrevName" style="font-weight:800;color:#d8a24a;font-size:1.1em">'+esc(disp)+'</span></div>';
   h+='<div class="playform"><label>'+(isAdd? '追加するコード名':'新しいコード名')+'</label><input class="textin" id="ceInput" value="'+escA(disp)+'" oninput="chordEditPreview()" autocomplete="off" autocapitalize="off"></div>';
   h+='<div class="note" id="ceErr" style="color:#e5484d;display:none;margin-top:4px">コード名として読み取れません（例：Am、F#m7、G/B）</div>';
   if(seen.length) h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0">'+seen.map(c=>'<button class="ppill" onclick="chordEditPick(\''+c+'\')">'+esc(c)+'</button>').join('')+'</div>';
@@ -8742,7 +8904,21 @@ function chordEditPreview(){
   const v=(inp.value||'').trim();
   const err=$('ceErr');
   if(v && (isChordName(v) || parseCoinedName(v))){
-    const p=$('cePrev'); if(p) p.innerHTML=diagramSVG(normalizeChordName(v)||v,{easy:playState.easy, w:48});
+    const p=$('cePrev');
+    if(p){
+      /* v3.123: while the typed name is still the chord's own
+         name, the preview keeps the chord's own diagram
+         (annotation fingering included); the generated shape
+         appears only once the name actually differs — the
+         same rule the apply path now follows. */
+      const ctx=chordEditCtx;
+      let svg=null;
+      if(ctx && ctx.mode==='edit' && ctx.origToken){
+        const sp=splitChordToken(ctx.origToken);
+        if(sp.ann && (normalizeChordName(v)||v)===dispChord(ctx.origToken)) svg=chordDiagram(ctx.origToken, 48).svg;
+      }
+      p.innerHTML=svg||diagramSVG(normalizeChordName(v)||v,{easy:playState.easy, w:48});
+    }
     const n=$('cePrevName'); if(n) n.textContent=v;
     if(err) err.style.display='none';
   }else{
@@ -8846,7 +9022,19 @@ function playApplyChordEdit(){
     // generated diagram), per the v3.18 rule.
     const inp=$('ceInput'); const v=inp? (inp.value||'').trim() : '';
     if(!v || !(isChordName(v) || parseCoinedName(v))){ const err=$('ceErr'); if(err) err.style.display=''; return; }
-    token=transposeChord(normalizeChordName(v)||v, playState.capo - playState.transpose);
+    const newName=transposeChord(normalizeChordName(v)||v, playState.capo - playState.transpose);
+    /* v3.123: an UNCHANGED name keeps the chord's own token —
+       annotation fingering and all. The v3.18 drop-on-rename
+       rule also fired on a no-op apply (open the panel, change
+       nothing, press 変更), silently reverting a hand-set
+       fingering to the generated shape. A real rename still
+       drops the annotation — and the preview switches to the
+       new name's generated diagram the moment the name differs,
+       so that consequence is visible before it is committed. */
+    if(ctx.mode==='edit' && ctx.origToken){
+      const sp=splitChordToken(ctx.origToken);
+      token=(sp.ann && sp.name===newName)? ctx.origToken : newName;
+    }else token=newName;
   }
   /* v3.68: re-base onto the current text if it moved while the panel
      was open (see commitSections); abort without writing when the
@@ -9869,7 +10057,16 @@ function scrollStep(ts){
     scrollRaf=requestAnimationFrame(scrollStep);
     return;
   }
-  if(scrollLast){ const dt=Math.min(0.1,(ts-scrollLast)/1000); scrollPos += effectiveScrollSpeed()*dt; }
+  if(scrollLast){
+    const dt=Math.min(0.1,(ts-scrollLast)/1000);
+    /* v3.123: with a BPM plan the speed is the current row's
+       own pitch / duration (repeat rows crawl); without one,
+       the uniform effective speed, exactly as before. */
+    let spd=0;
+    if(scrollPlanEnsure()) spd=scrollPlanSpeedAt(scrollPos);
+    if(!(spd>0)) spd=effectiveScrollSpeed();
+    scrollPos += spd*dt;
+  }
   scrollLast=ts;
   if(playState.loopSec>=0){
     const secEl=$('psec-'+playState.loopSec);
@@ -9878,8 +10075,11 @@ function scrollStep(ts){
       const secTop=scrollPos + (r.top - wr.top);
       /* v3.72: the section's musical length, not just its folded
          display height — a section written with ×N repeats occupies
-         loopRatio times the height before the loop wraps. */
-      const secBottom=secTop + secEl.offsetHeight * (playState.loopRatio||1);
+         loopRatio times the height before the loop wraps.
+         v3.123: with a BPM plan the repeats are already inside
+         the per-row durations, so the folded height is the
+         whole journey and the phantom multiplier stands down. */
+      const secBottom=secTop + secEl.offsetHeight * (scrollPlan? 1 : (playState.loopRatio||1));
       if(secBottom <= scrollPos + wrap.clientHeight/2 + 1){
         scrollPos=Math.max(0, secTop - 4);
         wrap.scrollTop=scrollPos; scrollLastWritten=scrollPos;
@@ -9892,7 +10092,7 @@ function scrollStep(ts){
   if(scrollPos + wrap.clientHeight >= wrap.scrollHeight - 4){ stopScroll(); return; }
   scrollRaf=requestAnimationFrame(scrollStep);
 }
-function startScroll(){ if(playState.scrolling) return; playState.scrolling=true; scrollLast=0; const wrap=$('sheetWrap'); scrollPos=wrap? wrap.scrollTop : 0; scrollLastWritten=scrollPos; scrollRaf=requestAnimationFrame(scrollStep); const bd=$('scrollBadge'); if(bd) bd.classList.remove('off'); }
+function startScroll(){ if(playState.scrolling) return; playState.scrolling=true; scrollLast=0; const wrap=$('sheetWrap'); scrollPos=wrap? wrap.scrollTop : 0; scrollLastWritten=scrollPos; scrollPlanEnsure(); scrollRaf=requestAnimationFrame(scrollStep); const bd=$('scrollBadge'); if(bd) bd.classList.remove('off'); }
 function stopScroll(){ playState.scrolling=false; scrollPos=null; scrollLastWritten=null; if(scrollRaf) cancelAnimationFrame(scrollRaf); scrollRaf=null; const bd=$('scrollBadge'); if(bd) bd.classList.add('off'); }
 function toggleScroll(){ if(playState.scrolling) stopScroll(); else startScroll(); }
 function stopPlayFx(){ try{ stopMetro(); }catch(e){} try{ stopScroll(); }catch(e){} try{ stopDrillAuto(); }catch(e){} try{ compStop(); }catch(e){} try{ unlockSongOverlay(); }catch(e){} }
@@ -10293,6 +10493,12 @@ function restorePlaceAfterUpdate(){
   let st=null;
   try{ st=JSON.parse(raw); }catch(e){}
   if(!st || !st.at || (Date.now()-st.at)>30*60*1000) return;
+  /* v3.123: the restore's navigations carry no slide-in
+     animation (see suppressViewAnim), and the document is
+     re-anchored to the origin afterwards — the reload may
+     hand back a scroll offset the app never asked for. */
+  suppressViewAnim=true;
+  try{
   if(st.view && st.view!==curView) go(st.view, true);
   if(st.songId){
     if(curView!=='play') go('play', true);
@@ -10311,6 +10517,10 @@ function restorePlaceAfterUpdate(){
     const legacy={chart:'chart', rev:'rev', guide:'howto', drill:'drill', tuner:'chart'};
     const tab=(st.playMode==='code')? st.codeTab : legacy[st.playMode];
     if(tab) openCode(tab);
+  }
+  }finally{
+    suppressViewAnim=false;
+    window.scrollTo(0, 0);
   }
 }
 function selfUpdate(fromFg){
@@ -10331,6 +10541,11 @@ function selfUpdate(fromFg){
   }catch(e){}
 }
 function boot(){
+  /* v3.123: re-anchor the document before anything renders —
+     a reload (the update path reloads in place) can hand back
+     a scroll offset, sideways included, that the app never
+     asked for (see the overflow-x:clip note in the CSS). */
+  window.scrollTo(0, 0);
   /* v3.103: the version badge sits in the header title row and
      stays — no fade-out timer (see the #verBadge CSS note). */
   $('verBadge').textContent='v'+APP_VERSION;
