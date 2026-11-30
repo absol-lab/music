@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.130">
+<meta name="app-version" content="3.131">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -427,13 +427,8 @@ select.textin{ appearance:none; }
 .segrun .cname{ display:block; width:100%; overflow:hidden; }
 .sheetwrap.editing .segrun .cname{ text-decoration:underline dashed #d8a24a; text-underline-offset:3px; }
 .lyr-line{ line-height:1.25; padding-bottom:8px; margin-bottom:20px; border-bottom:1px solid rgba(236,229,216,.07); word-break:break-all; position:relative; }
-/* v3.127: playback mode's live line — the row the song has
-   reached glows in the app's gold, softly, with the one motion
-   language (--ease). The tint is a background + an inset gold
-   spine, so no layout moves; it fades in and out as the line
-   changes. Only one row wears it at a time (pmSetLine). */
-.lyr-line, .bar-row{ transition:background .45s var(--ease), box-shadow .45s var(--ease); }
-.lyr-line.pm-live, .bar-row.pm-live{ background:linear-gradient(90deg, rgba(216,162,74,.14), rgba(216,162,74,.05) 55%, rgba(216,162,74,0) 85%); box-shadow:inset 3px 0 0 var(--acc); border-radius:8px; }
+/* v3.131: playback mode (v3.127) is removed at the user's
+   word, and its live-line glow (.pm-live) goes with it. */
 /* v3.85: line units (a chord row + the lyric directly under it = one
    .lyr-line / .bar-row) get a wider gap and a faint hairline between
    units, so consecutive lines stop blurring together; the packing
@@ -848,33 +843,29 @@ h3.subhead:first-child{ margin-top:8px; }
 .sheetctl .pstep .pv b{ color:var(--acc); }
 .sheetctl .ppill{ background:var(--panel2); border-color:var(--line); color:var(--tx); }
 .sheetctl .ppill.on{ background:#d8a24a; border-color:#d8a24a; color:#1c1508; }
-/* ctlstack (v3.90; the button itself dates to v3.24): a fixed stack on
-   the sheet frame's top-right corner, ALWAYS on screen. It used to
-   carry the scroll-speed bar in a pill over the settings button;
-   v3.124 removed the bar at the user's instruction — with the
-   auto-scroll speed derived from the song's BPM (v3.122 plan /
-   derived speed; the standard 36px/s for BPM-less songs) there is
-   nothing left to adjust by hand. The stack now holds only the
-   settings button. layoutSheetWrap() sets the stack's top (and
-   the popup's top below it); the tops here are pre-layout fallbacks. */
-.ctlstack{ position:fixed; top:calc(env(safe-area-inset-top, 0px) + 128px); right:14px; z-index:27; display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
-/* v3.129: the 5-step speed bar is back in the stack (default
-   scroll mode only — see playSetScrollMode). The part is the
-   v3.110–v3.123 original, restored as it was. */
-.scrollfloat{ background:rgba(30,26,23,.92); border:1px solid var(--line); border-radius:999px; padding:6px 10px; box-shadow:0 4px 14px rgba(0,0,0,.45); display:flex; align-items:center; }
-.scrollfloat input[type=range]{ accent-color:#d8a24a; width:104px; margin:0; }
-.ctlfloat{ appearance:none; border:1px solid var(--acc); background:rgba(30,26,23,.92); color:var(--acc); border-radius:999px; padding:5px 11px; min-height:28px; font-size:.74em; font-weight:700; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.45); font-family:inherit; }
-/* v3.127: the playback button wears the app's active state
-   (gold fill) while the song is sounding. */
-.ctlfloat.on{ background:var(--acc); color:#1e1a17; }
+/* ctlfloat (v3.24): fixed overlay like .editfab, NOT inside the scrolling sheet.
+   layoutSheetWrap() sets its top so it sits on the sheet frame's top-right corner
+   (right:14px aligns its right edge with the frame's right edge). The top here is
+   only a pre-layout fallback.
+   v3.131: the v3.90 always-on stack and the v3.129 band are
+   withdrawn at the user's word — this is the original single
+   button again, and onSheetScroll shows it only while the
+   in-sheet control row (#sheetCtl) is scrolled out of view:
+   at the top of the sheet the row itself is on screen, so a
+   floating tab would only lie over the music. */
+.ctlfloat{ position:fixed; top:calc(env(safe-area-inset-top, 0px) + 128px); right:14px; z-index:27; appearance:none; border:1px solid var(--acc); background:rgba(30,26,23,.92); color:var(--acc); border-radius:999px; padding:8px 16px; min-height:36px; font-size:.82em; font-weight:700; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.45); font-family:inherit; }
+.ctlfloat.off{ display:none; }
 /* ctlpop (v3.25): settings popup opened from #ctlFloat. Fixed overlay on the
-   right side, just below the stack (right edge aligned with the frame's right
+   right side, just below the button (right edge aligned with the frame's right
    edge); the settings are stacked vertically, one per row. Its top is
-   set by layoutSheetWrap() (stack top + stack height + 6px); fallback here. */
-.ctlpop{ position:fixed; top:calc(env(safe-area-inset-top, 0px) + 172px); right:14px; z-index:28; width:236px; max-width:calc(100vw - 28px); background:rgba(30,26,23,.97); border:1px solid var(--acc); border-radius:14px; padding:12px 14px; box-shadow:0 8px 24px rgba(0,0,0,.55); display:flex; flex-direction:column; gap:12px; font-family:inherit; }
+   set by layoutSheetWrap() (button top + 42px); the top here is a fallback. */
+.ctlpop{ position:fixed; top:calc(env(safe-area-inset-top, 0px) + 170px); right:14px; z-index:28; width:236px; max-width:calc(100vw - 28px); background:rgba(30,26,23,.97); border:1px solid var(--acc); border-radius:14px; padding:12px 14px; box-shadow:0 8px 24px rgba(0,0,0,.55); display:flex; flex-direction:column; gap:12px; font-family:inherit; }
 .ctlpop.off{ display:none; }
 .ctlpop-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .ctlpop-lbl{ font-size:.8em; font-weight:700; color:var(--sub); flex:none; }
+/* v3.131: the 5-step speed bar lives in the popup now (default
+   scroll mode only), under the mode switch it belongs to. */
+.ctlpop input[type=range]{ accent-color:#d8a24a; flex:1; min-width:0; }
 /* chord edit (v3.17): round floating edit button inside the sheet frame, bottom-right.
    bottom:121px keeps it clear of the auto-scroll badge band (fixed, bottom:89px). */
 .editfab{ position:fixed; right:26px; bottom:121px; z-index:27; width:48px; height:48px; border-radius:50%; border:1px solid var(--line); background:rgba(42,36,29,.95); color:#d8a24a; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.45); padding:0; font-family:inherit; }
@@ -1481,7 +1472,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.130';
+const APP_VERSION='3.131';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4181,6 +4172,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.131','2026-11-30','設定ボタンの出し方を元に戻した：前回付けた常時表示の帯は取りやめ。曲ページの一番上では譜面の上の設定が見えているので何も出さず、下にスクロールして上の設定が見えなくなった時だけ、右側に「設定」のタブが出るようにした\n調節バーを設定の中へ移した：自動スクロールの速度バーは浮かせておくのをやめ、設定を開いた中（モード切替の下）に収めた。デフォルトモードの時だけ出る\n「再生」を削除した：曲ページの「▶ 再生」ボタンと、アプリが鳴らしながら譜面が流れる再生モード自体を無くした。自動スクロールは今までどおり残っている\n速度のレンジを遅くした：調節バーの一番速い段を、今までの真ん中の速さに合わせた。下の段も合わせて全体に遅くなっている。バーの段の位置の意味は今までと同じで、真ん中が開いた時の速さ'],
  ['3.130','2026-11-30','おすすめの「今日の必聴アルバム」を削除：日替わりの1枚を大きく出すのをやめて、おすすめはリストだけにした'],
  ['3.129','2026-11-30','文字を入力している途中でキーボードが勝手に閉じる問題を直した：下書きも検索も、入力中は裏の同期で画面が作り直されないようにした。作り直しは入力が終わってからまとめて効く\n自動スクロールにモード切替を追加：設定から「デフォルト」と「BPMに合わせる」を選べる。デフォルトは元の一定速度で、5段階の調節バーも戻した。BPM の方は今までどおり曲の速さで流れる\n曲ページの右上のボタンが譜面に被らなくなった：「再生」と「設定」のボタン専用の帯を譜面の上に確保して、どれだけスクロールしても中身の上に重ならないようにした'],
  ['3.128','2026-11-30','一部のコードが編集も移動もできなくなる不具合を根本から修正：同期でデータが差し替わっても、開いている譜面が古いまま残ってしまうことがあり、その部分のコードが反応しなくなっていた。データが変わったら譜面も必ず作り直すようにした\nコードの下への挿入が効かなくなっていたのを復旧：同じ原因で、＋タブや長押しメニューの「後ろに追加」などの挿入の入口も反応しなくなっていた\n歌詞を改行で分けたとき、コードが全部後ろの行に付いてしまう問題を修正：コードは全部、頭の方の行に残るようにした\n分けた行を元に戻せるようにした：行の余白をタップして出るパネルに「前の行とつなぐ」を追加。分けてから戻すと、歌詞もコードも元通りになる\n再生モードのタイミングを検証：音・光る行・スクロールが1つの流れから出ていること、一時停止して再開してもずれないことを確認した'],
@@ -5356,7 +5348,7 @@ function builtinBody(song){
   // not used for rendering builtin (sections used directly), kept for editor conversion
   return song.sections.map(sec=> '#'+sec.name+'\n'+sec.bars.join('\n')).join('\n');
 }
-let playState={openId:null, mode:'list', editingId:null, transpose:0, capo:0, easy:false, font:1, bpm:136, scrollSpeed:36, scrolling:false, speedPct:100, loopSec:-1, loopRatio:1, showCtl:false, strumOpen:false, chordEdit:false};
+let playState={openId:null, mode:'list', editingId:null, transpose:0, capo:0, easy:false, font:1, bpm:136, scrollSpeed:18, scrolling:false, speedPct:100, loopSec:-1, loopRatio:1, showCtl:false, strumOpen:false, chordEdit:false};
 /* v3.128: set by syncNow when a background merge changed the
    open song's source mid-gesture; the deferred sheet rebuild
    lands at the gesture's end. See the long note at syncNow. */
@@ -5384,7 +5376,8 @@ function effectiveScrollSpeed(){ return playState.scrollSpeed*(playState.speedPc
    that duration: speed = pitch * BPM / 960 (px/s). The
    one-slot-one-bar reading is an approximation applied
    uniformly to every song. Songs whose stored BPM is empty
-   keep the standard speed (the open reset to 36px/s).
+   keep the standard speed (the open reset to 18px/s —
+   the bar's middle step since the v3.131 rescale).
    Reopening the song derives it again — which is also how
    a BPM edit follows through, since saving the editor
    reopens the song. */
@@ -5393,32 +5386,35 @@ function effectiveScrollSpeed(){ return playState.scrollSpeed*(playState.speedPc
    Switched in the song page's 設定 popup, kept on the device
    (localStorage music.scrollmode.v1):
    - 'default': the ORIGINAL auto-scroll — one uniform speed
-     (playState.scrollSpeed) set on the 5-step bar in the
-     floating stack. The bar is the v3.110 part (5 detents,
-     18/27/36/52/72, middle = the long-standing 36), restored
-     exactly as it stood until v3.124 removed it.
+     (playState.scrollSpeed) set on the 5-step bar. The bar
+     is the v3.110 part, restored in v3.129 and moved into
+     this popup in v3.131 (it rode the floating stack in
+     between); its range was rescaled in v3.131 (below).
    - 'bpm': the v3.122–v3.126 form — a per-line plan from the
      song's BPM (repeats counted), no bar (the user's v3.124
      word). Songs without a BPM fall back to the uniform speed.
    Unset means 'default' — the user's word: 「デフォルトは
-   最初につけてたやつ」. Playback mode (v3.127, the sounding
-   one) is NOT behind this switch: it always walks its
-   timeline. The switch governs the silent scroll only, and
-   scrollStep reads the mode every frame, so a switch lands
-   mid-scroll, on the next frame. */
+   最初につけてたやつ」. The switch governs the silent scroll
+   only, and scrollStep reads the mode every frame, so a
+   switch lands mid-scroll, on the next frame. */
 const LS_SCROLL_MODE='music.scrollmode.v1';
 let scrollMode=(storeGet(LS_SCROLL_MODE)==='bpm')? 'bpm' : 'default';
 /* v3.110: the speed bar is a 5-detent switch, not a free
-   slider — 遅い / やや遅い / 普通 / やや速い / 速い. The top
-   step (72) sits far below the old free-slider maximum
-   (120), which ran away; the middle step is 36, exactly the
-   long-standing default, so the resting feel is unchanged.
+   slider — 遅い / やや遅い / 普通 / やや速い / 速い.
    playState.scrollSpeed keeps holding px/s — only the bar's
-   mapping changed. (Restored verbatim in v3.129.) */
-const SCROLL_SPD_STEPS=[18,27,36,52,72];
+   mapping changes.
+   v3.131: the range is rescaled at the user's word — 「今の
+   一番真ん中の状態が一番早いくらいでいい」. The old middle
+   (36 px/s) becomes the TOP step and every step below it
+   keeps the old ratios, halved and rounded: 9/14/18/26/36.
+   The detent indices keep their meaning (a saved position
+   on the bar is the same position, only slower), and the
+   middle step (18) is the resting default again, as 36 was
+   before it. */
+const SCROLL_SPD_STEPS=[9,14,18,26,36];
 function scrollSpdStepIdx(v){
   let best=0, bd=1e9;
-  SCROLL_SPD_STEPS.forEach((s,i)=>{ const d=Math.abs(s-(+v||36)); if(d<bd){ bd=d; best=i; } });
+  SCROLL_SPD_STEPS.forEach((s,i)=>{ const d=Math.abs(s-(+v||18)); if(d<bd){ bd=d; best=i; } });
   return best;
 }
 function playSetScrollSpeedStep(i){
@@ -5489,33 +5485,14 @@ function applyBpmScrollSpeed(){
    that walks lines against the rendered rows: sections in
    order, lines in order, lyric and bar lines only (blank
    lines render as spacers, never as rows). buildScrollPlan
-   matches .lyr-line / .bar-row elements to this list 1:1, and
-   the measured timeline (songLineTimes, below) is indexed by
-   this same list — one correspondence for everything. */
+   matches .lyr-line / .bar-row elements to this list 1:1 —
+   one correspondence for everything. */
 function flatPlayLines(song){
   const out=[];
   songSections(song).forEach((sec, si)=>{
     (sec.lines||[]).forEach((ln, li)=>{ if(ln.type==='lyric' || ln.type==='bar') out.push({si:si, li:li, ln:ln}); });
   });
   return out;
-}
-/* v3.127: the MEASURED timeline field. A song may carry
-   lineTimes: an array of start seconds (floats, from the
-   track's head), one entry per line of flatPlayLines — the
-   moment that line begins in the actual recording, measured
-   from the audio by Muse and delivered as data (the parent
-   measures; the app only accepts and uses it). null / missing
-   entries mean "not measured": those lines fall back to the
-   BPM plan, line by line, so a partially measured song still
-   plays end to end. Storage follows the amlink / key
-   precedent: a songMeta entry wins over the record's own
-   field, so built-in songs take overrides without a code
-   change and own songs carry it on their data.songs record. */
-function songLineTimes(song){
-  if(!song) return null;
-  const meta=(data.songMeta||{})[song.id]||{};
-  const lt=(meta.lineTimes!=null)? meta.lineTimes : song.lineTimes;
-  return Array.isArray(lt)? lt : null;
 }
 let scrollPlan=null, scrollPlanSig='';
 function lineScrollDurSec(ln, bpm){
@@ -5582,270 +5559,6 @@ function scrollPlanSpeedAt(pos){
   while(lo<=hi){ const mid=(lo+hi)>>1; if(plan[mid].top<=pos){ idx=mid; lo=mid+1; } else hi=mid-1; }
   const r=plan[idx];
   return (r.pitch/r.dur)*((playState.speedPct||100)/100);
-}
-/* ================= v3.127: playback mode （再生モード) =================
-   The Apple-Music shape the user asked for — the sheet flows
-   past, the line being sung lights up, chords attached — with
-   the app itself as the sound source (it cannot ride the
-   recording: Apple Music audio is DRM-locked away from the
-   page). ONE timeline drives all three outputs, so sound,
-   light and scroll can never disagree: a per-line timeline
-   (starts + durations) is built once, the strum events are
-   expanded from it, the highlight walks it, and the scroll
-   interpolates across it.
-   The timeline is TWO-LAYER, per line:
-   - MEASURED (songLineTimes): a line with a measured start
-     begins exactly there, and its duration runs to the next
-     line's effective start. This is how the real intro
-     lengths and lyric placements of the recording enter.
-   - BPM PLAN (fallback): a line without a measured start
-     begins where the previous line's plan duration ends and
-     lasts its plan duration — lineScrollDurSec's bar count
-     (bars × repeats, the v3.126 instrumental floor included)
-     at the song's BPM. Mixed songs resolve line by line and
-     never break: starts stay monotonic, durations stay
-     positive (a non-positive gap falls back to the plan).
-   The last line always takes its plan duration (nothing
-   follows it to measure against). A song with NO BPM and no
-   measured data plays at PM_FALLBACK_BPM — a fixed, stated
-   tempo, never a silently invented speed; measured lines of
-   such a song still land on their measured starts, with the
-   fallback tempo only spacing the unmeasured ones.
-   Display mode only. The silent auto-scroll is untouched and
-   stays a separate thing; starting one stops the other. */
-const PM_FALLBACK_BPM=100;
-/* The bar accounting of ONE line, in the exact terms
-   lineScrollDurSec charges for it: {total} bars over the
-   line's whole span (repeats included), {perPass} bars per
-   pass and {passes} passes for lyric lines. Bar lines report
-   their expanded unit count as the total (their events are
-   generated by direct expansion, not by passes). */
-function lineBarPlan(ln){
-  if(ln && ln.type==='bar'){
-    const u=Math.max(1, lineBarUnits(ln, true));
-    return { total:u, perPass:u, passes:1 };
-  }
-  if(ln && ln.type==='lyric'){
-    const segs=ln.segs||[];
-    const slots=segs.filter(sg=>!!sg.chord).length;
-    const hasText=segs.some(sg=>String(sg.text||'').trim());
-    const perPass= slots>0? (hasText? slots : Math.max(slots, 4)) : 4;
-    const passes=ln.repeat||1;
-    return { total:perPass*passes, perPass:perPass, passes:passes };
-  }
-  return { total:4, perPass:4, passes:1 };
-}
-function buildLineTimeline(song){
-  const flat=flatPlayLines(song);
-  if(!flat.length) return null;
-  const bpm=(+song.bpm||0)>0? +song.bpm : PM_FALLBACK_BPM;
-  const barSec=240/bpm;
-  const lt=songLineTimes(song);
-  const plan=flat.map(f=> lineBarPlan(f.ln).total*barSec);
-  const starts=[], durs=[], measured=[];
-  let cursor=0;
-  for(let i=0;i<flat.length;i++){
-    const raw=(lt && typeof lt[i]==='number' && isFinite(lt[i]) && lt[i]>=0)? lt[i] : null;
-    let st=(raw!=null)? raw : cursor;
-    if(i>0 && st<starts[i-1]) st=starts[i-1];
-    starts.push(st);
-    measured.push(raw!=null);
-    cursor=st+plan[i];
-  }
-  for(let i=0;i<flat.length;i++){
-    let d=(i+1<flat.length)? starts[i+1]-starts[i] : plan[i];
-    if(!(d>0)) d=plan[i];
-    durs.push(d);
-  }
-  return { flat:flat, starts:starts, durs:durs, plan:plan, measured:measured, bpm:bpm, total:starts[flat.length-1]+durs[flat.length-1] };
-}
-/* The feel （フィール) applied to one event inside its bar:
-   the layback shifts every strum, and an event landing on an
-   odd 8th of its bar takes the swing placement — the same
-   rule fbSlotTime applies on the fretboard grid, generalised
-   to the bar's real duration. Events off the 8th grid (a bar
-   split in three, say) keep their straight time + layback. */
-function pmFeelOffset(barDur, frac){
-  const eighth=barDur/8, pos8=frac*8, r8=Math.round(pos8);
-  if(Math.abs(pos8-r8)<0.02 && r8%2===1){
-    const pair=Math.floor(r8/2)*2;
-    return pair*eighth + eighth*2*(feelCfg.swingOn? feelCfg.swing/100 : 0.5) + (feelCfg.layback||0)/1000;
-  }
-  return frac*barDur + (feelCfg.layback||0)/1000;
-}
-/* The strum events of ONE line, expanded over its timeline
-   span [start, start+dur): bar lines walk their expanded
-   part sequence (repParts, then the whole sequence ×
-   repLine), tokens inside a bar splitting it evenly; lyric
-   lines strum one chord per bar — the written slots in
-   order, cycling when the instrumental floor stretches the
-   line past its slot count — pass by pass for ×N lines.
-   N.C. slots are silent by construction (skipped here, so
-   they never reach the scheduler). Fingering resolution
-   happens in pmBuild, against the sheet's current display
-   state, so what sounds is what the sheet shows. */
-function pmLineEvents(f, start, dur){
-  const ln=f.ln, out=[];
-  const bp=lineBarPlan(ln);
-  if(!(bp.total>0) || !(dur>0)) return out;
-  const barDur=dur/bp.total;
-  const push=(barFloat, tok)=>{
-    if(isNoChordToken(tok)) return;
-    const barIdx=Math.floor(barFloat);
-    out.push({ t: start + barIdx*barDur + pmFeelOffset(barDur, barFloat-barIdx), tok:String(tok) });
-  };
-  if(ln.type==='bar'){
-    const parts=barLineTokens(ln.raw);
-    const seq=[];
-    parts.forEach((toks, pi)=>{ if(!toks.length) return; const r=(ln.repParts && ln.repParts[pi])||1; for(let q=0;q<r;q++) seq.push(toks); });
-    const reps=ln.repLine||1, full=[];
-    for(let q=0;q<reps;q++) seq.forEach(toks=>full.push(toks));
-    full.forEach((toks, bi)=>{ const m=toks.length; toks.forEach((tok, ti)=>push(bi + ti/m, tok)); });
-  }else if(ln.type==='lyric'){
-    const chordSegs=(ln.segs||[]).filter(sg=>!!sg.chord);
-    for(let p=0;p<bp.passes;p++){
-      for(let k=0;k<bp.perPass;k++){
-        const sg=chordSegs[k % chordSegs.length];
-        if(!sg) break;
-        push(p*bp.perPass + k, sg.chord);
-      }
-    }
-  }
-  return out;
-}
-let pm={ on:false, paused:false, songId:null, tl:null, events:[], total:0, evIdx:0, t0:0, pos:0, clock:'ac', timer:null, raf:0, rows:null, tops:null, pitchs:null, cur:-1, curEl:null };
-function pmNow(){ return (pm.clock==='ac' && chartAC)? chartAC.currentTime : ((typeof performance!=='undefined')? performance.now()/1000 : Date.now()/1000); }
-function pmSetBtn(){
-  const b=$('pmBtn'); if(!b) return;
-  b.textContent= pm.on? (pm.paused? '▶ 再開' : '❚❚ 一時停止') : '▶ 再生';
-  b.classList.toggle('on', pm.on && !pm.paused);
-}
-function pmSetLine(idx){
-  if(idx===pm.cur) return;
-  pm.cur=idx;
-  if(pm.curEl){ pm.curEl.classList.remove('pm-live'); pm.curEl=null; }
-  if(pm.rows && idx>=0 && idx<pm.rows.length){ pm.curEl=pm.rows[idx]; if(pm.curEl) pm.curEl.classList.add('pm-live'); }
-}
-function pmBuild(song){
-  const tl=buildLineTimeline(song); if(!tl) return false;
-  let events=[];
-  tl.flat.forEach((f, i)=>{ events=events.concat(pmLineEvents(f, tl.starts[i], tl.durs[i])); });
-  events.forEach(ev=>{
-    let midis=[];
-    try{ const cd=chordDiagram(ev.tok, 44); midis=chartFingeringMidis(cd.frets, playState.capo)||[]; }catch(e){ midis=[]; }
-    ev.midis=midis; delete ev.tok;
-  });
-  events=events.filter(ev=>ev.midis.length);
-  events.sort((a, b)=>a.t-b.t);
-  pm.tl=tl; pm.events=events; pm.total=tl.total; pm.songId=song.id;
-  pm.rows=null; pm.tops=null; pm.pitchs=null;
-  const wrap=$('sheetWrap');
-  if(wrap){
-    const rows=wrap.querySelectorAll('.lyr-line, .bar-row');
-    if(rows.length===tl.flat.length){
-      const wr=wrap.getBoundingClientRect(), st=wrap.scrollTop, tops=[], pitchs=[];
-      for(let i=0;i<rows.length;i++) tops.push(rows[i].getBoundingClientRect().top - wr.top + st);
-      for(let i=0;i<rows.length;i++){
-        const next=(i+1<rows.length)? tops[i+1] : tops[i] + (rows[i].offsetHeight||0) + 20;
-        pitchs.push(Math.max(1, next-tops[i]));
-      }
-      pm.rows=Array.prototype.slice.call(rows); pm.tops=tops; pm.pitchs=pitchs;
-    }
-  }
-  return true;
-}
-/* The scheduler (the fbSeqTick model): a 55ms tick keeps
-   ~0.18s of strums queued on the AUDIO clock, so timer
-   jitter cannot bend the timing — every strum's start is
-   its timeline time by construction. The strum itself is
-   the sheet tap's: the displayed fingering's strings, low
-   to high, 35ms apart (playChartFingering's stagger). */
-function pmTick(){
-  if(!pm.on || pm.paused) return;
-  const pos=pmNow()-pm.t0, horizon=pos+0.18;
-  while(pm.evIdx<pm.events.length && pm.events[pm.evIdx].t<=horizon){
-    const ev=pm.events[pm.evIdx++];
-    if(pm.clock==='ac' && chartAC){
-      const when=pm.t0+ev.t;
-      ev.midis.forEach((m, k)=>{ try{ chartPluck(m, when+k*0.035, null); }catch(e){} });
-    }
-  }
-}
-/* The frame pump: highlight + scroll, both read off the same
-   timeline position as the scheduler. The scroll keeps the
-   live line at a fixed anchor (~30% down the wrap) and
-   interpolates across the line's own span by its pitch, so
-   the sheet flows at the line's true speed — a repeat line
-   crawls, exactly as it plays. While paused the pump idles:
-   the position, the light and the sheet all hold still. */
-function pmFrame(){
-  if(!pm.on){ pm.raf=0; return; }
-  if(!pm.paused){
-    const pos=pmNow()-pm.t0;
-    pm.pos=pos;
-    const tl=pm.tl;
-    if(tl){
-      let lo=0, hi=tl.starts.length-1, idx=0;
-      while(lo<=hi){ const mid=(lo+hi)>>1; if(tl.starts[mid]<=pos){ idx=mid; lo=mid+1; } else hi=mid-1; }
-      pmSetLine(idx);
-      const wrap=$('sheetWrap');
-      if(wrap && pm.tops){
-        const dur=tl.durs[idx]||1;
-        let frac=(pos-tl.starts[idx])/dur; if(frac<0) frac=0; if(frac>1) frac=1;
-        const anchor=Math.round(wrap.clientHeight*0.30);
-        let target=pm.tops[idx] + pm.pitchs[idx]*frac - anchor;
-        const maxT=Math.max(0, wrap.scrollHeight - wrap.clientHeight);
-        if(target<0) target=0; if(target>maxT) target=maxT;
-        if(Math.abs(wrap.scrollTop-target)>0.5) wrap.scrollTop=target;
-      }
-    }
-    if(pos>=pm.total+0.8){ pmStop(); return; }
-  }
-  pm.raf=requestAnimationFrame(pmFrame);
-}
-function pmPlay(){
-  if(playState.chordEdit) return;
-  const song=playSongById(playState.openId); if(!song) return;
-  const resumed=(pm.on && pm.paused && pm.songId===song.id && !!pm.tl);
-  if(!resumed){ pmStop(); if(!pmBuild(song)) return; pm.pos=0; }
-  stopScroll();
-  pm.clock=(chartEnsure() && chartAC)? 'ac' : 'perf';
-  pm.on=true; pm.paused=false;
-  pm.t0=pmNow()+0.08-pm.pos;
-  /* A fresh start schedules from the very first event — the
-     opening chord sits at t=0 and must sound. A resume skips
-     only what already sounded (t <= pos): the events just
-     ahead of the pause point were scheduled but silenced by
-     pmPause's stopChartStrum, so they must fire again. */
-  pm.evIdx=0;
-  if(resumed) while(pm.evIdx<pm.events.length && pm.events[pm.evIdx].t<=pm.pos) pm.evIdx++;
-  if(pm.timer) clearInterval(pm.timer);
-  pm.timer=setInterval(pmTick, 55);
-  if(pm.raf) cancelAnimationFrame(pm.raf);
-  pm.raf=requestAnimationFrame(pmFrame);
-  pmSetBtn();
-}
-function pmPause(){
-  if(!pm.on || pm.paused) return;
-  pm.pos=pmNow()-pm.t0;
-  pm.paused=true;
-  if(pm.timer){ clearInterval(pm.timer); pm.timer=null; }
-  try{ stopChartStrum(); }catch(e){}
-  pmSetBtn();
-}
-function pmStop(){
-  const wasOn=pm.on;
-  pm.on=false; pm.paused=false; pm.pos=0; pm.evIdx=0; pm.cur=-1;
-  if(pm.timer){ clearInterval(pm.timer); pm.timer=null; }
-  if(pm.raf){ cancelAnimationFrame(pm.raf); pm.raf=0; }
-  if(pm.curEl){ pm.curEl.classList.remove('pm-live'); pm.curEl=null; }
-  if(pm.rows) pm.rows.forEach(r=>{ if(r && r.classList) r.classList.remove('pm-live'); });
-  if(wasOn){ try{ stopChartStrum(); }catch(e){} }
-  pmSetBtn();
-}
-function pmToggle(){
-  if(pm.on && !pm.paused) pmPause();
-  else pmPlay();
 }
 let metroTimer=null, metroBeat=0, metroCtx=null, scrollRaf=null, scrollLast=0, scrollPos=null, scrollLastWritten=null;
 /* v3.55: a built-in song's key can be corrected on the device; the
@@ -5943,7 +5656,7 @@ function renderPlay(){
 function openPlaySong(id){
   const s=playSongById(id); if(!s) return;
   stopPlayFx();
-  playState.openId=id; playState.mode='song'; playState.transpose=0; playState.capo=(+s.capo||0); playState.easy=false; playState.font=1; playState.bpm=(+s.bpm||120); playState.scrollSpeed=36; playState.speedPct=100; playState.loopSec=-1; playState.strumOpen=false; playState.chordEdit=false; ctlPopOpen=false;
+  playState.openId=id; playState.mode='song'; playState.transpose=0; playState.capo=(+s.capo||0); playState.easy=false; playState.font=1; playState.bpm=(+s.bpm||120); playState.scrollSpeed=18; playState.speedPct=100; playState.loopSec=-1; playState.strumOpen=false; playState.chordEdit=false; ctlPopOpen=false;
   renderSong(); applyBpmScrollSpeed(); viewScrollTo(0);
 }
 function backToPlayList(){ stopPlayFx(); if(typeof fbStopPlayback==='function') fbStopPlayback(); playState.mode='list'; playState.openId=null; playState.chordEdit=false; chordEditCtx=null; ctlPopOpen=false; renderPlay(); }
@@ -6970,12 +6683,6 @@ document.addEventListener('visibilitychange', ()=>{
        the user presses play again. */
     if(typeof fbStopPlayback==='function') fbStopPlayback();
     if(typeof stopMetro==='function') stopMetro();
-    /* v3.127: playback mode follows the same rule — leaving
-       stops it outright, so nothing resumes sounding (or
-       scrolling) on return; the user presses play again. The
-       return watchdog (chartReturnWatch) still covers the
-       audio context itself, as before. */
-    if(typeof pmStop==='function') pmStop();
   }
 });
 window.addEventListener('pageshow', chartReturnWatch);
@@ -7299,42 +7006,48 @@ function layoutSheetWrap(){
      can make the browser clamp scrollTop on resize / keyboard events —
      keep the reading position across the relayout. */
   const keepY=wrap.scrollTop;
-  const stack=$('ctlStack');
+  const btn=$('ctlFloat');
   const pop=$('ctlPop');
   const vp=$('v-play'), head=document.querySelector('.songhead');
-  /* v3.129: the floating stack （再生 / 設定, plus the speed
-     bar in default scroll mode) gets a band of its own between
-     the head and the sheet: the stack sits in the band and the
-     scroller starts BELOW it, so the buttons can never lie
-     over sheet content — not at the top, not mid-scroll, at
-     any scroll position. Before, the stack floated 8px into
-     the scroller's area and the first rows slid under it (the
-     user's report: even scrolled fully up, 設定 and 再生 sat
-     on top of the sheet). The popup still opens under the
-     stack, over the sheet's top — a popup is transient by
-     nature, and its anchor math is unchanged relative to the
-     stack. */
-  const stackH=stack? (stack.offsetHeight||30) : 0;
-  if(!vp || !head){ if(stack) stack.style.top='122px'; wrap.style.top=(122 + stackH + 8)+'px'; if(pop) pop.style.top=(122 + stackH + 6)+'px'; if(keepY && wrap.scrollTop!==keepY) wrap.scrollTop=keepY; return; }
+  /* v3.131: the v3.129 band is withdrawn — the geometry is the
+     pre-v3.90 original again. The scroller starts right under
+     the head; the 設定 button floats 8px into the frame's
+     top-right corner and the popup hangs 42px below the
+     button's top. The button is only ever SHOWN once the
+     in-sheet control row has scrolled away (onSheetScroll),
+     so the overlap the user reported — controls lying over
+     the sheet at the very top — cannot occur: at the top the
+     button is hidden and the row itself is what you see. */
+  if(!vp || !head){ wrap.style.top='120px'; if(btn) btn.style.top='128px'; if(pop) pop.style.top='170px'; if(keepY && wrap.scrollTop!==keepY) wrap.scrollTop=keepY; return; }
   const vr=vp.getBoundingClientRect(), hr=head.getBoundingClientRect();
   /* v3.48: clamp to the head's layout height (offsetTop/offsetHeight are
      transform-independent) so a stale mid-transition rect can never pull
      the scroller up over the head and clip the first segment. */
   const topPx=Math.max(Math.round(hr.bottom - vr.top + 6), (head.offsetTop||0) + (head.offsetHeight||0) + 6);
-  if(stack) stack.style.top=topPx+'px';
-  wrap.style.top=(topPx + stackH + 8)+'px';
-  if(pop) pop.style.top=(topPx + stackH + 6)+'px';
+  wrap.style.top=topPx+'px';
+  if(btn) btn.style.top=(topPx + 8)+'px';
+  if(pop) pop.style.top=(topPx + 50)+'px';
   if(keepY && wrap.scrollTop!==keepY) wrap.scrollTop=keepY;
 }
 window.addEventListener('resize', layoutSongOverlay);
 window.addEventListener('orientationchange', layoutSongOverlay);
 function onSheetScroll(){
-  /* v3.90: the scroll/settings stack is always on screen, so sheet
-     scrolling no longer toggles any overlay (before, the settings
-     float hid while the in-sheet control row was visible — the row
-     no longer carries the slider and the float became a permanent
-     stack). Kept as the sheet's scroll hook: renderSong and the
-     wrap's onscroll attribute still call it. */
+  /* v3.131: the original (pre-v3.90) visibility rule, restored
+     at the user's word: while the in-sheet control row
+     (#sheetCtl — カポ / かんたん / ♫ at the sheet's head) is
+     on screen, the floating 設定 tab stays hidden — the top
+     of the sheet needs nothing floating over it. Once the row
+     has scrolled out of view, the tab appears at the right so
+     the settings (and the scroll controls inside them) stay
+     reachable. The judgement is measured off the row's own
+     rect against the scroller's, exactly as the original did.
+     The button is position:fixed, so toggling it never moves
+     the layout. */
+  const w=$('sheetWrap'), row=$('sheetCtl'), btn=$('ctlFloat'); if(!w || !row || !btn) return;
+  const wr=w.getBoundingClientRect(), rr=row.getBoundingClientRect();
+  const visible=(rr.bottom > wr.top + 4) && (rr.top < wr.bottom);
+  btn.classList.toggle('off', visible);
+  if(visible) closeCtlPop();
 }
 /* ctlPop (v3.25): #ctlFloat toggles the settings popup (#ctlPop) instead of
    scrolling back to the top. The open flag lives outside the DOM so the popup
@@ -7384,7 +7097,7 @@ function sheetEditTap(e){
   if(sheetPressT && Date.now()-sheetPressT>450) return;
   const t=e&&e.target;
   if(!t || !t.closest) return;
-  if(t.closest('.ced, .insbtn, button, a, input, textarea, select, .sec-bar, .strumstrip, .sheetctl, .secchips, .lpmenu, .reppop, #ctlStack, #ctlPop, .seg-lyr, .segrun-lyr')) return;
+  if(t.closest('.ced, .insbtn, button, a, input, textarea, select, .sec-bar, .strumstrip, .sheetctl, .secchips, .lpmenu, .reppop, #ctlFloat, #ctlPop, .seg-lyr, .segrun-lyr')) return;
   const lineEl=t.closest('.lyr-line, .bar-row'); if(!lineEl) return;
   const secEl=t.closest('.sheet-sec'); if(!secEl || !secEl.id || secEl.id.indexOf('psec-')!==0) return;
   const si=+secEl.id.slice(5), li=+lineEl.getAttribute('data-li');
@@ -7522,11 +7235,6 @@ function renderSong(){
   /* v3.91: a re-render invalidates the floating panels' baked
      indices (long-press menu / repeat popup) — close them first. */
   hideLpMenu(); hideRepPop();
-  /* v3.127: a re-render rebuilds the sheet DOM, so playback
-     mode's measured rows and timeline anchors die with it —
-     stop playback rather than let it run against a dead sheet
-     (capo / かんたん / key changes all land here). */
-  try{ pmStop(); }catch(e){}
   const song=playSongById(playState.openId); if(!song){ backToPlayList(); return; }
   /* v3.33: a legitimate full re-render (capo / かんたん / lyrics save / reset /
      chord edit operations since v3.37) rebuilds #sheetWrap from scratch, and a fresh scroller
@@ -7626,17 +7334,12 @@ function renderSong(){
   h+='<div class="scrollbadge'+(playState.scrolling?'':' off')+'" id="scrollBadge"><span>▶ 自動スクロール中</span></div>';
   h+='<button class="editfab'+(playState.chordEdit?' on':'')+'" id="editFab" onclick="playToggleChordEdit()" aria-label="コード編集"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></button>';
   h+='</div>';
-  h+='<div class="ctlstack" id="ctlStack">'
-    /* v3.129: the 5-step speed bar rides the stack again, in
-       the default scroll mode only (bpm mode has no bar —
-       see playSetScrollMode). The markup is the v3.110–v3.123
-       original. */
-    +(scrollMode==='default'? '<div class="scrollfloat"><input type="range" min="0" max="4" step="1" value="'+scrollSpdStepIdx(playState.scrollSpeed)+'" oninput="playSetScrollSpeedStep(this.value)" aria-label="スクロール速度"></div>' : '')
-    /* v3.127: playback mode's one button, above 設定 in the
-       floating stack so it stays reachable while playing. */
-    +'<button class="ctlfloat" id="pmBtn" onclick="pmToggle()">'+(pm.on? (pm.paused? '▶ 再開' : '❚❚ 一時停止') : '▶ 再生')+'</button>'
-    +'<button class="ctlfloat" id="ctlFloat" onclick="playShowSettings()">設定</button>'
-    +'</div>';
+  /* v3.131: the floating chrome is the original single 設定
+     button (v3.24) again — no stack, no band, and no 再生
+     (playback mode is removed). It starts hidden; the
+     onSheetScroll() call at the end of renderSong shows it
+     only once #sheetCtl has scrolled out of view. */
+  h+='<button class="ctlfloat off" id="ctlFloat" onclick="playShowSettings()">設定</button>';
   h+='<div class="ctlpop'+(ctlPopOpen?'':' off')+'" id="ctlPop">'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">カポ</span><span class="pstep"><button onclick="playAdjCapo(-1)">−</button><span class="pv"><b>'+playState.capo+'</b></span><button onclick="playAdjCapo(1)">＋</button></span></div>'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">かんたん</span><button class="ppill'+(playState.easy?' on':'')+'" onclick="playToggleEasy()">かんたん</button></div>'
@@ -7644,6 +7347,11 @@ function renderSong(){
        playSetScrollMode). デフォルト = the original uniform
        scroll with the 5-step bar; BPM = the per-line plan. */
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">スクロール</span><span><button class="ppill'+(scrollMode==='default'?' on':'')+'" onclick="playSetScrollMode(\'default\')">デフォルト</button> <button class="ppill'+(scrollMode==='bpm'?' on':'')+'" onclick="playSetScrollMode(\'bpm\')">BPM</button></span></div>'
+    /* v3.131: the 5-step speed bar lives in the popup now,
+       directly under the mode switch it belongs to — present
+       (and live) in default mode only; bpm mode derives its
+       pace from the song, so there is nothing to slide. */
+    +(scrollMode==='default'? '<div class="ctlpop-row"><span class="ctlpop-lbl">速度</span><input type="range" min="0" max="4" step="1" value="'+scrollSpdStepIdx(playState.scrollSpeed)+'" oninput="playSetScrollSpeedStep(this.value)" aria-label="スクロール速度"></div>' : '')
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">原曲キー</span><button class="ppill" onclick="playOpenKeyPicker()">'+esc(song.key||'-')+'</button></div>'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">Apple Music</span><a class="ppill ambtn" href="'+esc(playAmUrl(song))+'" aria-label="Apple Musicで開く">♫</a></div>'
     /* v3.111: an own song's 編集 / 削除 live here now — they
@@ -8542,7 +8250,7 @@ function playToggleChordEdit(){
      it (either way) closes them without a re-render. */
   hideLpMenu(); hideRepPop();
   playState.chordEdit=!playState.chordEdit;
-  if(playState.chordEdit){ stopScroll(); try{ pmStop(); }catch(e){} }
+  if(playState.chordEdit){ stopScroll(); }
   const w=$('sheetWrap'); if(w) w.classList.toggle('editing', playState.chordEdit);
   const f=$('editFab'); if(f) f.classList.toggle('on', playState.chordEdit);
 }
@@ -10803,10 +10511,10 @@ function scrollStep(ts){
   if(scrollPos + wrap.clientHeight >= wrap.scrollHeight - 4){ stopScroll(); return; }
   scrollRaf=requestAnimationFrame(scrollStep);
 }
-function startScroll(){ if(playState.scrolling) return; /* v3.127: the silent scroll and playback mode both own the sheet's scroll position — starting one stops the other. */ try{ pmStop(); }catch(e){} playState.scrolling=true; scrollLast=0; const wrap=$('sheetWrap'); scrollPos=wrap? wrap.scrollTop : 0; scrollLastWritten=scrollPos; scrollPlanEnsure(); scrollRaf=requestAnimationFrame(scrollStep); const bd=$('scrollBadge'); if(bd) bd.classList.remove('off'); }
+function startScroll(){ if(playState.scrolling) return; playState.scrolling=true; scrollLast=0; const wrap=$('sheetWrap'); scrollPos=wrap? wrap.scrollTop : 0; scrollLastWritten=scrollPos; scrollPlanEnsure(); scrollRaf=requestAnimationFrame(scrollStep); const bd=$('scrollBadge'); if(bd) bd.classList.remove('off'); }
 function stopScroll(){ playState.scrolling=false; scrollPos=null; scrollLastWritten=null; if(scrollRaf) cancelAnimationFrame(scrollRaf); scrollRaf=null; const bd=$('scrollBadge'); if(bd) bd.classList.add('off'); }
 function toggleScroll(){ if(playState.scrolling) stopScroll(); else startScroll(); }
-function stopPlayFx(){ try{ stopMetro(); }catch(e){} try{ stopScroll(); }catch(e){} try{ pmStop(); }catch(e){} try{ stopDrillAuto(); }catch(e){} try{ compStop(); }catch(e){} try{ unlockSongOverlay(); }catch(e){} }
+function stopPlayFx(){ try{ stopMetro(); }catch(e){} try{ stopScroll(); }catch(e){} try{ stopDrillAuto(); }catch(e){} try{ compStop(); }catch(e){} try{ unlockSongOverlay(); }catch(e){} }
 /* editor */
 function playNewSong(){ stopPlayFx(); playState.mode='edit'; playState.editingId=null; renderSongEditor(); viewScrollTo(0); }
 /* v3.111: the editor can now be entered from the song page's
@@ -11315,7 +11023,7 @@ function reopenSongForRestore(id){
      fresh listen, so the plays counter must not move. */
   const s=playSongById(id); if(!s) return;
   stopPlayFx();
-  playState.openId=id; playState.mode='song'; playState.transpose=0; playState.capo=(+s.capo||0); playState.easy=false; playState.font=1; playState.bpm=(+s.bpm||120); playState.scrollSpeed=36; playState.speedPct=100; playState.loopSec=-1; playState.strumOpen=false; playState.chordEdit=false; ctlPopOpen=false;
+  playState.openId=id; playState.mode='song'; playState.transpose=0; playState.capo=(+s.capo||0); playState.easy=false; playState.font=1; playState.bpm=(+s.bpm||120); playState.scrollSpeed=18; playState.speedPct=100; playState.loopSec=-1; playState.strumOpen=false; playState.chordEdit=false; ctlPopOpen=false;
   renderSong(); applyBpmScrollSpeed(); viewScrollTo(0);
 }
 function restorePlaceAfterUpdate(){
