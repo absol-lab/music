@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.129">
+<meta name="app-version" content="3.130">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -120,10 +120,8 @@ main{ display:block; width:100%; padding:12px 14px 24px; max-width:640px; margin
    the list cards. Paint and type only — no geometry the user
    navigates by has changed. */
 #v-rec .atitle{ font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho",serif; letter-spacing:.02em; }
-#v-rec .herotitle{ font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho",serif; letter-spacing:.03em; }
 .recorn{ color:var(--acc); font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho",serif; margin-right:5px; }
 #v-rec .card{ padding:14px; }
-.herocov{ border:1px solid var(--line); }
 .btn{ appearance:none; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:999px; padding:11px 18px; min-height:48px; font-size:.85em; cursor:pointer; }
 .btn.danger{ border-color:#e5484d; color:#e5484d; background:rgba(229,72,77,.10); font-weight:700; }
 .btn.primary{ background:var(--acc); border-color:var(--acc); color:#1c1508; font-weight:700; }
@@ -199,7 +197,6 @@ input,textarea,select{ font-size:16px; }
 
 #dsheet{ position:fixed; inset:0; background:rgba(8,6,4,.62); z-index:60; display:none; }
 /* v3.57: hero cover at ~70% of the old size (300px -> 210px, 74vw -> 52vw) */
-.herocov{ width:min(52vw,210px); height:auto; aspect-ratio:1/1; object-fit:cover; border-radius:14px; display:block; margin:0 auto; box-shadow:0 10px 34px rgba(0,0,0,.5); }
 #lbox{ position:fixed; inset:0; background:rgba(5,4,3,.94); z-index:90; display:none; align-items:center; justify-content:center; flex-direction:column; padding:24px; box-sizing:border-box; }
 #lbox.on{ display:flex; }
 #lbox img{ max-width:min(88vw,560px); max-height:74vh; border-radius:10px; box-shadow:0 14px 48px rgba(0,0,0,.65); }
@@ -1484,7 +1481,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.129';
+const APP_VERSION='3.130';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -1949,44 +1946,20 @@ function renderRec(){
   else if(recMode==='shuffle'){ let seed=(recSeed*7919)%2147483647; if(seed<=0) seed+=2147483646; const rnd=()=>{ seed=(seed*1103515245+12345)%2147483647; return seed/2147483647; }; for(let i=items.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); const tmp=items[i]; items[i]=items[j]; items[j]=tmp; } }
   else items.sort((a,b)=> b.s-a.s);
   const modes=[['match','おすすめ順'],['new','新しい順'],['old','古い順'],['mood','気分'],['shuffle','シャッフル']];
-  const pool=CATALOG.map(c=>({c, s:scoreOf(c,t)})).sort((a,b)=> b.s-a.s);
-  const heroSrc=pool.length? pool : CATALOG.map(c=>({c, s:scoreOf(c,t)})).sort((a,b)=> b.s-a.s);
-  const topN=heroSrc.slice(0, Math.min(10, heroSrc.length));
-  const nowD=new Date(); const dstr=nowD.getFullYear()+'-'+(nowD.getMonth()+1)+'-'+nowD.getDate();
-  let hsh=0; for(let i=0;i<dstr.length;i++) hsh=(hsh*31+dstr.charCodeAt(i))>>>0;
-  const hero=topN.length? topN[hsh%topN.length] : null;
-  if(hero) items=items.filter(x=>x.c[0]!==hero.c[0]);
+  /* v3.130: the daily hero (「今日の必聴アルバム」) is removed at the user's request — the list shows everything. */
   /* v3.112: pre-resolve the hero's and the list's AM links as the
      page renders (the artist page's v3.105 pattern), so a jacket
      tap opens the confirmed URL synchronously — no blank tab,
      no tap-time fetch. */
-  if(hero) amPrefetchAlbum(hero.c[2], hero.c[1]);
   items.forEach(x=>amPrefetchAlbum(x.c[2], x.c[1]));
   let h=recHeadHtml();
-  if(hero){ const c=hero.c;
-    /* v3.57: compact hero — same information, tighter spacing throughout
-       (the cover itself shrank via .herocov), and no star row / 気になる
-       button: マイ記録 is gone, which also ends the star row sitting on
-       top of the bottom nav. */
-    h+='<div class="card" style="padding:13px 12px 11px;margin-bottom:12px"><div style="text-align:center;font-size:.8em;letter-spacing:.16em;color:var(--acc);font-weight:700">今日の必聴アルバム</div>'
-      +'<div style="text-align:center;color:var(--sub);font-size:.76em;margin:3px 0 9px">'+(nowD.getMonth()+1)+'月'+nowD.getDate()+'日 ・ MATCH '+hero.s+'</div>'
-      +coverHtml(c,'herocov',true)
-      +'<div style="text-align:center;margin-top:9px"><div class="herotitle" style="font-weight:800;font-size:1.13em;line-height:1.3">'+esc(c[1])+'</div><div class="aartist" style="margin-top:2px;font-size:.95em">'+esc(c[2])+'</div>'
-      +'<div class="ameta" style="margin-top:1px">'+c[3]+' ・ '+esc(c[4])+'</div></div>'
-      +'<div style="display:flex;justify-content:center;margin-top:4px">'+scoresHtml(c)+'</div>'
-      +'<div style="display:flex;justify-content:center">'+axesChips(c)+'</div>'
-      +'<div class="areason" style="margin-top:6px">'+esc(c[6])+'</div>'
-      /* v3.112: the 「Apple Musicで開く」 button is gone — the
-         jacket itself is the flight now (coverHtml am mode). */
-      +'</div>';
-  }
   h+='<div class="chiprow slim">'+modes.map(m=>'<button class="tagchip'+(recMode===m[0]?' on':'')+'" onclick="recMode=\''+m[0]+'\';if(recMode===\'shuffle\')recSeed++;renderRec()">'+m[1]+'</button>').join('')+'<button class="tagchip'+(recShowCrit?' on':'')+'" onclick="recShowCrit=!recShowCrit;renderRec()">好みの軸</button></div>';
   if(recMode==='mood') h+='<div class="chiprow slim">'+AXES.map(([k,l])=>'<button class="tagchip'+(recAxis===k?' on':'')+'" onclick="recAxis=\''+k+'\';renderRec()">'+l+'</button>').join('')+'</div>';
   const genres=['all'].concat([...new Set(CATALOG.map(c=>c[4]))]);
   h+='<div class="chiprow slim">'+genres.map(g=>'<button class="tagchip'+(recGenreF===g?' on':'')+'" onclick="recGenreF=\''+g+'\';renderRec()">'+(g==='all'?'全ジャンル':esc(g))+'</button>').join('')+'</div>';
   if(recShowCrit) h+=criteriaHtml();
   /* v3.104: the list gets the app's section subhead (the 図鑑 side's
-     h3.subhead) so the page reads hero -> filters -> a headed list,
+     h3.subhead) so the page reads filters -> a headed list,
      and each card's rank rides as a gold serif numeral. */
   if(items.length) h+='<h3 class="subhead" style="margin-top:18px">おすすめアルバム</h3>';
   items.forEach((x,i)=>{
@@ -4208,6 +4181,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.130','2026-11-30','おすすめの「今日の必聴アルバム」を削除：日替わりの1枚を大きく出すのをやめて、おすすめはリストだけにした'],
  ['3.129','2026-11-30','文字を入力している途中でキーボードが勝手に閉じる問題を直した：下書きも検索も、入力中は裏の同期で画面が作り直されないようにした。作り直しは入力が終わってからまとめて効く\n自動スクロールにモード切替を追加：設定から「デフォルト」と「BPMに合わせる」を選べる。デフォルトは元の一定速度で、5段階の調節バーも戻した。BPM の方は今までどおり曲の速さで流れる\n曲ページの右上のボタンが譜面に被らなくなった：「再生」と「設定」のボタン専用の帯を譜面の上に確保して、どれだけスクロールしても中身の上に重ならないようにした'],
  ['3.128','2026-11-30','一部のコードが編集も移動もできなくなる不具合を根本から修正：同期でデータが差し替わっても、開いている譜面が古いまま残ってしまうことがあり、その部分のコードが反応しなくなっていた。データが変わったら譜面も必ず作り直すようにした\nコードの下への挿入が効かなくなっていたのを復旧：同じ原因で、＋タブや長押しメニューの「後ろに追加」などの挿入の入口も反応しなくなっていた\n歌詞を改行で分けたとき、コードが全部後ろの行に付いてしまう問題を修正：コードは全部、頭の方の行に残るようにした\n分けた行を元に戻せるようにした：行の余白をタップして出るパネルに「前の行とつなぐ」を追加。分けてから戻すと、歌詞もコードも元通りになる\n再生モードのタイミングを検証：音・光る行・スクロールが1つの流れから出ていること、一時停止して再開してもずれないことを確認した'],
  ['3.127','2026-11-30','再生モードを追加：曲のページで「再生」を押すと、アプリがコードを鳴らしながら譜面が流れ、今の行が光る。速さは曲の BPM そのまま\n実測の時刻で進む行に対応：曲データに実測の開始時刻が入っている行は、その時刻ぴったりに鳴って光る。入っていない行は BPM の計算でつなぐ'],
