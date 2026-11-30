@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.119">
+<meta name="app-version" content="3.120">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -598,7 +598,8 @@ figure.work .nm{ font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mi
    right-to-left at a readable pace until the tail is fully in
    view, hold, loop. Transform-only, measured per card by
    wireArtMarquees (--mqx = the overflow distance). The cycle
-   itself is rebuilt in v3.110 — see the .nmtx.mq rule below.
+   itself is built per card by mqMeasure since v3.120 — see
+   the .nmtx.mq rule below.
    Backgrounding the app pauses CSS animation on its own, and
    the reduced-motion rule above stills it. */
 /* v3.110: the one-line name treatment (and its marquee) also
@@ -610,22 +611,32 @@ figure.work .nm{ font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mi
 .gallery figure.work .nm, .grid figure.work .nm{ display:flex; align-items:baseline; gap:5px; }
 .gallery figure.work .nmwrap, .grid figure.work .nmwrap{ flex:1 1 auto; min-width:0; overflow:hidden; white-space:nowrap; }
 .gallery figure.work .nmtx, .grid figure.work .nmtx{ display:inline-block; white-space:nowrap; will-change:transform; }
-/* v3.110: the marquee cycle is rebuilt to the user's original
-   spec, after the v3.106 form failed on device: its holds were
-   proportional (16% of a short, per-card duration — under half
-   a second of stillness for a small overflow), the tail snapped
-   back in a hard jump at the loop point, and every card ran a
-   different duration, so the page shimmered out of phase. Now
-   ONE fixed 10s cycle serves every marquee: hold at the head
-   (0–14%, ~1.4s — an absolute, readable pause), drift slowly
-   to the tail (14–68%, ~5.4s, ease-in-out so it starts and
-   lands gently), hold at the tail (68–80%), then FADE out,
-   rewind while invisible, and fade back in at the head — the
-   return is never a visible jump. Phase is unified too:
-   wireArtMarquees sets a negative animation-delay from a
-   shared epoch, so every marquee on screen breathes in the
-   same rhythm whenever it was armed. */
+/* v3.110: the marquee cycle was rebuilt to the user's original
+   spec, after the v3.106 form failed on device: hold at the
+   head (~1.4s — an absolute, readable pause), drift to the
+   tail (ease-in-out so it starts and lands gently), hold at
+   the tail (~1.2s), then FADE out, rewind while invisible, and
+   fade back in at the head — the return is never a visible
+   jump. v3.110 ran that shape as ONE fixed 10s cycle for every
+   marquee, with a negative animation-delay from a shared epoch
+   so the phase was unified.
+   v3.120: the fixed cycle is retired. A fixed 10s made the
+   drift SPEED grow with the overflow — a long title crossed
+   its whole distance in the same 5.4s window as a short one
+   (100px/s and up: too fast to read; his standing rule is that
+   a marquee running too fast feels wrong). The cycle is now
+   built per card by mqMeasure (Web Animations): the drift
+   runs at a constant MQ_SPEED px/s, the cycle length follows
+   from the travel distance, and the head/tail holds keep
+   their absolute v3.110 lengths. Every card armed in one
+   wiring pass shares that pass's timestamp as its startTime,
+   so a screenful still holds and starts drifting together —
+   the phase unification, carried over. The CSS cycle below
+   remains only as the fallback for engines without
+   element.animate; a card driven by WAAPI carries .mqwa,
+   which silences it. */
 .gallery figure.work .nmtx.mq, .grid figure.work .nmtx.mq{ animation:nmmq 10s linear infinite; }
+.gallery figure.work .nmtx.mq.mqwa, .grid figure.work .nmtx.mq.mqwa{ animation:none; }
 @keyframes nmmq{
   0%{ transform:translateX(0); opacity:1; }
   14%{ transform:translateX(0); opacity:1; animation-timing-function:ease-in-out; }
@@ -1339,7 +1350,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.119';
+const APP_VERSION='3.120';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -3393,11 +3404,15 @@ function wireArtPanelImages(){
    on the ones that overflow their one line (see the .nmtx CSS).
    A title that fits is left perfectly still. Re-run whenever a
    panel is (re)built or the column mode changes the card width.
-   v3.110: the cycle is a fixed 10s for every marquee (see the
-   keyframes), and each armed title gets a negative delay from
-   the shared 10s epoch, so all marquees on screen share one
-   phase — the head hold, the drift and the fade land together,
-   whenever each card happened to be armed.
+   v3.110: the cycle was a fixed 10s for every marquee, each
+   armed title getting a negative delay from the shared 10s
+   epoch, so all marquees on screen shared one phase.
+   v3.120: the cycle length now follows the travel distance
+   (constant drift speed — see MQ_SPEED below), and the phase
+   unification is carried by a shared startTime: every card
+   armed in one wiring pass starts its cycle on that pass's
+   timestamp, so the head hold and the start of the drift land
+   together across the screen.
    v3.111: THE FREEZE (the user's report: Geordie Greep's
    『The New Sound』 sat still in the albums tab while other
    titles flowed). The albums/photos figures carry
@@ -3415,22 +3430,72 @@ function wireArtPanelImages(){
    fonts and images settle, and (3) tab switches force a fresh
    pass (artSetTab). Non-forced passes never touch an armed
    title, so a flowing marquee's phase is never disturbed. */
-function mqMeasure(w){
+/* v3.120: the marquee's drift speed, in px/s — one constant
+   pace the eye can follow, however long the title. The cycle
+   is assembled from absolute holds (the v3.110 lengths) plus
+   drift = distance / MQ_SPEED, so a longer overflow simply
+   takes proportionally longer instead of running faster. */
+const MQ_SPEED = 30;
+const MQ_HEAD = 1.4, MQ_TAIL = 1.2, MQ_FOUT = 0.6, MQ_FIN = 0.7, MQ_REW = 0.1, MQ_REST = 0.6;
+function mqNow(){ return (typeof performance !== 'undefined' && performance.now)? performance.now() : Date.now(); }
+function mqReduced(){ try{ return !!(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){ return false; } }
+function mqDisarm(tx){
+  if(tx._mqAnim){ try{ tx._mqAnim.cancel(); }catch(e){} tx._mqAnim = null; }
+  tx._mqT0 = null;
+  if(tx.classList){ tx.classList.remove('mq'); tx.classList.remove('mqwa'); }
+  if(tx.style && tx.style.removeProperty){ tx.style.removeProperty('--mqx'); tx.style.removeProperty('animation-duration'); tx.style.removeProperty('animation-delay'); }
+}
+function mqMeasure(w, passT){
   const tx = w.querySelector? w.querySelector('.nmtx') : null;
   if(!tx || !tx.classList) return true;
   const cw = w.clientWidth || 0;
   if(!cw) return false;   /* not laid out yet — the observer retries */
   const over = (tx.scrollWidth || 0) - cw;
   if(over > 4 && tx.style && tx.style.setProperty){
-    const mqx = (-over - 2) + 'px';
-    if(!tx.classList.contains('mq') || tx.style.getPropertyValue('--mqx') !== mqx){
-      tx.style.setProperty('--mqx', mqx);
-      tx.style.animationDelay = (-((Date.now() % 10000) / 1000)).toFixed(3) + 's';
-      tx.classList.add('mq');
+    if(mqReduced()){ mqDisarm(tx); return true; }   /* reduced motion: the title stays at its head */
+    const dist = over + 2;
+    const mqx = (-dist) + 'px';
+    if(tx.classList.contains('mq') && tx.style.getPropertyValue('--mqx') === mqx && (tx._mqAnim || !tx.animate))
+      return true;   /* already flowing at this distance — leave its phase alone */
+    tx.style.setProperty('--mqx', mqx);
+    tx.classList.add('mq');
+    const drift = dist / MQ_SPEED;
+    if(tx.animate){
+      /* WAAPI: keyframe offsets computed from the absolute
+         segment times, so the holds are the same length on
+         every card and only the drift stretches. */
+      const t1 = MQ_HEAD, t2 = t1 + drift, t3 = t2 + MQ_TAIL, t4 = t3 + MQ_FOUT, t5 = t4 + MQ_REW;
+      const total = t5 + MQ_FIN + MQ_REST;
+      const X = 'translateX(' + mqx + ')', H = 'translateX(0px)';
+      const kf = [
+        { offset:0,              transform:H, opacity:1 },
+        { offset:t1/total,       transform:H, opacity:1, easing:'ease-in-out' },
+        { offset:t2/total,       transform:X, opacity:1 },
+        { offset:t3/total,       transform:X, opacity:1 },
+        { offset:t4/total,       transform:X, opacity:0 },
+        { offset:t5/total,       transform:H, opacity:0 },
+        { offset:(t5+MQ_FIN)/total, transform:H, opacity:1 },
+        { offset:1,              transform:H, opacity:1 }
+      ];
+      if(tx._mqAnim){ try{ tx._mqAnim.cancel(); }catch(e){} tx._mqAnim = null; }
+      tx.style.removeProperty('animation-duration');
+      tx.style.removeProperty('animation-delay');
+      const anim = tx.animate(kf, { duration: total*1000, iterations: Infinity });
+      if(tx._mqT0 == null) tx._mqT0 = (typeof passT === 'number')? passT : mqNow();
+      try{ anim.startTime = tx._mqT0; }catch(e){}
+      tx._mqAnim = anim;
+      tx.classList.add('mqwa');
+    } else {
+      /* fallback: the shared CSS cycle, its duration scaled so
+         the drift segment (54% of the cycle) runs at MQ_SPEED,
+         delayed from the shared epoch as in v3.110. */
+      const dur = drift / 0.54;
+      tx.classList.remove('mqwa');
+      tx.style.setProperty('animation-duration', dur.toFixed(3) + 's');
+      tx.style.animationDelay = (-(((Date.now() % Math.round(dur*1000))) / 1000)).toFixed(3) + 's';
     }
   } else {
-    tx.classList.remove('mq');
-    if(tx.style && tx.style.removeProperty) tx.style.removeProperty('--mqx');
+    mqDisarm(tx);
   }
   return true;
 }
@@ -3439,8 +3504,9 @@ function mqObserve(w){
   if(typeof IntersectionObserver !== 'function') return;
   if(!mqObserver){
     mqObserver = new IntersectionObserver(entries=>{
+      const passT = mqNow();   /* one timestamp per batch — the phase anchor */
       entries.forEach(en=>{
-        if(en.isIntersecting && mqMeasure(en.target)) mqUnobserve(en.target);
+        if(en.isIntersecting && mqMeasure(en.target, passT)) mqUnobserve(en.target);
       });
     }, { rootMargin: '600px 0px' });
   }
@@ -3452,17 +3518,18 @@ function mqUnobserve(w){
 function wireArtMarqueesIn(root, force){
   if(!root || !root.querySelectorAll) return;
   if(force === undefined) force = true;
+  const passT = mqNow();   /* v3.120: every card armed in this pass shares this startTime */
   root.querySelectorAll('.nmwrap').forEach(w=>{
     const tx = w.querySelector? w.querySelector('.nmtx') : null;
     if(!tx || !tx.classList) return;
     if(!force && tx.classList.contains('mq')) return;   /* already flowing — leave its phase alone */
-    if(mqMeasure(w)) mqUnobserve(w); else mqObserve(w);
+    if(mqMeasure(w, passT)) mqUnobserve(w); else mqObserve(w);
   });
 }
 /* v3.110: the wiring covers the artist page's pager (albums /
    photos / members) AND the encyclopedia view (the artist
-   grid) — one scan each, same shared-epoch phase, so a screen
-   mixing both still breathes in one rhythm. Called whenever
+   grid) — one scan each, one shared pass timestamp, so a
+   screen mixing both still breathes in one rhythm. Called whenever
    either surface (re)builds, and on entering the art view
    (a grid built while its view was hidden measures zero and
    would otherwise stay unarmed until the next rebuild). */
@@ -4002,6 +4069,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.120','2026-11-30','マーキーの速さを落とした：長いタイトルほど速く流れていたのを、どの長さでも同じ落ち着いた速さで流れるようにした。冒頭と末尾で止まる間合いは今までどおり'],
  ['3.119','2026-11-30','ルート選択を1本の縦ピルにした：バラバラの丸ボタンをやめて繋げた。長さは画面の半分ほどで、選んでいる音は金色に光る\nフィールを逆引きに移した：スウィングと後ノリの設定は、指板の再生ボタンの下で変えられる\nピルの文字はみ出しを直した：コード画面のピルが文字の長さに合う幅になり、「コードの見つけ方」が隣に重ならなくなった'],
  ['3.117','2026-11-30','検索から直接リクエストできるようにした：登録済みの名前と完全一致しない検索では、あいまいな結果が出ていても「登録を依頼する」行を出す。リクエスト済みの名前は水色の枠の行で順番待ちと分かるようにした'],
  ['3.116','2026-11-30','Apple Music から戻る時の白いページを消した：ジャケットや♫から飛んだ後、後ろにブラウザの白いページが残らなくなった\n更新履歴を読みやすくした：1件ずつ行を分けて、見出しを太字の金色で目立たせた。文章も短く書き直した'],
