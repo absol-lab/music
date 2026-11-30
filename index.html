@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.105">
+<meta name="app-version" content="3.106">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -30,7 +30,22 @@ html{ height:100%; }
    position:fixed with inset:0 — a fixed box resolves against the
    VISUAL viewport, so its bottom edge is the visible bottom edge
    by construction, whatever dvh does. */
-body{ position:fixed; inset:0; display:flex; flex-direction:column; overflow:hidden; }
+body{ height:100%; overflow:hidden; }
+/* v3.106: the shell moves OFF body onto its own wrapper, and
+   gains a second anchor. v3.105's fixed body still floated
+   INTERMITTENTLY on the user's phone ("たまに") — a fixed BODY
+   is the one element whose containing block iOS resolves
+   through the document itself, and after some returns (update
+   reload, backgrounding, a toolbar state change) it can keep a
+   stale layout-viewport height for a while. Two layers close
+   it now: (1) #shell is an ordinary fixed div — no body quirk;
+   (2) shellSync() pins the shell's height/top to the
+   visualViewport (the region actually on screen) on every
+   visualViewport resize/scroll, on boot, and on pageshow, so
+   whatever the browser chrome does, the shell's bottom edge —
+   and with it the nav, the shell's last row — is the visible
+   bottom edge. CSS height:100% is only the pre-JS fallback. */
+#shell{ position:fixed; left:0; right:0; top:0; height:100%; display:flex; flex-direction:column; overflow:hidden; }
 #veil{ position:fixed; inset:0; background:#000; z-index:99; transition:opacity .6s ease; }
 header{ flex:none; position:sticky; top:0; z-index:20; background:rgba(20,18,16,.92); backdrop-filter:blur(8px); padding:calc(env(safe-area-inset-top, 0px) + 16px) 14px 8px; border-bottom:1px solid var(--line); }
 h1{ font-size:1.06em; margin:0; letter-spacing:.14em; font-weight:700; }
@@ -542,6 +557,21 @@ figure.work .ph img{ width:100%; height:100%; object-fit:cover; display:block; }
 figure.work .ph .noimg{ font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho",serif; font-size:11px; color:var(--sub); letter-spacing:.06em; padding:6px; text-align:center; line-height:1.5; }
 figure.work figcaption{ padding:7px 4px 3px; }
 figure.work .nm{ font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho",serif; font-size:14.5px; line-height:1.35; }
+/* v3.106: gallery card titles are ONE line, always (the albums
+   and photos grids) — a wrapped two-line title was the other
+   half of the uneven-card / fake-whitespace problem. A title
+   that fits sits still; only an overflowing one flows, as a
+   marquee in the Apple Music manner: hold at the head, drift
+   right-to-left at a readable pace until the tail is fully in
+   view, hold, loop. Transform-only, measured per card by
+   wireArtMarquees (--mqx = the overflow distance, --mqdur
+   scales with it). Backgrounding the app pauses CSS animation
+   on its own, and the reduced-motion rule above stills it. */
+.gallery figure.work .nm{ display:flex; align-items:baseline; gap:5px; }
+.gallery figure.work .nmwrap{ flex:1 1 auto; min-width:0; overflow:hidden; white-space:nowrap; }
+.gallery figure.work .nmtx{ display:inline-block; white-space:nowrap; will-change:transform; }
+.gallery figure.work .nmtx.mq{ animation:nmmq var(--mqdur,6s) linear infinite; }
+@keyframes nmmq{ 0%,16%{ transform:translateX(0); } 84%,100%{ transform:translateX(var(--mqx,0px)); } }
 figure.work .sub{ font-size:10.5px; color:var(--sub); line-height:1.4; margin-top:1px; }
 figure.work .yrs{ font-size:11px; color:var(--sub); letter-spacing:.03em; line-height:1.35; margin-top:1px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 /* v3.59 (B): the 図鑑 LIST grid, ported from the zukan artists page's
@@ -563,7 +593,12 @@ figure.work .yrs{ font-size:11px; color:var(--sub); letter-spacing:.03em; line-h
 .pgrid figure.work .ph.noplate{ aspect-ratio:auto; height:58px; background:var(--bg); }
 .nophoto{ display:flex; align-items:center; justify-content:center; width:100%; height:100%; color:var(--sub); }
 .nophoto svg{ width:30px; height:30px; opacity:.8; display:block; }
-.gallery{ display:grid; grid-template-columns:1fr 1fr; gap:12px 9px; margin-top:14px; }
+/* v3.106: cards size to their own content (align-items:start) —
+   the grid's default stretch made every card in a row as tall
+   as its tallest neighbour, leaving a slab of fake empty space
+   under short titles (the user's Grace vs Sketches screenshot).
+   Applies to every column mode below. */
+.gallery{ display:grid; grid-template-columns:1fr 1fr; gap:12px 9px; margin-top:14px; align-items:start; }
 .gallery.wm-wide{ grid-template-columns:1fr; }
 .gallery.wm-compact{ grid-template-columns:repeat(3, 1fr); gap:10px 7px; }
 .gallery.wm-mini{ grid-template-columns:repeat(4, 1fr); gap:8px 6px; }
@@ -800,6 +835,19 @@ h3.subhead:first-child{ margin-top:8px; }
 .fbmark.set{ border-color:#d8a24a; color:#d8a24a; }
 .fbcell{ appearance:none; flex:1; height:24px; background:#241e18; border:1px solid #3a332a; border-radius:4px; position:relative; cursor:pointer; padding:0; font-family:inherit; touch-action:none; }
 .fbcell .fbdot{ position:absolute; left:50%; top:50%; width:15px; height:15px; margin:-7.5px 0 0 -7.5px; border-radius:50%; background:#d8a24a; box-shadow:0 0 0 2px rgba(216,162,74,.25); }
+/* v3.106: the sounding string lights up while the boards play
+   (fbGlowShow toggles .fbglow on the string's cells, driven from
+   the audio clock — see the glow queue near chartPluck). The row
+   warms softly and the pressed dot flares. The v3.21 stability
+   rule above kills transitions on board cells wholesale; the two
+   rules below win it back for the glow properties only, on
+   glowing cells only (higher specificity, both !important), so
+   the light breathes on the shared ease instead of snapping —
+   and nothing else about the board can ever animate. */
+.fbcell.fbglow{ background:#4d3a17; border-color:#d8a24a; box-shadow:inset 0 0 9px rgba(216,162,74,.45); }
+.fbcell.fbglow .fbdot{ background:#ffdf9e; box-shadow:0 0 13px 4px rgba(216,162,74,.85); }
+#ceTabBoard .fbcell.fbglow, #codeWrap .fbcell.fbglow{ transition:background-color .22s var(--ease), box-shadow .22s var(--ease), border-color .22s var(--ease) !important; }
+#ceTabBoard .fbcell.fbglow .fbdot, #codeWrap .fbcell.fbglow .fbdot{ transition:background-color .22s var(--ease), box-shadow .22s var(--ease) !important; }
 .fbnotes{ font-size:.83em; color:var(--sub); margin-top:4px; height:19px; line-height:19px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .fbnotes b{ color:var(--tx); }
 /* v3.71: the candidates strip is a fixed-height frame and internally
@@ -901,6 +949,16 @@ h3.subhead:first-child{ margin-top:8px; }
 .gdeg{ color:var(--sub); font-size:.8em; font-weight:400; margin-left:8px; letter-spacing:.03em; }
 .gflow{ display:flex; align-items:center; flex-wrap:wrap; gap:4px; margin-top:6px; }
 .gchord{ background:#2e2820; border:1px solid #574c3a; color:#d8a24a; font-weight:800; border-radius:8px; padding:3px 9px; font-size:.85em; line-height:1.3; }
+/* v3.106: progression cards — name + the app's standard diagram
+   (the chord engine's primary fingering, diagramSVG) in one
+   card, and the card of the chord currently sounding lights up
+   while the type plays (progHlPump toggles .on from the audio
+   clock, the same world as the fretboard string glow). */
+.gcard{ display:inline-flex; flex-direction:column; align-items:center; gap:4px; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:6px 6px 5px; transition:border-color var(--mot) var(--ease), box-shadow var(--mot) var(--ease), background-color var(--mot) var(--ease); }
+.gcard .gchord{ background:transparent; border:none; padding:0 2px; }
+.gcard.on{ border-color:#d8a24a; background:#3a2d13; box-shadow:0 0 10px rgba(216,162,74,.45); }
+.gtype-t{ display:flex; align-items:center; }
+.progbtn{ margin-left:auto; flex:none; min-height:36px; padding:5px 13px; font-size:.8em; }
 .garr{ color:var(--sub); font-size:.8em; }
 /* chord chart page (v3.44): all 12 roots × the engine's 22 types, diagrams from
    the same pipeline as the song sheets so the chart can never disagree.
@@ -995,6 +1053,7 @@ h3.subhead:first-child{ margin-top:8px; }
 </head>
 <body>
 <div id="veil"></div>
+<div id="shell">
 <header>
   <div class="verline"><span id="verBadge"></span></div>
   <div class="hrow"><h1>Musilabo<span id="syncdot" onclick="syncBarTap()" title="同期"></span><span class="en">MUSIC ATLAS</span></h1><button id="bell" onclick="openHistory()" aria-label="通知"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span id="bellbdg"></span></button></div>
@@ -1005,24 +1064,68 @@ h3.subhead:first-child{ margin-top:8px; }
   <section class="view" id="v-play"></section>
   <section class="view" id="v-set"></section>
 </main>
-<div id="dsheet" onclick="if(event.target===this) closeDetail()"><div id="dcard"></div></div>
-<div id="bellpage"></div>
-<div id="feedpage"></div>
-<div id="toast"><span id="toastmsg"></span><button id="toastact" class="hidden" type="button">元に戻す</button></div>
-<div id="lbox" onclick="closeLbox()"><img id="lboximg" alt=""><div style="margin-top:16px;text-align:center"><div id="lboxt" style="font-weight:700;font-size:1.05em"></div><div id="lboxa" style="color:var(--sub);font-size:.88em;margin-top:3px"></div><button id="lboxact" class="btn" style="display:none;margin-top:14px" onclick="event.stopPropagation();lboxAction()">サムネ写真にする</button><div style="color:var(--sub);font-size:.76em;margin-top:12px">タップで閉じる</div></div></div>
 <nav id="nav">
   <button data-v="rec" class="on" onclick="go('rec')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg><span>おすすめ</span></button>
   <button data-v="art" onclick="go('art')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span>図鑑</span></button>
   <button data-v="play" onclick="go('play')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span>弾く</span></button>
   <button data-v="set" onclick="go('set')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.2v2.7M12 18.1v2.7M3.2 12h2.7M18.1 12h2.7M5.8 5.8l1.9 1.9M16.3 16.3l1.9 1.9M18.2 5.8l-1.9 1.9M7.7 16.3l-1.9 1.9"/></svg><span>その他</span></button>
-</nav></nav>
+</nav>
+</div>
+<div id="dsheet" onclick="if(event.target===this) closeDetail()"><div id="dcard"></div></div>
+<div id="bellpage"></div>
+<div id="feedpage"></div>
+<div id="toast"><span id="toastmsg"></span><button id="toastact" class="hidden" type="button">元に戻す</button></div>
+<div id="lbox" onclick="closeLbox()"><img id="lboximg" alt=""><div style="margin-top:16px;text-align:center"><div id="lboxt" style="font-weight:700;font-size:1.05em"></div><div id="lboxa" style="color:var(--sub);font-size:.88em;margin-top:3px"></div><button id="lboxact" class="btn" style="display:none;margin-top:14px" onclick="event.stopPropagation();lboxAction()">サムネ写真にする</button><div style="color:var(--sub);font-size:.76em;margin-top:12px">タップで閉じる</div></div></div>
+
 <script>
 "use strict";
-const APP_VERSION='3.105';
+const APP_VERSION='3.106';
 const $=id=>document.getElementById(id);
 /* v3.100: <main> is the app shell's only scroller (see the CSS body
    note), so view-level scroll reads/writes go through these helpers
    instead of the window's scroll APIs. */
+/* v3.106: keep the app shell glued to the visual viewport (see
+   the #shell CSS note). visualViewport.height / offsetTop
+   describe the region actually visible; syncing the shell to
+   them makes the nav's bottom edge the visible bottom edge in
+   every browser-chrome state, including the intermittent ones
+   (post-reload, post-backgrounding) where a fixed inset:0 box
+   alone still floated. Runs once at boot, on every
+   visualViewport resize/scroll, on window resize, on
+   orientation change, and on pageshow. */
+function shellSync(){
+  const sh=$('shell'); if(!sh) return;
+  const vv=window.visualViewport;
+  if(vv && vv.height){
+    sh.style.height=vv.height+'px';
+    sh.style.top=(vv.offsetTop||0)+'px';
+  }else if(window.innerHeight){
+    /* fallback for environments without visualViewport: the
+       layout viewport's inner height is the best visible-area
+       estimate left — still a hard pin, never the stale CSS
+       height the shell was laid out with. */
+    sh.style.height=window.innerHeight+'px';
+    sh.style.top='0px';
+  }
+}
+function initShellSync(){
+  shellSync();
+  const vv=window.visualViewport;
+  if(vv && vv.addEventListener){
+    vv.addEventListener('resize', shellSync);
+    vv.addEventListener('scroll', shellSync);
+  }
+  window.addEventListener('resize', shellSync);
+  window.addEventListener('orientationchange', ()=>setTimeout(shellSync, 60));
+  window.addEventListener('pageshow', shellSync);
+  /* the intermittent case settles late: after an auto-update
+     reload or a background return, iOS can hand over the final
+     viewport a beat after boot — re-sync on a short fuse so
+     the shell lands on the settled value even if no event
+     fires for it. */
+  setTimeout(shellSync, 350);
+  setTimeout(shellSync, 1200);
+}
 function viewScrollTop(){ const m=document.querySelector('main'); return m? (m.scrollTop||0) : 0; }
 function viewScrollTo(y){ const m=document.querySelector('main'); if(m) m.scrollTop=(y||0); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -1215,6 +1318,12 @@ function mergeData(a,b){
        carry-overs — keeps it from ever being treated as unknown
        data and dropped. */
     if(!merged.portrait_pos && lose.portrait_pos) merged.portrait_pos=lose.portrait_pos;
+    /* v3.106: the same explicit acceptance for the influence
+       fields (influences / influenced) — named here so a stale
+       winning copy can never silently drop them before the
+       data-side delivery lands. */
+    if(!merged.influences && lose.influences) merged.influences=lose.influences;
+    if(!merged.influenced && lose.influenced) merged.influenced=lose.influenced;
     // essential flags are additive metadata on works_list entries: if the
     // loser flags a title that the winner lists without the flag, the flag
     // survives (matched by title; nothing is added or removed).
@@ -1514,8 +1623,120 @@ const ARTISTS=[
 ];
 const GENRES=[["ジャズ",["ジャズ"]],["クラシック／現代音楽",["クラシック","現代音楽"]],["ロック",["ロック","オルタナ","グランジ","シューゲイザー"]],["パンク",["パンク"]],["ソウル／R&B",["ソウル","R&B","ファンク"]],["ヒップホップ",["ヒップホップ"]],["エレクトロニカ",["エレクトロニカ","エレクトロニック","アンビエント","トリップホップ","テクノ"]],["ポップ",["ポップ"]],["ブルース",["ブルース"]],["フォーク／SSW",["フォーク","シンガーソングライター","アメリカーナ"]],["ムード音楽",["ムード","ラウンジ","イージー"]]];
 let artQuery='';
+/* v3.106: the encyclopedia's three new entrances — 関連 / ジャンル
+   / 年代 — as a pill row under the search box (the list itself
+   stays the default 'list' mode). Browse state is module-level
+   so sync re-renders keep the user's place; typing a search
+   always wins over the browse modes, and switching mode clears
+   any query. */
+let artBrowse='list', artGenreSel=-1, artEraSel=-1, artGenreList=[], artEraList=[];
 function jumpArtist(id){ openArtist(id); }
-function refreshArtResults(){ const g=$('artgrid'), s=$('artsugg'), al=$('artalbums'), lb=$('artlbl'); if(lb) lb.innerHTML=normText(artQuery)? '<div class="gseclbl" style="margin:2px 0 6px">検索結果</div>' : ''; if(g) g.innerHTML=artGridHtml(); if(s) s.innerHTML=artSuggestHtml(); if(al) al.innerHTML=artAlbumHtml(); }
+function artBrowsePillsHtml(){
+  return '<div class="chiprow" style="margin:10px 0 2px">'
+    +[['list','アーティスト'],['rel','関連'],['genre','ジャンル'],['era','年代']].map(p=>'<button class="tagchip'+(artBrowse===p[0]? ' on':'')+'" onclick="artSetBrowse(\''+p[0]+'\')">'+p[1]+'</button>').join('')
+    +'</div>';
+}
+function artSetBrowse(k){
+  if(artBrowse===k) return;
+  artBrowse=k; artGenreSel=-1; artEraSel=-1;
+  if(artQuery){ artQuery=''; const inp=$('artq'); if(inp) inp.value=''; syncArtClear(); }
+  refreshArtResults(); viewScrollTo(0);
+}
+/* 関連: every registered artist's similar, aggregated and
+   ranked by how many artists name them. Registered names are
+   portrait cards into their page; unregistered names ride the
+   chip rules on a card body — plain tap files the add request
+   (simCardTap), long-press raises the ♫ menu (the shared
+   .simhold machinery), and a pending name shows 順番待ち. */
+async function simCardTap(el){
+  if(simSuppress && simSuppress.el===el && Date.now()-simSuppress.at<1200){ simSuppress=null; return; }
+  const name=(el && el.dataset && el.dataset.simname) || '';
+  if(!name) return;
+  if(reqPendingFor(name)){ refreshArtResults(); return; }
+  const r=await submitRequestEntry('add', name, '');
+  if(r && r.ok) renderReqHist();
+  refreshArtResults();
+}
+function artRelHtml(){
+  const counts=new Map();
+  Object.values(data.artists||{}).forEach(x=>{
+    if(!x || x.del || !x.name) return;
+    similarOf(x).forEach(s=>{ counts.set(s.name, (counts.get(s.name)||0)+1); });
+  });
+  const ranked=[...counts.entries()].map(([name,n])=>({name:name, n:n}))
+    .sort((a,b)=> (b.n-a.n) || a.name.localeCompare(b.name, 'ja'));
+  if(!ranked.length) return '<div class="note">まだ関連の登録がありません。</div>';
+  return '<div class="pgrid">'+ranked.map(r=>{
+    const meta=r.n+'人から関連';
+    const hit=findArtistIdByAnyName(r.name);
+    if(hit){
+      const a=allArtists().find(x=>x[0]===hit);
+      if(a){
+        const p=artistPortrait(a); const pos=p? artistPortraitPos(a) : '';
+        const ph=p? '<div class="ph"><img src="'+p+'" alt="" loading="lazy"'+(pos? ' style="object-position:'+esc(pos)+'"' : '')+' onerror="artPhErr(this)"></div>' : '<div class="ph noplate">'+artNoPhotoHTML()+'</div>';
+        return '<figure class="work" role="button" tabindex="0" onclick="openArtist(\''+hit+'\')">'+ph+'<figcaption><div class="nm">'+esc(a[1])+'</div><div class="yrs">'+meta+'</div></figcaption></figure>';
+      }
+    }
+    if(reqPendingFor(r.name)){
+      return '<figure class="work"><div class="ph noplate">'+artNoPhotoHTML()+'</div><figcaption><div class="nm">'+esc(r.name)+'</div><div class="yrs">'+meta+' ・ 順番待ち</div></figcaption></figure>';
+    }
+    return '<figure class="work simhold" data-simname="'+esc(r.name)+'" role="button" tabindex="0" onclick="simCardTap(this)"><div class="ph noplate">'+artNoPhotoHTML()+'</div><figcaption><div class="nm">'+esc(r.name)+'</div><div class="yrs">'+meta+'</div></figcaption></figure>';
+  }).join('')+'</div>';
+}
+/* ジャンル: every genre any registered artist carries, with
+   counts; picking one lists that genre's artists as cards. */
+function artGenreHtml(){
+  if(artGenreSel>=0 && artGenreList[artGenreSel]){
+    const gname=artGenreList[artGenreSel].name;
+    const list=allArtists().filter(a=>(a[3]||[]).indexOf(gname)>=0);
+    return '<div class="chiprow" style="margin-bottom:8px"><button class="tagchip" onclick="artSetGenre(-1)">← ジャンル一覧</button></div>'
+      +'<div class="gseclbl" style="margin:2px 0 6px">'+esc(gname)+'</div>'+artistTiles(list);
+  }
+  const counts=new Map();
+  allArtists().forEach(a=>{ (a[3]||[]).forEach(g=>{ if(g) counts.set(g, (counts.get(g)||0)+1); }); });
+  artGenreList=[...counts.entries()].map(([name,n])=>({name:name, n:n})).sort((x,y)=> (y.n-x.n) || x.name.localeCompare(y.name, 'ja'));
+  if(!artGenreList.length) return '<div class="note">まだジャンルの登録がありません。</div>';
+  return '<div class="chiprow">'+artGenreList.map((g,i)=>'<button class="tagchip" onclick="artSetGenre('+i+')">'+esc(g.name)+'（'+g.n+'）</button>').join('')+'</div>';
+}
+function artSetGenre(i){ artGenreSel=i; refreshArtResults(); viewScrollTo(0); }
+/* 年代: artists bucketed by the decade their years begin in
+   (the first 4-digit year of the years string); an artist with
+   no readable year lands in 年代不明 at the end. */
+function artStartYear(a){ const m=String((a && a[2]) || '').match(/(\d{4})/); return m? parseInt(m[1], 10) : null; }
+function artEraHtml(){
+  const buckets=new Map();
+  allArtists().forEach(a=>{
+    const y=artStartYear(a);
+    const key=(y==null)? 'x' : String(Math.floor(y/10)*10);
+    if(!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push(a);
+  });
+  artEraList=[...buckets.keys()].sort((x,y)=>{ if(x==='x') return 1; if(y==='x') return -1; return (+x)-(+y); });
+  if(artEraSel>=0 && artEraList[artEraSel]){
+    const key=artEraList[artEraSel];
+    const lbl=(key==='x')? '年代不明' : key+'年代';
+    return '<div class="chiprow" style="margin-bottom:8px"><button class="tagchip" onclick="artSetEra(-1)">← 年代一覧</button></div>'
+      +'<div class="gseclbl" style="margin:2px 0 6px">'+lbl+'</div>'+artistTiles(buckets.get(key));
+  }
+  if(!artEraList.length) return '<div class="note">まだ登録がありません。</div>';
+  return '<div class="chiprow">'+artEraList.map((key,i)=>{
+    const lbl=(key==='x')? '年代不明' : key+'年代';
+    return '<button class="tagchip" onclick="artSetEra('+i+')">'+lbl+'（'+buckets.get(key).length+'）</button>';
+  }).join('')+'</div>';
+}
+function artSetEra(i){ artEraSel=i; refreshArtResults(); viewScrollTo(0); }
+function refreshArtResults(){
+  const g=$('artgrid'), s=$('artsugg'), al=$('artalbums'), lb=$('artlbl');
+  const bw=$('artbrowse'); if(bw) bw.innerHTML=artBrowsePillsHtml();
+  if(!normText(artQuery) && artBrowse!=='list'){
+    if(lb) lb.innerHTML='';
+    if(g) g.innerHTML = artBrowse==='rel'? artRelHtml() : (artBrowse==='genre'? artGenreHtml() : artEraHtml());
+    if(s) s.innerHTML='';
+    if(al) al.innerHTML='';
+    return;
+  }
+  if(lb) lb.innerHTML=normText(artQuery)? '<div class="gseclbl" style="margin:2px 0 6px">検索結果</div>' : ''; if(g) g.innerHTML=artGridHtml(); if(s) s.innerHTML=artSuggestHtml(); if(al) al.innerHTML=artAlbumHtml();
+}
 /* v3.38: query changes (typing or clear) refresh results, toggle the
    in-field clear button, and bring the list back to the top. */
 function onArtQueryInput(el){ artQuery=el.value; refreshArtResults(); syncArtClear(); viewScrollTo(0); }
@@ -1566,7 +1787,7 @@ function renderArtists(){
   $('v-art').innerHTML='<div class="secttl">アーティスト図鑑</div>'
    +'<div class="artqwrap"><input id="artq" class="textin artq" type="text" placeholder="名前・別名・ジャンルで検索" value="'+esc(artQuery)+'" oninput="onArtQueryInput(this)">'
    +'<button id="artqx" class="artqx" type="button" aria-label="検索をクリア" onclick="clearArtQuery()"'+(artQuery?'':' hidden')+'>✕</button></div>'
-   +'<div id="artlbl"></div><div id="artsugg"></div><div id="artgrid"></div><div id="artalbums"></div>';
+   +'<div id="artbrowse"></div><div id="artlbl"></div><div id="artsugg"></div><div id="artgrid"></div><div id="artalbums"></div>';
   refreshArtResults();
   /* v3.50: a re-render (sync completion etc.) must not wipe an open
      artist page — reopen it on the fresh data. */
@@ -2088,6 +2309,16 @@ function worksListOf(rec){ return (Array.isArray(rec && rec.works_list)? rec.wor
 function photosOf(rec){ return (Array.isArray(rec && rec.photos)? rec.photos: []).filter(p=>p && p.img); }
 function membersOf(rec){ return (Array.isArray(rec && rec.members)? rec.members: []).filter(m=>m && m.name); }
 function similarOf(rec){ return (Array.isArray(rec && rec.similar)? rec.similar: []).filter(s=>s && s.name); }
+/* v3.106: the influence fields — influences (this artist was
+   influenced BY these) and influenced (artists this one
+   influenced), in the same [{name}] shape as similar. The app
+   side is the vessel only for now: the fields are accepted
+   (the artists merge names them explicitly, like portrait_pos,
+   and records otherwise pass through wholesale) and rendered
+   in the relations tab; the data itself lands in a later
+   delivery. */
+function influencesOf(rec){ return (Array.isArray(rec && rec.influences)? rec.influences: []).filter(s=>s && s.name); }
+function influencedOf(rec){ return (Array.isArray(rec && rec.influenced)? rec.influenced: []).filter(s=>s && s.name); }
 function interviewsOf(rec){ return (Array.isArray(rec && rec.interviews)? rec.interviews: []).filter(x=>x && (typeof x === 'string'? x.trim(): (x.title || x.text || x.quote || x.url))); }
 function sortedWorksList(rec){
   const wl = worksListOf(rec).slice();
@@ -2129,12 +2360,20 @@ function buildAlbumsPanelHTML(rec, a){
      v3.105: the title's destinations gain a second rung — no
      catalog entry but an overview (note) opens the work's simple
      detail (openWorkDetail); neither keeps the title inert. */
+  /* v3.106: the name tap's target is the WHOLE CARD except the
+     jacket (the title text alone was a small, fiddly target —
+     the user's report). The detail handler moves onto the
+     figure; the jacket keeps its Apple Music flight and stops
+     the click from bubbling up into the detail. Cards without a
+     destination (no catalog entry, no overview) stay inert. */
   h += '<div class="gallery wm-' + artAlbumMode + '" id="artGallery">'
       + wl.map((w, i)=>{
         const cat=alb.find(c=>normText(c[1])===normText(w.title));
-        return '<figure class="work">'
-        + '<div class="ph"' + (w.img? ' onclick="openWorkJacketAM(' + i + ')" style="cursor:pointer"': '') + '>' + (w.img? '<img src="' + esc(w.img) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">': '<span class="noimg">' + esc(w.title) + '</span>') + '</div>'
-        + '<figcaption><div class="nm"' + (cat? ' onclick="openAlbum(\'' + cat[0] + '\')" style="cursor:pointer"': (w.note? ' onclick="openWorkDetail(' + i + ')" style="cursor:pointer"': '')) + '>' + esc(w.title) + (w.essential? ' <span class="mschip">必聴</span>': '') + '</div>'
+        const tap = cat? ' onclick="openAlbum(\'' + cat[0] + '\')"'
+          : (w.note? ' onclick="openWorkDetail(' + i + ')"' : '');
+        return '<figure class="work"' + tap + '>'
+        + '<div class="ph"' + (w.img? ' onclick="event.stopPropagation();openWorkJacketAM(' + i + ')" style="cursor:pointer"': '') + '>' + (w.img? '<img src="' + esc(w.img) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">': '<span class="noimg">' + esc(w.title) + '</span>') + '</div>'
+        + '<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">' + esc(w.title) + '</span></span>' + (w.essential? '<span class="mschip">必聴</span>': '') + '</div>'
         + (w.year? '<div class="yrs">' + esc(String(w.year)) + '</div>': '')
         + '</figcaption></figure>';
       }).join('')
@@ -2167,7 +2406,7 @@ function buildPhotosPanelHTML(rec){
   h += '<div class="gallery wm-' + artAlbumMode + '" id="artPhotoGallery">'
     + ph.map((p, i)=>{
       const isCur = !!cur && p.img === cur;
-      const cap = (isCur || p.src)? '<figcaption><div class="nm">' + (p.src? esc(p.src): '') + (isCur? (p.src? ' ': '') + '<span class="mschip">いまのサムネ</span>': '') + '</div></figcaption>': '';
+      const cap = (isCur || p.src)? '<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">' + (p.src? esc(p.src): '') + '</span></span>' + (isCur? '<span class="mschip">いまのサムネ</span>': '') + '</div></figcaption>': '';
       return '<figure class="work" onclick="openPhotoLbox(' + i + ')">'
         + '<div class="ph"><img src="' + esc(p.img) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'"></div>'
         + cap + '</figure>';
@@ -2246,16 +2485,77 @@ function buildMembersPanelHTML(rec){
       ? '<div class="ph"><img src="' + esc(m.img) + '" alt="" loading="lazy" onerror="artPhErr(this)"></div>'
       : '<div class="ph noplate">' + artNoPhotoHTML() + '</div>';
     const meta = [m.role, m.note].filter(Boolean).join(' ・ ');
-    return '<figure class="work"' + (m.img? ' role="button" tabindex="0" onclick="openMemberPhoto(' + i + ')"': '') + '>' + ph
+    /* v3.106: every card — photo or not — opens the member's
+       detail page (openMemberPage); the photo alone used to be
+       the tap target, and only to enlarge it. */
+    return '<figure class="work" role="button" tabindex="0" onclick="openMemberPage(' + i + ')">' + ph
       + '<figcaption><div class="nm">' + esc(m.name) + '</div>'
       + (meta? '<div class="yrs">' + esc(meta) + '</div>': '')
       + '</figcaption></figure>';
   }).join('') + '</div>';
 }
+/* v3.106: the member detail page, in the work-detail sheet's
+   own form (header row: photo / name / role, then headed
+   sections). Built entirely from existing data: the member's
+   photo, name and role; the 所属 cards — every registered
+   artist whose members list carries this name (the page's own
+   artist, plus any other group the same person belongs to),
+   each tapping through to that artist's page; and, when the
+   member is themself a registered artist, a route to their
+   own encyclopedia page. The photo still enlarges (the
+   lightbox) from here. */
+function openMemberPage(i){
+  if(!artPageId) return;
+  const rec = Object.values(data.artists || {}).find(x=>x && x.id===artPageId) || {};
+  const m = membersOf(rec)[i]; if(!m) return;
+  let h = '<div style="display:flex;gap:14px;align-items:flex-start">'
+    + (m.img? '<img src="' + esc(m.img) + '" alt="" style="width:118px;height:118px;object-fit:cover;object-position:50% 22%;border-radius:12px;border:1px solid var(--line);cursor:zoom-in" onclick="openMemberPhoto(' + i + ')">': '')
+    + '<div style="flex:1;min-width:0"><div class="atitle" style="font-size:1.12em">' + esc(m.name) + '</div>'
+    + (m.role? '<div class="aartist" style="margin-top:5px">' + esc(m.role) + '</div>': '')
+    + (m.note? '<div class="ameta" style="margin-top:5px">' + esc(m.note) + '</div>': '')
+    + '</div>'
+    + '<button class="btn small" onclick="closeDetail()">✕</button></div>';
+  const groups = [];
+  Object.values(data.artists || {}).forEach(x=>{
+    if(x && !x.del && x.id && membersOf(x).some(mm=>mm.name===m.name)) groups.push(x.id);
+  });
+  if(groups.length){
+    h += '<h3 class="subhead">所属</h3><div class="pgrid">' + groups.map(gid=>{
+      const ga = allArtists().find(x=>x[0]===gid);
+      if(!ga) return '';
+      const p = artistPortrait(ga);
+      const pos = p? artistPortraitPos(ga) : '';
+      const ph = p
+        ? '<div class="ph"><img src="' + p + '" alt="" loading="lazy"' + (pos? ' style="object-position:' + esc(pos) + '"': '') + ' onerror="artPhErr(this)"></div>'
+        : '<div class="ph noplate">' + artNoPhotoHTML() + '</div>';
+      return '<figure class="work" role="button" tabindex="0" onclick="openArtist(\'' + gid + '\')">' + ph
+        + '<figcaption><div class="nm">' + esc(ga[1]) + '</div>'
+        + (ga[2]? '<div class="yrs">' + esc(ga[2]) + '</div>': '')
+        + '</figcaption></figure>';
+    }).join('') + '</div>';
+  }
+  const selfId = findArtistIdByAnyName(m.name);
+  if(selfId && selfId !== artPageId){
+    h += '<div class="btnrow"><button class="btn small" onclick="openArtist(\'' + selfId + '\')">この人の図鑑ページへ</button></div>';
+  }
+  openSheet(h);
+}
 function artPanelHTML(t, rec, a){
   if(t === 'albums') return buildAlbumsPanelHTML(rec, a);
   if(t === 'members') return buildMembersPanelHTML(rec);
-  if(t === 'relations') return '<div class="chiprow">' + similarOf(rec).map(s=>similarChipHtml(s.name)).join('') + '</div>';
+  if(t === 'relations'){
+    /* v3.106: the influence groups join the similar chips —
+       影響を受けた (influences) and 影響を与えた (influenced)
+       under their own subheads, chips behaving exactly like
+       the relations chips (gold frame + tap to the page when
+       registered; tap = add request, long-press = ♫ when not). */
+    let h = '<div class="chiprow">' + similarOf(rec).map(s=>similarChipHtml(s.name)).join('') + '</div>';
+    const inf = influencesOf(rec);
+    if(inf.length) h += '<h3 class="subhead">影響を受けた</h3><div class="chiprow">' + inf.map(s=>similarChipHtml(s.name)).join('') + '</div>';
+    const out = influencedOf(rec);
+    if(out.length) h += '<h3 class="subhead">影響を与えた</h3><div class="chiprow">' + out.map(s=>similarChipHtml(s.name)).join('') + '</div>';
+    return h;
+  }
   if(t === 'photos') return buildPhotosPanelHTML(rec);
   if(t === 'interviews') return buildInterviewsPanelHTML(rec);
   if(t === 'concerts'){
@@ -2330,6 +2630,26 @@ function placeArtPager(){
 function wireArtPanelImages(){
   const pg = $('artPager'); if(!pg || !pg.querySelectorAll) return;
   pg.querySelectorAll('img').forEach(im=>{ if(im && !im.complete && im.addEventListener) im.addEventListener('load', scheduleArtFit); });
+  wireArtMarquees();
+}
+/* v3.106: measure the gallery card titles and arm the marquee
+   on the ones that overflow their one line (see the .nmtx CSS).
+   A title that fits is left perfectly still. Re-run whenever a
+   panel is (re)built or the column mode changes the card width. */
+function wireArtMarquees(){
+  const pg = $('artPager'); if(!pg || !pg.querySelectorAll) return;
+  pg.querySelectorAll('.nmwrap').forEach(w=>{
+    const tx = w.querySelector? w.querySelector('.nmtx') : null;
+    if(!tx || !tx.classList) return;
+    tx.classList.remove('mq');
+    if(tx.style && tx.style.removeProperty){ tx.style.removeProperty('--mqx'); tx.style.removeProperty('--mqdur'); }
+    const over = (tx.scrollWidth || 0) - (w.clientWidth || 0);
+    if(over > 4 && tx.style && tx.style.setProperty){
+      tx.style.setProperty('--mqx', (-over - 2) + 'px');
+      tx.style.setProperty('--mqdur', (2.4 + over / 42).toFixed(2) + 's');
+      tx.classList.add('mq');
+    }
+  });
 }
 function artSetAlbumSort(mode){
   if(mode !== 'old' && mode !== 'new') return;
@@ -2347,6 +2667,7 @@ function artSetAlbumMode(m){
   if(gp) gp.className = 'gallery wm-' + m;
   const pg = $('artPager');
   if(pg && pg.querySelectorAll) pg.querySelectorAll('[data-amode]').forEach(b=>b.classList.toggle('on', b.getAttribute('data-amode') === m));
+  wireArtMarquees();
   scheduleArtFit();
 }
 function refreshArtAlbumsPanel(){
@@ -2381,7 +2702,7 @@ function openArtist(id){
   const present = [];
   if(worksListOf(rec).length || CATALOG.filter(c=>c[2]===a[1]).length || String(a[5] || '').trim()) present.push('albums');
   if(membersOf(rec).length) present.push('members');
-  if(similarOf(rec).length) present.push('relations');
+  if(similarOf(rec).length || influencesOf(rec).length || influencedOf(rec).length) present.push('relations');
   if(photosOf(rec).length) present.push('photos');
   if(interviewsOf(rec).length) present.push('interviews');
   if(CONCERTS.filter(x=>x.a===id).length) present.push('concerts');
@@ -2845,6 +3166,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.106','2026-11-30','まとめて9件。①音が無くなる問題を根本側で対策：音声の土台が止まった状態（iOSに割り込まれた interrupted 等）のまま起き上がれない時は、指で触れた瞬間に土台ごと作り直すようにした。再生系のボタンを押した時も必ず起こし直し、ループ再生中に作り直しが起きても拍とパターンは引き継いで続く。②指板の再生で、いま鳴っている弦が光るようにした（全弦・順番・アルペジオ・ループ・単音タップの全部。音と光は同じ時計で同期）。③ループ中に押弦を変えても音がブツッと切れないようにした：鳴っている音の余韻には一切触らず（消えるのは自然な減衰だけ）、新しい押弦は次に鳴る音から反映される。同じ弦が鳴らし直される時だけ、前の音が短い消音で自然に置き換わる。④全弦（ストラム）のデフォルトを、拍ごとの素直な「ジャーン」に変えた。あわせてストラムもパターン選択式にし、8分ストローク／余韻ジャーン（1小節に1回だけ鳴らして余韻を聞く）／ポケット（スウィング8分の後ノリ）を追加。「Teen Spirit型」は実曲のリフの刻み（アクセントのヒットの間にミュートの空ピックが入る16分のドライヴ）に作り直して「Teen Spirit風」とした。⑤アルペジオのパターンに基本形（上行・下行・往復）を追加。⑥「順番」もループできるようにした。あわせてループのトグルは押す順番に依存しなくなった：モードを押した後でループをONにすればそのモードのループがその場で始まり、OFFにすれば今の周回が終わる所で止まる。⑦図鑑の入口に3つのタブを追加：「関連」（みんなの関連アーティストを、挙げられている人数が多い順に。登録済みはカード、未登録はタップで追加リクエスト・長押しで♫）、「ジャンル」（ジャンルを選ぶとそのアーティストのカード一覧）、「年代」（活動開始の年代で潜れる）。⑧メンバーのカードをタップすると、そのメンバーの詳細ページが開くようにした（写真・役割・所属アーティストのカード・その人自身が図鑑に登録されていればそのページへの導線）。⑨アーティスト詳細の「関係」タブに「影響を受けた」「影響を与えた」のグループを追加できるようにした（データの受け入れと表示の器を用意。データ投入は次便）。'],
  ['3.105','2026-11-30','まとめて10件。①「関係」タブのチップの操作を入れ替えた：タップで図鑑への追加リクエスト（前と同じ送り方）、長押しすると♫が出て、押すとそのアーティストの Apple Music ページへ飛ぶ。登録済みのチップも長押しで♫を出せるようにした（タップは今までどおり詳細ページ）。②コード逆引きとコード編集の指板がスライド入力に対応：指を滑らせてなぞった位置に点が置ける。弦に沿って滑らせれば点が動き、弦を横切ればその弦のそのフレットに点が付く。タップでの入力と音も今までどおり。③アルバムに「概要」を追加：おすすめのアルバム詳細に、その盤がどんなアルバムかを書いた概要欄を付けた。図鑑のアーティストの作品にも概要を入れて、作品名をタップすると（カタログに詳細がある作品はそちら優先で）概要つきの簡易詳細が開くようにした。④下部のナビが画面の下端から浮いてしまう問題を直した：アプリ全体の土台を画面の表示領域そのものに固定する方式に変えたので、バーは常に画面の一番下に付き、コンテンツが裏に回ることもない。⑤通知の一括開封の場所を訂正：前回入れた「その他タブを2回タップ」は取りやめ、通知ページの「通知」ピルを2回続けてタップすると通知を、「更新履歴」ピルを2回続けてタップすると更新履歴を、それぞれ全件開封済みにできるようにした（1回タップの切替は今までどおり）。⑥編集モードのドラッグで、コードの無い行の行頭スロットなど独立したスロットへ落としても移動できなかった問題を直した：編集画面に見えているスロット全部（行頭・行末・セクション先頭の○・小節行の末尾）を正規の落下先として扱い、ドラッグ中はそのスロット自体が光るようにした。⑦ドラッグ中に譜面全体ががたがた震える問題を直した：落下先の候補はドラッグ開始時点の座標で固定し、落下先の表示は譜面のレイアウトに触れない重ね表示のマーカーに変えた。ドラッグ中、置いてあるコードは一切動かない。⑧Apple Musicへの飛び方を直した：行き先はアーティスト名とタイトルが一致を確認できた時だけ直接開き、確信できない時は検索結果に落とす（別人の同名アルバムに飛ばない）。あわせて、押してから真っ白な画面が一瞬開く経由をやめ、リンクは表示した時点で解決しておく形にした。⑨全体の動きを「ぬるっと」に統一：画面切替・ピルやチップの選択・メニューやトーストや詳細シートの出現・セクションへのスクロールを、共通のイージングと短い時間で滑らかにした。ドラッグ中のコードの影は指にわずかに遅れて付いてくる。⑩バージョン表記を上部の真ん中に戻し、起動時にじわーっとフェードインしてそのまま残る形にした。'],
  ['3.104','2026-11-30','まとめて7件。①譜面の編集モードで、置いてあるコードの位置が通常表示と寸分変わらないようにした。＋の空き枠は行の末尾など余っているスペースにだけ出し、行の途中へはドラッグで持っていくと間が滑らかに開いて置ける（長押しメニューの「後ろに追加」からも足せる）。コードの並びは1行4個までで、次の行に置きたい時は1行目の下へドラッグすると次の行の先頭に置ける。②下部の「その他」タブを2回続けてタップすると、通知を全部開封済みにしてベルの数字を消すようにした。③図鑑一覧とメンバーカードの写真の切り抜きを上寄せにして、顔が切れにくくした（アーティストごとに位置を記録できる受け入れも用意）。④アーティスト詳細のアルバムタブで、ジャケットを押すとそのアルバムの Apple Music ページへ飛び、アルバム名を押すと詳細がある作品はその詳細ページが開くようにした。⑤アプリを離れて戻ると弦の音が鳴らなくなる問題に対策した。戻ってきた時に音声を起こし直す。再生中だったループとメトロノームは、離れた時点で止める（戻った時に勝手に鳴り出さない）。⑥おすすめページの末尾に余白を足し、最後の行が下部のナビに半分隠れないようにした。⑦おすすめページの見た目を図鑑側の体裁に寄せた（アルバム名を明朝に、ヒーローのジャケットに枠、順位を金の数字に、小見出しを追加）。'],
  ['3.103','2026-11-30','歌詞の編集を、その場で書き換える形にした。編集モードで歌詞をタップすると、下からシートは出ず、譜面の歌詞そのものがその場所でそのまま編集できる。他の場所をタップするかキーボードを閉じると保存される。改行で行が分かれることや、コードの位置が付け直されることは今までどおり。あわせて、バージョン表記をタイトルの横に常設した（以前は画面の上に3秒だけ出て消えていた）'],
@@ -3970,6 +4292,10 @@ function renderCodePage(){
      a loop must never keep sounding with no stop button on
      screen. */
   if(codeTab!=='rev') fbStopPlayback();
+  /* v3.106: a progression playing in the howto tab stops being
+     scheduled whenever the code page is rebuilt (tab switch,
+     leaving) — its struck voices ring out, never cut. */
+  progStop();
   if(codeTab==='rev' && !fbSessions.rc) fbSessions.rc=fbNewSession(true);
   let h='<div class="songroot">';
   h+='<div class="songhead"><div class="stitle-row"><button class="ppill pback" onclick="backToPlayList()">← 一覧</button>'
@@ -4005,12 +4331,123 @@ function revPanelHTML(){
   /* v3.97: the reverse board gets the editor board's full play
      row — it was silent before; by the user's direction it plays
      now, loop toggle included, same rules on both boards. */
-  h+='<div class="fbplayrow"><button class="btn small" onclick="fbPlayAll(\'rc\')">全弦</button><button class="btn small" onclick="fbPlayOrder(\'rc\')">順番</button><button class="btn small" onclick="fbPlayArp(\'rc\')">アルペジオ</button><select class="arpsel" id="rcArpSel" onchange="fbArpSelect(\'rc\', this.value)" aria-label="アルペジオのパターン">'+FB_ARP_PATTERNS.map(p=>'<option value="'+esc(p.name)+'"'+(p.name===fbPbState.rc.pat? ' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select><button class="btn small'+(fbPbState.rc.loop? ' on':'')+'" id="rcLoopBtn" onclick="fbToggleLoop(\'rc\')">ループ</button><button class="btn small" onclick="fbClear(\'rc\')">クリア</button></div>';
+  h+='<div class="fbplayrow"><button class="btn small" onclick="fbPlayAll(\'rc\')">全弦</button><select class="arpsel" id="rcStrumSel" onchange="fbStrumSelect(\'rc\', this.value)" aria-label="ストラムのパターン">'+fbStrumOptions('rc')+'</select><button class="btn small" onclick="fbPlayOrder(\'rc\')">順番</button><button class="btn small" onclick="fbPlayArp(\'rc\')">アルペジオ</button><select class="arpsel" id="rcArpSel" onchange="fbArpSelect(\'rc\', this.value)" aria-label="アルペジオのパターン">'+FB_ARP_PATTERNS.map(p=>'<option value="'+esc(p.name)+'"'+(p.name===fbPbState.rc.pat? ' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select><button class="btn small'+(fbPbState.rc.loop? ' on':'')+'" id="rcLoopBtn" onclick="fbToggleLoop(\'rc\')">ループ</button><button class="btn small" onclick="fbClear(\'rc\')">クリア</button></div>';
   h+='<div id="rcResult"></div>';  return h;
 }
 /* コードの見つけ方 tab: the old コード進行の割り出し方 page body, plus the
    by-ear guide that used to sit inside the reverse-lookup page. Both
    texts are moved verbatim. */
+/* v3.106: the progression types, expanded from 4 to 12 (the
+   original 王道 / カノン / 小室 / 丸サ plus the standards the
+   user asked for). Example keys follow the section's existing
+   convention: C major as the base, Am for the minor types, and
+   7ths where the type is normally played with them (ii–V–I).
+   Every chord renders its diagram from the chord engine's
+   primary fingering (diagramSVG) — nothing is hand-drawn. */
+const PROG_FLOWS=[
+  {name:'王道進行', deg:'IV → V → iii → vi', chords:['F','G','Em','Am'], note:'J-POPのサビの定番。いちばんよく聞く盛り上がる並び。'},
+  {name:'カノン進行', deg:'I → V → vi → iii → IV → I → IV → V', chords:['C','G','Am','Em','F','C','F','G'], note:'パッヘルベルのカノンの流れ（例はキーC）。バラードに多い。'},
+  {name:'小室進行', deg:'vi → IV → V → I', chords:['Am','F','G','C'], note:'90年代J-POPの定番（例はキーC）。マイナー始まりの疾走感。'},
+  {name:'丸サ進行', deg:'IV → iii → vi', chords:['F','Em','Am'], note:'「Just The Two of Us」の進行。おしゃれで浮遊感のある響き。'},
+  {name:'Let It Be型', deg:'I → V → vi → IV', chords:['C','G','Am','F'], note:'「Let It Be」と同じ並び。世界中のポップスで使われる万能の4コード。'},
+  {name:'マイナー循環', deg:'vi → IV → I → V', chords:['Am','F','C','G'], note:'マイナー始まりの4コード循環。哀感と推進力が同居する定番。'},
+  {name:'50年代進行', deg:'I → vi → IV → V', chords:['C','Am','F','G'], note:'「Stand By Me」の型。ドゥワップ／オールディーズの土台。'},
+  {name:'ターンアラウンド', deg:'I → vi → ii → V', chords:['C','Am','Dm','G'], note:'ジャズとポップスの循環の基本形。Vから I へ戻りたくなる流れ。'},
+  {name:'ジャズ基本', deg:'ii → V → I', chords:['Dm7','G7','C'], note:'ジャズの文法の中心（例はキーC）。7thで弾くのが普通。'},
+  {name:'ブルース進行', deg:'I → IV → V', chords:['C','F','G'], note:'12小節ブルースの骨格。ロックンロールの土台でもある3コード。'},
+  {name:'iii経由進行', deg:'I → iii → IV → V', chords:['C','Em','F','G'], note:'IVへ直行せず iii を経由する分、なだらかで浮遊感のあるメジャー進行。'},
+  {name:'アンダルシア', deg:'i → VII → VI → V', chords:['Am','G','F','E'], note:'フラメンコの下降進行（例は Am）。一段ずつ落ちていく緊張感が特徴。'}
+];
+/* v3.106: progression playback — one ジャーン strum per chord
+   (the strum pattern's default: an accented down-stroke), one
+   pass through the type, on the same audio-clock lookahead as
+   the boards. Stopping (the same button again, leaving the
+   page, any global playback stop) stops only the SCHEDULING:
+   voices already struck ring out on their own decay, per the
+   mid-loop fingering-change invariant — nothing is hard-cut.
+   The sounding chord's card lights up from the same clock. */
+const PROG_BPM=96;
+let progPlay=null, progHlQ=[], progHlRaf=0;
+function progChordMidis(name){
+  const frets=getFingering(name, false), out=[];
+  for(let i=0;i<6;i++) if(frets[i]>=0) out.push(CHART_OPEN_MIDI[i]+frets[i]);
+  return out;
+}
+function progStrumAt(name, t){
+  progChordMidis(name).forEach((m,k)=>{ try{ chartPluck(m, t+k*0.015, null); }catch(e){} });
+}
+function progHlPush(fi, ci, when){ progHlQ.push({fi:fi, ci:ci, when:when}); progHlPump(); }
+function progHlPump(){
+  if(progHlRaf || !progHlQ.length) return;
+  if(typeof window==='undefined' || !window.requestAnimationFrame) return;
+  const step=()=>{
+    progHlRaf=0;
+    if(!chartAC){ progHlQ=[]; return; }
+    const now=chartAC.currentTime;
+    for(let i=progHlQ.length-1;i>=0;i--){
+      const g=progHlQ[i];
+      if(g.when<=now+0.005){ progHlQ.splice(i,1); progHlApply(g.fi, g.ci); }
+      else if(g.when<now-1) progHlQ.splice(i,1);
+    }
+    if(progHlQ.length) progHlRaf=window.requestAnimationFrame(step);
+  };
+  progHlRaf=window.requestAnimationFrame(step);
+}
+function progHlApply(fi, ci){
+  progClearHl();
+  if(ci<0) return;
+  const el=document.getElementById('progCard'+fi+'-'+ci);
+  if(el && el.classList) el.classList.add('on');
+}
+function progClearHl(){
+  for(let fi=0; fi<PROG_FLOWS.length; fi++){
+    for(let ci=0; ci<PROG_FLOWS[fi].chords.length; ci++){
+      const el=document.getElementById('progCard'+fi+'-'+ci);
+      if(el && el.classList) el.classList.remove('on');
+    }
+  }
+}
+function progBtnSync(){
+  PROG_FLOWS.forEach((f,fi)=>{
+    const b=document.getElementById('progBtn'+fi);
+    if(!b) return;
+    const on=!!progPlay && progPlay.idx===fi;
+    b.textContent=on? '■ 止める' : '▶ 聞く';
+    if(b.classList) b.classList.toggle('on', on);
+  });
+}
+function progTick(){
+  if(!progPlay) return;
+  progPlay.timer=null;
+  if(!chartAC){ progPlay=null; progBtnSync(); return; }
+  const ahead=chartAC.currentTime+0.16, dur=60/PROG_BPM;
+  while(progPlay.nextT<ahead){
+    const f=PROG_FLOWS[progPlay.idx];
+    if(progPlay.step>=f.chords.length){
+      progHlPush(progPlay.idx, -1, progPlay.nextT);
+      progPlay=null; progBtnSync(); return;
+    }
+    progStrumAt(f.chords[progPlay.step], progPlay.nextT);
+    progHlPush(progPlay.idx, progPlay.step, progPlay.nextT);
+    progPlay.nextT+=dur; progPlay.step++;
+  }
+  progPlay.timer=setTimeout(progTick, 55);
+}
+function progStop(){
+  if(progPlay && progPlay.timer) clearTimeout(progPlay.timer);
+  progPlay=null;
+  progHlQ=[];
+  progClearHl();
+  progBtnSync();
+}
+function progToggle(fi){
+  if(progPlay && progPlay.idx===fi){ progStop(); return; }
+  progStop();
+  if(!chartEnsure()) return;
+  progPlay={idx:fi, step:0, nextT:chartAC.currentTime+0.06, timer:null};
+  progBtnSync();
+  progTick();
+}
 function howtoPanelHTML(){
   let h='';
   /* 1. AI */
@@ -4044,17 +4481,13 @@ function howtoPanelHTML(){
     +diaHeads.map(x=>'<th>'+x+'</th>').join('')+'</tr>'
     +diaRows.map(r=>'<tr><th>'+r[0]+'</th>'+r.slice(1).map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')
     +'</table></div><div class="gnote" style="margin-top:8px">進行に出てくるコードは、ほぼこの7つの中にある。表に無いコードが出たら「借り物」（ほかのキーからの借用）の合図。</div></div>';
-  /* 4. 進行の型 */
-  const flows=[
-    ['王道進行','IV → V → iii → vi',['F','G','Em','Am'],'J-POPのサビの定番。いちばんよく聞く盛り上がる並び。'],
-    ['カノン進行','I → V → vi → iii → IV → I → IV → V',['C','G','Am','Em','F','C','F','G'],'パッヘルベルのカノンの流れ（例はキーC）。バラードに多い。'],
-    ['小室進行','vi → IV → V → I',['Am','F','G','C'],'90年代J-POPの定番（例はキーC）。マイナー始まりの疾走感。'],
-    ['丸サ進行','IV → iii → vi',['F','Em','Am'],'「Just The Two of Us」の進行。おしゃれで浮遊感のある響き。']
-  ];
+  /* 4. 進行の型 (v3.106: PROG_FLOWS — 12 types, each chord a
+     name + diagram card, each type playable) */
   h+='<div class="gsec"><div class="sheet-secname">4. よくある進行の型</div>'
-    +flows.map(f=>'<div class="gtype"><div class="gtype-t">'+f[0]+'<span class="gdeg">'+f[1]+'</span></div><div class="gflow">'
-      +f[2].map((c,i)=>(i? '<span class="garr">→</span>':'')+'<span class="gchord">'+c+'</span>').join('')
-      +'</div><div class="gnote">'+f[3]+'</div></div>').join('')
+    +PROG_FLOWS.map((f,fi)=>'<div class="gtype"><div class="gtype-t">'+esc(f.name)+'<span class="gdeg">'+esc(f.deg)+'</span>'
+      +'<button class="btn small progbtn" id="progBtn'+fi+'" onclick="progToggle('+fi+')">▶ 聞く</button></div><div class="gflow">'
+      +f.chords.map((c,ci)=>(ci? '<span class="garr">→</span>':'')+'<span class="gcard" id="progCard'+fi+'-'+ci+'"><span class="gchord">'+esc(c)+'</span><span class="dgchip">'+diagramSVG(c, {w:52})+'</span></span>').join('')
+      +'</div><div class="gnote">'+esc(f.note)+'</div></div>').join('')
     +'</div>';
   /* 5. 答え合わせ */
   h+='<div class="gsec"><div class="sheet-secname">5. 答え合わせ</div>'
@@ -4271,6 +4704,15 @@ function chartFingeringMidis(frets, capo){
   return out;
 }
 let chartAC=null, chartMaster=null, chartPluckCache={}, chartLiveSrc=[];
+/* v3.106: the voice ledger. Every pluck now runs through its own
+   gain node and leaves an entry here ({src, gn, midi, when, board,
+   strIdx, mute, gain, dead, choked}) so playback can reason about
+   voices per string: the same-string choke in chartPluck, and the
+   pending-note swap when a fingering changes mid-loop (fbPendingSwap).
+   chartGen counts context generations — a regenerated context
+   (chartRegenerate) bumps it, and the schedulers re-base their
+   clocks onto the new generation instead of dying with the old. */
+let chartSched=[], chartGen=0, chartRegenAt=0;
 function chartKsBuffer(ctx, midi){
   if(chartPluckCache[midi]) return chartPluckCache[midi];
   const sr=ctx.sampleRate, len=Math.floor(sr*2);
@@ -4289,6 +4731,8 @@ function chartKsBuffer(ctx, midi){
 function stopChartStrum(){
   chartLiveSrc.forEach(s=>{ try{ s.stop(); }catch(e){} });
   chartLiveSrc=[];
+  chartSched.forEach(en=>{ en.dead=true; });
+  chartSched=[];
 }
 /* Flat speaker + sound-waves icon (single-colour, currentColor) used by
    every play affordance — chart card buttons and detail pills (v3.48,
@@ -4300,33 +4744,104 @@ const SPEAKER_SVG='<svg class="spkico" viewBox="0 0 24 24" width="15" height="15
    can schedule notes one at a time on the audio clock without
    re-implementing the voice. Behaviour of playChartFingering
    itself is unchanged. */
+/* v3.106: the audio foundation, rebuilt around one hard lesson —
+   a context can be unrecoverably parked. v3.104 widened the
+   resume condition and added wake-up signals, and the silence
+   still came back on the user's phone (v3.105): the holes are
+   (1) a context born suspended by the auto-update reload, whose
+   resume() keeps bouncing off iOS's gesture requirement outside
+   a gesture; (2) 'interrupted', where resume()'s promise can
+   hang forever — neither resolved nor rejected, so every catch
+   in the world never fires; (3) a 'closed' context being reused
+   as if it were alive. The policy now:
+   - chartCreate builds a fresh context + master chain and bumps
+     the generation (chartGen). Schedulers never hold a context —
+     they read the global chartAC every tick — so a generation
+     swap is safe as long as their time bases are re-based
+     (chartResyncSchedulers keeps the slot / step / pattern).
+   - chartWake runs INSIDE gestures (pointerdown / touchend /
+     click, capture, and every play handler via chartEnsure):
+     running -> nothing; suspended -> resume(), and a rejection
+     falls through to regeneration; interrupted or closed ->
+     regenerate on the spot, because a fresh context created
+     inside a fresh gesture is the one reliable cure on iOS.
+   - chartResume stays the gentle non-gesture wake (visibility /
+     pageshow): a plain resume() attempt, errors swallowed, no
+     regeneration — creating contexts outside a gesture buys
+     nothing, and the next gesture's chartWake finishes the job.
+   - statechange is watched: a drop out of 'running' earns one
+     gentle resume() attempt; anything stickier is left for the
+     next gesture, by the same reasoning. */
+function chartCreate(){
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC) return false;
+  let ctx=null;
+  try{ ctx=new AC(); }catch(e){ return false; }
+  chartAC=ctx; chartGen++;
+  const comp=ctx.createDynamicsCompressor();
+  chartMaster=ctx.createGain(); chartMaster.gain.value=0.55;
+  chartMaster.connect(comp); comp.connect(ctx.destination);
+  /* the old generation's voices die with their context — the
+     ledgers start empty, and the glow queue's times belong to a
+     clock that no longer exists. */
+  chartLiveSrc=[]; chartSched=[];
+  if(typeof fbGlowClear==='function') fbGlowClear();
+  try{
+    ctx.onstatechange=()=>{
+      if(chartAC===ctx && ctx.state!=='running' && ctx.resume){
+        try{ const p=ctx.resume(); if(p && p.catch) p.catch(()=>{}); }catch(e){}
+      }
+    };
+  }catch(e){}
+  return true;
+}
+function chartRegenerate(){
+  /* cooldown: if an environment rejects resume() even on a fresh
+     context, an unguarded catch->regenerate chain would spin
+     forever inside one gesture's microtasks. One regeneration
+     per 800ms; a stubborn context is retried on the next gesture. */
+  const nowMs=Date.now();
+  if(chartRegenAt && nowMs-chartRegenAt<800) return false;
+  chartRegenAt=nowMs;
+  const old=chartAC;
+  chartAC=null;
+  if(old && old.close){ try{ const p=old.close(); if(p && p.catch) p.catch(()=>{}); }catch(e){} }
+  if(!chartCreate()) return false;
+  if(chartAC.state!=='running' && chartAC.resume){
+    try{ const p=chartAC.resume(); if(p && p.catch) p.catch(()=>{}); }catch(e){}
+  }
+  /* a loop that was playing keeps its slot, step and pattern —
+     only its clock is re-based onto the new generation. */
+  chartResyncSchedulers();
+  return true;
+}
+function chartResyncSchedulers(){
+  if(!chartAC) return;
+  const now=chartAC.currentTime;
+  if(typeof fbSeqBoard!=='undefined' && fbSeqBoard){
+    const s=(typeof fbSeqSlot!=='undefined')? fbSeqSlot : 0;
+    const off=(Math.floor(s/2)*FB_SLOT*2) + ((s%2)? FB_SLOT*2*FB_SWING : 0) + FB_POCKET;
+    fbSeqBarT=now+0.05-off;
+  }
+  if(typeof fbLoopBoard!=='undefined' && fbLoopBoard) fbLoopNextT=now+0.05;
+}
+function chartWake(){
+  if(!chartAC) return;
+  if(chartAC.state==='running') return;
+  if(chartAC.state==='closed' || chartAC.state==='interrupted'){ chartRegenerate(); return; }
+  if(chartAC.resume){
+    let p=null;
+    try{ p=chartAC.resume(); }catch(e){ chartRegenerate(); return; }
+    if(p && p.catch) p.catch(()=>{ chartRegenerate(); });
+  }
+}
 function chartEnsure(){
   const AC=window.AudioContext||window.webkitAudioContext;
   if(!AC) return false;
-  if(!chartAC){
-    chartAC=new AC();
-    const comp=chartAC.createDynamicsCompressor();
-    chartMaster=chartAC.createGain(); chartMaster.gain.value=0.55;
-    chartMaster.connect(comp); comp.connect(chartAC.destination);
-  }
-  /* v3.104: 'interrupted' counts too — iOS parks the context in
-     that state after the app is left (a phone call, an Apple Music
-     jump from a similar chip), and the old 'suspended'-only check
-     never woke it, so the strings stayed silent after returning. */
-  if(chartAC.state!=='running' && chartAC.resume) chartAC.resume();
+  if(!chartAC || chartAC.state==='closed'){ if(!chartCreate()) return false; }
+  if(chartAC.state!=='running') chartWake();
   return true;
 }
-/* v3.104: wake the audio contexts when the app comes back. Leaving
-   the app (the v3.102 Apple Music jump made this an everyday path)
-   leaves chartAC suspended / interrupted; nothing in the returning
-   page called resume(), so every string sound was dead until some
-   path happened to re-run chartEnsure in a gesture. The wake-up
-   rides the three reliable return signals: visibility back to
-   visible, pageshow, and — as insurance for the states only a
-   gesture can clear — the next pointerdown anywhere (capture).
-   Only EXISTING contexts are resumed; nothing is created here, and
-   a running context is left alone. The metronome's context gets
-   the same wake. */
 function chartResume(){
   [chartAC, (typeof metroCtx!=='undefined'? metroCtx : null)].forEach(ctx=>{
     if(ctx && ctx.state!=='running' && ctx.resume){
@@ -4350,7 +4865,13 @@ document.addEventListener('visibilitychange', ()=>{
   }
 });
 window.addEventListener('pageshow', chartResume);
-document.addEventListener('pointerdown', chartResume, true);
+/* v3.106: gestures wake HARD (chartWake — regenerate if the
+   context is parked beyond resume's reach). Three signals,
+   capture phase, so the wake lands before the gesture's own
+   work; a running context makes every one of them a no-op. */
+document.addEventListener('pointerdown', ()=>{ chartWake(); chartResume(); }, true);
+document.addEventListener('touchend', ()=>{ chartWake(); }, true);
+document.addEventListener('click', ()=>{ chartWake(); }, true);
 /* v3.97: the muted-string "chuck" voice for the strum loop — the
    same Karplus-Strong pluck with the decay squeezed to about
    50ms and a short buffer, so a full-board hit reads as a dead
@@ -4373,16 +4894,114 @@ function chartMuteBuffer(ctx, midi){
 /* opts (v3.97): {mute:true} swaps in the chuck voice, {gain:g}
    routes the pluck through a per-note gain (accents / softer
    hits in the strum loop). Plain calls are unchanged. */
+/* v3.106: every pluck runs through its own gain node and leaves
+   a ledger entry (chartSched). Two per-string behaviours ride on
+   the ledger:
+   - THE CHOKE: a fresh strike on a string that is still ringing
+     on the same board mutes the old ring with a few-ms choke
+     ending right at the new attack — what a real string does
+     when it is struck again. Other strings are never touched:
+     their ring decays on its own, always. (This is also the
+     whole of how a mid-loop fingering change replaces a voice —
+     see fbPendingSwap: sounding voices are sacred, only the
+     not-yet-sounding can be re-pointed.)
+   - THE GLOW: opts.board / opts.strIdx mark the note as a board
+     note, and the string lights up at `when` (fbGlowPush).
+   Plain calls (diagram strums, no board) behave as before, just
+   through a unity gain. */
 function chartPluck(midi, when, opts){
   const src=chartAC.createBufferSource();
   src.buffer=(opts && opts.mute)? chartMuteBuffer(chartAC, midi) : chartKsBuffer(chartAC, midi);
-  if(opts && opts.gain && opts.gain!==1){
-    const gn=chartAC.createGain(); gn.gain.value=opts.gain;
-    src.connect(gn); gn.connect(chartMaster);
-  }else src.connect(chartMaster);
-  src.onended=()=>{ const i=chartLiveSrc.indexOf(src); if(i>=0) chartLiveSrc.splice(i,1); };
+  const gn=chartAC.createGain();
+  const gv=(opts && opts.gain)? opts.gain : 1;
+  gn.gain.value=gv;
+  src.connect(gn); gn.connect(chartMaster);
+  const en={ src:src, gn:gn, midi:midi, when:when,
+    board:(opts && opts.board) || null,
+    strIdx:(opts && opts.strIdx!=null)? opts.strIdx : null,
+    mute:!!(opts && opts.mute), gain:gv, dead:false, choked:false };
+  if(en.board && en.strIdx!=null){
+    const now=chartAC.currentTime;
+    chartSched.forEach(o=>{
+      if(o===en || o.dead || o.choked || o.mute || o.board!==en.board || o.strIdx!==en.strIdx) return;
+      if(o.when<=when && when<o.when+2){
+        o.choked=true;
+        try{
+          const g=o.gn.gain, t0=Math.max(now, when-0.018);
+          g.cancelScheduledValues(t0);
+          g.setValueAtTime(o.gain, t0);
+          g.linearRampToValueAtTime(0, Math.max(when, t0+0.004));
+        }catch(e){}
+      }
+    });
+  }
+  chartSched.push(en);
+  src.onended=()=>{
+    const i=chartLiveSrc.indexOf(src); if(i>=0) chartLiveSrc.splice(i,1);
+    const j=chartSched.indexOf(en); if(j>=0) chartSched.splice(j,1);
+  };
   chartLiveSrc.push(src);
+  if(en.board && en.strIdx!=null) fbGlowPush(en.board, en.strIdx, when);
   src.start(when);
+  return en;
+}
+/* v3.106: the string glow. Board notes queue here at schedule
+   time with their audio-clock start; a rAF pump watches the same
+   clock and lights the string's cells the moment its note lands,
+   so light and sound cannot drift apart (the lookahead is only
+   ~0.16s, and the pump runs until the queue drains). The glow
+   itself is a class on the string's cells — the row warms and
+   the pressed dot flares (see .fbglow in the CSS) — held ~300ms
+   and re-armed by the next strike on that string. fbGlowClear
+   (stop / context regeneration) leaves nothing lit. */
+let fbGlowQ=[], fbGlowLive={}, fbGlowRaf=0;
+function fbGlowPush(board, strIdx, when){
+  fbGlowQ.push({board:board, strIdx:strIdx, when:when});
+  fbGlowPump();
+}
+function fbGlowPump(){
+  if(fbGlowRaf || !fbGlowQ.length) return;
+  if(typeof window==='undefined' || !window.requestAnimationFrame) return;
+  const step=()=>{
+    fbGlowRaf=0;
+    if(!chartAC){ fbGlowQ=[]; return; }
+    const now=chartAC.currentTime;
+    for(let i=fbGlowQ.length-1;i>=0;i--){
+      const g=fbGlowQ[i];
+      if(g.when<=now+0.005){ fbGlowQ.splice(i,1); fbGlowShow(g.board, g.strIdx); }
+      else if(g.when<now-1) fbGlowQ.splice(i,1);
+    }
+    if(fbGlowQ.length) fbGlowRaf=window.requestAnimationFrame(step);
+  };
+  fbGlowRaf=window.requestAnimationFrame(step);
+}
+function fbGlowShow(board, strIdx){
+  const box=(typeof document!=='undefined' && document.getElementById)? document.getElementById(board+'Board') : null;
+  if(!box || !box.querySelectorAll) return;
+  const cells=box.querySelectorAll('.fbcell[data-fbs="'+strIdx+'"]');
+  if(cells && cells.forEach) cells.forEach(c=>{ if(c.classList) c.classList.add('fbglow'); });
+  const key=board+'|'+strIdx;
+  if(fbGlowLive[key]) clearTimeout(fbGlowLive[key]);
+  fbGlowLive[key]=setTimeout(()=>{
+    delete fbGlowLive[key];
+    const b2=document.getElementById(board+'Board');
+    if(b2 && b2.querySelectorAll){
+      const cs=b2.querySelectorAll('.fbcell[data-fbs="'+strIdx+'"]');
+      if(cs && cs.forEach) cs.forEach(c=>{ if(c.classList) c.classList.remove('fbglow'); });
+    }
+  }, 300);
+}
+function fbGlowClear(){
+  fbGlowQ=[];
+  Object.keys(fbGlowLive).forEach(k=>{ clearTimeout(fbGlowLive[k]); });
+  fbGlowLive={};
+  ['ce','rc'].forEach(id=>{
+    const box=(typeof document!=='undefined' && document.getElementById)? document.getElementById(id+'Board') : null;
+    if(box && box.querySelectorAll){
+      const cs=box.querySelectorAll('.fbglow');
+      if(cs && cs.forEach) cs.forEach(c=>{ if(c.classList) c.classList.remove('fbglow'); });
+    }
+  });
 }
 function playChartFingering(frets, btn, capo){
   try{
@@ -5668,10 +6287,50 @@ function fbRender(id){
    so on the real device the reverse board still felt silent
    even with its play buttons (the user's 「逆引き音ならない」).
    The rc board's frets are absolute, so its capo is 0. */
+/* v3.106: the tap feedback no longer routes through
+   playChartFingering — that path hard-stops every live voice
+   (stopChartStrum), which is exactly the ブツッ the user hears
+   when a fingering changes mid-loop: all the other strings'
+   ring died with it. The tap is now a plain board note: it
+   sounds, it glows, and if the string was already ringing, the
+   chartPluck choke replaces that ring the way a re-strike
+   does. Nothing else is touched. */
 function fbPlayString(id, strIdx, fret){
-  const frets=[-1,-1,-1,-1,-1,-1];
-  frets[strIdx]=fret;
-  playChartFingering(frets, null, (id==='ce')? fbCapo() : 0);
+  if(!chartEnsure()) return;
+  const capo=(id==='ce')? fbCapo() : 0;
+  try{ chartPluck(CHART_OPEN_MIDI[strIdx]+capo+fret, chartAC.currentTime+0.03, {board:id, strIdx:strIdx}); }catch(e){}
+}
+/* The sounding pitch of one board string in a given state
+   (null state / 'x' = no pitch). Capo follows the board rule. */
+function fbStringMidi(id, strIdx, st){
+  if(st==null || st==='x') return null;
+  const capo=(id==='ce')? fbCapo() : 0;
+  return CHART_OPEN_MIDI[strIdx]+capo+(st==='o'? 0 : st);
+}
+/* v3.106: a fingering change mid-playback, under the user's
+   invariant — SOUNDING VOICES ARE NEVER TOUCHED. A note ends
+   by natural decay, or by the same string being struck again
+   (the chartPluck choke); a fingering change does neither.
+   What a change MAY do is re-point the future: notes the
+   lookahead scheduler has queued for the changed string but
+   not yet sounded are silenced before their start (gain 0 —
+   they never make a sound, so nothing acoustic is disturbed)
+   and, when the string still sounds in the new fingering, the
+   new pitch is queued at the same instant with the same
+   weight. Everything already ringing — this string's old
+   pitch included — plays out untouched. */
+function fbPendingSwap(id, strIdx, oldMidi, newMidi){
+  if(oldMidi==null || oldMidi===newMidi || !chartAC) return;
+  const now=chartAC.currentTime;
+  chartSched.slice().forEach(en=>{
+    if(en.dead || en.board!==id || en.strIdx!==strIdx || en.midi!==oldMidi) return;
+    if(en.when<=now+0.005) return; /* already sounding: sacred */
+    en.dead=true;
+    try{ en.gn.gain.value=0; }catch(e){}
+    if(newMidi!=null && !en.mute){
+      try{ chartPluck(newMidi, en.when, {gain:en.gain, board:id, strIdx:strIdx}); }catch(e){}
+    }
+  });
 }
 /* v3.94: play a board as a whole — three buttons over the board's
    CURRENT state. 全弦 is the ordinary chart strum of the board's
@@ -5724,15 +6383,39 @@ function fbBoardMidis(id){
    pattern choice. Both persist across panel opens (the pattern
    already did since v3.96); at most one loop runs at a time —
    fbLoopBoard / fbLoopKind name it. */
-const fbPbState={ ce:{loop:false, pat:'ベース跳び'}, rc:{loop:false, pat:'ベース跳び'} };
+/* v3.106: per-board playback state grows two fields — spat (the
+   strum pattern choice, mirroring pat for arpeggios) and mode
+   (the last mode button pressed: 'all' | 'order' | 'arp'), which
+   is what the loop toggle starts when it is switched on AFTER a
+   mode press. The toggle no longer cares about press order. */
+const fbPbState={ ce:{loop:false, pat:'ベース跳び', spat:'ジャーン', mode:'all'}, rc:{loop:false, pat:'ベース跳び', spat:'ジャーン', mode:'all'} };
 let fbLoopTimer=null, fbLoopBoard=null, fbLoopKind=null;
 let fbSeqTimer=null, fbSeqBoard=null, fbSeqKind=null, fbSeqLoop=false;
 let fbSeqBarT=0, fbSeqSlot=0, fbSeqNotes=[];
-function fbStopPlayback(){
+/* v3.106: the sequence scheduler's bar plan. fbSeqOrder snapshots
+   the STRING ORDER at the bar's head (pattern shape / sounding
+   strings), while each slot's PITCH is read from the board at
+   schedule time — pattern phase never resets on a fingering
+   change, and the very next note already sounds the new
+   fingering. fbSeqBarLen is the cycle length in slots (loop bars
+   pad to 8; a longer pattern, e.g. 往復 at 10 steps, stretches
+   the cycle instead of truncating). */
+let fbSeqOrder=[], fbSeqTotal=0, fbSeqBarLen=8;
+/* v3.106: schedulers and voices are stopped separately now.
+   fbStopSchedulers silences only the FUTURE (timers + state);
+   fbStopPlayback is the deliberate full stop (a mode press, the
+   panel/page going away) and additionally cuts the voices and
+   the glow. A fingering change calls NEITHER — see fbPendingSwap. */
+function fbStopSchedulers(){
   if(fbLoopTimer){ clearTimeout(fbLoopTimer); fbLoopTimer=null; }
-  fbLoopBoard=null; fbLoopKind=null;
+  fbLoopBoard=null; fbLoopKind=null; fbStrumRun=false;
   if(fbSeqTimer){ clearTimeout(fbSeqTimer); fbSeqTimer=null; }
-  fbSeqBoard=null; fbSeqKind=null; fbSeqLoop=false; fbSeqNotes=[];
+  fbSeqBoard=null; fbSeqKind=null; fbSeqLoop=false; fbSeqNotes=[]; fbSeqOrder=[];
+}
+function fbStopPlayback(){
+  fbStopSchedulers();
+  fbGlowClear();
+  if(typeof progStop==='function') progStop();
   stopChartStrum();
 }
 /* v3.98: when a fretboard panel fits its screen whole, lock its
@@ -5803,56 +6486,145 @@ function fbArpNotes(id){
    and the pattern choice (mid-loop edits land on the next
    cycle, as before). An emptied board idles the cycle as
    rests until strings come back or the loop is stopped. */
+/* v3.106: the ポケット strum pattern rides THIS scheduler (its
+   swung 8-slot grid is the pocket), as whole-board hits per
+   slot: accented down-strokes on the beats, plain downs between,
+   and ghost downs ('g', a whisper at gain .35) on the off-beats
+   leaning into the next beat — the D'Angelo layback comes from
+   the grid itself (60:40 swing + fixed 15ms behind the beat). */
+const FB_POCKET_STEPS=['A',null,'D','g','A',null,'D','g'];
+/* The bar's string order for the sequence kinds: 順番 walks the
+   sounding strings 6th -> 1st; アルペジオ walks the pattern
+   (fbArpOrderIdx). Snapshotted at the bar head — pitches are
+   NOT part of the snapshot (see fbSeqTick). */
+function fbSeqSnapshot(id, kind){
+  if(kind==='arp') return fbArpOrderIdx(id);
+  const sess=fbSessions[id]; if(!sess) return [];
+  const frets=fbBoardFrets(sess), out=[];
+  for(let i=0;i<6;i++) if(frets[i]>=0) out.push(i);
+  return out;
+}
 function fbSeqTick(){
   fbSeqTimer=null;
   if(!fbSeqBoard || !chartAC) return;
   const ahead=chartAC.currentTime+0.16;
   for(;;){
-    if(fbSeqSlot>=(fbSeqLoop? 8 : fbSeqNotes.length)){
-      if(!fbSeqLoop){ fbSeqBoard=null; fbSeqKind=null; fbSeqNotes=[]; return; }
-      fbSeqBarT+=FB_SLOT*8; fbSeqSlot=0;
-      fbSeqNotes=(fbSeqKind==='arp')? fbArpNotes(fbSeqBoard) : [];
+    if(fbSeqSlot>=fbSeqBarLen){
+      if(!fbSeqLoop){ fbSeqBoard=null; fbSeqKind=null; fbSeqNotes=[]; fbSeqOrder=[]; return; }
+      /* v3.106: strum family handoff — the user switched the
+         pattern to the other family's while this loop ran; the
+         bar boundary is where the families trade places, phase
+         and loop intact. */
+      if(fbSeqKind==='strum' && !fbSpatIsPocket(fbSeqBoard)){
+        const b=fbSeqBoard;
+        fbSeqBoard=null; fbSeqKind=null; fbSeqLoop=false; fbSeqOrder=[];
+        fbStartStrumLoop(b, true);
+        return;
+      }
+      fbSeqBarT+=FB_SLOT*fbSeqBarLen; fbSeqSlot=0;
+      if(fbSeqKind!=='strum'){
+        fbSeqOrder=fbSeqSnapshot(fbSeqBoard, fbSeqKind);
+        fbSeqBarLen=Math.max(8, fbSeqOrder.length);
+      }
     }
     const t=fbSlotTime(fbSeqBarT, fbSeqSlot);
     if(t>=ahead) break;
-    const nt=fbSeqNotes[fbSeqSlot];
-    if(nt){ try{ chartPluck(nt.midi, t, (nt.gain && nt.gain!==1)? {gain:nt.gain} : null); }catch(e){} }
+    if(fbSeqKind==='strum'){
+      const ev=FB_POCKET_STEPS[fbSeqSlot];
+      if(ev){ try{ fbStrumHit(fbSeqBoard, ev, t); }catch(e){} }
+    }else{
+      /* the pitch is read from the board NOW, at schedule time:
+         a fingering changed since the bar began already sounds
+         here — the pattern's phase never moved. */
+      const strIdx=fbSeqOrder[fbSeqSlot];
+      if(strIdx!=null){
+        const sess=fbSessions[fbSeqBoard];
+        if(sess){
+          const frets=fbBoardFrets(sess), capo=(fbSeqBoard==='ce')? fbCapo() : 0;
+          if(frets[strIdx]>=0){
+            try{ chartPluck(CHART_OPEN_MIDI[strIdx]+capo+frets[strIdx], t, {gain:fbSeqGain(strIdx, fbSeqSlot===0), board:fbSeqBoard, strIdx:strIdx}); }catch(e){}
+          }
+        }
+      }
+    }
     fbSeqSlot++;
   }
   fbSeqTimer=setTimeout(fbSeqTick, 55);
 }
 function fbSeqStart(id, kind, loop){
-  const notes=(kind==='order')? fbOrderNotes(id) : fbArpNotes(id);
-  if(!notes.length) return;
+  if(!fbSessions[id]) return;
+  if(kind==='strum'){
+    if(!fbBoardMidis(id).length) return;
+    fbSeqOrder=[]; fbSeqTotal=8; fbSeqBarLen=8;
+  }else{
+    const ord=fbSeqSnapshot(id, kind);
+    if(!ord.length) return;
+    fbSeqOrder=ord; fbSeqTotal=ord.length;
+    fbSeqBarLen=loop? Math.max(8, ord.length) : ord.length;
+  }
   if(!chartEnsure()) return;
-  stopChartStrum();
   fbSeqBoard=id; fbSeqKind=kind; fbSeqLoop=loop;
-  fbSeqNotes=notes; fbSeqSlot=0; fbSeqBarT=chartAC.currentTime+0.06;
+  fbSeqNotes=[]; fbSeqSlot=0; fbSeqBarT=chartAC.currentTime+0.06;
   fbSeqTick();
 }
+/* v3.106: 全弦 plays the board's selected STRUM pattern (one
+   pass, or looping while the toggle is on) instead of a single
+   fixed strum — the pattern player is fbStartStrumLoop for the
+   straight-16th family and the fbSeq 'strum' kind for ポケット.
+   The mode press is remembered (fbPbState.mode) for the loop
+   toggle. */
 function fbPlayAll(id){
   id=id||'ce';
-  const sess=fbSessions[id]; if(!sess) return;
+  if(!fbSessions[id]) return;
+  if(!fbBoardMidis(id).length) return;
+  fbPbState[id].mode='all';
   fbStopPlayback();
-  if(fbPbState[id].loop){ fbStartStrumLoop(id); return; }
-  playChartFingering(fbBoardFrets(sess), null, (id==='ce')? fbCapo() : 0);
+  const loop=!!fbPbState[id].loop;
+  if(fbSpatIsPocket(id)) fbSeqStart(id, 'strum', loop);
+  else fbStartStrumLoop(id, loop);
 }
 function fbPlayOrder(id){
   id=id||'ce';
   if(!fbSessions[id]) return;
+  fbPbState[id].mode='order';
   fbStopPlayback();
-  fbSeqStart(id, 'order', false);
+  fbSeqStart(id, 'order', !!fbPbState[id].loop);
 }
 /* v3.97: the loop toggle. A mode, not a play button: turning it
    on starts nothing by itself — 全弦 / アルペジオ pressed while
    it is on loop (see fbPlayAll / fbPlayArp). Turning it off
    while its board is looping stops the loop on the spot. */
+/* v3.106: the toggle is order-independent now (the user's
+   video: アルペジオ then ループ must loop). Switching ON starts
+   the board's last-used mode looping on the spot — adopting a
+   still-running one-shot of the same kind where there is one
+   (its scheduler simply keeps going past the bar end), and
+   starting fresh otherwise (schedulers only; voices already
+   ringing are never cut by a toggle). Switching OFF lets the
+   current bar play out: the schedulers are told to stop at
+   their bar end instead of being cut mid-cycle. */
 function fbToggleLoop(id){
   id=id||'ce';
   const st=fbPbState[id]; if(!st) return;
   st.loop=!st.loop;
   const b=$(id+'LoopBtn'); if(b) b.classList.toggle('on', st.loop);
-  if(!st.loop && (fbLoopBoard===id || fbSeqBoard===id)) fbStopPlayback();
+  if(st.loop){
+    const mode=st.mode||'all';
+    if(fbSeqBoard===id && fbSeqKind===mode){ fbSeqLoop=true; fbSeqBarLen=Math.max(8, fbSeqOrder.length); return; }
+    if(fbSeqBoard===id && mode==='all' && fbSeqKind==='strum'){ fbSeqLoop=true; return; }
+    if(fbLoopBoard===id && fbLoopKind==='strum' && mode==='all' && !fbSpatIsPocket(id)){ fbStrumRun=true; return; }
+    if(!fbSessions[id] || !fbBoardMidis(id).length) return; /* armed only */
+    fbStopSchedulers();
+    if(mode==='all'){
+      if(fbSpatIsPocket(id)) fbSeqStart(id, 'strum', true);
+      else fbStartStrumLoop(id, true);
+    }else{
+      fbSeqStart(id, mode, true);
+    }
+  }else{
+    if(fbSeqBoard===id) fbSeqLoop=false;
+    if(fbLoopBoard===id) fbStrumRun=false;
+  }
 }
 /* v3.97: the 全弦 loop — one bar of a Teen Spirit-style stroke
    pattern on a 16th-note grid at BPM 116: accented down-strokes
@@ -5864,36 +6636,101 @@ function fbToggleLoop(id){
    as it is at schedule time, so editing the fingering mid-loop
    changes the sound from the next cycle without ever stopping
    the scheduler. */
-const FB_STRUM_BPM=116;
-const FB_STRUM_PAT=['A',null,'M','D','M',null,'D','M','A',null,'M','D','M','D','M',null];
-let fbLoopStep=0, fbLoopNextT=0;
+/* v3.106: the strum is a PATTERN now, chosen per board in the
+   select beside 全弦 (fbStrumSelect), exactly like the arpeggio
+   patterns. Two families share the job:
+   - the straight-16th family below, run by fbStrumTick at the
+     pattern's own BPM: ジャーン (the new default — one honest
+     accented down-stroke per beat), 8分ストローク (down/up
+     eighths), 余韻ジャーン (a single hit per bar, then listen
+     to the ring), Teen Spirit風.
+   - ポケット, which lives on the swung fbSeq grid instead
+     (FB_POCKET_STEPS) — its steps are not expressible on a
+     straight 16th grid.
+   Step letters: 'A' accented down, 'D' down, 'U' up (the sweep
+   reverses, 1st string first, a touch softer), 'M' muted chuck,
+   'g' ghost down (fbSeq family only), null rest.
+   Teen Spirit風 is REBUILT after the actual riff (the v3.97
+   pattern was a generic accent grid wearing the name): the
+   F–B♭–A♭–D♭ drive is a syncopated 16th feel — chord hits land
+   in 3-3-2 groupings (steps 0, 3, 6, 8, 11, 14) and the gaps
+   between them are filled with muted scratch picks (the
+   チャッ chucks at 2, 5, 7, 10, 13, 15), accents on the two
+   half-bars. One board fingering stands in for the riff's
+   chords; the stroke is what is reproduced here. */
+const FB_STRUM_PATTERNS=[
+  {name:'ジャーン', bpm:104, steps:['A',null,null,null, 'A',null,null,null, 'A',null,null,null, 'A',null,null,null]},
+  {name:'8分ストローク', bpm:112, steps:['D',null,'U',null, 'D',null,'U',null, 'D',null,'U',null, 'D',null,'U',null]},
+  {name:'余韻ジャーン', bpm:100, steps:['A',null,null,null, null,null,null,null, null,null,null,null, null,null,null,null]},
+  {name:'Teen Spirit風', bpm:114, steps:['A',null,'M','D', null,'M','D','M', 'A',null,'M','D', null,'M','D','M']}
+];
+function fbStrumPatternOf(id){
+  return FB_STRUM_PATTERNS.find(p=>p.name===(fbPbState[id]||{}).spat) || FB_STRUM_PATTERNS[0];
+}
+function fbSpatIsPocket(id){ return !!fbPbState[id] && fbPbState[id].spat==='ポケット'; }
+/* The pattern choice is per board (fbPbState), mirroring
+   fbArpSelect. Switching mid-loop is read at schedule time by
+   both ticks; switching ACROSS families hands off at the bar
+   boundary (see the wrap logic in fbSeqTick / fbStrumTick). */
+function fbStrumSelect(id, name){
+  if(!fbPbState[id]) return;
+  if(name==='ポケット' || FB_STRUM_PATTERNS.some(p=>p.name===name)) fbPbState[id].spat=name;
+}
+/* The strum select's options (both boards' play rows): the
+   straight-16th family plus ポケット from the swung family. */
+function fbStrumOptions(id){
+  return FB_STRUM_PATTERNS.map(p=>'<option value="'+esc(p.name)+'"'+(p.name===fbPbState[id].spat? ' selected':'')+'>'+esc(p.name)+'</option>').join('')
+    +'<option value="ポケット"'+(fbPbState[id].spat==='ポケット'? ' selected':'')+'>ポケット</option>';
+}
+let fbLoopStep=0, fbLoopNextT=0, fbStrumRun=false;
+/* One strum hit at time t, read off the board as it is NOW
+   (schedule time): every sounding string is a board note with
+   its string index, so the glow and the same-string choke ride
+   along. A down-stroke sweeps 6th -> 1st at a tight 15ms
+   stagger; an up-stroke sweeps back. */
 function fbStrumHit(id, ev, t){
-  const midis=fbBoardMidis(id); if(!midis.length) return;
+  const sess=fbSessions[id]; if(!sess) return;
+  const frets=fbBoardFrets(sess), capo=(id==='ce')? fbCapo() : 0;
+  const idx=[];
+  for(let i=0;i<6;i++) if(frets[i]>=0) idx.push(i);
+  if(!idx.length) return;
   if(ev==='M'){
-    midis.forEach(m=>{ try{ chartPluck(m, t, {mute:true, gain:0.5}); }catch(e){} });
-  }else{
-    const g=(ev==='A')? 1 : 0.78;
-    midis.forEach((m,k)=>{ try{ chartPluck(m, t+k*0.015, {gain:g}); }catch(e){} });
+    idx.forEach(i=>{ try{ chartPluck(CHART_OPEN_MIDI[i]+capo+frets[i], t, {mute:true, gain:0.5, board:id, strIdx:i}); }catch(e){} });
+    return;
   }
+  const g=(ev==='A')? 1 : (ev==='U'? 0.7 : (ev==='g'? 0.35 : 0.78));
+  const seq=(ev==='U')? idx.slice().reverse() : idx;
+  seq.forEach((i,k)=>{ try{ chartPluck(CHART_OPEN_MIDI[i]+capo+frets[i], t+k*0.015, {gain:g, board:id, strIdx:i}); }catch(e){} });
 }
 function fbStrumTick(){
   fbLoopTimer=null;
   if(fbLoopKind!=='strum' || !fbLoopBoard || !chartAC) return;
-  const stepDur=60/FB_STRUM_BPM/4, ahead=chartAC.currentTime+0.16;
+  const pat=fbStrumPatternOf(fbLoopBoard);
+  const stepDur=60/pat.bpm/4, ahead=chartAC.currentTime+0.16;
   while(fbLoopNextT<ahead){
-    const ev=FB_STRUM_PAT[fbLoopStep];
+    if(fbLoopStep>=16){
+      if(!fbStrumRun){ fbLoopBoard=null; fbLoopKind=null; return; }
+      /* family handoff at the bar boundary (see fbSeqTick) */
+      if(fbSpatIsPocket(fbLoopBoard)){
+        const b=fbLoopBoard;
+        fbLoopBoard=null; fbLoopKind=null; fbStrumRun=false;
+        fbSeqStart(b, 'strum', true);
+        return;
+      }
+      fbLoopStep=0;
+    }
+    const ev=pat.steps[fbLoopStep];
     if(ev) fbStrumHit(fbLoopBoard, ev, fbLoopNextT);
     fbLoopNextT+=stepDur;
-    fbLoopStep=(fbLoopStep+1)%FB_STRUM_PAT.length;
+    fbLoopStep++;
   }
   fbLoopTimer=setTimeout(fbStrumTick, 55);
 }
-function fbStartStrumLoop(id){
+function fbStartStrumLoop(id, loop){
   if(!fbSessions[id]) return;
   if(!fbBoardMidis(id).length) return;
   if(!chartEnsure()) return;
-  stopChartStrum();
-  fbLoopBoard=id; fbLoopKind='strum'; fbLoopStep=0; fbLoopNextT=chartAC.currentTime+0.06;
+  fbLoopBoard=id; fbLoopKind='strum'; fbStrumRun=!!loop; fbLoopStep=0; fbLoopNextT=chartAC.currentTime+0.06;
   fbStrumTick();
 }
 /* v3.99: the アルペジオ loop is the fbSeq scheduler running
@@ -5915,6 +6752,14 @@ const FB_ARP_PATTERNS=[
   {name:'ベース跳び', seq:[0,4,3,5,3,4]},          /* strings 6→2→3→1→3→2 */
   {name:'トラヴィス風', seq:[0,2,1,3,0,2,1,3]},    /* strings 6→4→5→3→6→4→5→3 */
   {name:'内から外', seq:[2,3,1,4,0,5]},            /* strings 4→3→5→2→6→1 */
+  /* v3.106: the basic shapes join (the user's ask) — 上行 /
+     下行 / 往復 were retired in v3.96 for duplicating 順番;
+     as named arpeggio patterns they earn their place back.
+     往復 runs 10 steps; the loop cycle stretches to fit it
+     (fbSeqBarLen) instead of truncating at the 8-slot bar. */
+  {name:'上行', seq:[0,1,2,3,4,5]},               /* strings 6→1, pitch ascending */
+  {name:'下行', seq:[5,4,3,2,1,0]},               /* strings 1→6, pitch descending */
+  {name:'往復', seq:[0,1,2,3,4,5,4,3,2,1]},       /* up and back */
   {name:'ランダム', seq:null}
 ];
 /* v3.97: the pattern choice is per board (fbPbState); the
@@ -5946,6 +6791,7 @@ function fbPlayArp(id){
   id=id||'ce';
   if(!fbSessions[id]) return;
   const sel=$(id+'ArpSel'); if(sel && sel.value) fbArpSelect(id, sel.value);
+  fbPbState[id].mode='arp';
   fbStopPlayback();
   fbSeqStart(id, 'arp', !!fbPbState[id].loop);
 }
@@ -5962,16 +6808,20 @@ function fbPlayArp(id){
 let fbSlide=null, fbSlideSwallow=null;
 function fbSetCell(id, strIdx, fret){
   const sess=fbSessions[id]; if(!sess) return;
+  const oldMidi=fbStringMidi(id, strIdx, sess.strings[strIdx]);
   sess.strings[strIdx]=fret;
   sess.sel=null;
+  fbPendingSwap(id, strIdx, oldMidi, fbStringMidi(id, strIdx, fret));
   fbPlayString(id, strIdx, fret);
   fbRender(id); if(id==='rc') renderRevResult();
 }
 function fbTap(id, strIdx, fret){
   if(fbSlideSwallow && Date.now()-fbSlideSwallow.at<800){ fbSlideSwallow=null; return; }
   const sess=fbSessions[id]; if(!sess) return;
+  const oldMidi=fbStringMidi(id, strIdx, sess.strings[strIdx]);
   sess.strings[strIdx]=(sess.strings[strIdx]===fret)? null : fret;
   sess.sel=null;
+  fbPendingSwap(id, strIdx, oldMidi, fbStringMidi(id, strIdx, sess.strings[strIdx]));
   if(typeof sess.strings[strIdx]==='number') fbPlayString(id, strIdx, sess.strings[strIdx]);
   fbRender(id); if(id==='rc') renderRevResult();
 }
@@ -6012,7 +6862,9 @@ function initFbSlide(){
     if(!sl.moved && sl.wasSet){
       const sess=fbSessions[sl.id];
       if(sess && sess.strings[sl.s0]===sl.f0){
+        const oldMidi=fbStringMidi(sl.id, sl.s0, sess.strings[sl.s0]);
         sess.strings[sl.s0]=null; sess.sel=null;
+        fbPendingSwap(sl.id, sl.s0, oldMidi, null);
         fbRender(sl.id); if(sl.id==='rc') renderRevResult();
       }
     }
@@ -6024,13 +6876,16 @@ function initFbSlide(){
 function fbMark(id, strIdx){
   const sess=fbSessions[id]; if(!sess) return;
   const cur=sess.strings[strIdx];
+  const oldMidi=fbStringMidi(id, strIdx, cur);
   sess.strings[strIdx]=(cur==null || typeof cur==='number')? 'o' : (cur==='o')? 'x' : null;
   sess.sel=null;
+  fbPendingSwap(id, strIdx, oldMidi, fbStringMidi(id, strIdx, sess.strings[strIdx]));
   if(sess.strings[strIdx]==='o') fbPlayString(id, strIdx, 0);
   fbRender(id); if(id==='rc') renderRevResult();
 }
 function fbClear(id){
   const sess=fbSessions[id]; if(!sess) return;
+  for(let i=0;i<6;i++) fbPendingSwap(id, i, fbStringMidi(id, i, sess.strings[i]), null);
   sess.strings=[null,null,null,null,null,null]; sess.sel=null;
   fbRender(id); if(id==='rc') renderRevResult();
 }
@@ -6152,7 +7007,7 @@ function openChordEditor(ctx){
     +'<div id="ceBoard"></div><div class="fbnotes" id="ceNotes"></div><div class="fbcands" id="ceCands"></div>'
     +'<div class="fbsel" id="ceSel"></div>'
     +'<div class="note" id="ceBoardErr" style="color:#e5484d;visibility:hidden;margin-top:2px;height:15px;line-height:15px;overflow:hidden">候補からコードを選ぶか、下の欄に名前を付けてください</div>'
-    +'<div class="fbplayrow"><button class="btn small" onclick="fbPlayAll(\'ce\')">全弦</button><button class="btn small" onclick="fbPlayOrder(\'ce\')">順番</button><button class="btn small" onclick="fbPlayArp(\'ce\')">アルペジオ</button><select class="arpsel" id="ceArpSel" onchange="fbArpSelect(\'ce\', this.value)" aria-label="アルペジオのパターン">'+FB_ARP_PATTERNS.map(p=>'<option value="'+esc(p.name)+'"'+(p.name===fbPbState.ce.pat? ' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select><button class="btn small'+(fbPbState.ce.loop? ' on':'')+'" id="ceLoopBtn" onclick="fbToggleLoop(\'ce\')">ループ</button><button class="btn small" onclick="fbClear(\'ce\')">クリア</button></div>'
+    +'<div class="fbplayrow"><button class="btn small" onclick="fbPlayAll(\'ce\')">全弦</button><select class="arpsel" id="ceStrumSel" onchange="fbStrumSelect(\'ce\', this.value)" aria-label="ストラムのパターン">'+fbStrumOptions('ce')+'</select><button class="btn small" onclick="fbPlayOrder(\'ce\')">順番</button><button class="btn small" onclick="fbPlayArp(\'ce\')">アルペジオ</button><select class="arpsel" id="ceArpSel" onchange="fbArpSelect(\'ce\', this.value)" aria-label="アルペジオのパターン">'+FB_ARP_PATTERNS.map(p=>'<option value="'+esc(p.name)+'"'+(p.name===fbPbState.ce.pat? ' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select><button class="btn small'+(fbPbState.ce.loop? ' on':'')+'" id="ceLoopBtn" onclick="fbToggleLoop(\'ce\')">ループ</button><button class="btn small" onclick="fbClear(\'ce\')">クリア</button></div>'
     +'<div class="playform" style="margin-top:4px"><label>名前を付けて追加</label><input class="textin" id="ceFreeName" value="" oninput="ceFreeNameInput()" autocomplete="off" autocapitalize="off" placeholder="候補にない名前を付けたい時"></div>'
     +'</div>';
   h+='<div class="btnrow"><button class="btn primary" id="ceApplyBtn" onclick="playApplyChordEdit()">'+(isAdd? '追加':'変更')+'</button><button class="btn" onclick="closeDetail()">キャンセル</button></div>';
@@ -7708,6 +8563,7 @@ function boot(){
   /* v3.103: the version badge sits in the header title row and
      stays — no fade-out timer (see the #verBadge CSS note). */
   $('verBadge').textContent='v'+APP_VERSION;
+  initShellSync(); /* v3.106: glue the shell to the visual viewport from the first frame */
   applyUi(); renderBell(); initSwipe(); initSheetSwipe(); initChordDrag(); initSimChips(); initFbSlide();
   renderRec(); renderSet(); renderArtists(); renderSyncStatus(); try{ renderPlay(); }catch(e){}
   loadRequests(); /* v3.47: fetch requests at boot too, so the bell badge/panel can show completions (zukan-style notifications) */
