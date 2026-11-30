@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.101">
+<meta name="app-version" content="3.102">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -94,6 +94,10 @@ input.artq{ border-radius:999px; min-height:48px; padding:11px 50px 11px 16px; b
    the 図鑑 gets the accent on its border only — the fill stays the
    plain panel colour so it never reads as "selected" (.on). */
 .tagchip.reg{ border-color:var(--acc); }
+/* v3.102: an unregistered similar chip answers to a long-press (the
+   add-request menu), so the iOS text callout / selection must never
+   race the press. */
+.simchip{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
 /* timeline */
 .tl{ position:relative; margin:6px 0 0 6px; padding-left:26px; }
 .tl::before{ content:""; position:absolute; left:8px; top:0; bottom:0; width:3px; border-radius:2px; background:linear-gradient(to bottom,#8a6d3b,#b08968 18%,#7fb0a5 38%,#a26769 55%,#5e548e 72%,#d8a24a 88%,#ece5d8); }
@@ -918,7 +922,7 @@ h3.subhead:first-child{ margin-top:8px; }
 <div id="verBadge"></div>
 <script>
 "use strict";
-const APP_VERSION='3.101';
+const APP_VERSION='3.102';
 const $=id=>document.getElementById(id);
 /* v3.100: <main> is the app shell's only scroller (see the CSS body
    note), so view-level scroll reads/writes go through these helpers
@@ -1502,14 +1506,20 @@ function findArtistIdByAnyName(name){
   return rec? rec.id : null;
 }
 /* v3.49: one similar-artist chip. Registered -> tap switches the sheet to
-   that artist. Unregistered -> tap files an 'add' request; an already
-   pending name renders in the waiting state from the start. */
+   that artist. An already pending name renders in the waiting state
+   from the start.
+   v3.102: an unregistered chip's plain tap no longer files the 'add'
+   request — it opens the artist on Apple Music (openSimilarAM), and
+   the request moved behind a long-press menu (initSimChips), so a
+   stray tap can no longer send a request the user never meant. The
+   name rides in data-simname (esc() covers attribute quoting) and is
+   read back from the dataset, so no name needs JS-string escaping. */
 function similarChipHtml(name){
   const nm=String(name||'');
   const hit=findArtistIdByAnyName(nm);
   if(hit) return '<button class="tagchip reg" onclick="openArtist(\''+esc(hit)+'\')">'+esc(nm)+'</button>';
   if(reqPendingFor(nm)) return '<button class="tagchip" disabled>'+esc(nm)+'（順番待ち）</button>';
-  return '<button class="tagchip" onclick="sendSimilarRequest(this,\''+esc(nm).replace(/'/g,"\\'")+'\')">'+esc(nm)+'</button>';
+  return '<button class="tagchip simchip" data-simname="'+esc(nm)+'" onclick="simChipTap(this)">'+esc(nm)+'</button>';
 }
 /* v3.49: send the 'add' request for an unregistered similar artist through
    the same single submit path as the search panel. The button is disabled
@@ -1522,6 +1532,104 @@ async function sendSimilarRequest(btn, name){
   const r=await submitRequestEntry('add', name, '');
   if(r.ok){ if(btn){ btn.disabled=true; btn.textContent=name+'（順番待ち）'; } renderReqHist(); }
   else if(btn){ btn.disabled=false; btn.textContent=name; }
+}
+/* ============ similar chips: Apple Music tap + long-press add (v3.102) ============
+   Resolution follows the app's Apple Music pattern (amLink /
+   playAmUrl): a resolved link wins — here the iTunes Search API's
+   artistLinkUrl for entity=musicArtist — and the Apple Music search
+   URL for the name is the fallback when the lookup finds nothing or
+   the network is down. */
+async function resolveArtistAmUrl(name){
+  try{
+    const r=await fetch('https://itunes.apple.com/search?term='+encodeURIComponent(name)+'&entity=musicArtist&country=JP&limit=1');
+    const j=await r.json();
+    const hit=j && j.results && j.results[0];
+    if(hit && hit.artistLinkUrl) return hit.artistLinkUrl;
+  }catch(e){ /* no hit / offline — the search fallback below stands */ }
+  return 'https://music.apple.com/jp/search?term='+encodeURIComponent(name);
+}
+function openSimilarAM(name){
+  /* The blank tab opens synchronously inside the tap: iOS only
+     honours window.open from the gesture's own call stack, so the
+     tab is created first and pointed at the resolved URL when the
+     lookup lands. If even the blank tab was blocked, the resolved
+     URL gets a second open attempt. */
+  const w=window.open('', '_blank');
+  if(w){ try{ w.opener=null; }catch(e){} }
+  resolveArtistAmUrl(name).then(url=>{
+    if(w){ try{ w.location=url; return; }catch(e){} }
+    window.open(url, '_blank', 'noopener');
+  });
+}
+/* Set when a long-press fires on a chip. The release that follows
+   still produces a click on the chip; simChipTap checks this first
+   so that click never turns into an Apple Music jump. */
+let simSuppress=null;
+function simChipTap(btn){
+  if(simSuppress && simSuppress.el===btn && Date.now()-simSuppress.at<1200){ simSuppress=null; return; }
+  const name=(btn && btn.dataset && btn.dataset.simname) || '';
+  if(name) openSimilarAM(name);
+}
+/* The long-press menu: the play tab's .lpmenu form (v3.91) with a
+   single 追加する action. The action runs the chip's existing
+   request path (sendSimilarRequest -> submitRequestEntry, instant
+   toast included) untouched — only the trigger changed. */
+let simMenu=null, simPress=null;
+function hideSimMenu(){
+  if(!simMenu) return;
+  if(simMenu.el && simMenu.el.parentNode) simMenu.el.parentNode.removeChild(simMenu.el);
+  simMenu=null;
+}
+function showSimMenu(chip, name){
+  hideSimMenu();
+  const el=document.createElement('div');
+  el.className='lpmenu';
+  el.innerHTML='<button type="button">追加する</button>';
+  document.body.appendChild(el);
+  const btn=el.querySelector? el.querySelector('button') : null;
+  if(btn) btn.addEventListener('click', ()=>{
+    const m=simMenu; hideSimMenu();
+    if(m && m.chip) sendSimilarRequest(m.chip, m.name);
+  });
+  const r=chip.getBoundingClientRect();
+  const mw=el.offsetWidth||120, mh=el.offsetHeight||48;
+  let x=Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth-mw-8));
+  let y=r.top-mh-10; if(y<8) y=r.bottom+10;
+  if(y+mh>window.innerHeight-8) y=Math.max(8, window.innerHeight-mh-8);
+  el.style.left=x+'px'; el.style.top=y+'px';
+  simMenu={el:el, chip:chip, name:name};
+}
+function initSimChips(){
+  document.addEventListener('pointerdown', e=>{
+    const t=e.target;
+    /* a press anywhere outside the menu dismisses it — capture
+       phase, so the dismissal lands before the press's own work. */
+    if(simMenu && t && simMenu.el && (!simMenu.el.contains || !simMenu.el.contains(t))) hideSimMenu();
+    if(!t || !t.closest) return;
+    const chip=t.closest('.simchip'); if(!chip || chip.disabled) return;
+    simPress={ id:e.pointerId, chip:chip, name:(chip.dataset && chip.dataset.simname) || '', timer:null,
+      x0:(e.clientX||0), y0:(e.clientY||0) };
+    simPress.timer=setTimeout(()=>{
+      if(!simPress) return;
+      const p=simPress; simPress=null;
+      simSuppress={el:p.chip, at:Date.now()};
+      showSimMenu(p.chip, p.name);
+    }, 500);
+  }, {passive:true});
+  const cancel=e=>{
+    if(!simPress || e.pointerId!==simPress.id) return;
+    if(e.type==='pointermove' && Math.hypot((e.clientX||0)-simPress.x0, (e.clientY||0)-simPress.y0)<=10) return;
+    clearTimeout(simPress.timer); simPress=null;
+  };
+  document.addEventListener('pointermove', cancel, {passive:true});
+  document.addEventListener('pointerup', cancel);
+  document.addEventListener('pointercancel', cancel);
+  /* a floating menu must not linger detached from its chip */
+  document.addEventListener('scroll', ()=>{ hideSimMenu(); }, true);
+  document.addEventListener('contextmenu', e=>{
+    const t=e.target;
+    if(t && t.closest && t.closest('.simchip')) e.preventDefault();
+  });
 }
 /* v3.50: artist detail is a full-screen page in the writer-zukan format —
    back pill at the top (outside the scroller), the latin name in a large
@@ -2498,6 +2606,7 @@ function playTap(){
 }
 /* ================= update history / bell ================= */
 const HISTORY=[
+ ['3.102','2026-11-30','「関係」タブの未登録アーティストのチップの操作を変えた。タップすると、そのアーティストの Apple Music のページが開く（見つからない時は Apple Music 内の検索が開く）。図鑑への追加リクエストは、チップを長押しすると出る「追加する」から送る形にしたので、うっかり触れただけでリクエストが飛ぶことはなくなった。登録済みのチップ（金枠・タップで詳細ページ）と順番待ちの表示は今までどおり'],
  ['3.101','2026-11-30','アーティスト詳細のメンバー表示をカード式に変えた。図鑑一覧と同じ縦カード（大きな写真＋名前＋役割のメタ行）で並ぶ形にし、写真が無いメンバーは一覧と同じ「写真なし」のプレートでカードの形を保つ。写真があるメンバーのカードを押すと、今までどおり写真が拡大表示される。あわせて「関係」タブのチップは、図鑑に登録済みのアーティストのものだけ枠に金色を付けた（中身の色は変えていない）。未登録のチップは今までどおりで、順番待ちの表示もそのまま'],
  ['3.100','2026-11-30','下部ナビの位置がページによって違って見える問題を直した。ピルの幅は最初から4等分で合っていて、ズレていたのはナビ全体の縦位置だった（浮いていたナビがブラウザの表示状態で約59px上下して、図鑑では下に隙間が空き、おすすめではコンテンツに被っていた）。アプリ全体を「ヘッダー／本文／ナビ」の3段構造に変え、本文だけがスクロールして、ナビは一番下の段に固定される形にした。ナビが浮かなくなったので、位置が動くことも、コンテンツに被ることも構造的に起きない。本文のスクロールもこの構造に合わせて移した'],
  ['3.99','2026-11-30','アルペジオと「順番」のリズムを作り直した。全ての再生をオーディオ時計基準の先読みスケジュールに統一して、スマホで音の間隔が揺れないようにした。間隔は8分音符のグリッドに60:40のスウィングを付け、全体を15msだけ後ろに置いた D\'Angelo 的なポケット。ベース側の音は丸く強め、内側の弦は控えめにして、機械的な均一さも無くした。ループ時はパターンを8音の小節に揃えて、頭の位置が毎回同じになるようにした。ストロークループの真っ直ぐな刻みはそのまま。あわせて逆引きの指板でも、弦を押さえたら編集の指板と同じくその弦の音が鳴るようにした'],
@@ -6860,7 +6969,7 @@ function boot(){
      it used to sit at opacity .85 forever and ghosted over every
      page's header. Fade it out shortly after boot. */
   setTimeout(()=>{ const vb=$('verBadge'); if(vb) vb.classList.add('hide'); }, 3000);
-  applyUi(); renderBell(); initSwipe(); initSheetSwipe(); initChordDrag();
+  applyUi(); renderBell(); initSwipe(); initSheetSwipe(); initChordDrag(); initSimChips();
   renderRec(); renderSet(); renderArtists(); renderSyncStatus(); try{ renderPlay(); }catch(e){}
   loadRequests(); /* v3.47: fetch requests at boot too, so the bell badge/panel can show completions (zukan-style notifications) */
   loadFeed(); /* v3.66: same cache-first pattern for the 読む feed */
