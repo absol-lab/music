@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.154">
+<meta name="app-version" content="3.155">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -1027,6 +1027,9 @@ h3.subhead:first-child{ margin-top:8px; }
 /* v3.131: the 5-step speed bar lives in the popup now (default
    scroll mode only), under the mode switch it belongs to. */
 .ctlpop input[type=range]{ accent-color:#d8a24a; flex:1; min-width:0; }
+/* v3.155: a quiet note inside the popup — the bpm mode's speed
+   explanation and the line-times priority note. */
+.ctlpop-note{ font-size:.74em; color:var(--sub); line-height:1.55; }
 /* chord edit (v3.17): round floating edit button inside the sheet frame, bottom-right.
    bottom:121px keeps it clear of the auto-scroll badge band (fixed, bottom:89px). */
 .editfab{ position:fixed; right:26px; bottom:121px; z-index:27; width:48px; height:48px; border-radius:50%; border:1px solid var(--line); background:rgba(42,36,29,.95); color:#d8a24a; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.45); padding:0; font-family:inherit; }
@@ -1679,7 +1682,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.154';
+const APP_VERSION='3.155';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4831,6 +4834,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.155','2026-12-01','曲画面の設定を整理した：開くと一番上にスクロールの方式と速さが来るように並べ替えた。BPMに合わせる方式でも速さの行は消えず、曲の速さから自動で決まることが分かるようにした。歌詞の時刻（秒数）がある曲は、そちらが優先されることも書いた\\n文字の大きさを設定に足した：譜面の文字サイズを変える場所が今までなかったので、設定から大きく・小さくできるようにした\\n一番上の帯と設定は同じもの：譜面の一番上にあるカポ・かんたんと、スクロールした時に出る設定は、同じものを触っている。どちらで変えても、もう一方にそのまま反映される'],
  ['3.154','2026-12-01','『世界は広いよ』の時刻のずれを修正：実測の時刻が「最初の音」を基準にしていたため、歌詞が実際より約8秒早く進んでしまっていた。曲の頭を基準に直し、最初の歌詞は0:28に入るようになった\\n編集モードで歌詞の文頭に時刻が出るようにした：時刻の入った曲では、編集モードにすると各行の頭にその行の時刻が小さく出る。実測の時刻は金色、自動で割り振った時刻は控えめな色。時刻をタッチすると分のドラムと秒のドラムが開いて、回してその場で直せる。「自動に戻す」で実測を消して自動の割り振りに戻せる'],
  ['3.153','2026-12-01','秒数再生で時刻を動かせるように：秒数に合わせる再生の曲では、画面の下に時刻のバーが出るようになった。バーを動かせば好きな時刻へ移れて、今の行と譜面もその場所へついてくる。頭に戻るボタンも付けたので、最初から聞き直すのも一押しでできる。再生の途中でも、止めている間でも使える'],
  ['3.152','2026-12-01','秒数に合わせる自動スクロールの試作：曲の各行に「曲の頭から何分何秒の行か」を持たせて、再生するとその時刻どおりに譜面が流れ、今の行が光るようにした。行と行の間は時刻の割合で滑らかに進み、時刻の入っていない行は前後の行から自動で割り振る。まず『世界は広いよ』で試せる（実測した時刻入り）\\n曲の編集画面に、行ごとの時刻を入れる欄を追加した'],
@@ -9485,17 +9489,31 @@ function renderSong(){
      only once #sheetCtl has scrolled out of view. */
   h+='<button class="ctlfloat off" id="ctlFloat" onclick="playShowSettings()">設定</button>';
   h+='<div class="ctlpop'+(ctlPopOpen?'':' off')+'" id="ctlPop">'
+    /* v3.155: the popup opens with what playing touches —
+       the scroll mode and its speed — and every row reads
+       and writes the same playState the sheet's top band
+       (#sheetCtl) renders from, so this floating popup is
+       that band's remote: a change on either side re-renders
+       both from the one state, never a second copy. */
+    /* the mode switch (v3.129, see playSetScrollMode).
+       デフォルト = the original uniform scroll with the
+       5-step bar; BPM = the per-line plan. */
+    +'<div class="ctlpop-row"><span class="ctlpop-lbl">スクロール</span><span><button class="ppill'+(scrollMode==='default'?' on':'')+'" onclick="playSetScrollMode(\'default\')">デフォルト</button> <button class="ppill'+(scrollMode==='bpm'?' on':'')+'" onclick="playSetScrollMode(\'bpm\')">BPM</button></span></div>'
+    /* the speed row never disappears (v3.155): the 5-step
+       bar in default mode (v3.131); in bpm mode the pace is
+       derived from the song, and the row says so instead of
+       going missing and reading as "no speed setting". */
+    +(scrollMode==='default'? '<div class="ctlpop-row"><span class="ctlpop-lbl">速度</span><input type="range" min="0" max="4" step="1" value="'+scrollSpdStepIdx(playState.scrollSpeed)+'" oninput="playSetScrollSpeedStep(this.value)" aria-label="スクロール速度"></div>' : '<div class="ctlpop-row"><span class="ctlpop-lbl">速度</span><span class="ctlpop-note">曲のBPMから自動</span></div>')
+    /* v3.155: a song with line times scrolls on those times
+       whatever the mode pills say (v3.152) — the popup says
+       so, instead of leaving the pills looking in charge. */
+    +(ltHas? '<div class="ctlpop-note">この曲は歌詞の時刻（秒数）に合わせて流れます。方式より秒数が優先されます。</div>' : '')
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">カポ</span><span class="pstep"><button onclick="playAdjCapo(-1)">−</button><span class="pv"><b>'+playState.capo+'</b></span><button onclick="playAdjCapo(1)">＋</button></span></div>'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">かんたん</span><button class="ppill'+(playState.easy?' on':'')+'" onclick="playToggleEasy()">かんたん</button></div>'
-    /* v3.129: the silent auto-scroll's mode switch (see
-       playSetScrollMode). デフォルト = the original uniform
-       scroll with the 5-step bar; BPM = the per-line plan. */
-    +'<div class="ctlpop-row"><span class="ctlpop-lbl">スクロール</span><span><button class="ppill'+(scrollMode==='default'?' on':'')+'" onclick="playSetScrollMode(\'default\')">デフォルト</button> <button class="ppill'+(scrollMode==='bpm'?' on':'')+'" onclick="playSetScrollMode(\'bpm\')">BPM</button></span></div>'
-    /* v3.131: the 5-step speed bar lives in the popup now,
-       directly under the mode switch it belongs to — present
-       (and live) in default mode only; bpm mode derives its
-       pace from the song, so there is nothing to slide. */
-    +(scrollMode==='default'? '<div class="ctlpop-row"><span class="ctlpop-lbl">速度</span><input type="range" min="0" max="4" step="1" value="'+scrollSpdStepIdx(playState.scrollSpeed)+'" oninput="playSetScrollSpeedStep(this.value)" aria-label="スクロール速度"></div>' : '')
+    /* v3.155: the sheet's font size joins the popup —
+       playSetFont existed but no control anywhere called
+       it, so the size could never actually be changed. */
+    +'<div class="ctlpop-row"><span class="ctlpop-lbl">文字サイズ</span><span class="pstep"><button onclick="playStepFont(-1)" aria-label="文字を小さく">−</button><span class="pv" id="fontLbl">'+Math.round(playState.font*100)+'%</span><button onclick="playStepFont(1)" aria-label="文字を大きく">＋</button></span></div>'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">原曲キー</span><button class="ppill" onclick="playOpenKeyPicker()">'+esc(song.key||'-')+'</button></div>'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">Apple Music</span><a class="ppill ambtn" href="'+esc(playAmUrl(song))+'" aria-label="Apple Musicで開く">♫</a></div>'
     /* v3.111: an own song's 編集 / 削除 live here now — they
@@ -9627,6 +9645,10 @@ function playSetSongKey(key){
 function playAdjCapo(d){ playState.capo=Math.max(0, Math.min(7, playState.capo+d)); renderSong(); }
 function playToggleEasy(){ playState.easy=!playState.easy; renderSong(); }
 function playSetFont(v){ playState.font=+v; const sh=$('playSheet'); if(sh) sh.style.fontSize=(playState.font*16)+'px'; const l=$('fontLbl'); if(l) l.textContent=Math.round(playState.font*100)+'%'; }
+/* v3.155: the 設定 popup's font stepper — 10% a tap, clamped
+   to 70–150%, landing in playSetFont (the one state the
+   sheet renders from). */
+function playStepFont(d){ const v=Math.round((playState.font+(d>0? .1 : -.1))*10)/10; playSetFont(Math.max(.7, Math.min(1.5, v))); }
 function updEffBpm(){ const e=effectiveBpm(); const a=$('effBpm'); if(a) a.textContent=e; const b=$('effBpmLbl'); if(b) b.textContent=e; }
 /* v3.72: bar counting with repeat marks. Folded = the written units;
    expanded = what actually plays (×N multiplied in). The loop scroll
