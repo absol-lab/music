@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.140">
+<meta name="app-version" content="3.141">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -413,6 +413,10 @@ body[data-lh="narrow"] .note, body[data-lh="narrow"] .areason, body[data-lh="nar
 body[data-lh="wide"] .note, body[data-lh="wide"] .areason, body[data-lh="wide"] .tl-note{ line-height:1.95; }
 select.textin{ appearance:none; }
 .libempty{ color:var(--sub); font-size:.86em; padding:14px 2px; }
+.dictbody{ line-height:1.75; margin-top:6px; }
+.dictbody .dicth{ font-weight:700; color:var(--acc); margin:12px 0 3px; }
+.dictbody .dictsh{ font-weight:700; margin:10px 0 3px; }
+.dictbody .dictp{ margin:3px 0; }
 .savedmark{ color:var(--green); font-size:.75em; margin-left:6px; }
 
 /* play / chord sheet */
@@ -1544,7 +1548,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.140';
+const APP_VERSION='3.141';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -1697,6 +1701,10 @@ const DRIVE_FILE_NAME='music.json';
 const FALLBACK_PROFILE={sen:4,une:4,mel:5,bea:5,raw:3,flo:3};
 let data=loadLocal();
 let syncStatus='disconnected', syncRunning=false, syncTimer=null, lastSyncAt=0;
+/* v3.141: a generation counter for the local data — saveLocal
+   bumps it on every mutation, and syncNow compares it across
+   its awaits to notice edits that landed mid-sync. */
+let dataGen=0;
 let curView='rec';
 function blankData(){ return { version:1, updatedAt:0, ratings:{}, custom:{}, criteria:null, criteriaUpdatedAt:0, artists:{}, world:{nodes:[], edges:[]}, jazz:{nodes:[], edges:[]}, songs:{}, songMeta:{}, lyrics:{} }; }
 function normalizeData(d){
@@ -1719,7 +1727,7 @@ function normalizeData(d){
   return b;
 }
 function loadLocal(){ try{ return normalizeData(JSON.parse(storeGet(LS_DATA)||'null')); }catch(e){ return blankData(); } }
-function saveLocal(){ data.updatedAt=Date.now(); storeSet(LS_DATA, JSON.stringify(data)); scheduleSync(); }
+function saveLocal(){ data.updatedAt=Date.now(); dataGen++; storeSet(LS_DATA, JSON.stringify(data)); scheduleSync(); }
 function catById(id){ for(const c of CATALOG) if(c[0]===id) return c; if(data.custom[id]){ const x=data.custom[id]; return [id,x.title,x.artist,x.year||0,x.genre||'記録',[3,3,3,3,3,3],'']; } return null; }
 function mergeData(a,b){
   const out=blankData();
@@ -4610,6 +4618,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.141','2026-12-01','作詞の下書きが消える問題を修正：入力した歌詞が、一覧に戻ると消えてしまうことがある問題を直しました\n作詞のボタンを上へ移動：「一覧に戻る」と「この下書きを削除」を、タイトルの上に置きました\n辞書タブを追加：弾くタブに「辞書」が増えました。言葉を入力すると意味がその場で出るので、調べながら作詞できます'],
  ['3.140','2026-12-01','セーハの棒の表示を修正：開放弦のあるコードにセーハの棒が描かれてしまう問題を直しました'],
  ['3.139','2026-12-01','インタビューを図鑑と同じ形式にした：カードを押すとアプリの中で読める形になり、全文があるものは全文が読めます\\nライブ動画もインタビューのタブにまとめた：動画のカードにはサムネイルが付き、サムネイルを押すと動画のページへ、そのほかを押すと内容が開きます'],
  ['3.138','2026-12-01','写真のないメンバーはシルエットに：メンバーの写真がない人は、人のシルエットのイラストで表示するよう統一しました\nライブタブを追加：ライブ動画があるアーティストには「ライブ」タブが付き、動画の一覧から開けます'],
@@ -6084,14 +6093,15 @@ function renderPlay(){
   if(playState.mode==='edit'){ renderSongEditor(); return; }
   if(playState.mode==='songreq'){ renderSongRequest(); return; }
   playState.mode='list';
-  /* v3.112: the play view carries three tabs of its own —
-     曲リスト / 作詞 / 作曲 — switched by the .cetabs pills under
-     the title (the おすすめ view's tab part). The 作詞 drafts
-     save on every input and the 作曲 builder keeps its state in
-     composeState, so switching tabs (or views) never loses work
-     in progress. */
+  /* v3.112: the play view carries tabs of its own —
+     曲リスト / 作詞 / 作曲 (v3.141: 辞書 joins them) — switched
+     by the .cetabs pills under the title (the おすすめ view's
+     tab part). The 作詞 drafts save on every input and the
+     作曲 builder keeps its state in composeState, so switching
+     tabs (or views) never loses work in progress. */
   if(playTab==='lyrics'){ el.innerHTML=playTabsHtml()+lyricsTabHtml(); return; }
   if(playTab==='compose'){ el.innerHTML=playTabsHtml()+composeTabHtml(); return; }
+  if(playTab==='dict'){ el.innerHTML=playTabsHtml()+dictTabHtml(); return; }
   let h=playTabsHtml();
   /* v3.111: the コード card is gone (コード is a main view now,
      the nav pill right of 弾く) — the list is songs + request. */
@@ -6282,17 +6292,18 @@ function openPlaySong(id){
 }
 function backToPlayList(){ stopPlayFx(); if(typeof fbStopPlayback==='function') fbStopPlayback(); playState.mode='list'; playState.openId=null; playState.chordEdit=false; chordEditCtx=null; ctlPopOpen=false; renderPlay(); }
 /* ================= 弾く tabs: 作詞 / 作曲 (v3.112) =================
-   The play view's own pill tabs (曲リスト / 作詞 / 作曲), the
-   .cetabs part the おすすめ view uses. Nothing here is a blank
-   page: 作詞 carries the lyric-writing guide as knowledge
-   content under the drafts, 作曲 carries the progression types.
-   Work survives tab switches by construction — lyric drafts
-   save on every input (data.lyrics), and the builder's whole
-   state lives in composeState, which renders read from. */
+   The play view's own pill tabs (曲リスト / 作詞 / 作曲 / 辞書),
+   the .cetabs part the おすすめ view uses. Nothing here is a
+   blank page: 作詞 carries the lyric-writing guide as knowledge
+   content under the drafts, 作曲 carries the progression types,
+   辞書 looks words up while he writes. Work survives tab
+   switches by construction — lyric drafts save on every input
+   (data.lyrics), and the builder's whole state lives in
+   composeState, which renders read from. */
 let playTab='list';
 function playTabsHtml(){
   return '<div class="secttl">弾く</div>'
-    +'<div class="cetabs" style="margin:0 0 12px"><button class="cetab'+(playTab==='list'?' on':'')+'" onclick="playSetTab(\'list\')">曲リスト</button><button class="cetab'+(playTab==='lyrics'?' on':'')+'" onclick="playSetTab(\'lyrics\')">作詞</button><button class="cetab'+(playTab==='compose'?' on':'')+'" onclick="playSetTab(\'compose\')">作曲</button></div>';
+    +'<div class="cetabs" style="margin:0 0 12px"><button class="cetab'+(playTab==='list'?' on':'')+'" onclick="playSetTab(\'list\')">曲リスト</button><button class="cetab'+(playTab==='lyrics'?' on':'')+'" onclick="playSetTab(\'lyrics\')">作詞</button><button class="cetab'+(playTab==='compose'?' on':'')+'" onclick="playSetTab(\'compose\')">作曲</button><button class="cetab'+(playTab==='dict'?' on':'')+'" onclick="playSetTab(\'dict\')">辞書</button></div>';
 }
 function playSetTab(t){
   if(t===playTab) return;
@@ -6315,11 +6326,27 @@ function lyricDateLabel(u){
 }
 function lyricsTabHtml(){
   let h='';
+  /* v3.141 safety net: the open draft's latest text is backed
+     up to its own localStorage key on every input
+     (lyricBakSave). If the copy in data is older than the
+     backup — a sync race replaced it — restore from the
+     backup before rendering, so what he typed is what the
+     editor shows. */
+  if(lyricEditId){
+    const bak=lyricBakGet();
+    const cur0=(data.lyrics||{})[lyricEditId];
+    if(bak && bak.id===lyricEditId && cur0 && !cur0.del && (+bak.u||0)>(+cur0.u||0)){
+      cur0.title=bak.title; cur0.body=bak.body; cur0.u=bak.u;
+      saveLocal();
+    }
+  }
   const cur=(lyricEditId && (data.lyrics||{})[lyricEditId] && !data.lyrics[lyricEditId].del)? data.lyrics[lyricEditId] : null;
   if(cur){
-    h+='<div class="playform"><label>タイトル</label><input class="textin" id="lyr-title" value="'+escA(cur.title||'')+'" placeholder="タイトル" oninput="lyricDraftInput(\'title\', this.value)">'
-      +'<label>歌詞</label><textarea id="lyr-body" style="min-height:260px" placeholder="1行＝1行の歌詞" oninput="lyricDraftInput(\'body\', this.value)">'+esc(cur.body||'')+'</textarea></div>'
-      +'<div class="btnrow"><button class="btn" onclick="closeLyricDraft()">一覧に戻る</button><button class="btn small" onclick="deleteLyricDraft()">この下書きを削除</button></div>';
+    /* v3.141: the buttons lead the form (his call) — back to
+       the list and delete sit above the title field. */
+    h+='<div class="btnrow" style="margin:0 0 12px"><button class="btn" onclick="closeLyricDraft()">一覧に戻る</button><button class="btn small" onclick="deleteLyricDraft()">この下書きを削除</button></div>'
+      +'<div class="playform"><label>タイトル</label><input class="textin" id="lyr-title" value="'+escA(cur.title||'')+'" placeholder="タイトル" oninput="lyricDraftInput(\'title\', this.value)">'
+      +'<label>歌詞</label><textarea id="lyr-body" style="min-height:260px" placeholder="1行＝1行の歌詞" oninput="lyricDraftInput(\'body\', this.value)">'+esc(cur.body||'')+'</textarea></div>';
     return h;
   }
   lyricEditId=null;
@@ -6348,6 +6375,7 @@ function closeLyricDraft(){ lyricEditId=null; renderPlay(); }
 function lyricDraftInput(field, v){
   const d=(data.lyrics||{})[lyricEditId]; if(!d || d.del) return;
   d[field]=v; d.u=Date.now();
+  lyricBakSave(d);
   saveLocal();
 }
 function deleteLyricDraft(){
@@ -6355,8 +6383,155 @@ function deleteLyricDraft(){
   if(!confirm('この下書きを削除しますか？')) return;
   data.lyrics[lyricEditId]=Object.assign({}, d, {u:Date.now(), del:true});
   saveLocal();
+  lyricBakClear(lyricEditId);
   lyricEditId=null;
   renderPlay();
+}
+/* v3.141: the open draft's backup — a second, independent
+   copy of the newest text in its own localStorage key (never
+   part of the Drive payload). lyricDraftInput refreshes it on
+   every keystroke; lyricsTabHtml restores from it whenever
+   data's copy is older. Belt and braces next to the syncNow
+   re-merge: either one alone keeps the draft, both together
+   make the vanishing act structurally impossible. */
+const LS_LYRIC_BAK='musicStandalone.lyricbak.v1';
+function lyricBakSave(d){
+  if(!lyricEditId || !d) return;
+  try{ storeSet(LS_LYRIC_BAK, JSON.stringify({id:lyricEditId, title:d.title||'', body:d.body||'', u:+d.u||0})); }catch(e){}
+}
+function lyricBakGet(){
+  try{ const b=JSON.parse(storeGet(LS_LYRIC_BAK)||'null'); return (b && b.id)? b : null; }catch(e){ return null; }
+}
+function lyricBakClear(id){
+  const b=lyricBakGet();
+  if(b && b.id===id){ try{ storeDel(LS_LYRIC_BAK); }catch(e){} }
+}
+/* ---------- 辞書 (v3.141): look words up while writing
+   lyrics. Nothing here touches data — the query and the
+   results live in dictState only, and looked-up words are
+   cached in a localStorage key of their own (never in the
+   Drive payload), so a repeat lookup renders instantly with
+   no network at all. Typing auto-searches on a ~400ms
+   debounce; the fetch goes from the device straight to
+   ja.wiktionary.org (the MediaWiki API allows CORS with
+   origin=*) and never through the relay. The full text of a
+   paper dictionary is never bundled — each lookup pulls just
+   the one word. ---------- */
+const LS_DICT_CACHE='musicStandalone.dictcache.v1';
+let dictState={word:'', html:'', loading:false};
+let dictSeq=0, dictDebounce=null;
+function dictCacheGet(word){
+  try{ const c=JSON.parse(storeGet(LS_DICT_CACHE)||'{}'); const e=c[word]; return (e && typeof e.html==='string')? e : null; }catch(e){ return null; }
+}
+function dictCachePut(word, html){
+  try{
+    const c=JSON.parse(storeGet(LS_DICT_CACHE)||'{}');
+    c[word]={html:html, u:Date.now()};
+    const keys=Object.keys(c);
+    if(keys.length>100){ keys.sort((a,b)=>(+c[a].u||0)-(+c[b].u||0)); keys.slice(0, keys.length-100).forEach(k=>delete c[k]); }
+    storeSet(LS_DICT_CACHE, JSON.stringify(c));
+  }catch(e){}
+}
+function dictApiUrl(word){
+  return 'https://ja.wiktionary.org/w/api.php?action=query&prop=extracts&explaintext=1&format=json&origin=*&titles='+encodeURIComponent(word);
+}
+function dictSearchApiUrl(word){
+  return 'https://ja.wiktionary.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(word)+'&format=json&origin=*';
+}
+function dictExtLinksHtml(word){
+  const e=encodeURIComponent(word);
+  const st='text-decoration:none;display:inline-flex;align-items:center';
+  return '<div class="btnrow" style="margin-top:12px">'
+    +'<a class="btn small" style="'+st+'" href="https://kotobank.jp/word/'+e+'" target="_blank" rel="noopener">コトバンク</a>'
+    +'<a class="btn small" style="'+st+'" href="https://www.weblio.jp/content/'+e+'" target="_blank" rel="noopener">Weblio国語辞典</a>'
+    +'<a class="btn small" style="'+st+'" href="https://thesaurus.weblio.jp/content/'+e+'" target="_blank" rel="noopener">Weblio類語辞典</a></div>';
+}
+/* Format a Wiktionary plaintext extract for reading: prefer
+   the 日本語 section when the page carries several languages,
+   turn the wiki's === headings into styled headings, strip
+   the list markers, and cap the length. */
+function dictFormatExtract(text){
+  const lines=String(text||'').split('\n');
+  let start=-1, end=lines.length;
+  for(let i=0;i<lines.length;i++){ if(/^==\s*日本語\s*==\s*$/.test(lines[i])){ start=i; break; } }
+  if(start>=0){ for(let i=start+1;i<lines.length;i++){ if(/^==\s*[^=\s]/.test(lines[i]) && /==\s*$/.test(lines[i])){ end=i; break; } } }
+  const seg=(start>=0)? lines.slice(start+1, end) : lines;
+  let h='', len=0, capped=false;
+  for(const raw of seg){
+    const line=raw.replace(/\s+$/,'');
+    if(!line.trim()) continue;
+    const hm=/^(={2,})\s*(.+?)\s*\1\s*$/.exec(line);
+    if(hm){ const t=hm[2].trim(); if(t) h+='<div class="'+(hm[1].length>=4? 'dictsh' : 'dicth')+'">'+esc(t)+'</div>'; continue; }
+    const t=line.replace(/^[#*:]+\s*/,'').trim();
+    if(!t) continue;
+    len+=t.length;
+    if(len>6000){ capped=true; break; }
+    h+='<div class="dictp">'+esc(t)+'</div>';
+  }
+  if(capped) h+='<div class="dictp">…（長いので以下を省略しました）</div>';
+  return h;
+}
+function dictTabHtml(){
+  return '<div class="playform"><label>言葉</label>'
+    +'<div style="display:flex;gap:8px;align-items:stretch"><input class="textin" id="dict-word" style="flex:1;min-width:0" value="'+escA(dictState.word||'')+'" placeholder="調べたい言葉" oninput="dictInput(this.value)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();dictSearch();}">'
+    +'<button class="btn primary" style="flex:none" onclick="dictSearch()">検索</button></div></div>'
+    +'<div id="dictResult">'+(dictState.html||'')+'</div>';
+}
+function dictSetResult(html){
+  dictState.html=html;
+  const el=$('dictResult'); if(el) el.innerHTML=html;
+}
+function dictInput(v){
+  dictState.word=v;
+  if(dictDebounce){ clearTimeout(dictDebounce); dictDebounce=null; }
+  if(!String(v||'').trim()){ dictSeq++; dictState.loading=false; dictSetResult(''); return; }
+  dictDebounce=setTimeout(()=>{ dictDebounce=null; dictSearch(); }, 400);
+}
+function dictOpen(title){
+  dictState.word=title;
+  const inp=$('dict-word'); if(inp) inp.value=title;
+  dictSearch();
+}
+function dictSearch(){
+  const inp=$('dict-word');
+  const w=String((inp? inp.value : dictState.word)||'').trim();
+  dictState.word=w;
+  if(!w){ dictSeq++; dictState.loading=false; dictSetResult(''); return; }
+  const cached=dictCacheGet(w);
+  if(cached){ dictSeq++; dictState.loading=false; dictSetResult(cached.html); return; }
+  const seq=++dictSeq;
+  dictState.loading=true;
+  dictSetResult('<div style="color:var(--sub);font-size:.9em;padding:10px 2px">調べています…</div>');
+  fetch(dictApiUrl(w)).then(r=>r.json()).then(j=>{
+    if(seq!==dictSeq) return;
+    const pages=(j && j.query && j.query.pages) || {};
+    const keys=Object.keys(pages);
+    const page=keys.length? pages[keys[0]] : null;
+    if(page && !('missing' in page) && page.extract && String(page.extract).trim()){
+      const h='<div class="card" style="cursor:default"><div class="atitle">'+esc(page.title||w)+'</div><div class="dictbody">'+dictFormatExtract(page.extract)+'</div></div>'+dictExtLinksHtml(w);
+      dictState.loading=false; dictSetResult(h); dictCachePut(w, h);
+      return;
+    }
+    /* no headword on Wiktionary: offer near matches instead */
+    return fetch(dictSearchApiUrl(w)).then(r=>r.json()).then(sj=>{
+      if(seq!==dictSeq) return;
+      const hits=((sj && sj.query && sj.query.search) || []).slice(0, 8);
+      dictState.loading=false;
+      let h;
+      if(hits.length){
+        h='<div class="libempty">「'+esc(w)+'」の見出しはありませんでした。近い言葉：</div>'
+          +hits.map(hh=>'<div class="card songcard" onclick="dictOpen(\''+escJs(hh.title)+'\')"><div class="atitle">'+esc(hh.title)+'</div></div>').join('')
+          +dictExtLinksHtml(w);
+      }else{
+        h='<div class="libempty">「'+esc(w)+'」は見つかりませんでした。</div>'+dictExtLinksHtml(w);
+      }
+      dictSetResult(h); dictCachePut(w, h);
+    });
+  }).catch(()=>{
+    if(seq!==dictSeq) return;
+    dictState.loading=false;
+    dictSetResult('<div class="libempty">辞書を引けませんでした（通信エラー）。</div>'+dictExtLinksHtml(w));
+  });
 }
 /* The guide: how betcover!!'s lyrics are built, taken apart
    from the official lyrics collection (36 songs). Knowledge
@@ -11546,10 +11721,29 @@ async function syncNow(reason){
     let remote=null;
     if(st.exists){ const j=await relayCall('get', DRIVE_FILE_NAME); remote=normalizeData(JSON.parse(j.content)); }
     const sigBefore=openSongSrcSig();
-    const merged=remote? mergeData(data, remote) : data;
+    let merged=remote? mergeData(data, remote) : data;
+    const genAtMerge=dataGen;
     const changed=!remote || JSON.stringify(merged)!==JSON.stringify(remote);
     if(changed) await relayCall('put', DRIVE_FILE_NAME, JSON.stringify(merged));
-    data=merged; storeSet(LS_DATA, JSON.stringify(data));
+    /* v3.141: the put above is a long await — while it was in
+       flight the user may have kept editing (every keystroke
+       saveLocal()s into the live data and bumps dataGen, and
+       the sync that edit scheduled was swallowed by the
+       syncRunning guard). Assigning the pre-put snapshot here
+       would silently throw those edits away: this was the
+       vanishing 作詞 draft, correct on Drive yet gone from the
+       editor after a round trip through the list. If the
+       generation moved, merge the live data over the snapshot
+       once more (mergeData decides per id by u, so the fresh
+       input wins) and queue the next round to push the
+       difference up. */
+    if(dataGen!==genAtMerge){
+      merged=mergeData(data, merged);
+      data=merged; storeSet(LS_DATA, JSON.stringify(data));
+      scheduleSync();
+    }else{
+      data=merged; storeSet(LS_DATA, JSON.stringify(data));
+    }
     /* v3.128: the merge moved the open song's source — the
        on-screen sheet is a stale snapshot now. Rebuild it from
        the live data, or flag the rebuild for the end of the
