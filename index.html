@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.157">
+<meta name="app-version" content="3.158">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -809,11 +809,22 @@ figure.work .yrs{ font-size:11px; color:var(--sub); letter-spacing:.03em; line-h
 .facetpanel .taggrouprow{ display:flex; flex-wrap:wrap; gap:6px; margin-top:0; }
 .facetpanel .tagchip{ min-height:34px; padding:5px 11px; }
 .moderow{ display:flex; gap:8px; align-items:stretch; margin-top:5px; }
-.modebar{ display:flex; margin-top:0; background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; flex:none; flex-shrink:0; }
-.modebar button{ flex:0 0 40px; width:40px; background:none; border:none; border-left:1px solid var(--line); padding:6px 0; font-size:12.5px; letter-spacing:.06em; color:var(--sub); font-family:inherit; min-height:40px; cursor:pointer; }
+/* v3.158: the modebar takes the writer-zukan top's CURRENT
+   form whole (source: absol-lab/zukan artists/index.html) —
+   the base rule's buttons share the bar evenly (48px tall),
+   and the row contexts (.moderow, the works shelf) pin the
+   cells to the type's 40px. The album/photo shelves' size
+   switch joins this same part (albumModeBarHtml); its old
+   .seg pill form is retired. */
+.modebar{ display:flex; margin-top:0; background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+.modebar button{ flex:1; background:none; border:none; border-left:1px solid var(--line); padding:9px 0; font-size:12.5px; letter-spacing:.06em; color:var(--sub); font-family:inherit; min-height:48px; cursor:pointer; }
 .modebar button svg{ width:19px; height:19px; display:block; margin:0 auto; }
 .modebar button:first-child{ border-left:none; }
 .modebar button.on{ color:var(--tx); font-weight:600; box-shadow:inset 0 -3px 0 var(--acc); }
+.moderow .modebar{ flex:none; flex-shrink:0; }
+.moderow .modebar button{ flex:0 0 40px; width:40px; }
+.worksreq .modebar{ flex:none; flex-shrink:0; }
+.worksreq .modebar button{ flex:0 0 40px; width:40px; }
 .sortrow{ margin-top:6px; display:flex; align-items:center; justify-content:space-between; gap:6px; }
 .sortseg{ display:inline-flex; gap:6px; flex-wrap:nowrap; }
 .sortseg button{ background:var(--panel2); border:1px solid var(--line); color:var(--tx); letter-spacing:.06em; border-radius:999px; font-family:inherit; display:inline-flex; align-items:center; justify-content:center; flex:none; white-space:nowrap; min-height:36px; padding:5px 13px; font-size:12.5px; cursor:pointer; }
@@ -1692,7 +1703,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.157';
+const APP_VERSION='3.158';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -3528,6 +3539,19 @@ function modeIcon(m){
     r += '<rect x="' + (pad + x * (cell + gap)).toFixed(1) + '" y="' + (pad + y * (cell + gap)).toFixed(1) + '" width="' + cell.toFixed(1) + '" height="' + cell.toFixed(1) + '" rx="1"/>';
   return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + r + '</svg>';
 }
+/* v3.158: the album/photo shelves' size switch in the
+   modebar form — the writer-zukan's surfModebarHTML pattern
+   (one segmented bar, grid glyphs, the chosen stop carrying
+   the gold underline), wired to this app's own album mode
+   (artSetAlbumMode / music.albumMode). It replaces the
+   shelves' old .seg pill row, whose separate gold-filled
+   buttons were a differently-shaped size box (his standing
+   rule: every size switch takes the zukan top's segmented
+   form). */
+function albumModeBarHtml(){
+  return '<div class="modebar" role="group" aria-label="表示の大きさ">'
+    + MODES.map(m=>'<button type="button" class="' + (artAlbumMode === m? 'on': '') + '" data-amode="' + m + '" aria-label="' + esc(modeLabel(m)) + '" onclick="artSetAlbumMode(\'' + m + '\')">' + modeIcon(m) + '</button>').join('') + '</div>';
+}
 let artTab = null, artTabFor = null, artTabsPresent = [];
 let artAlbumSort = 'old', artAlbumList = [];
 let artAlbumMode = 'def';
@@ -3654,9 +3678,7 @@ function buildAlbumsPanelHTML(rec, a){
       + '<button class="' + (artAlbumSort === 'old'? 'on': '') + '" onclick="artSetAlbumSort(\'old\')">年順</button>'
       + '<button class="' + (artAlbumSort === 'new'? 'on': '') + '" onclick="artSetAlbumSort(\'new\')">新しい順</button>'
       + '</span></div>'
-      + '<div class="wrrow"><span class="seg mini" role="group" aria-label="表示">'
-      + MODES.map(m=>'<button class="' + (artAlbumMode === m? 'on': '') + '" data-amode="' + m + '" aria-label="' + esc(modeLabel(m)) + '" onclick="artSetAlbumMode(\'' + m + '\')">' + modeIcon(m) + '</button>').join('')
-      + '</span><span class="wcount">アルバム ' + wl.length + '枚</span></div>'
+      + '<div class="wrrow">' + albumModeBarHtml() + '<span class="wcount">アルバム ' + wl.length + '枚</span></div>'
       + '</div>';
     /* v3.104: the works cards split their taps — the JACKET flies to
      the album's Apple Music page (openWorkJacketAM), and the TITLE
@@ -3706,9 +3728,7 @@ function buildPhotosPanelHTML(rec){
   artPhotoList = ph;
   const cur = String((rec && rec.portrait) || '');
   let h = '<div class="worksreq shelf">'
-    + '<div class="wrrow"><span class="seg mini" role="group" aria-label="表示">'
-    + MODES.map(m=>'<button class="' + (artAlbumMode === m? 'on': '') + '" data-amode="' + m + '" aria-label="' + esc(modeLabel(m)) + '" onclick="artSetAlbumMode(\'' + m + '\')">' + modeIcon(m) + '</button>').join('')
-    + '</span><span class="wcount">写真 ' + ph.length + '枚</span></div>'
+    + '<div class="wrrow">' + albumModeBarHtml() + '<span class="wcount">写真 ' + ph.length + '枚</span></div>'
     + '</div>';
   h += '<div class="gallery wm-' + artAlbumMode + '" id="artPhotoGallery">'
     + ph.map((p, i)=>{
@@ -4204,7 +4224,7 @@ function artSetAlbumMode(m){
   wireArtMarquees();
   scheduleArtFit();
   /* v3.133: the play tab's album shelf carries this same
-     mode seg (see playDrillHtml) — the mode is shared, so a
+     switch (see playDrillHtml) — the mode is shared, so a
      change made there re-renders the play list too. */
   if(curView==='play' && playTab==='list' && playState.mode==='list') renderPlay();
 }
@@ -4844,6 +4864,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.158','2026-12-01','大きさ切替を図鑑と同じ形に統一：アルバムと写真の大きさ切替が、今までの丸いボタンの並びから、図鑑トップと同じ「1本のバーがマスに区切られ、選んでいるマスに金の下線が付く」形になった。図鑑や曲リストの切替も図鑑トップと寸分違わない形に揃えた。大きさの段階（5段階）と、選んだ大きさを覚えている仕組みは今までどおり'],
  ['3.157','2026-12-01','秒数スクロールを行ごとに留まる動きに変えた：今までは行と行の間もずっと流れ続けていたので、歌詞の時刻が来た時にはもうその行が上へ流れてしまっていた。今は、各行がその時刻に画面の一番上へ来て、次の行の時刻までそこで止まる。次の行へは、その時刻にちょうど着くよう少し前から滑らかに移る。例えば『世界は広いよ』では、イントロのコードが最初の歌詞の入る0:28までずっと一番上に留まる'],
  ['3.156','2026-12-01','シークバーの位置と大きさを調整：右下の編集ボタンと重なっていたので、横幅を縮めて左へ寄せ、縦は下のタブのすぐ上に来るまで下げた。時刻の表示がボタンに隠れることもなくなった'],
  ['3.155','2026-12-01','曲画面の設定を整理した：開くと一番上にスクロールの方式と速さが来るように並べ替えた。BPMに合わせる方式でも速さの行は消えず、曲の速さから自動で決まることが分かるようにした。歌詞の時刻（秒数）がある曲は、そちらが優先されることも書いた\\n文字の大きさを設定に足した：譜面の文字サイズを変える場所が今までなかったので、設定から大きく・小さくできるようにした\\n一番上の帯と設定は同じもの：譜面の一番上にあるカポ・かんたんと、スクロールした時に出る設定は、同じものを触っている。どちらで変えても、もう一方にそのまま反映される'],
@@ -6937,13 +6958,14 @@ function playDrillHtml(songs){
   const pack=playAlbumsFor(rec, mine);
   h+='<h3 class="subhead">'+esc(a[1])+'</h3>';
   if(pack.albums.length){
-    /* v3.133: the albums panel's own shelf — the mode seg
+    /* v3.133: the albums panel's own shelf — the switch
        is the same part, wired to the same artSetAlbumMode
        and the same stored mode (music.albumMode), so the
-       size is shared with the artist page's albums. */
-    h+='<div class="worksreq shelf"><div class="wrrow"><span class="seg mini" role="group" aria-label="表示">'
-      + MODES.map(m=>'<button class="'+(artAlbumMode===m? 'on': '')+'" data-amode="'+m+'" aria-label="'+esc(modeLabel(m))+'" onclick="artSetAlbumMode(\''+m+'\')">'+modeIcon(m)+'</button>').join('')
-      + '</span><span class="wcount">アルバム '+pack.albums.length+'枚</span></div></div>';
+       size is shared with the artist page's albums.
+       v3.158: the part itself is now the modebar
+       (albumModeBarHtml), like every other size switch. */
+    h+='<div class="worksreq shelf"><div class="wrrow">' + albumModeBarHtml()
+      + '<span class="wcount">アルバム '+pack.albums.length+'枚</span></div></div>';
     h+='<div class="gallery wm-'+artAlbumMode+'">'+pack.albums.map(w=>playAlbumCardHtml(w)).join('')+'</div>';
   }
   /* v3.135: the album-less songs gather in one box too,
