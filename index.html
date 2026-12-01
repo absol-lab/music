@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.152">
+<meta name="app-version" content="3.153">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -952,6 +952,18 @@ h3.subhead:first-child{ margin-top:8px; }
 .scrollbadge{ position:fixed; right:22px; bottom:calc(env(safe-area-inset-bottom, 0px) + 74px); z-index:26; pointer-events:none; transition:opacity .2s; }
 .scrollbadge span{ background:rgba(38,32,25,.88); color:var(--acc); font-size:.72em; padding:5px 11px; border-radius:999px; letter-spacing:.04em; }
 .scrollbadge.off{ opacity:0; }
+/* v3.153: the seek bar on a lineTimes song — drag to any
+   second, or jump back to the top with the ⏮ button. It
+   floats above the scroll badge (the badge parks at inset
+   + 74px and stands ~24px tall, so inset + 106px clears it
+   by the same 8px the badge keeps from the nav). Shown
+   whenever the open song carries line times, playing or
+   paused; untimed songs never render it. */
+.timeseek{ position:fixed; left:14px; right:14px; bottom:calc(env(safe-area-inset-bottom, 0px) + 106px); z-index:26; display:flex; align-items:center; gap:10px; background:rgba(38,32,25,.92); border:1px solid var(--line); border-radius:999px; padding:6px 14px 6px 7px; transition:opacity .2s; }
+.timeseek.off{ opacity:0; pointer-events:none; }
+.timeseek .tsbtn{ appearance:none; flex:none; width:34px; height:34px; border-radius:999px; border:1px solid var(--line); background:rgba(255,255,255,.05); color:var(--acc); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; font-family:inherit; }
+.timeseek input[type=range]{ flex:1; min-width:0; accent-color:var(--acc); }
+.timeseek .tslbl{ flex:none; color:var(--acc); font-size:.72em; letter-spacing:.04em; white-space:nowrap; }
 /* v3.152: the current line while the time-based scroll runs */
 .lyr-line.timenow, .bar-row.timenow{ background:rgba(216,162,74,.10); box-shadow:inset 3px 0 0 var(--acc); border-radius:6px; }
 /* v3.152: per-line time inputs in the song editor */
@@ -1642,7 +1654,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.152';
+const APP_VERSION='3.153';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4794,6 +4806,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.153','2026-12-01','秒数再生で時刻を動かせるように：秒数に合わせる再生の曲では、画面の下に時刻のバーが出るようになった。バーを動かせば好きな時刻へ移れて、今の行と譜面もその場所へついてくる。頭に戻るボタンも付けたので、最初から聞き直すのも一押しでできる。再生の途中でも、止めている間でも使える'],
  ['3.152','2026-12-01','秒数に合わせる自動スクロールの試作：曲の各行に「曲の頭から何分何秒の行か」を持たせて、再生するとその時刻どおりに譜面が流れ、今の行が光るようにした。行と行の間は時刻の割合で滑らかに進み、時刻の入っていない行は前後の行から自動で割り振る。まず『世界は広いよ』で試せる（実測した時刻入り）\\n曲の編集画面に、行ごとの時刻を入れる欄を追加した'],
  ['3.151','2026-12-01','ギターの音を自然にした：弦の鳴る間隔や強さ、音色に少しだけばらつきを持たせて、打ち込みっぽさを消した\n作曲の進行にループ再生を追加：セクションも全部も、繰り返しマークのボタンで止めるまで何度も聞ける。「型から始める」の進行も、その場で聞いてループできるようになった\n逆引きと指板入力のループも、同じ繰り返しマークのボタンに統一した'],
  ['3.150','2026-12-01','辞書で漢字の言葉に読み仮名を併記：履歴・検索結果・言葉のフォルダに「言葉（よみ）」の形で表示します。あわせて、定義が出なくなる不具合の修正と、作詞の歌詞欄を画面の下まで伸ばし、作詞の手引きを図鑑トップと同じカード形式に作り替えました'],
@@ -6399,6 +6412,54 @@ function timeBadgeApply(el, endT){
   const txt='▶ '+fmtLineTime(el)+' / '+fmtLineTime(endT);
   if(sp.textContent!==txt) sp.textContent=txt;
 }
+/* v3.153: seeking on a lineTimes song. The clock stays the
+   single source of truth — a seek only re-bases it, moves
+   the sheet to that second's position and lights the line
+   there, playing or paused (a paused seek means the next
+   startScroll resumes from the sought second). While the
+   slider is dragged, timeSeekInput keeps re-basing the
+   clock and scrollStep holds its stamp, so the follow
+   never fights the finger; releasing resumes from there. */
+let timeSeekDrag=false;
+function timeElapsedNow(){
+  if(timeClock.songId!==playState.openId) return 0;
+  return timeClock.base + (timeClock.stamp!=null? (performance.now()-timeClock.stamp)/1000 : 0);
+}
+function timeSeekApply(el, endT){
+  const bar=$('timeSeek'); if(!bar) return;
+  bar.classList.remove('off');
+  const lb=bar.querySelector('.tslbl');
+  if(lb){ const txt=fmtLineTime(el)+' / '+fmtLineTime(endT); if(lb.textContent!==txt) lb.textContent=txt; }
+  const sl=bar.querySelector('input[type=range]');
+  if(sl){
+    if(Math.abs((+sl.max||0)-endT)>0.05) sl.max=endT;
+    if(!timeSeekDrag){ const v=String(Math.round(el*10)/10); if(sl.value!==v) sl.value=v; }
+  }
+}
+function timeSeekSync(){
+  const bar=$('timeSeek'); if(!bar) return;
+  const tp=timePlanEnsure();
+  if(!tp){ bar.classList.add('off'); return; }
+  bar.classList.remove('off');
+  timeSeekApply(timeElapsedNow(), tp.endT);
+}
+function timeSeekTo(sec){
+  const tp=timePlanEnsure(); if(!tp) return;
+  const v=Math.min(tp.endT, Math.max(0, +sec||0));
+  timeClock.songId=playState.openId;
+  timeClock.base=v;
+  timeClock.stamp= playState.scrolling? performance.now() : null;
+  const pos=timePosAt(tp, v);
+  const wrap=$('sheetWrap');
+  if(wrap) wrap.scrollTop=pos;
+  if(playState.scrolling){ scrollPos=pos; scrollLastWritten=pos; }
+  timeHlApply(tp, v);
+  timeBadgeApply(v, tp.endT);
+  timeSeekApply(v, tp.endT);
+}
+function timeSeekInput(val){ timeSeekDrag=true; timeSeekTo(parseFloat(val)); }
+function timeSeekCommit(val){ if(!timeSeekDrag) return; timeSeekTo(parseFloat(val)); timeSeekDrag=false; }
+function timeSeekHome(){ timeSeekTo(0); }
 let metroTimer=null, metroBeat=0, metroCtx=null, scrollRaf=null, scrollLast=0, scrollPos=null, scrollLastWritten=null;
 /* v3.55: a built-in song's key can be corrected on the device; the
    correction lives in songMeta as a key override and wins over the
@@ -9221,6 +9282,10 @@ function renderSong(){
   h+='</div>';
   if(song.builtin && !aligned) h+='<div class="note" style="padding:10px 2px 6px">収録曲はコード進行のみです。</div>';
   h+='<div class="scrollbadge'+(playState.scrolling?'':' off')+'" id="scrollBadge"><span>▶ 自動スクロール中</span></div>';
+  /* v3.153: the seek bar rides only on a lineTimes song
+     (timeSeekSync shows it once the plan builds; it starts
+     hidden so an untimed layout never flashes it). */
+  if(lineTimesOf(song)) h+='<div class="timeseek off" id="timeSeek"><button class="tsbtn" onclick="timeSeekHome()" aria-label="最初に戻る"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M7 5h2.2v14H7zM20.5 5v14L11 12z" fill="currentColor"/></svg></button><input type="range" min="0" max="0" step="0.1" value="0" oninput="timeSeekInput(this.value)" onchange="timeSeekCommit(this.value)" onpointerup="timeSeekCommit(this.value)" aria-label="再生時刻"><span class="tslbl">0:00 / 0:00</span></div>';
   h+='<button class="editfab'+(playState.chordEdit?' on':'')+'" id="editFab" onclick="playToggleChordEdit()" aria-label="コード編集"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></button>';
   h+='</div>';
   /* v3.131: the floating chrome is the original single 設定
@@ -9259,7 +9324,8 @@ function renderSong(){
   };
   restoreScroll();
   onSheetScroll();
-  if(window.requestAnimationFrame) requestAnimationFrame(()=>{ layoutSheetWrap(); restoreScroll(); }); else { layoutSheetWrap(); restoreScroll(); }
+  timeSeekSync();
+  if(window.requestAnimationFrame) requestAnimationFrame(()=>{ layoutSheetWrap(); restoreScroll(); timeSeekSync(); }); else { layoutSheetWrap(); restoreScroll(); }
   scheduleOverlayLayout();
   if(insMarkCtx) showInsMark();
 }
@@ -12436,17 +12502,23 @@ function scrollStep(ts){
   if(scrollLast){
     const dt=Math.min(0.1,(ts-scrollLast)/1000);
     if(tp){
+      /* v3.153: while the seek slider is dragged the clock
+         holds at the dragged second — the follow stands
+         down until the finger releases. */
+      if(timeSeekDrag) timeClock.stamp=ts;
       if(timeClock.stamp==null) timeClock.stamp=ts;
       const el=timeClock.base+(ts-timeClock.stamp)/1000;
       if(el>=tp.endT){
         scrollPos=tp.endPos; wrap.scrollTop=scrollPos; scrollLastWritten=scrollPos;
         timeClock.base=0; timeClock.stamp=null;
         stopScroll();
+        timeSeekApply(0, tp.endT);
         return;
       }
       scrollPos=timePosAt(tp, el);
       timeHlApply(tp, el);
       timeBadgeApply(el, tp.endT);
+      timeSeekApply(el, tp.endT);
     } else {
       /* v3.123: with a BPM plan the speed is the current row's
          own pitch / duration (repeat rows crawl); without one,
@@ -12499,6 +12571,7 @@ function startScroll(){
     if(wrap){ wrap.scrollTop=scrollPos; scrollLastWritten=scrollPos; }
     timeHlApply(tp, timeClock.base);
     timeBadgeApply(timeClock.base, tp.endT);
+    timeSeekApply(timeClock.base, tp.endT);
   }
   scrollRaf=requestAnimationFrame(scrollStep);
   const bd=$('scrollBadge'); if(bd) bd.classList.remove('off');
