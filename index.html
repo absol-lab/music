@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.144">
+<meta name="app-version" content="3.145">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -417,6 +417,13 @@ select.textin{ appearance:none; }
 .dictbody .dicth{ font-weight:700; color:var(--acc); margin:12px 0 3px; }
 .dictbody .dictsh{ font-weight:700; margin:10px 0 3px; }
 .dictbody .dictp{ margin:3px 0; }
+/* v3.145: word folders in the 辞書 tab — picker rows inside
+   the save card, and word rows inside an opened folder. Names
+   and words ride the one-line rule (.oneline: never wraps,
+   overflow is cut with an ellipsis). */
+.oneline{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.wfpick{ display:flex; align-items:center; gap:8px; padding:9px 2px; border-top:1px solid var(--line); cursor:pointer; }
+.wfword{ display:flex; align-items:flex-start; gap:8px; padding:8px 0; border-top:1px solid var(--line); }
 .savedmark{ color:var(--green); font-size:.75em; margin-left:6px; }
 
 /* play / chord sheet */
@@ -1031,7 +1038,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 .diacell, .fbcell, .drilldiag, .altdd, .arpsel, .compx, .ctlfloat,
 .editfab, .fbmark, .gnode, .gnode2, .hvack, .hvchev, .loopbtn,
 .searchclear, .seccopybtn, .setrow, .strumstrip, .chartmain,
-.chartplay, .tbcollapse, figure.work, #bell, #syncdot{
+.chartplay, .tbcollapse, figure.work, #bell, #syncdot, .wfpick, .wfword{
  -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
 }
 #sheetWrap.dragging{ user-select:none; -webkit-user-select:none; }
@@ -1575,7 +1582,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.144';
+const APP_VERSION='3.145';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -1733,7 +1740,7 @@ let syncStatus='disconnected', syncRunning=false, syncTimer=null, lastSyncAt=0;
    its awaits to notice edits that landed mid-sync. */
 let dataGen=0;
 let curView='rec';
-function blankData(){ return { version:1, updatedAt:0, ratings:{}, custom:{}, criteria:null, criteriaUpdatedAt:0, artists:{}, world:{nodes:[], edges:[]}, jazz:{nodes:[], edges:[]}, songs:{}, songMeta:{}, lyrics:{} }; }
+function blankData(){ return { version:1, updatedAt:0, ratings:{}, custom:{}, criteria:null, criteriaUpdatedAt:0, artists:{}, world:{nodes:[], edges:[]}, jazz:{nodes:[], edges:[]}, songs:{}, songMeta:{}, lyrics:{}, wordfolders:{} }; }
 function normalizeData(d){
   const b=blankData(); if(!d || typeof d!=='object') return b;
   b.updatedAt=+d.updatedAt||0;
@@ -1748,6 +1755,10 @@ function normalizeData(d){
      acceptance, named like the other collections, so a device
      save can never drop the field the tab writes. */
   if(d.lyrics && typeof d.lyrics==='object') b.lyrics=d.lyrics;
+  /* v3.145: the 辞書 tab's word folders (data.wordfolders) —
+     the same explicit acceptance as lyrics, so a device save
+     can never drop the field the tab writes. */
+  if(d.wordfolders && typeof d.wordfolders==='object') b.wordfolders=d.wordfolders;
   if(d.world && Array.isArray(d.world.nodes) && Array.isArray(d.world.edges)) b.world={nodes:d.world.nodes, edges:d.world.edges};
   if(d.jazz && Array.isArray(d.jazz.nodes) && Array.isArray(d.jazz.edges)) b.jazz={nodes:d.jazz.nodes, edges:d.jazz.edges};
   Object.keys(d).forEach(k=>{ if(!(k in b)) b[k]=d[k]; });
@@ -1784,6 +1795,18 @@ function mergeData(a,b){
     const win=(+y.u||0)>(+x.u||0)? y : x;
     const lose=(win===y)? x : y;
     out.lyrics[id]=Object.assign({}, lose, win);
+  });
+  /* v3.145: word folders merge exactly like lyrics — per id,
+     the newer u wins the whole folder (words ride inside the
+     folder record), overlaid on the loser so a field only one
+     side carries survives; del tombstones ride along. */
+  const wfids=new Set([...Object.keys(a.wordfolders||{}),...Object.keys(b.wordfolders||{})]);
+  wfids.forEach(id=>{ const x=(a.wordfolders||{})[id], y=(b.wordfolders||{})[id];
+    if(!y){ out.wordfolders[id]=x; return; }
+    if(!x){ out.wordfolders[id]=y; return; }
+    const win=(+y.u||0)>(+x.u||0)? y : x;
+    const lose=(win===y)? x : y;
+    out.wordfolders[id]=Object.assign({}, lose, win);
   });
   const smids=new Set([...Object.keys(a.songMeta||{}),...Object.keys(b.songMeta||{})]);
   smids.forEach(id=>{
@@ -4699,6 +4722,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.145','2026-12-01','辞書に言葉のフォルダを追加：引いた言葉を、意味つきでフォルダに分けて貯められます'],
  ['3.144','2026-12-01','辞書に検索履歴を残すようにした：引いた言葉が検索欄の下に並び、押すとその場で引き直せます'],
  ['3.143','2026-12-01','清志郎の発言集を読めるようにした：インタビューのタブに「本人の言葉」が増え、清志郎の言葉がその場で読めます'],
  ['3.142','2026-12-01','作詞の手引きをアーティスト別のカードにした：カードの頭を押すと、その人の作詞法がカードの中に開きます\n作詞法を追加：松本隆・清志郎・林檎・星野源・米津・あいみょん・Dylan・Fiona の、本人がインタビューなどで語った作り方を加えました'],
@@ -6502,15 +6526,19 @@ function lyricBakClear(id){
    paper dictionary is never bundled — each lookup pulls just
    the one word. ---------- */
 const LS_DICT_CACHE='musicStandalone.dictcache.v1';
-let dictState={word:'', html:'', loading:false};
+/* v3.145: defWord/gloss describe the definition currently on
+   screen (the word the folder-save button would file, and the
+   short summary it would carry). saveNote is the one-line
+   "入りました" the save row shows until the next lookup. */
+let dictState={word:'', html:'', loading:false, defWord:'', gloss:'', saveNote:''};
 let dictSeq=0, dictDebounce=null;
 function dictCacheGet(word){
   try{ const c=JSON.parse(storeGet(LS_DICT_CACHE)||'{}'); const e=c[word]; return (e && typeof e.html==='string')? e : null; }catch(e){ return null; }
 }
-function dictCachePut(word, html){
+function dictCachePut(word, html, gloss){
   try{
     const c=JSON.parse(storeGet(LS_DICT_CACHE)||'{}');
-    c[word]={html:html, u:Date.now()};
+    c[word]={html:html, gloss:(typeof gloss==='string'? gloss : ''), u:Date.now()};
     const keys=Object.keys(c);
     if(keys.length>100){ keys.sort((a,b)=>(+c[a].u||0)-(+c[b].u||0)); keys.slice(0, keys.length-100).forEach(k=>delete c[k]); }
     storeSet(LS_DICT_CACHE, JSON.stringify(c));
@@ -6600,17 +6628,26 @@ function dictTabHtml(){
     +'<div style="display:flex;gap:8px;align-items:stretch"><input class="textin" id="dict-word" style="flex:1;min-width:0" value="'+escA(dictState.word||'')+'" placeholder="調べたい言葉" oninput="dictInput(this.value)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();dictSearch();}">'
     +'<button class="btn primary" style="flex:none" onclick="dictSearch()">検索</button></div></div>'
     +'<div id="dictHistWrap" style="margin-top:14px">'+dictHistHtml()+'</div>'
-    +'<div id="dictResult">'+(dictState.html||'')+'</div>';
+    +'<div id="dictResult">'+(dictState.html||'')+'</div>'
+    +'<div id="dictSaveWrap">'+dictSaveHtml()+'</div>'
+    +'<div id="dictFoldersWrap" style="margin-top:16px">'+dictFoldersHtml()+'</div>';
 }
 function dictSetResult(html){
   dictState.html=html;
   const el=$('dictResult'); if(el) el.innerHTML=html;
+  if(typeof dictRefreshSave==='function') dictRefreshSave();
 }
 function dictInput(v){
   dictState.word=v;
   if(dictDebounce){ clearTimeout(dictDebounce); dictDebounce=null; }
-  if(!String(v||'').trim()){ dictSeq++; dictState.loading=false; dictSetResult(''); return; }
+  if(!String(v||'').trim()){ dictSeq++; dictState.loading=false; if(typeof dictClearDef==='function') dictClearDef(); dictSetResult(''); return; }
   dictDebounce=setTimeout(()=>{ dictDebounce=null; dictSearch(); }, 400);
+}
+/* v3.145: forget the on-screen definition (a new lookup is
+   starting, or the box was cleared) — the folder-save row
+   must never offer to file the previous word. */
+function dictClearDef(){
+  dictState.defWord=''; dictState.gloss=''; dictState.saveNote=''; dictSavePick=false;
 }
 function dictOpen(title){
   dictState.word=title;
@@ -6621,10 +6658,16 @@ function dictSearch(){
   const inp=$('dict-word');
   const w=String((inp? inp.value : dictState.word)||'').trim();
   dictState.word=w;
-  if(!w){ dictSeq++; dictState.loading=false; dictSetResult(''); return; }
+  if(!w){ dictSeq++; dictState.loading=false; if(typeof dictClearDef==='function') dictClearDef(); dictSetResult(''); return; }
   dictHistAdd(w);
+  if(typeof dictClearDef==='function') dictClearDef();
   const cached=dictCacheGet(w);
-  if(cached){ dictSeq++; dictState.loading=false; dictSetResult(cached.html); return; }
+  if(cached){ dictSeq++; dictState.loading=false;
+    /* a cached definition is fileable too: its gloss rides in
+       the cache entry (v3.145), and older entries without one
+       get it re-derived from the cached card's text. */
+    if(String(cached.html||'').includes('dictbody')){ dictState.defWord=w; dictState.gloss=cached.gloss || dictGlossFromResultHtml(cached.html); }
+    dictSetResult(cached.html); return; }
   const seq=++dictSeq;
   dictState.loading=true;
   dictSetResult('<div style="color:var(--sub);font-size:.9em;padding:10px 2px">調べています…</div>');
@@ -6635,7 +6678,8 @@ function dictSearch(){
     const page=keys.length? pages[keys[0]] : null;
     if(page && !('missing' in page) && page.extract && String(page.extract).trim()){
       const h='<div class="card" style="cursor:default"><div class="atitle">'+esc(page.title||w)+'</div><div class="dictbody">'+dictFormatExtract(page.extract)+'</div></div>'+dictExtLinksHtml(w);
-      dictState.loading=false; dictSetResult(h); dictCachePut(w, h);
+      dictState.defWord=w; dictState.gloss=dictGlossFromResultHtml(h);
+      dictState.loading=false; dictSetResult(h); dictCachePut(w, h, dictState.gloss);
       return;
     }
     /* no headword on Wiktionary: offer near matches instead */
@@ -6658,6 +6702,143 @@ function dictSearch(){
     dictState.loading=false;
     dictSetResult('<div class="libempty">辞書を引けませんでした（通信エラー）。</div>'+dictExtLinksHtml(w));
   });
+}
+/* ---------- 言葉のフォルダ (v3.145): words worth keeping
+   for lyrics, filed into named folders. Unlike the history
+   and the result cache (device-local, above), the folders
+   are real data — data.wordfolders, an id-keyed dict of
+   {name, words:[{w, gloss}], u, del} that syncs like the
+   lyric drafts, so the collection survives a device change.
+   The gloss is a short plain-text cut of the definition as
+   it stood when the word was filed, so a folder reads
+   offline with no lookup at all. The open folder and the
+   save picker are tab-local module state; nothing here
+   reaches into the lyric drafts or the other play tabs. -- */
+let dictOpenFolderId=null, dictSavePick=false;
+function dictGlossFromResultHtml(html){
+  const h=String(html||'');
+  if(!h.includes('dictbody')) return '';
+  const seg=h.slice(h.indexOf('dictbody'));
+  const ps=[];
+  const re=/<div class="dictp">([\s\S]*?)<\/div>/g;
+  let m;
+  while((m=re.exec(seg))!==null) ps.push(m[1]);
+  let t=(ps.length? ps.join(' ') : seg);
+  t=t.replace(/<[^>]+>/g,' ')
+    .replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'")
+    .replace(/\s+/g,' ').trim();
+  if(t.length>140) t=t.slice(0,140).trim()+'…';
+  return t;
+}
+function wordFolders(){
+  const src=(data && data.wordfolders) || {};
+  return Object.keys(src).map(id=>Object.assign({id:id}, src[id])).filter(f=>f && !f.del).sort((a,b)=>(+b.u||0)-(+a.u||0));
+}
+function createWordFolder(name){
+  if(!data.wordfolders) data.wordfolders={};
+  const id='wf'+Date.now();
+  data.wordfolders[id]={name:name, words:[], u:Date.now(), del:false};
+  saveLocal();
+  return id;
+}
+function addWordToFolder(fid, w, gloss){
+  const f=(data.wordfolders||{})[fid];
+  if(!f || f.del || !w) return false;
+  if(!Array.isArray(f.words)) f.words=[];
+  if(f.words.some(e=>e && e.w===w)) return false;
+  f.words.push({w:w, gloss:gloss||''});
+  f.u=Date.now();
+  saveLocal();
+  return true;
+}
+function dictSaveHtml(){
+  const w=dictState.defWord||'';
+  if(!w) return '';
+  let h='';
+  if(dictState.saveNote) h+='<div style="color:var(--sub);font-size:.85em;margin-top:8px">'+esc(dictState.saveNote)+'</div>';
+  if(!dictSavePick){
+    return h+'<div class="btnrow" style="margin-top:8px"><button class="btn small" onclick="dictSaveStart()">フォルダに入れる</button></div>';
+  }
+  h+='<div class="card" style="cursor:default;margin-top:10px"><div style="color:var(--sub);font-size:.85em;font-weight:700">「'+esc(w)+'」を入れるフォルダ</div>';
+  wordFolders().forEach(f=>{
+    const words=Array.isArray(f.words)? f.words : [];
+    const has=words.some(e=>e && e.w===w);
+    h+='<div class="wfpick" onclick="dictSaveTo(\''+f.id+'\')"><span class="oneline" style="flex:1;min-width:0">'+esc(f.name||'無題')+'</span>'
+      +(has? '<span style="color:var(--sub);font-size:.8em;flex:none">入っています</span>' : '<span style="color:var(--sub);font-size:.8em;flex:none">'+words.length+'語</span>')
+      +'</div>';
+  });
+  h+='<div class="wfpick" onclick="dictSaveNew()"><span style="flex:1;min-width:0">＋ 新しいフォルダ</span></div>'
+    +'<div class="btnrow" style="margin-top:8px"><button class="btn small" onclick="dictSaveCancel()">やめる</button></div></div>';
+  return h;
+}
+function dictRefreshSave(){
+  const el=$('dictSaveWrap'); if(el) el.innerHTML=dictSaveHtml();
+}
+function dictSaveStart(){ dictSavePick=true; dictRefreshSave(); }
+function dictSaveCancel(){ dictSavePick=false; dictRefreshSave(); }
+function dictSaveTo(fid){
+  const w=dictState.defWord||''; if(!w) return;
+  const f=(data.wordfolders||{})[fid]; if(!f || f.del) return;
+  const added=addWordToFolder(fid, w, dictState.gloss||'');
+  dictSavePick=false;
+  dictState.saveNote=added? '「'+(f.name||'無題')+'」に入れました' : '「'+(f.name||'無題')+'」にすでに入っています';
+  dictRefreshSave();
+  dictRefreshFolders();
+}
+function dictSaveNew(){
+  const name=prompt('フォルダの名前');
+  if(name==null) return;
+  const nm=String(name).trim(); if(!nm) return;
+  dictSaveTo(createWordFolder(nm));
+}
+function dictFoldersHtml(){
+  const fs=wordFolders();
+  if(!fs.length) return '';
+  let h='<div style="color:var(--sub);font-size:.85em;font-weight:700;margin-bottom:6px">言葉のフォルダ</div>';
+  fs.forEach(f=>{
+    const open=(dictOpenFolderId===f.id);
+    const words=(Array.isArray(f.words)? f.words : []).filter(e=>e && e.w);
+    h+='<div class="card songcard"><div style="display:flex;align-items:center;gap:8px" onclick="dictToggleFolder(\''+f.id+'\')">'
+      +'<div style="flex:1;min-width:0"><div class="atitle oneline">'+esc(f.name||'無題')+'</div>'
+      +'<div class="ameta">'+words.length+'語</div></div>'
+      +'<span class="hvchev'+(open?' open':'')+'" aria-hidden="true">›</span></div>';
+    if(open){
+      if(!words.length) h+='<div style="color:var(--sub);font-size:.88em;padding:8px 2px 2px">まだ言葉がありません。</div>';
+      words.forEach(e=>{
+        h+='<div class="wfword"><div style="flex:1;min-width:0" onclick="dictOpen(\''+escJs(e.w)+'\')"><span style="font-weight:700">'+esc(e.w)+'</span>'
+          +(e.gloss? '<div style="color:var(--sub);font-size:.85em;line-height:1.6;margin-top:2px">'+esc(e.gloss)+'</div>' : '')
+          +'</div><button class="btn small" style="flex:none" onclick="dictRemoveWord(\''+f.id+'\',\''+escJs(e.w)+'\')">外す</button></div>';
+      });
+      h+='<div class="btnrow" style="margin-top:8px"><button class="btn small" onclick="dictDeleteFolder(\''+f.id+'\')">このフォルダを消す</button></div>';
+    }
+    h+='</div>';
+  });
+  return h;
+}
+function dictRefreshFolders(){
+  const el=$('dictFoldersWrap'); if(el) el.innerHTML=dictFoldersHtml();
+}
+function dictToggleFolder(fid){
+  dictOpenFolderId=(dictOpenFolderId===fid)? null : fid;
+  dictRefreshFolders();
+}
+function dictRemoveWord(fid, w){
+  const f=(data.wordfolders||{})[fid];
+  if(!f || f.del || !Array.isArray(f.words)) return;
+  const next=f.words.filter(e=>!(e && e.w===w));
+  if(next.length===f.words.length) return;
+  f.words=next; f.u=Date.now();
+  saveLocal();
+  dictRefreshFolders();
+}
+function dictDeleteFolder(fid){
+  const f=(data.wordfolders||{})[fid];
+  if(!f || f.del) return;
+  if(!confirm('フォルダ「'+(f.name||'無題')+'」を中身ごと削除しますか？')) return;
+  data.wordfolders[fid]=Object.assign({}, f, {u:Date.now(), del:true});
+  saveLocal();
+  if(dictOpenFolderId===fid) dictOpenFolderId=null;
+  dictRefreshFolders();
 }
 /* ---------- 作詞の手引き (v3.142): one card per artist,
    accordion-style — a tap on the card's head opens that
