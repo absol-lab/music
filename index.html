@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.153">
+<meta name="app-version" content="3.154">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -970,6 +970,31 @@ h3.subhead:first-child{ margin-top:8px; }
 .ltrow{ display:flex; align-items:center; gap:10px; padding:5px 0; border-bottom:1px solid rgba(236,229,216,.06); }
 .ltlab{ flex:1; min-width:0; font-size:.86em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .ltin{ width:84px; flex:none; text-align:center; }
+/* v3.154: the per-line time chip at the head of a sheet line.
+   Emitted only on a lineTimes song; like .insbtn it is always
+   in the DOM and only edit mode shows it (the .editing gate),
+   so the view-mode sheet is byte-identical in layout. The
+   text is the line's RESOLVED time (ltMarksFill fills it
+   after layout): a measured time in the accent colour, an
+   allocated one (.auto) muted. In a bar row the chip takes
+   its own full-width strip above the frames. */
+.ltmark{ display:none; }
+#sheetWrap.editing .ltmark{ display:flex; width:max-content; align-items:center; appearance:none; border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--acc); border-radius:999px; font-family:inherit; font-size:11px; font-weight:700; letter-spacing:.05em; line-height:1.5; padding:2px 9px; margin:0 0 6px; cursor:pointer; }
+#sheetWrap.editing .ltmark.auto{ color:var(--sub); font-weight:400; }
+#sheetWrap.editing .bar-row>.ltmark{ flex:0 0 100%; }
+/* v3.154: the wheel picker for a line's time — two drums
+   (minutes / seconds) scrolled like the iOS timer, opened
+   from a time chip via openSheet. The centred row wears
+   .sel; the band frame marks the reading position. */
+.ltwlabs{ display:flex; gap:18px; justify-content:center; margin-top:10px; }
+.ltwlabs span{ width:76px; text-align:center; font-size:.78em; color:var(--sub); }
+.ltwheels{ position:relative; display:flex; gap:18px; justify-content:center; margin:4px 0; }
+.ltwheel{ height:200px; width:76px; overflow-y:auto; scroll-snap-type:y mandatory; padding:80px 0; box-sizing:border-box; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+.ltwheel::-webkit-scrollbar{ display:none; }
+.ltwitem{ height:40px; display:flex; align-items:center; justify-content:center; scroll-snap-align:center; font-size:1.25em; color:var(--sub); }
+.ltwitem.sel{ color:var(--acc); font-weight:700; }
+.ltwband{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:196px; height:40px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); pointer-events:none; }
+.ltpline{ text-align:center; color:var(--sub); font-size:.86em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 /* song settings row lives at the top of the white sheet (v3.9) */
 .sheetctl{ background:#2a241d; border:1px solid var(--line); border-radius:12px; padding:5px 8px; margin:0 0 6px; min-height:44px; box-sizing:border-box; align-items:center; touch-action:pan-y; flex-wrap:wrap; }
 .sheetctl .pstep, .sheetctl .ppill{ flex:none; }
@@ -1654,7 +1679,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.153';
+const APP_VERSION='3.154';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4806,6 +4831,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.154','2026-12-01','『世界は広いよ』の時刻のずれを修正：実測の時刻が「最初の音」を基準にしていたため、歌詞が実際より約8秒早く進んでしまっていた。曲の頭を基準に直し、最初の歌詞は0:28に入るようになった\\n編集モードで歌詞の文頭に時刻が出るようにした：時刻の入った曲では、編集モードにすると各行の頭にその行の時刻が小さく出る。実測の時刻は金色、自動で割り振った時刻は控えめな色。時刻をタッチすると分のドラムと秒のドラムが開いて、回してその場で直せる。「自動に戻す」で実測を消して自動の割り振りに戻せる'],
  ['3.153','2026-12-01','秒数再生で時刻を動かせるように：秒数に合わせる再生の曲では、画面の下に時刻のバーが出るようになった。バーを動かせば好きな時刻へ移れて、今の行と譜面もその場所へついてくる。頭に戻るボタンも付けたので、最初から聞き直すのも一押しでできる。再生の途中でも、止めている間でも使える'],
  ['3.152','2026-12-01','秒数に合わせる自動スクロールの試作：曲の各行に「曲の頭から何分何秒の行か」を持たせて、再生するとその時刻どおりに譜面が流れ、今の行が光るようにした。行と行の間は時刻の割合で滑らかに進み、時刻の入っていない行は前後の行から自動で割り振る。まず『世界は広いよ』で試せる（実測した時刻入り）\\n曲の編集画面に、行ごとの時刻を入れる欄を追加した'],
  ['3.151','2026-12-01','ギターの音を自然にした：弦の鳴る間隔や強さ、音色に少しだけばらつきを持たせて、打ち込みっぽさを消した\n作曲の進行にループ再生を追加：セクションも全部も、繰り返しマークのボタンで止めるまで何度も聞ける。「型から始める」の進行も、その場で聞いてループできるようになった\n逆引きと指板入力のループも、同じ繰り返しマークのボタンに統一した'],
@@ -6245,14 +6271,21 @@ function scrollPlanSpeedAt(pos){
    for a built-in — songMeta (the same home as the key override
    and alignedBody). BUILTIN_LINE_TIMES below is the prototype
    fallback for 『世界は広いよ』: the measured timeline
-   (~/workspace/music-labo/timeline-sekai), start_sec_music
-   mapped onto the current alignedBody's flat lines — 36 lines,
-   with nulls on the two lines the on-device split created
-   inside the old line 28 (they are allocated, not measured).
-   Drive's songMeta already carries the same array; it wins
-   over this fallback whenever present. */
+   (~/workspace/music-labo/timeline-sekai) mapped onto the
+   current alignedBody's flat lines — 36 lines, with nulls on
+   the two lines the on-device split created inside the old
+   line 28 (they are allocated, not measured).
+   v3.154: the values are the timeline's start_sec — seconds
+   from the HEAD of the track, the clock a listener's player
+   shows. The array originally shipped on start_sec_music
+   (first sound = 0; the file carries 8.32s of silence before
+   bar 1), which ran every line 8.32s ahead of the real song:
+   the first lyric landed at 0:19 on the sheet while the
+   recording sings it at 0:28. Drive's songMeta carries the
+   same head-based array and wins over this fallback whenever
+   present. */
 const BUILTIN_LINE_TIMES={
-  'sekai-wa-hiroiyo':[0,19.41,22.94,26.47,33.53,37.06,47.65,58.24,67.06,72.35,81.18,84.71,90,91.76,97.06,102.35,104.12,116.47,120,123.53,127.06,135.88,142.94,155.29,null,null,169.41,180,183.53,188.82,195.88,201.18,236.47,241.76,248.82,255.88]
+  'sekai-wa-hiroiyo':[8.32,27.73,31.26,34.79,41.85,45.38,55.97,66.56,75.38,80.67,89.5,93.03,98.32,100.08,105.38,110.67,112.44,124.79,128.32,131.85,135.38,144.2,151.26,163.61,null,null,177.73,188.32,191.85,197.14,204.2,209.5,244.79,250.08,257.14,264.2]
 };
 function lineTimesOf(song){
   if(!song) return null;
@@ -6460,6 +6493,157 @@ function timeSeekTo(sec){
 function timeSeekInput(val){ timeSeekDrag=true; timeSeekTo(parseFloat(val)); }
 function timeSeekCommit(val){ if(!timeSeekDrag) return; timeSeekTo(parseFloat(val)); timeSeekDrag=false; }
 function timeSeekHome(){ timeSeekTo(0); }
+/* v3.154: per-line time chips in edit mode + the wheel
+   picker. On a lineTimes song every sheet line carries a
+   .ltmark chip at its head (renderSong emits it with its
+   flat index); CSS shows it only under .editing, so view
+   mode is untouched. The chip's text is the line's RESOLVED
+   time — measured where the line carries one, allocated
+   from its neighbours where it does not (.auto, muted) —
+   filled by ltMarksFill once the sheet is laid out (the
+   allocation shares resolveLineTimes with the scroll plan,
+   so chip, plan and seek bar can never disagree). Tapping
+   a chip opens the picker: two drums (minutes / seconds)
+   scrolled to a value, iOS-timer style — no typing. Saving
+   writes the line as a measured time through ltWriteLineTime,
+   the same homes the song editor's save uses (the record's
+   own field; songMeta for a built-in); 「自動に戻す」 clears
+   the measured value and the line goes back to allocation. */
+function ltMarkHTML(flt){
+  return '<button class="ltmark" data-flt="'+flt+'" onclick="ltMarkTap(event,'+flt+')" aria-label="この行の時刻を直す"></button>';
+}
+/* Pure: the label of every flat line — its resolved time
+   and whether that time was allocated rather than measured. */
+function ltMarkLabels(lt, tops, endPos){
+  const plan=resolveLineTimes(lt, tops, endPos);
+  if(!plan) return null;
+  return plan.times.map((t, i)=>({ t:t, auto: lt[i]==null }));
+}
+function ltMarksFill(){
+  const wrap=$('sheetWrap'); if(!wrap) return;
+  const marks=wrap.querySelectorAll('.ltmark'); if(!marks.length) return;
+  const song=playState.openId? playSongById(playState.openId) : null;
+  const lt=song? lineTimesOf(song) : null; if(!lt) return;
+  const rows=wrap.querySelectorAll('.lyr-line, .bar-row');
+  if(rows.length!==marks.length) return;
+  const wr=wrap.getBoundingClientRect(), st=wrap.scrollTop;
+  const tops=[];
+  for(let i=0;i<rows.length;i++) tops.push(rows[i].getBoundingClientRect().top - wr.top + st);
+  const ltFull=[];
+  for(let i=0;i<rows.length;i++) ltFull.push(i<lt.length? lt[i] : null);
+  const labels=ltMarkLabels(ltFull, tops, Math.max(0, wrap.scrollHeight - wrap.clientHeight));
+  if(!labels) return;
+  for(let i=0;i<marks.length;i++){
+    const L=labels[i]; if(!L) continue;
+    const txt=fmtLineTime(L.t);
+    if(marks[i].textContent!==txt) marks[i].textContent=txt;
+    marks[i].classList.toggle('auto', !!L.auto);
+  }
+}
+/* Write one line's measured time (a number of seconds, or
+   null to clear it back to automatic). Mirrors the song
+   editor's save: the whole array is rewritten with trailing
+   unset lines trimmed, and an all-unset result clears the
+   field — for a built-in the write lands in songMeta, the
+   home lineTimesOf reads first. */
+function ltWriteLineTime(song, flt, val){
+  if(!song || flt<0) return;
+  const cur=lineTimesOf(song);
+  const arr=cur? cur.slice() : [];
+  while(arr.length<=flt) arr.push(null);
+  arr[flt]=val;
+  while(arr.length && arr[arr.length-1]==null) arr.pop();
+  const any=arr.some(v=>v!=null);
+  if(song.builtin){
+    const nm=Object.assign({}, (data.songMeta||{})[song.id]||{});
+    if(any) nm.lineTimes=arr; else delete nm.lineTimes;
+    nm.u=Date.now();
+    data.songMeta[song.id]=nm;
+  }else{
+    const rec=(data.songs||{})[song.id]; if(!rec) return;
+    if(any) rec.lineTimes=arr; else delete rec.lineTimes;
+    rec.u=Date.now();
+  }
+  saveLocal();
+}
+let ltPickCtx=null;
+function ltMarkTap(ev, flt){
+  if(ev && ev.stopPropagation) ev.stopPropagation();
+  const song=playState.openId? playSongById(playState.openId) : null;
+  if(!song) return;
+  const lt=lineTimesOf(song); if(!lt) return;
+  const wrap=$('sheetWrap'); if(!wrap) return;
+  const lines=flatPlayLines(song);
+  const rows=wrap.querySelectorAll('.lyr-line, .bar-row');
+  if(flt<0 || flt>=lines.length || flt>=rows.length) return;
+  const wr=wrap.getBoundingClientRect(), st=wrap.scrollTop;
+  const tops=[];
+  for(let i=0;i<rows.length;i++) tops.push(rows[i].getBoundingClientRect().top - wr.top + st);
+  const ltFull=[];
+  for(let i=0;i<rows.length;i++) ltFull.push(i<lt.length? lt[i] : null);
+  const labels=ltMarkLabels(ltFull, tops, Math.max(0, wrap.scrollHeight - wrap.clientHeight));
+  if(!labels || !labels[flt]) return;
+  ltPickCtx={ songId:song.id, flt:flt, resolved:labels[flt].t, explicit:(flt<lt.length? lt[flt] : null) };
+  ltPickOpen(lines[flt].ln);
+}
+function ltWheelItems(){
+  let s='';
+  for(let v=0; v<60; v++) s+='<div class="ltwitem" data-v="'+v+'">'+v+'</div>';
+  return s;
+}
+function ltPickOpen(ln){
+  if(!ltPickCtx) return;
+  const total=Math.max(0, Math.round(ltPickCtx.resolved));
+  const m0=Math.min(59, Math.floor(total/60)), s0=total%60;
+  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">行の時刻</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
+  h+='<div class="ltpline">'+esc(peLineLabel(ln))+'</div>';
+  h+='<div class="ltwlabs"><span>分</span><span>秒</span></div>';
+  h+='<div class="ltwheels"><div class="ltwheel" id="ltWheelM" onscroll="ltWheelSync(\'M\')">'+ltWheelItems()+'</div>'
+    +'<div class="ltwheel" id="ltWheelS" onscroll="ltWheelSync(\'S\')">'+ltWheelItems()+'</div><div class="ltwband"></div></div>';
+  h+='<div class="btnrow"><button class="btn" onclick="ltPickAuto()">自動に戻す</button><button class="btn" onclick="closeDetail()">キャンセル</button><button class="btn primary" onclick="ltPickSave()">確定</button></div>';
+  openSheet(h);
+  const set=()=>{ ltWheelSet('M', m0); ltWheelSet('S', s0); };
+  if(window.requestAnimationFrame) requestAnimationFrame(set);
+  setTimeout(set, 60);
+}
+function ltWheelSet(which, v){
+  const el=$('ltWheel'+which); if(!el) return;
+  el.scrollTop=v*40;
+  ltWheelSync(which);
+}
+function ltWheelValue(which){
+  const el=$('ltWheel'+which); if(!el) return 0;
+  return Math.min(59, Math.max(0, Math.round(el.scrollTop/40)));
+}
+function ltWheelSync(which){
+  const el=$('ltWheel'+which); if(!el) return;
+  const idx=ltWheelValue(which);
+  const items=el.children;
+  for(let i=0;i<items.length;i++) items[i].classList.toggle('sel', i===idx);
+}
+function ltPickSave(){
+  if(!ltPickCtx) return;
+  const ctx=ltPickCtx; ltPickCtx=null;
+  const v=ltWheelValue('M')*60 + ltWheelValue('S');
+  closeDetail();
+  /* a confirm that never moved the drums changes nothing:
+     a measured line keeps its exact value (fractions and
+     all), an automatic line stays automatic. */
+  if(ctx.explicit!=null && v===Math.round(ctx.explicit)) return;
+  if(ctx.explicit==null && v===Math.round(ctx.resolved)) return;
+  const song=playSongById(ctx.songId); if(!song) return;
+  ltWriteLineTime(song, ctx.flt, v);
+  renderSong();
+}
+function ltPickAuto(){
+  if(!ltPickCtx) return;
+  const ctx=ltPickCtx; ltPickCtx=null;
+  closeDetail();
+  if(ctx.explicit==null) return;
+  const song=playSongById(ctx.songId); if(!song) return;
+  ltWriteLineTime(song, ctx.flt, null);
+  renderSong();
+}
 let metroTimer=null, metroBeat=0, metroCtx=null, scrollRaf=null, scrollLast=0, scrollPos=null, scrollLastWritten=null;
 /* v3.55: a built-in song's key can be corrected on the device; the
    correction lives in songMeta as a key override and wins over the
@@ -9214,6 +9398,11 @@ function renderSong(){
   }
   const strum=song.strum||song.memo;
   if(strum) h+='<div class="strumstrip'+(playState.strumOpen?'':' collapsed')+'" onclick="playToggleStrum()"><b>弾き方メモ</b><span class="strum-txt">'+esc(strum)+'</span><span class="strum-tgl">'+(playState.strumOpen?'▴':'▾')+'</span></div>';
+  /* v3.154: the flat index of each rendered line (the
+     flatPlayLines order lineTimes is parallel to), so a
+     timed song's lines can carry their time chips. */
+  const ltHas=!!lineTimesOf(song);
+  let flt=0;
   secs.forEach((sec,si)=>{
     h+='<div class="sheet-sec" id="psec-'+si+'">';
     /* section-start ＋ (v3.26): lives in the header row, right after the title —
@@ -9229,6 +9418,7 @@ function renderSong(){
       if(ln.type==='blank'){ h+='<div style="height:5px"></div>'; return; }
       if(ln.type==='bar'){
         let row='<div class="bar-row" data-li="'+li+'">';
+        if(ltHas) row+=ltMarkHTML(flt);
         /* v3.104: the row's head slot and per-part slots are gone —
            in flow they shoved every cell sideways when edit mode
            opened (same failure as the lyric lines). Head and
@@ -9271,10 +9461,10 @@ function renderSong(){
         if(btail) row+='<span class="bartail">'+btail+'</span>';
         row+='</div>'; h+=row;
         if(song.builtin && !aligned){ const lt=(lyrLines[rowIdx]||'').trim(); if(lt) h+='<div class="sheet-lyr">'+esc(lt)+'</div>'; }
-        rowIdx++;
+        rowIdx++; flt++;
         return;
       }
-      h+=lyrLineHTML(si, li, ln.segs||[], ln);
+      h+=lyrLineHTML(si, li, ln.segs||[], ln, ltHas? flt : -1); flt++;
     });
     if(song.builtin && !aligned){ for(let k=rowIdx;k<lyrLines.length;k++){ const lt=(lyrLines[k]||'').trim(); if(lt) h+='<div class="sheet-lyr">'+esc(lt)+'</div>'; } }
     h+='</div>';
@@ -9325,7 +9515,8 @@ function renderSong(){
   restoreScroll();
   onSheetScroll();
   timeSeekSync();
-  if(window.requestAnimationFrame) requestAnimationFrame(()=>{ layoutSheetWrap(); restoreScroll(); timeSeekSync(); }); else { layoutSheetWrap(); restoreScroll(); }
+  ltMarksFill();
+  if(window.requestAnimationFrame) requestAnimationFrame(()=>{ layoutSheetWrap(); restoreScroll(); timeSeekSync(); ltMarksFill(); }); else { layoutSheetWrap(); restoreScroll(); }
   scheduleOverlayLayout();
   if(insMarkCtx) showInsMark();
 }
@@ -9945,13 +10136,17 @@ function runSlotHTML(si, li, at){
 function lineEndSlotHTML(si, li, at){
   return '<button class="insbtn insslot endslot" data-slot="seg" data-si="'+si+'" data-li="'+li+'" data-at="'+at+'" onclick="playInsertChord(event,'+si+','+li+','+at+')" aria-label="行の末尾にコードを追加">＋</button>';
 }
-function lyrLineHTML(si, li, segs, ln){
+function lyrLineHTML(si, li, segs, ln, flt){
   const lineText=segs.map(sg=>String(sg.text||'')).join('');
   const hasLineHead=!!(segs.length && segs.every(sg=>!sg.chord) && lineText.trim());
   /* v3.48: .has-linehead lets the edit-mode CSS collapse the plain seg's
      empty .seg-top under the slot (see the stylesheet) so the block keeps
      the normal line rhythm. */
   let lh='<div class="lyr-line'+(hasLineHead? ' has-linehead':'')+'" data-li="'+li+'">';
+  /* v3.154: the line's time chip at its head (edit mode only,
+     via the .ltmark CSS gate) — flt is the flatPlayLines
+     index, or -1 when the song carries no line times. */
+  if(flt!=null && flt>=0) lh+=ltMarkHTML(flt);
   /* v3.43: a lyric line with NO chord segment at all gets one leading
      insert slot, so a chord can be added at its head. Like every .insbtn
      it is always in the DOM and the .sheetwrap:not(.editing) rule hides
@@ -10270,6 +10465,10 @@ function playToggleChordEdit(){
   if(playState.chordEdit){ stopScroll(); }
   const w=$('sheetWrap'); if(w) w.classList.toggle('editing', playState.chordEdit);
   const f=$('editFab'); if(f) f.classList.toggle('on', playState.chordEdit);
+  /* v3.154: the toggle stays render-free, but the time chips'
+     allocated values follow the new layout's row tops — refill
+     their text once the edit-mode geometry settles. */
+  if(window.requestAnimationFrame) requestAnimationFrame(()=>ltMarksFill());
 }
 function songHasOverride(id){
   const m=(data.songMeta||{})[id]; if(!m) return false;
