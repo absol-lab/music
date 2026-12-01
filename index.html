@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.156">
+<meta name="app-version" content="3.157">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -1692,7 +1692,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.156';
+const APP_VERSION='3.157';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4844,6 +4844,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.157','2026-12-01','秒数スクロールを行ごとに留まる動きに変えた：今までは行と行の間もずっと流れ続けていたので、歌詞の時刻が来た時にはもうその行が上へ流れてしまっていた。今は、各行がその時刻に画面の一番上へ来て、次の行の時刻までそこで止まる。次の行へは、その時刻にちょうど着くよう少し前から滑らかに移る。例えば『世界は広いよ』では、イントロのコードが最初の歌詞の入る0:28までずっと一番上に留まる'],
  ['3.156','2026-12-01','シークバーの位置と大きさを調整：右下の編集ボタンと重なっていたので、横幅を縮めて左へ寄せ、縦は下のタブのすぐ上に来るまで下げた。時刻の表示がボタンに隠れることもなくなった'],
  ['3.155','2026-12-01','曲画面の設定を整理した：開くと一番上にスクロールの方式と速さが来るように並べ替えた。BPMに合わせる方式でも速さの行は消えず、曲の速さから自動で決まることが分かるようにした。歌詞の時刻（秒数）がある曲は、そちらが優先されることも書いた\\n文字の大きさを設定に足した：譜面の文字サイズを変える場所が今までなかったので、設定から大きく・小さくできるようにした\\n一番上の帯と設定は同じもの：譜面の一番上にあるカポ・かんたんと、スクロールした時に出る設定は、同じものを触っている。どちらで変えても、もう一方にそのまま反映される'],
  ['3.154','2026-12-01','『世界は広いよ』の時刻のずれを修正：実測の時刻が「最初の音」を基準にしていたため、歌詞が実際より約8秒早く進んでしまっていた。曲の頭を基準に直し、最初の歌詞は0:28に入るようになった\\n編集モードで歌詞の文頭に時刻が出るようにした：時刻の入った曲では、編集モードにすると各行の頭にその行の時刻が小さく出る。実測の時刻は金色、自動で割り振った時刻は控えめな色。時刻をタッチすると分のドラムと秒のドラムが開いて、回してその場で直せる。「自動に戻す」で実測を消して自動の割り振りに戻せる'],
@@ -6405,37 +6406,74 @@ function timePlanEnsure(){
    stamp the running segment's rAF-time origin. */
 let timeClock={songId:null, base:0, stamp:null};
 let timeNowIdx=-1;
+/* v3.157: the timeline position model is HOLD, not glide.
+   Each line sits at the top of the visible area (its plan
+   top — the same position the old glide reached exactly on
+   the line's second) from its own second until the next
+   line's second: no drift inside the interval. In the last
+   TIME_HOLD_TRANS seconds before a line's time the sheet
+   eases (smoothstep) from the previous line's top to that
+   line's top, arriving exactly on its second. Arrivals
+   sharing a second collapse to the last of them. Before
+   the first line the sheet rests at the very top and eases
+   into the first line the same way; after the last line it
+   eases to endPos, arriving at endT, where scrollStep
+   stops. timeAtPos is the exact inverse of this model, so
+   the follow, a seek and a finger drag (which re-bases the
+   clock through timeAtPos) all agree: dragging the sheet
+   onto a line's top sets the clock to that line's second.
+   The line highlight and the clock displays keep the exact
+   second — only the sheet's position follows this model. */
+const TIME_HOLD_TRANS=0.6;
 function timePosAt(plan, t){
   const T=plan.times, P=plan.tops, n=T.length;
   if(!(t>0)) return 0;
   if(t>=plan.endT) return plan.endPos;
-  if(t<T[0]) return T[0]>0? P[0]*t/T[0] : 0;
-  let lo=0, hi=n-1, idx=0;
-  while(lo<=hi){ const mid=(lo+hi)>>1; if(T[mid]<=t){ idx=mid; lo=mid+1; } else hi=mid-1; }
-  if(idx>=n-1){
-    const span=plan.endT-T[n-1];
-    const f=span>0? (t-T[n-1])/span : 1;
-    return P[n-1]+(plan.endPos-P[n-1])*Math.min(1, Math.max(0, f));
+  let prevT=0, prevP=0;
+  for(let k=0;k<=n;k++){
+    const aT= k<n? T[k] : plan.endT;
+    let aP= k<n? P[k] : plan.endPos;
+    if(k<n){ let j=k; while(j+1<n && T[j+1]===aT) j++; if(j>k){ aP=P[j]; k=j; } }
+    if(t<aT){
+      const trans=Math.min(TIME_HOLD_TRANS, aT-prevT);
+      if(trans<=0) return prevP;
+      const start=aT-trans;
+      if(t<=start) return prevP;
+      let f=(t-start)/trans;
+      f=f*f*(3-2*f);
+      return prevP+(aP-prevP)*f;
+    }
+    prevT=aT; prevP=aP;
   }
-  const span=T[idx+1]-T[idx];
-  const f=span>0? (t-T[idx])/span : 0;
-  return P[idx]+(P[idx+1]-P[idx])*f;
+  return plan.endPos;
+}
+/* Invert the smoothstep easing (bisection; only used on
+   drags and seeks, never per frame). */
+function smoothStepInv(f){
+  if(!(f>0)) return 0;
+  if(f>=1) return 1;
+  let lo=0, hi=1;
+  for(let i=0;i<40;i++){ const mid=(lo+hi)/2; if(mid*mid*(3-2*mid)<f) lo=mid; else hi=mid; }
+  return (lo+hi)/2;
 }
 function timeAtPos(plan, pos){
   const T=plan.times, P=plan.tops, n=T.length;
   if(!(pos>0)) return 0;
   if(pos>=plan.endPos) return plan.endT;
-  if(pos<P[0]) return P[0]>0? T[0]*pos/P[0] : 0;
-  let lo=0, hi=n-1, idx=0;
-  while(lo<=hi){ const mid=(lo+hi)>>1; if(P[mid]<=pos){ idx=mid; lo=mid+1; } else hi=mid-1; }
-  if(idx>=n-1){
-    const span=plan.endPos-P[n-1];
-    const f=span>0? (pos-P[n-1])/span : 1;
-    return T[n-1]+(plan.endT-T[n-1])*Math.min(1, Math.max(0, f));
+  let prevT=0, prevP=0;
+  for(let k=0;k<=n;k++){
+    const aT= k<n? T[k] : plan.endT;
+    let aP= k<n? P[k] : plan.endPos;
+    if(k<n){ let j=k; while(j+1<n && T[j+1]===aT) j++; if(j>k){ aP=P[j]; k=j; } }
+    if(pos<=aP){
+      if(pos<=prevP || aP<=prevP) return prevT;
+      const trans=Math.min(TIME_HOLD_TRANS, aT-prevT);
+      if(trans<=0) return aT;
+      return (aT-trans)+smoothStepInv((pos-prevP)/(aP-prevP))*trans;
+    }
+    prevT=aT; prevP=aP;
   }
-  const span=P[idx+1]-P[idx];
-  const f=span>0? (pos-P[idx])/span : 0;
-  return T[idx]+(T[idx+1]-T[idx])*f;
+  return plan.endT;
 }
 function timeHlApply(plan, el){
   const wrap=$('sheetWrap'); if(!wrap) return;
