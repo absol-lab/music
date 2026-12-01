@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.138">
+<meta name="app-version" content="3.139">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -610,6 +610,43 @@ button.backbtn{ background:var(--bg); border:1.5px solid var(--line); border-rad
 .dpager::-webkit-scrollbar{ display:none; }
 .dpage{ flex:0 0 100%; width:100%; min-width:0; overflow:hidden; }
 .dpage[data-dtab="albums"] figure.work{ content-visibility:auto; contain-intrinsic-size:auto 200px; }
+/* v3.139: the interview reader + cards, ported wholesale from
+   the zukan's source (its .intvcard / #intvreader block), with
+   the zukan's CSS variables read in Musilabo's names (--bg2 ->
+   --panel, --text -> --tx, --muted -> --sub, --accent -> --acc,
+   --serif -> the .dname Mincho stack, --sans -> the app stack).
+   The reader's .bodytext is the zukan's reading panel, scoped
+   to the reader so the profile band's own .bodytext is untouched. */
+#intvreader{position:fixed; inset:0; z-index:700; background:var(--bg); display:flex; flex-direction:column;}
+#intvreader.hidden{display:none;}
+#intvreader .irhead{flex:none; padding:calc(10px + env(safe-area-inset-top)) 14px 8px; display:flex; align-items:center;}
+#intvreader .irbody{flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:6px 16px calc(22px + env(safe-area-inset-bottom));}
+#intvreader .bodytext{white-space:pre-wrap; overflow-wrap:anywhere; font-size:15px; line-height:1.8; padding:14px 16px; margin:0 0 10px; background:var(--panel); border:1px solid var(--line); border-radius:14px; font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho",serif;}
+#intvreader .small{font-size:13px; color:var(--sub);}
+.intvcard{display:flex; gap:10px; align-items:flex-start; width:100%; text-align:left; margin:8px 0; padding:12px; background:var(--panel); border:1px solid var(--line); border-radius:10px; color:var(--tx); font-family:inherit; cursor:pointer; min-height:44px; box-sizing:border-box;}
+.intvcard .intvtitle{font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho",serif; font-size:15.5px; font-weight:600; line-height:1.5;}
+.intvcard .intvmeta{display:flex; align-items:center; flex-wrap:wrap; gap:7px; margin-top:5px; font-size:12.5px; color:var(--sub);}
+.intvcard .intvkind{margin-top:0;}
+.intvfull{font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; font-size:11px; font-weight:700; letter-spacing:.06em; color:var(--acc); border:1px solid var(--acc); border-radius:999px; padding:1px 8px;}
+.intvkind{flex:none; font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; font-size:11.5px; letter-spacing:.06em; padding:3px 9px; border-radius:999px; border:1px solid var(--line); color:var(--sub); margin-top:1px;}
+.intvkind.vid{border-color:var(--acc); color:var(--acc); font-weight:600;}
+.intvmain{flex:1; min-width:0; display:flex; flex-direction:column; gap:1px;}
+.intvtitle{font-size:14.5px; line-height:1.45;}
+.intvmeta{font-size:12.5px; color:var(--sub);}
+.intvthumb{position:relative; flex:none; width:92px; aspect-ratio:16/9; border-radius:8px; overflow:hidden; background:var(--panel); margin-top:1px;}
+a.intvthumb{display:block; text-decoration:none;}
+.intvthumb img{width:100%; height:100%; object-fit:cover; display:block; opacity:0;}
+.intvthumb img.imgok{opacity:1;}
+.intvthumb .imgload{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--sub); font-size:8.5px; padding:2px;}
+.intvplay{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; font-size:14px; background:rgba(0,0,0,.22); text-shadow:0 1px 4px rgba(0,0,0,.8);}
+.irtitle{font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho",serif; font-size:19px; font-weight:600; line-height:1.55; margin:6px 0 8px;}
+.irmeta{display:flex; align-items:center; flex-wrap:wrap; gap:7px; font-size:12.5px; color:var(--sub); margin-bottom:12px;}
+.irtoggle{display:inline-flex; border:1px solid var(--line); border-radius:999px; overflow:hidden; margin:0 0 12px;}
+.irtoggle button{background:var(--panel); color:var(--tx); border:none; font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; font-size:13px; padding:6px 18px; min-height:36px; cursor:pointer;}
+.irtoggle button.on{background:var(--acc); color:var(--bg); font-weight:600;}
+.irnote{white-space:pre-wrap; line-height:1.7; margin:10px 0;}
+.irsrc{font-size:13px; margin:10px 0 4px;}
+.irsrc a{text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere;}
 .worksreq.shelf{ display:block; position:relative; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin:0 0 10px; }
 .wrrow{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .wrrow + .wrrow{ margin-top:9px; }
@@ -1500,10 +1537,14 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 <div id="feedpage"></div>
 <div id="toast"><span id="toastmsg"></span><button id="toastact" class="hidden" type="button">元に戻す</button></div>
 <div id="lbox" onclick="closeLbox()"><img id="lboximg" alt=""><div style="margin-top:16px;text-align:center"><div id="lboxt" style="font-weight:700;font-size:1.05em"></div><div id="lboxa" style="color:var(--sub);font-size:.88em;margin-top:3px"></div><button id="lboxact" class="btn" style="display:none;margin-top:14px" onclick="event.stopPropagation();lboxAction()">サムネ写真にする</button><div style="color:var(--sub);font-size:.76em;margin-top:12px">タップで閉じる</div></div></div>
+<div id="intvreader" class="hidden" role="dialog" aria-label="インタビュー本文">
+  <div class="irhead"><button class="backbtn" onclick="closeIntvReader()">‹ 戻る</button></div>
+  <div class="irbody" id="irbody"></div>
+</div>
 
 <script>
 "use strict";
-const APP_VERSION='3.138';
+const APP_VERSION='3.139';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -1762,6 +1803,26 @@ function mergeData(a,b){
        here so a stale winning copy can never silently drop it
        before the data-side delivery lands. */
     if(!merged.videos && lose.videos) merged.videos=lose.videos;
+    /* v3.139: the same explicit acceptance for interviews —
+       the field now carries the zukan shape (type / note /
+       thumb / summary_ja / text / text_ja / exhibition_id /
+       exhibition_title), so it is named here like the fields
+       above. Where both sides carry the list, entries matched
+       by url also keep any of those fields the winner's copy
+       lacks, so a stale winning copy can never strip the new
+       shape back to the pre-v3.139 summary-only entries. */
+    if(!merged.interviews && lose.interviews) merged.interviews=lose.interviews;
+    else if(Array.isArray(merged.interviews) && Array.isArray(lose.interviews)){
+      const ivByUrl={}; lose.interviews.forEach(e=>{ if(e && e.url && !ivByUrl[e.url]) ivByUrl[e.url]=e; });
+      if(Object.keys(ivByUrl).length) merged.interviews=merged.interviews.map(e=>{
+        if(!e || !e.url || !ivByUrl[e.url]) return e;
+        const src=ivByUrl[e.url]; let out=e;
+        ['type','note','thumb','summary_ja','text','text_ja','exhibition_id','exhibition_title'].forEach(k=>{
+          if((out[k]==null || out[k]==='') && src[k]!=null && src[k]!==''){ if(out===e) out=Object.assign({}, e); out[k]=src[k]; }
+        });
+        return out;
+      });
+    }
     // essential flags are additive metadata on works_list entries: if the
     // loser flags a title that the winner lists without the flag, the flag
     // survives (matched by title; nothing is added or removed).
@@ -3249,10 +3310,14 @@ function closeArtistPage(leaving){
    v3.138: a ライブ tab joins after インタビュー, present only
    when the record carries a videos list ([{title, date, note,
    url}]); its panel rides the interviews panel's card form.
+   v3.139: the ライブ tab is retired again — interviews take
+   the zukan's format wholesale, and the record's videos ride
+   the same インタビュー tab as type:'video' entries of the
+   one unified list (see normalizeInterviews / interviewsOf).
    The pager never free-scrolls (the zukan .dpager is
    overflow:hidden): tab taps jump it, and its height is fitted
    to the active panel. */
-const ART_DTABS = [['albums','アルバム'],['members','メンバー'],['relations','関係'],['photos','写真'],['interviews','インタビュー'],['videos','ライブ'],['concerts','公演']];
+const ART_DTABS = [['albums','アルバム'],['members','メンバー'],['relations','関係'],['photos','写真'],['interviews','インタビュー'],['concerts','公演']];
 const MODES = ['wide','def','compact','mini','micro'];
 const MODE_LABELS = { wide:'ワイド', def:'標準', compact:'コンパクト', mini:'ミニ', micro:'マイクロ' };
 function modeLabel(m){ return MODE_LABELS[m] || m; }
@@ -3283,12 +3348,66 @@ function similarOf(rec){ return (Array.isArray(rec && rec.similar)? rec.similar:
    delivery. */
 function influencesOf(rec){ return (Array.isArray(rec && rec.influences)? rec.influences: []).filter(s=>s && s.name); }
 function influencedOf(rec){ return (Array.isArray(rec && rec.influenced)? rec.influenced: []).filter(s=>s && s.name); }
-function interviewsOf(rec){ return (Array.isArray(rec && rec.interviews)? rec.interviews: []).filter(x=>x && (typeof x === 'string'? x.trim(): (x.title || x.text || x.quote || x.url))); }
-/* v3.138: the ライブ tab's list — [{title, date, note, url}]
-   entries the data side delivers; accepted like interviews
-   (records pass through wholesale, and the artists merge
-   names the field explicitly, like portrait_pos). */
-function videosOf(rec){ return (Array.isArray(rec && rec.videos)? rec.videos: []).filter(v=>v && (v.title || v.url)); }
+/* v3.139: interviews take the zukan's format wholesale — the
+   normalizeInterviews / intvThumbURL pair below is the zukan's
+   implementation as-is. One Musilabo compat fold rides inside
+   the normalize: entries written before v3.139 (betcover's 7,
+   the first collection wave's 16) carry the summary in `text`
+   and a quote in `quote`, with none of the new-shape fields;
+   when an entry has no new-shape field at all, its text folds
+   into summary_ja and its quote into note, so the stored data
+   reads in the new form with no data-side rewrite. */
+function normalizeInterviews(list){
+return (Array.isArray(list)? list: []).map(iv=>{
+iv = (iv && typeof iv === 'object')? iv: {};
+const o = {
+title: String(iv.title||''),
+type: iv.type === 'video'? 'video': (iv.type === 'essay'? 'essay': (iv.type === 'interview'? 'interview': 'article')),
+source: String(iv.source||''),
+date: String(iv.date||''),
+url: String(iv.url||''),
+note: String(iv.note||''),
+thumb: String(iv.thumb||''),
+summary_ja: String(iv.summary_ja||''),
+text: String(iv.text||''),
+text_ja: String(iv.text_ja||''),
+exhibition_id: (iv.exhibition_id == null || iv.exhibition_id === '')? null: iv.exhibition_id,
+exhibition_title: String(iv.exhibition_title||'')
+};
+const newShape = ('summary_ja' in iv) || ('text_ja' in iv) || ('type' in iv) || ('note' in iv) || ('thumb' in iv);
+if(!newShape){
+if(!o.summary_ja && o.text){ o.summary_ja = o.text; o.text = ''; }
+if(iv.quote && !o.note) o.note = String(iv.quote);
+}
+return (o.title && o.url)? o: null;
+}).filter(Boolean);
+}
+function intvThumbURL(iv){
+if(!iv || iv.type !== 'video') return '';
+if(iv.thumb) return iv.thumb;
+const m = /(?:youtube\.com\/(?:watch\?[^#]*v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/.exec(iv.url||'');
+return m? 'https://i.ytimg.com/vi/' + m[1] + '/hqdefault.jpg': '';
+}
+function ytVideoId(url){
+const m = /(?:youtube\.com\/(?:watch\?[^#]*v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/.exec(String(url||''));
+return m? m[1]: '';
+}
+/* v3.139: the one unified list behind the インタビュー tab —
+   the record's interviews in the zukan shape, then its videos
+   field ([{title, date, note, url}], kept in the data as-is)
+   riding at the tail as type:'video' entries, their source
+   filled in as YouTube when the URL is one. */
+function interviewsOf(rec){
+  const list = normalizeInterviews(rec && rec.interviews);
+  const vids = (Array.isArray(rec && rec.videos)? rec.videos: []).filter(v=>v && (v.title || v.url)).map(v=>({
+    title: String(v.title || ''), type: 'video',
+    source: String(v.source || '') || (ytVideoId(v.url)? 'YouTube': ''),
+    date: String(v.date || ''), url: String(v.url || ''), note: String(v.note || ''),
+    thumb: String(v.thumb || ''), summary_ja: String(v.summary_ja || ''), text: '', text_ja: '',
+    exhibition_id: null, exhibition_title: ''
+  })).filter(v=>v.title && v.url);
+  return list.concat(vids);
+}
 function sortedWorksList(rec){
   const wl = worksListOf(rec).slice();
   const yr = w=>{ const y = parseInt(w && w.year, 10); return isNaN(y)? null: y; };
@@ -3426,32 +3545,89 @@ function openMemberPhoto(i){
   setLboxAction(null);
   $('lbox').classList.add('on');
 }
+/* v3.139: the インタビュー panel in the zukan's card form,
+   ported from its source — the card stays lean (title, one
+   meta line: kind chip + source ・ date, a 全文あり marker
+   when a full text exists, the video thumbnail for videos);
+   the summary and the note live in the reader. One Musilabo
+   deviation, on his order: the card is a div, not a <button>,
+   because a video's thumbnail is its own tap target — it
+   flies straight to the video's URL without the reader,
+   while the rest of the card opens the reader. */
 function buildInterviewsPanelHTML(rec){
-  return interviewsOf(rec).map(it=>{
-    if(typeof it === 'string') return '<div class="areason" style="margin-bottom:10px">' + esc(it) + '</div>';
-    let h = '<div class="card" style="margin-bottom:10px">';
-    if(it.title) h += '<div style="font-weight:700;font-size:.98em">' + esc(it.title) + '</div>';
-    const meta = [it.date, it.source].filter(Boolean).join(' ・ ');
-    if(meta) h += '<div class="ameta">' + esc(meta) + '</div>';
-    if(it.text) h += '<div class="areason" style="margin-top:8px">' + esc(it.text) + '</div>';
-    if(it.quote) h += '<div class="areason" style="margin-top:8px">' + esc(it.quote) + '</div>';
-    if(it.url) h += '<div class="btnrow"><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="' + esc(it.url) + '" target="_blank" rel="noopener">開く</a></div>';
-    return h + '</div>';
+  return interviewsOf(rec).map((iv, ii)=>{
+    const th = intvThumbURL(iv);
+    const kind = iv.type==='video'? '▶ 動画': (iv.type==='essay'? 'エッセイ': (iv.type==='interview'? 'インタビュー': '記事'));
+    const hasFull = !!((iv.text||'').trim() || (iv.text_ja||'').trim());
+    return '<div class="intvcard" role="button" tabindex="0" onclick="openIntvReader('+ii+')">'
+    +(th? '<a class="intvthumb" href="'+escA(iv.url)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" aria-label="動画を開く"><span class="imgload ov">読み込んでいます…</span><img src="'+escA(th)+'" alt="" loading="lazy" onload="this.classList.add(\'imgok\');var s=this.previousElementSibling;if(s)s.remove()" onerror="var s=this.previousElementSibling;if(s)s.remove()"><span class="intvplay">▶</span></a>': '')
+    +'<span class="intvmain"><span class="intvtitle">'+esc(iv.title)+'</span>'
+    +'<span class="intvmeta"><span class="intvkind'+(iv.type==='video'? ' vid': '')+'">'+kind+'</span>'
+    +([iv.source, iv.date].filter(Boolean).length? '<span>'+[iv.source, iv.date].filter(Boolean).map(esc).join(' ・ ')+'</span>': '')
+    +(hasFull? '<span class="intvfull">全文あり</span>': '')
+    +'</span></span></div>';
   }).join('');
 }
-/* v3.138: the ライブ panel — the interviews panel's card
-   form, one card per video: the title, the date ・ note meta
-   line (公演日/公開日 ・ 会場など), and the 開く route to
-   the video URL. */
-function buildVideosPanelHTML(rec){
-  return videosOf(rec).map(v=>{
-    let h = '<div class="card" style="margin-bottom:10px">';
-    if(v.title) h += '<div style="font-weight:700;font-size:.98em">' + esc(v.title) + '</div>';
-    const meta = [v.date, v.note].filter(Boolean).join(' ・ ');
-    if(meta) h += '<div class="ameta">' + esc(meta) + '</div>';
-    if(v.url) h += '<div class="btnrow"><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="' + esc(v.url) + '" target="_blank" rel="noopener">開く</a></div>';
-    return h + '</div>';
-  }).join('');
+/* v3.139: the interview reader, the zukan's structure as-is —
+   title, meta (kind chip + source ・ date), the 意訳/原文
+   toggle when both texts exist, the body on the .bodytext
+   reading panel (the 意訳 first when one exists; an entry
+   with no full text shows its summary_ja there), then the
+   note and the source link. The zukan's 《作品》 link-back is
+   not ported (its target mechanism is the works viewer, a
+   different one here); intvTextHTML is paragraph formatting
+   only. The reader's entries are the open artist's unified
+   interviewsOf list, the same array the panel indexed. */
+let intvReader = { idx: -1, lang: 'ja' };
+function intvArtistRec(){
+  if(!artPageId) return null;
+  return Object.values(data.artists || {}).find(x=>x && x.id===artPageId) || null;
+}
+function intvEntry(){
+  const rec = intvArtistRec(); if(!rec) return null;
+  return interviewsOf(rec)[intvReader.idx] || null;
+}
+function openIntvReader(idx){
+  const rec = intvArtistRec(); if(!rec) return;
+  const arr = interviewsOf(rec);
+  if(!arr[idx]) return;
+  intvReader = { idx: idx, lang: ((arr[idx].text_ja||'').trim()? 'ja': 'orig') };
+  renderIntvReader();
+  const bd = $('irbody'); if(bd) bd.scrollTop = 0;
+  const ov = $('intvreader'); if(ov) ov.classList.remove('hidden');
+}
+function closeIntvReader(){
+  const ov = $('intvreader'); if(ov) ov.classList.add('hidden');
+  const bd = $('irbody'); if(bd) bd.innerHTML = '';
+}
+function intvSetLang(lang){
+  intvReader.lang = lang;
+  renderIntvReader();
+  const bd = $('irbody'); if(bd) bd.scrollTop = 0;
+}
+function intvTextHTML(txt){
+  return esc(String(txt || ''));
+}
+function renderIntvReader(){
+  const iv = intvEntry(); const body = $('irbody'); if(!iv || !body) return;
+  const kind = iv.type==='video'? '▶ 動画': (iv.type==='essay'? 'エッセイ': (iv.type==='interview'? 'インタビュー': '記事'));
+  const hasJa = !!((iv.text_ja||'').trim()), hasOrig = !!((iv.text||'').trim());
+  let h = '<div class="irtitle">'+esc(iv.title)+'</div>';
+  h += '<div class="irmeta"><span class="intvkind'+(iv.type==='video'? ' vid': '')+'">'+kind+'</span>'
+  +([iv.source, iv.date].filter(Boolean).length? '<span>'+[iv.source, iv.date].filter(Boolean).map(esc).join(' ・ ')+'</span>': '')+'</div>';
+  if(hasJa && hasOrig){
+    h += '<div class="irtoggle" role="group" aria-label="本文の言語"><button class="'+(intvReader.lang==='ja'? 'on': '')+'" onclick="intvSetLang(\'ja\')">意訳</button><button class="'+(intvReader.lang==='orig'? 'on': '')+'" onclick="intvSetLang(\'orig\')">原文</button></div>';
+  }
+  if(hasJa || hasOrig){
+    let txt = (intvReader.lang==='ja' && hasJa)? iv.text_ja: iv.text;
+    if(!String(txt || '').trim()) txt = hasJa? iv.text_ja: iv.text;
+    h += '<div class="bodytext">'+intvTextHTML(txt)+'</div>';
+  } else if(iv.summary_ja){
+    h += '<div class="bodytext">'+intvTextHTML(iv.summary_ja)+'</div>';
+  }
+  if(iv.note) h += '<div class="small irnote">'+esc(iv.note)+'</div>';
+  if(iv.url) h += '<div class="irsrc">出典：<a href="'+escA(iv.url)+'" target="_blank" rel="noopener">'+esc(iv.source || iv.url)+'</a></div>';
+  body.innerHTML = h;
 }
 /* v3.101: the メンバー tab in card form — the 図鑑 list's card pattern
    (artistTiles: .grid grid + figure.work skeleton, .ph plate —
@@ -3549,7 +3725,6 @@ function artPanelHTML(t, rec, a){
   }
   if(t === 'photos') return buildPhotosPanelHTML(rec);
   if(t === 'interviews') return buildInterviewsPanelHTML(rec);
-  if(t === 'videos') return buildVideosPanelHTML(rec);
   if(t === 'concerts'){
     const con = CONCERTS.filter(x=>x.a===artPageId);
     let h = con.map(x=>'<div class="grow2"><div style="flex:1;min-width:0"><div style="font-size:.92em">' + x.date + '　' + esc(x.venue) + '（' + esc(x.city) + '）</div><div class="ameta">' + esc(x.title) + '</div></div><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="' + x.url + '" target="_blank" rel="noopener">公式</a></div>').join('');
@@ -3834,7 +4009,6 @@ function openArtist(id){
   if(similarOf(rec).length || influencesOf(rec).length || influencedOf(rec).length) present.push('relations');
   if(photosOf(rec).length) present.push('photos');
   if(interviewsOf(rec).length) present.push('interviews');
-  if(videosOf(rec).length) present.push('videos');
   if(CONCERTS.filter(x=>x.a===id).length) present.push('concerts');
   artTabsPresent = present;
   if(artTabFor !== id || !artTab || present.indexOf(artTab) < 0) artTab = present[0] || null;
@@ -4436,6 +4610,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.139','2026-12-01','インタビューを図鑑と同じ形式にした：カードを押すとアプリの中で読める形になり、全文があるものは全文が読めます\\nライブ動画もインタビューのタブにまとめた：動画のカードにはサムネイルが付き、サムネイルを押すと動画のページへ、そのほかを押すと内容が開きます'],
  ['3.138','2026-12-01','写真のないメンバーはシルエットに：メンバーの写真がない人は、人のシルエットのイラストで表示するよう統一しました\nライブタブを追加：ライブ動画があるアーティストには「ライブ」タブが付き、動画の一覧から開けます'],
  ['3.137','2026-12-01','U-FRETに譜面がある曲が分かるように：全曲リストで、U-FRETにコード譜がある曲は＋ボタンが金色になります'],
  ['3.136','2026-11-30','曲の設定で原曲キーを変えると、譜面のコードも新しいキーに移調されるようにした'],
