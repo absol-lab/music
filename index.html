@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.159">
+<meta name="app-version" content="3.160">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -330,6 +330,11 @@ input[type=range]::-moz-range-thumb{ width:22px; height:22px; border-radius:50%;
    gold ＋ — the gold side of the app's state language,
    against the queued sky of .trkck above. */
 .btn.small.trkuf{ color:var(--acc); border-color:var(--acc); }
+/* v3.160: a registered track's mark is a bare check glyph in
+   the done green — no text pill. The glyph is U+2714 followed
+   by U+FE0E (text presentation), so it never turns into an
+   emoji; the slot keeps the ＋ button's footprint. */
+.trkdone{ color:var(--green); font-size:1.1em; line-height:1; display:inline-flex; align-items:center; justify-content:center; min-width:30px; min-height:30px; }
 .gsm{ width:52px; height:52px; border-radius:8px; object-fit:cover; flex:none; border:1px solid var(--line); background:var(--panel2); }
 .gwrap{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:6px; overflow:hidden; }
 svg text{ fill:var(--tx); font-size:10.5px; }
@@ -1703,7 +1708,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.159';
+const APP_VERSION='3.160';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4334,20 +4339,26 @@ function albumTrackSectionHtml(artistName, albumTitle, tracks){
   return '<h3 class="subhead">収録曲</h3><div class="trkbox">'+tracks.map((t,i)=>trackRowHtml(t, i)).join('')+'</div>';
 }
 /* The right-edge control of a track row: a song already in
-   the 弾く tab reads 登録済み (a plain state, not a button);
-   one already requested shows a ✓ in the ＋ button's own
-   frame, in the queued sky; anything else is the ＋ that
-   files the request. v3.137: a track U-FRET carries a chart
-   for wears the gold ＋ (the same request underneath). */
+   the 弾く tab wears a bare check in the done green (a plain
+   state, not a button — v3.160: the 登録済み text pill is
+   gone, only the glyph speaks); one already requested shows
+   a ✓ in the ＋ button's own frame, in the queued sky;
+   anything else is the ＋ that files the request. v3.137:
+   a track U-FRET carries a chart for wears the gold ＋ (the
+   same request underneath). v3.160: both lookups are scoped
+   to THIS album's artist — a same-title song by another
+   artist is not this track (see findPlaySongFor). */
 function trackCtlHtml(t, i){
-  if(findPlaySongByTitle(t)) return '<span class="reqst done">登録済み</span>';
-  if(reqSongPendingFor(t)) return '<span class="btn small trkck" aria-label="リクエスト済み">✓</span>';
+  if(findPlaySongFor(t, albumTrackCtx.artist)) return '<span class="trkdone" role="img" aria-label="登録済み">\u2714\uFE0E</span>';
+  if(reqSongPendingFor(t, albumTrackCtx.artist)) return '<span class="btn small trkck" aria-label="リクエスト済み">✓</span>';
   if(albumTrackUfret.has(normText(t))) return '<button class="btn small trkuf" onclick="sendTrackRequest('+i+')" aria-label="弾きたい曲としてリクエスト（U-FRETに譜面あり）">＋</button>';
   return '<button class="btn small" onclick="sendTrackRequest('+i+')" aria-label="弾きたい曲としてリクエスト">＋</button>';
 }
 /* v3.133: a registered song's key / BPM line on a track
    row — the song card's .ameta language, each item shown
-   only when the song carries it. */
+   only when the song carries it. v3.160: the song is this
+   album's artist's own (findPlaySongFor) — another artist's
+   same-title song lends neither its BPM nor its key here. */
 function trkMetaHtml(s){
   if(!s) return '';
   const parts=[];
@@ -4356,7 +4367,7 @@ function trkMetaHtml(s){
   return parts.length? '<div class="ameta">'+parts.join(' ・ ')+'</div>' : '';
 }
 function trackRowHtml(t, i){
-  return '<div class="grow2"><div style="flex:1;min-width:0"><div style="font-size:.92em">'+esc(t)+'</div>'+trkMetaHtml(findPlaySongByTitle(t))+'</div>'
+  return '<div class="grow2"><div style="flex:1;min-width:0"><div style="font-size:.92em">'+esc(t)+'</div>'+trkMetaHtml(findPlaySongFor(t, albumTrackCtx.artist))+'</div>'
     +'<button type="button" class="ppill ambtn" onclick="openTrackAM('+i+')" aria-label="Apple Musicで開く">♫</button>'
     +'<span id="trkctl'+i+'" style="display:inline-flex">'+trackCtlHtml(t, i)+'</span></div>';
 }
@@ -4366,7 +4377,7 @@ function refreshTrackCtl(i){
 }
 async function sendTrackRequest(i){
   const t=albumTrackList[i]; if(!t) return;
-  if(findPlaySongByTitle(t) || reqSongPendingFor(t)){ refreshTrackCtl(i); return; }
+  if(findPlaySongFor(t, albumTrackCtx.artist) || reqSongPendingFor(t, albumTrackCtx.artist)){ refreshTrackCtl(i); return; }
   const r=await submitRequestEntry('song', t, '', {artist:albumTrackCtx.artist, album:albumTrackCtx.album});
   if(r.ok) refreshTrackCtl(i);
 }
@@ -4416,7 +4427,7 @@ function reqStatusLabel(s){ return ({pending:'順番待ち', working:'処理中'
    registered, the row itself opens the song. */
 function reqHistRowHtml(r){
   const label=r.type==='info'? '情報リクエスト' : (r.type==='song'? '曲リクエスト' : 'アーティスト追加');
-  const song=(r.type==='song' && r.status==='done')? findPlaySongByTitle(r.name||'') : null;
+  const song=(r.type==='song' && r.status==='done')? reqSongOf(r) : null;
   return '<div class="grow2"'+(song? ' onclick="reqOpenSong(\''+song.id+'\')" style="cursor:pointer"' : '')+'><div style="flex:1;min-width:0"><div style="font-size:.92em"><b>'+esc(r.name||'')+'</b> <span class="ameta">'+label+'</span>'
     +(r.type==='song' && r.artist? ' <span class="ameta">'+esc(r.artist)+'</span>' : '')
     +(song? ' <span class="ameta" style="color:var(--acc)">弾く ›</span>' : '')
@@ -4541,17 +4552,59 @@ function reqPendingFor(name){
 /* v3.52: song requests (type:'song') get their own duplicate guard,
    scoped to song entries so an artist request with the same name never
    blocks a song, or the reverse. Title match is trimmed +
-   case-insensitive, same as reqPendingFor. */
-function reqSongPendingFor(title){
+   case-insensitive, same as reqPendingFor.
+   v3.160: an optional artist scopes the guard the same way the
+   registered-song lookup is scoped (findPlaySongFor below) — a
+   pending request for one artist's song no longer marks another
+   artist's same-title track as requested. A request that carries
+   no artist (the free-form song request with the field left blank)
+   claims no artist, so it still matches any artist's same-title
+   track; a caller that passes no artist keeps the title-only rule. */
+function reqSongPendingFor(title, artistName){
   const k=String(title||'').trim().toLowerCase(); if(!k) return null;
-  return reqCache.find(r=>r && r.type==='song' && String(r.name||'').trim().toLowerCase()===k && (r.status==='pending' || r.status==='working' || !r.status)) || null;
+  return reqCache.find(r=>r && r.type==='song' && String(r.name||'').trim().toLowerCase()===k
+    && (!artistName || !r.artist || sameArtistName(r.artist, artistName))
+    && (r.status==='pending' || r.status==='working' || !r.status)) || null;
 }
-/* A registered song (built-in or delivered into data.songs) by title —
-   used by the song-request form (already-have-it check), the request
-   history and the bell cards (tap to open once delivered). */
+/* A registered song (built-in or delivered into data.songs) by title
+   alone — the fallback for lookups that carry no artist. Wherever
+   an artist IS known, the scoped findPlaySongFor below is the rule:
+   a title is not an identity. */
 function findPlaySongByTitle(title){
   const k=String(title||'').trim().toLowerCase(); if(!k) return null;
   return allPlaySongs().find(s=>String(s.title||'').trim().toLowerCase()===k) || null;
+}
+/* v3.160: artist identity for name matching — the exact string
+   first (trimmed, case-insensitive), then the app's own name
+   resolution (findArtistIdByAnyName: name / name_latin /
+   name_kana / ALIASES), so the same person written in another
+   form still counts as the same artist, and two different
+   artists never merge. */
+function sameArtistName(a, b){
+  const ka=String(a||'').trim().toLowerCase(), kb=String(b||'').trim().toLowerCase();
+  if(!ka || !kb) return false;
+  if(ka===kb) return true;
+  const ia=findArtistIdByAnyName(a), ib=findArtistIdByAnyName(b);
+  return !!(ia && ib && ia===ib);
+}
+/* v3.160: the registered-song lookup for ONE artist's surface.
+   Title alone stamped the wrong song onto an album: betcover!!
+   and 星野源 both carry a 「ばらばら」, and the title-only lookup
+   put betcover's 登録済み mark, BPM and key on 星野源's 『ばかのうた』.
+   Here the title must match AND the song's artist must be the
+   given artist (sameArtistName). No artist given, no claim. */
+function findPlaySongFor(title, artistName){
+  const k=String(title||'').trim().toLowerCase(); if(!k || !artistName) return null;
+  return allPlaySongs().find(s=>String(s.title||'').trim().toLowerCase()===k && sameArtistName(s.artist, artistName)) || null;
+}
+/* v3.160: a request's delivered song, resolved through the
+   request's own artist when it carries one (the track-list
+   requests always do), title-only when it carries none — so a
+   history / bell card tap opens the song that was actually
+   delivered for that request, never a same-title stranger. */
+function reqSongOf(r){
+  if(!r || r.type!=='song') return null;
+  return r.artist? findPlaySongFor(r.name||'', r.artist) : findPlaySongByTitle(r.name||'');
 }
 function reqOpenSong(id){ if(curView!=='play') go('play'); openPlaySong(id); }
 /* v3.66: a Pitchfork + RYM feed, read-only via the same relay
@@ -4869,6 +4922,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.160','2026-12-02','同名の曲の取り違えを直した：別のアーティストのアルバムで、同名の曲が「登録済み」になってしまうのを直した。そのアルバムのアーティスト本人の曲だけが登録済みになり、速さとキーの表示も本人のものだけが出る。リクエスト済みの印も同じく本人の分だけに出る\n登録済みの印をチェック印に変えた：収録曲リストの「登録済み」という文字の印をやめて、緑のチェック印だけの表示にした'],
  ['3.159','2026-12-02','情報源に Gorilla vs. Bear が加わった：おすすめのフィードの情報源が、Pitchfork と RYM に Gorilla vs. Bear を加えた3つになった。Gorilla vs. Bear の年間リストなどから届いたアルバムには、その印のチップと「Gorilla vs. Bearで読む」ボタンが付き、元の記事へそのまま飛べる'],
  ['3.158','2026-12-01','大きさ切替を図鑑と同じ形に統一：アルバムと写真の大きさ切替が、今までの丸いボタンの並びから、図鑑トップと同じ「1本のバーがマスに区切られ、選んでいるマスに金の下線が付く」形になった。図鑑や曲リストの切替も図鑑トップと寸分違わない形に揃えた。大きさの段階（5段階）と、選んだ大きさを覚えている仕組みは今までどおり'],
  ['3.157','2026-12-01','秒数スクロールを行ごとに留まる動きに変えた：今までは行と行の間もずっと流れ続けていたので、歌詞の時刻が来た時にはもうその行が上へ流れてしまっていた。今は、各行がその時刻に画面の一番上へ来て、次の行の時刻までそこで止まる。次の行へは、その時刻にちょうど着くよう少し前から滑らかに移る。例えば『世界は広いよ』では、イントロのコードが最初の歌詞の入る0:28までずっと一番上に留まる'],
@@ -5126,7 +5180,7 @@ function ntCardHtml(r){
      song is delivered and registered, the card opens it instead. */
   const isSong=r.type==='song';
   const aid=isSong? null : findArtistIdByAnyName(r.name||'');
-  const song=(isSong && !dec)? findPlaySongByTitle(r.name||'') : null;
+  const song=(isSong && !dec)? reqSongOf(r) : null;
   const init=esc(String(r.name||'?').slice(0,1));
   let thumb='';
   if(aid){
@@ -12938,9 +12992,13 @@ async function sendSongRequest(){
   const artist=($('sr-artist').value||'').trim();
   const memo=($('sr-memo').value||'').trim();
   if(!title){ songReqState={phase:'form', msg:'曲名を入れてください', title:title, artist:artist, memo:memo, songId:''}; renderSongRequest(); return; }
-  const existing=findPlaySongByTitle(title);
+  /* v3.160: with an artist named, both checks scope to that
+     artist — another artist's same-title song is neither
+     "already registered" nor "already requested" here. With
+     the field blank, the title-only rule stands as before. */
+  const existing=artist? findPlaySongFor(title, artist) : findPlaySongByTitle(title);
   if(existing){ songReqState={phase:'exists', msg:'', title:title, artist:artist, memo:memo, songId:existing.id}; renderSongRequest(); return; }
-  if(reqSongPendingFor(title)){ songReqState={phase:'pending', msg:'', title:title, artist:artist, memo:memo, songId:''}; renderSongRequest(); return; }
+  if(reqSongPendingFor(title, artist)){ songReqState={phase:'pending', msg:'', title:title, artist:artist, memo:memo, songId:''}; renderSongRequest(); return; }
   songReqState={phase:'sending', msg:'', title:title, artist:artist, memo:memo, songId:''};
   const btn=$('sr-send'); if(btn){ btn.disabled=true; btn.textContent='送信中…'; }
   const r=await submitRequestEntry('song', title, memo, artist? {artist:artist} : null);
