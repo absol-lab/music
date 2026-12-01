@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.143">
+<meta name="app-version" content="3.144">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -1575,7 +1575,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.143';
+const APP_VERSION='3.144';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4699,6 +4699,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.144','2026-12-01','辞書に検索履歴を残すようにした：引いた言葉が検索欄の下に並び、押すとその場で引き直せます'],
  ['3.143','2026-12-01','清志郎の発言集を読めるようにした：インタビューのタブに「本人の言葉」が増え、清志郎の言葉がその場で読めます'],
  ['3.142','2026-12-01','作詞の手引きをアーティスト別のカードにした：カードの頭を押すと、その人の作詞法がカードの中に開きます\n作詞法を追加：松本隆・清志郎・林檎・星野源・米津・あいみょん・Dylan・Fiona の、本人がインタビューなどで語った作り方を加えました'],
  ['3.141','2026-12-01','作詞の下書きが消える問題を修正：入力した歌詞が、一覧に戻ると消えてしまうことがある問題を直しました\n作詞のボタンを上へ移動：「一覧に戻る」と「この下書きを削除」を、タイトルの上に置きました\n辞書タブを追加：弾くタブに「辞書」が増えました。言葉を入力すると意味がその場で出るので、調べながら作詞できます'],
@@ -6515,6 +6516,46 @@ function dictCachePut(word, html){
     storeSet(LS_DICT_CACHE, JSON.stringify(c));
   }catch(e){}
 }
+/* v3.144: the search history — every word a lookup runs for is
+   remembered in its own localStorage key (newest first, one
+   entry per word, capped), listed under the search box so a
+   word can be re-opened with a tap. It lives apart from the
+   result cache on purpose: cache entries may be evicted by
+   the cache cap, but the history stays a history. Like the
+   cache, it never rides the Drive payload. */
+const LS_DICT_HIST='musicStandalone.dicthist.v1';
+const DICT_HIST_MAX=50;
+function dictHistGet(){
+  try{ const h=JSON.parse(storeGet(LS_DICT_HIST)||'[]'); return Array.isArray(h)? h.filter(w=>typeof w==='string' && !!w) : []; }catch(e){ return []; }
+}
+function dictHistAdd(word){
+  const w=String(word||'').trim();
+  if(!w) return;
+  try{
+    const h=dictHistGet().filter(x=>x!==w);
+    h.unshift(w);
+    storeSet(LS_DICT_HIST, JSON.stringify(h.slice(0, DICT_HIST_MAX)));
+  }catch(e){}
+  dictRefreshHist();
+}
+function dictHistClear(){
+  if(!confirm('検索履歴をすべて消しますか？')) return;
+  try{ storeDel(LS_DICT_HIST); }catch(e){}
+  dictRefreshHist();
+}
+function dictHistHtml(){
+  const h=dictHistGet();
+  if(!h.length) return '';
+  return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">'
+    +'<div style="color:var(--sub);font-size:.85em;font-weight:700">検索履歴</div>'
+    +'<button class="btn small" style="flex:none" onclick="dictHistClear()">履歴を消す</button></div>'
+    +'<div style="margin-top:6px">'
+    +h.map(w=>'<div class="card songcard" onclick="dictOpen(\''+escJs(w)+'\')"><div class="atitle">'+esc(w)+'</div></div>').join('')
+    +'</div>';
+}
+function dictRefreshHist(){
+  const el=$('dictHistWrap'); if(el) el.innerHTML=dictHistHtml();
+}
 function dictApiUrl(word){
   return 'https://ja.wiktionary.org/w/api.php?action=query&prop=extracts&explaintext=1&format=json&origin=*&titles='+encodeURIComponent(word);
 }
@@ -6558,6 +6599,7 @@ function dictTabHtml(){
   return '<div class="playform"><label>言葉</label>'
     +'<div style="display:flex;gap:8px;align-items:stretch"><input class="textin" id="dict-word" style="flex:1;min-width:0" value="'+escA(dictState.word||'')+'" placeholder="調べたい言葉" oninput="dictInput(this.value)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();dictSearch();}">'
     +'<button class="btn primary" style="flex:none" onclick="dictSearch()">検索</button></div></div>'
+    +'<div id="dictHistWrap" style="margin-top:14px">'+dictHistHtml()+'</div>'
     +'<div id="dictResult">'+(dictState.html||'')+'</div>';
 }
 function dictSetResult(html){
@@ -6580,6 +6622,7 @@ function dictSearch(){
   const w=String((inp? inp.value : dictState.word)||'').trim();
   dictState.word=w;
   if(!w){ dictSeq++; dictState.loading=false; dictSetResult(''); return; }
+  dictHistAdd(w);
   const cached=dictCacheGet(w);
   if(cached){ dictSeq++; dictState.loading=false; dictSetResult(cached.html); return; }
   const seq=++dictSeq;
