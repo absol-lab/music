@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.139">
+<meta name="app-version" content="3.140">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -1544,7 +1544,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.139';
+const APP_VERSION='3.140';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4610,6 +4610,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.140','2026-12-01','セーハの棒の表示を修正：開放弦のあるコードにセーハの棒が描かれてしまう問題を直しました'],
  ['3.139','2026-12-01','インタビューを図鑑と同じ形式にした：カードを押すとアプリの中で読める形になり、全文があるものは全文が読めます\\nライブ動画もインタビューのタブにまとめた：動画のカードにはサムネイルが付き、サムネイルを押すと動画のページへ、そのほかを押すと内容が開きます'],
  ['3.138','2026-12-01','写真のないメンバーはシルエットに：メンバーの写真がない人は、人のシルエットのイラストで表示するよう統一しました\nライブタブを追加：ライブ動画があるアーティストには「ライブ」タブが付き、動画の一覧から開けます'],
  ['3.137','2026-12-01','U-FRETに譜面がある曲が分かるように：全曲リストで、U-FRETにコード譜がある曲は＋ボタンが金色になります'],
@@ -5422,12 +5423,16 @@ function diagramSVG(chordName, opts){
   for(let i=0;i<6;i++){ const y=rowY(i); s+='<line x1="'+lx+'" y1="'+y+'" x2="'+(lx+fw*5)+'" y2="'+y+'" stroke="'+subStr+'" stroke-width="0.7"/>'; }
   // frets (vertical lines); the leftmost line is the nut
   for(let r=0;r<=5;r++){ const x=lx+r*fw; const w=(r===0&&base===1)?2.2:0.7; s+='<line x1="'+x+'" y1="'+rowY(5)+'" x2="'+x+'" y2="'+rowY(0)+'" stroke="'+ink+'" stroke-width="'+w+'"/>'; }
-  // barre detection: >=3 strings at base fret (and base is min pos) -> vertical bar at that fret
+  // barre detection: the SAME doctrine as fingeringHasBarre — a barre form
+  // rings NO open string, and the lowest fret is held across either 3+
+  // strings or both edge strings of an A shape. A shared lowest fret WITH
+  // open strings (e.g. Bm7 x20202) is fingertips, not a barre: drawing the
+  // bar there put the stick over the open-string circles.
   let barMn=-1, barIdx=[], barYb=0;
-  if(pos.length){
+  if(pos.length && fingeringHasBarre(frets)){
     const mn=Math.min.apply(null,pos);
     const barreIdx=[]; frets.forEach((f,i)=>{ if(f===mn) barreIdx.push(i); });
-    if(barreIdx.length>=3 && mn>=base && mn<base+5){
+    if(mn>=base && mn<base+5){
       const x=colX(mn);
       const ys=barreIdx.map(rowY); const ya=Math.min.apply(null,ys), yb=Math.max.apply(null,ys);
       /* v3.54: the bar is 3.6 wide (was 6) — at 6 it nearly spanned the
