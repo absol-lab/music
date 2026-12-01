@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.151">
+<meta name="app-version" content="3.152">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -952,6 +952,12 @@ h3.subhead:first-child{ margin-top:8px; }
 .scrollbadge{ position:fixed; right:22px; bottom:calc(env(safe-area-inset-bottom, 0px) + 74px); z-index:26; pointer-events:none; transition:opacity .2s; }
 .scrollbadge span{ background:rgba(38,32,25,.88); color:var(--acc); font-size:.72em; padding:5px 11px; border-radius:999px; letter-spacing:.04em; }
 .scrollbadge.off{ opacity:0; }
+/* v3.152: the current line while the time-based scroll runs */
+.lyr-line.timenow, .bar-row.timenow{ background:rgba(216,162,74,.10); box-shadow:inset 3px 0 0 var(--acc); border-radius:6px; }
+/* v3.152: per-line time inputs in the song editor */
+.ltrow{ display:flex; align-items:center; gap:10px; padding:5px 0; border-bottom:1px solid rgba(236,229,216,.06); }
+.ltlab{ flex:1; min-width:0; font-size:.86em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ltin{ width:84px; flex:none; text-align:center; }
 /* song settings row lives at the top of the white sheet (v3.9) */
 .sheetctl{ background:#2a241d; border:1px solid var(--line); border-radius:12px; padding:5px 8px; margin:0 0 6px; min-height:44px; box-sizing:border-box; align-items:center; touch-action:pan-y; flex-wrap:wrap; }
 .sheetctl .pstep, .sheetctl .ppill{ flex:none; }
@@ -1636,7 +1642,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.151';
+const APP_VERSION='3.152';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -1837,7 +1843,13 @@ function mergeData(a,b){
     // start from the loser and overlay the winner, so a field only the loser
     // carries — amlink today, anything tomorrow — is never silently wiped by
     // the merge. The winner still wins every field it actually has.
-    out.songs[id]=Object.assign({}, lose, win);
+    const mergedSong=Object.assign({}, lose, win);
+    /* v3.152: the same explicit acceptance for lineTimes (the
+       per-line seconds the time-based scroll runs on) — named
+       here like the fields above, so a stale winning copy can
+       never silently drop it. */
+    if(!mergedSong.lineTimes && lose.lineTimes) mergedSong.lineTimes=lose.lineTimes;
+    out.songs[id]=mergedSong;
   });
   /* v3.112: lyrics drafts merge exactly like songs — the newer
      u wins, overlaid on the loser so a field only one side
@@ -1875,6 +1887,11 @@ function mergeData(a,b){
     const merged=Object.assign({}, lose, win);
     // keep lyrics payloads from the loser if the winner lacks them (a stale local meta must not wipe alignedBody/lyrics)
     if(!merged.alignedBody && lose.alignedBody) merged.alignedBody=lose.alignedBody;
+    /* v3.152: lineTimes (per-line seconds for the time-based
+       scroll) is an accepted songMeta field, named here like
+       alignedBody above so a stale winning copy can never
+       silently drop it. */
+    if(!merged.lineTimes && lose.lineTimes) merged.lineTimes=lose.lineTimes;
     if(!merged.body && lose.body) merged.body=lose.body;
     if(!merged.lyrics && lose.lyrics) merged.lyrics=lose.lyrics;
     if(!merged.amlink && lose.amlink) merged.amlink=lose.amlink;
@@ -4777,6 +4794,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.152','2026-12-01','秒数に合わせる自動スクロールの試作：曲の各行に「曲の頭から何分何秒の行か」を持たせて、再生するとその時刻どおりに譜面が流れ、今の行が光るようにした。行と行の間は時刻の割合で滑らかに進み、時刻の入っていない行は前後の行から自動で割り振る。まず『世界は広いよ』で試せる（実測した時刻入り）\\n曲の編集画面に、行ごとの時刻を入れる欄を追加した'],
  ['3.151','2026-12-01','ギターの音を自然にした：弦の鳴る間隔や強さ、音色に少しだけばらつきを持たせて、打ち込みっぽさを消した\n作曲の進行にループ再生を追加：セクションも全部も、繰り返しマークのボタンで止めるまで何度も聞ける。「型から始める」の進行も、その場で聞いてループできるようになった\n逆引きと指板入力のループも、同じ繰り返しマークのボタンに統一した'],
  ['3.150','2026-12-01','辞書で漢字の言葉に読み仮名を併記：履歴・検索結果・言葉のフォルダに「言葉（よみ）」の形で表示します。あわせて、定義が出なくなる不具合の修正と、作詞の歌詞欄を画面の下まで伸ばし、作詞の手引きを図鑑トップと同じカード形式に作り替えました'],
  ['3.149','2026-12-01','修練に「魂」のタブを追加：技術の先にある心構えと、音楽家たちの言葉'],
@@ -6197,6 +6215,189 @@ function scrollPlanSpeedAt(pos){
   while(lo<=hi){ const mid=(lo+hi)>>1; if(plan[mid].top<=pos){ idx=mid; lo=mid+1; } else hi=mid-1; }
   const r=plan[idx];
   return (r.pitch/r.dur)*((playState.speedPct||100)/100);
+}
+/* ================= v3.152: time-based auto scroll =================
+   The user's design (2026-12-01): the song's length is the
+   ruler. Each line of the sheet may carry the second it starts
+   at (lineTimes, parallel to flatPlayLines — the same line
+   order buildScrollPlan walks), and while the scroll runs a
+   clock advances and the sheet follows the clock: between two
+   timed lines the position interpolates by the time ratio, so
+   the sheet glides instead of stepping. Lines without a time
+   are allocated from their timed neighbours (by their share of
+   the vertical distance). A song with lineTimes runs on this
+   clock in preference to both existing modes; a song without
+   them is untouched — default / BPM exactly as before.
+   Where lineTimes live: a data.songs record's own field, or —
+   for a built-in — songMeta (the same home as the key override
+   and alignedBody). BUILTIN_LINE_TIMES below is the prototype
+   fallback for 『世界は広いよ』: the measured timeline
+   (~/workspace/music-labo/timeline-sekai), start_sec_music
+   mapped onto the current alignedBody's flat lines — 36 lines,
+   with nulls on the two lines the on-device split created
+   inside the old line 28 (they are allocated, not measured).
+   Drive's songMeta already carries the same array; it wins
+   over this fallback whenever present. */
+const BUILTIN_LINE_TIMES={
+  'sekai-wa-hiroiyo':[0,19.41,22.94,26.47,33.53,37.06,47.65,58.24,67.06,72.35,81.18,84.71,90,91.76,97.06,102.35,104.12,116.47,120,123.53,127.06,135.88,142.94,155.29,null,null,169.41,180,183.53,188.82,195.88,201.18,236.47,241.76,248.82,255.88]
+};
+function lineTimesOf(song){
+  if(!song) return null;
+  let lt=null;
+  if(song.builtin){
+    const m=(data.songMeta||{})[song.id];
+    if(m && Array.isArray(m.lineTimes)) lt=m.lineTimes;
+    if(!lt && BUILTIN_LINE_TIMES[song.id]) lt=BUILTIN_LINE_TIMES[song.id];
+  } else if(Array.isArray(song.lineTimes)) lt=song.lineTimes;
+  if(!lt) return null;
+  const out=lt.map(v=> (typeof v==='number' && isFinite(v) && v>=0)? v : null);
+  return out.some(v=>v!=null)? out : null;
+}
+/* "1:23" -> 83, "83" -> 83, "" / junk -> null (unset). */
+function parseLineTimeInput(str){
+  const s=String(str==null? '' : str).trim();
+  if(!s) return null;
+  const m=s.match(/^(\d+):([0-5]?\d(?:\.\d+)?)$/);
+  if(m) return Math.round((+m[1])*6000 + (+m[2])*100)/100;
+  if(/^\d+(?:\.\d+)?$/.test(s)) return Math.round((+s)*100)/100;
+  return null;
+}
+/* 83 -> "1:23" (badge / clock displays; floors the fraction). */
+function fmtLineTime(sec){
+  const t=Math.max(0, Math.floor(+sec||0));
+  return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+}
+/* The editor input's value: whole seconds as "1:23", a
+   fractioned time as plain seconds ("19.41") so nothing the
+   data holds is rounded away by a round-trip through the form. */
+function fmtLineTimeVal(sec){
+  const v=+sec||0;
+  return (Math.round(v)===v)? fmtLineTime(v) : String(Math.round(v*100)/100);
+}
+/* Fill every line's time from the timed anchors and build the
+   (time -> scroll position) plan. Pure: lt is parallel to
+   tops (one top per flat line), endPos is the furthest the
+   sheet can scroll. Unset lines between two anchors are
+   allocated by their share of the vertical distance between
+   the anchors' rows; before the first anchor and after the
+   last, the nearest segment's rate extends the line. Anchor
+   times are clamped non-decreasing (a mistyped order must
+   never run the clock backwards). Returns null when no line
+   carries a time. */
+function resolveLineTimes(lt, tops, endPos){
+  const n=Math.min(lt.length, tops.length);
+  if(!n) return null;
+  const P=tops.slice(0, n);
+  for(let i=1;i<n;i++){ if(P[i]<P[i-1]) P[i]=P[i-1]; }
+  const anch=[];
+  for(let i=0;i<n;i++){ const v=lt[i]; if(typeof v==='number' && isFinite(v) && v>=0) anch.push(i); }
+  if(!anch.length) return null;
+  const times=new Array(n).fill(null);
+  const aT={};
+  let last=-Infinity;
+  anch.forEach(i=>{ last=Math.max(last, lt[i]); aT[i]=last; times[i]=last; });
+  for(let k=0;k+1<anch.length;k++){
+    const a=anch[k], b=anch[k+1], ta=aT[a], tb=aT[b];
+    for(let i=a+1;i<b;i++){
+      const span=P[b]-P[a];
+      const f=span>0? Math.min(1, Math.max(0, (P[i]-P[a])/span)) : (i-a)/(b-a);
+      times[i]=ta+(tb-ta)*f;
+    }
+  }
+  const segRate=(i0,i1)=> (aT[i1]>aT[i0] && P[i1]>P[i0])? (P[i1]-P[i0])/(aT[i1]-aT[i0]) : 0;
+  const a0=anch[0], aL=anch[anch.length-1];
+  if(a0>0){
+    const rate=anch.length>1? segRate(a0, anch[1]) : 0;
+    for(let i=0;i<a0;i++) times[i]= rate>0? Math.max(0, aT[a0]-(P[a0]-P[i])/rate) : (P[a0]>0? aT[a0]*P[i]/P[a0] : 0);
+  }
+  const rateL=anch.length>1? segRate(anch[anch.length-2], aL) : 0;
+  for(let i=aL+1;i<n;i++) times[i]= rateL>0? aT[aL]+(P[i]-P[aL])/rateL : aT[aL];
+  for(let i=1;i<n;i++){ if(times[i]<times[i-1]) times[i]=times[i-1]; }
+  const endT= rateL>0? aT[aL]+Math.max(0, endPos-P[aL])/rateL : aT[aL]+10;
+  return { times:times, tops:P, endT:Math.max(endT, times[n-1]), endPos:endPos };
+}
+function buildTimePlan(){
+  const wrap=$('sheetWrap'); if(!wrap) return null;
+  const song=playState.openId? playSongById(playState.openId) : null;
+  const lt=song? lineTimesOf(song) : null;
+  if(!lt) return null;
+  const lines=flatPlayLines(song);
+  const rows=wrap.querySelectorAll('.lyr-line, .bar-row');
+  if(!lines.length || rows.length!==lines.length) return null;
+  const wr=wrap.getBoundingClientRect(), st=wrap.scrollTop;
+  const tops=[];
+  for(let i=0;i<rows.length;i++) tops.push(rows[i].getBoundingClientRect().top - wr.top + st);
+  return resolveLineTimes(lt, tops, Math.max(0, wrap.scrollHeight - wrap.clientHeight));
+}
+let timePlan=null, timePlanSig='';
+function timePlanEnsure(){
+  const wrap=$('sheetWrap'); if(!wrap){ timePlan=null; timePlanSig=''; return null; }
+  const song=playState.openId? playSongById(playState.openId) : null;
+  const lt=song? lineTimesOf(song) : null;
+  if(!lt){ timePlan=null; timePlanSig=''; return null; }
+  let ck=0; for(let i=0;i<lt.length;i++){ if(lt[i]!=null) ck+=(lt[i]+1)*(i+1); }
+  const sig=playState.openId+'|time|'+lt.length+'|'+ck.toFixed(2)+'|'+wrap.scrollHeight+'|'+playState.font+'|'+(playState.chordEdit? 1:0);
+  if(sig!==timePlanSig){ timePlanSig=sig; timePlan=buildTimePlan(); }
+  return timePlan;
+}
+/* The clock: base is the frozen elapsed (pause keeps it),
+   stamp the running segment's rAF-time origin. */
+let timeClock={songId:null, base:0, stamp:null};
+let timeNowIdx=-1;
+function timePosAt(plan, t){
+  const T=plan.times, P=plan.tops, n=T.length;
+  if(!(t>0)) return 0;
+  if(t>=plan.endT) return plan.endPos;
+  if(t<T[0]) return T[0]>0? P[0]*t/T[0] : 0;
+  let lo=0, hi=n-1, idx=0;
+  while(lo<=hi){ const mid=(lo+hi)>>1; if(T[mid]<=t){ idx=mid; lo=mid+1; } else hi=mid-1; }
+  if(idx>=n-1){
+    const span=plan.endT-T[n-1];
+    const f=span>0? (t-T[n-1])/span : 1;
+    return P[n-1]+(plan.endPos-P[n-1])*Math.min(1, Math.max(0, f));
+  }
+  const span=T[idx+1]-T[idx];
+  const f=span>0? (t-T[idx])/span : 0;
+  return P[idx]+(P[idx+1]-P[idx])*f;
+}
+function timeAtPos(plan, pos){
+  const T=plan.times, P=plan.tops, n=T.length;
+  if(!(pos>0)) return 0;
+  if(pos>=plan.endPos) return plan.endT;
+  if(pos<P[0]) return P[0]>0? T[0]*pos/P[0] : 0;
+  let lo=0, hi=n-1, idx=0;
+  while(lo<=hi){ const mid=(lo+hi)>>1; if(P[mid]<=pos){ idx=mid; lo=mid+1; } else hi=mid-1; }
+  if(idx>=n-1){
+    const span=plan.endPos-P[n-1];
+    const f=span>0? (pos-P[n-1])/span : 1;
+    return T[n-1]+(plan.endT-T[n-1])*Math.min(1, Math.max(0, f));
+  }
+  const span=P[idx+1]-P[idx];
+  const f=span>0? (pos-P[idx])/span : 0;
+  return T[idx]+(T[idx+1]-T[idx])*f;
+}
+function timeHlApply(plan, el){
+  const wrap=$('sheetWrap'); if(!wrap) return;
+  const rows=wrap.querySelectorAll('.lyr-line, .bar-row');
+  let idx=0;
+  for(let i=0;i<plan.times.length;i++){ if(plan.times[i]<=el) idx=i; else break; }
+  if(idx===timeNowIdx) return;
+  if(timeNowIdx>=0 && rows[timeNowIdx]) rows[timeNowIdx].classList.remove('timenow');
+  timeNowIdx=idx;
+  if(rows[idx]) rows[idx].classList.add('timenow');
+}
+function timeHlClear(){
+  if(timeNowIdx>=0){
+    const wrap=$('sheetWrap');
+    if(wrap){ const rows=wrap.querySelectorAll('.lyr-line, .bar-row'); if(rows[timeNowIdx]) rows[timeNowIdx].classList.remove('timenow'); }
+  }
+  timeNowIdx=-1;
+}
+function timeBadgeApply(el, endT){
+  const bd=$('scrollBadge'); if(!bd) return;
+  const sp=bd.querySelector('span'); if(!sp) return;
+  const txt='▶ '+fmtLineTime(el)+' / '+fmtLineTime(endT);
+  if(sp.textContent!==txt) sp.textContent=txt;
 }
 let metroTimer=null, metroBeat=0, metroCtx=null, scrollRaf=null, scrollLast=0, scrollPos=null, scrollLastWritten=null;
 /* v3.55: a built-in song's key can be corrected on the device; the
@@ -12220,24 +12421,44 @@ function scrollStep(ts){
   const wrap=$('sheetWrap');
   if(!wrap){ stopScroll(); return; }
   if(scrollPos==null){ scrollPos=wrap.scrollTop; scrollLastWritten=scrollPos; }
+  /* v3.152: a song with lineTimes runs on the time clock, not
+     on a speed. The plan is re-derived per frame (sig-cached),
+     so a layout change mid-scroll re-bases it like the BPM
+     plan's. Songs without lineTimes never see this branch. */
+  const tp=timePlanEnsure();
   if(scrollLastWritten!=null && Math.abs(wrap.scrollTop - scrollLastWritten) > 2){
     /* external movement (finger drag / iOS momentum) wins: adopt the actual position as the new base */
     scrollPos=wrap.scrollTop; scrollLastWritten=scrollPos; scrollLast=ts;
+    if(tp){ timeClock.base=timeAtPos(tp, scrollPos); timeClock.stamp=ts; }
     scrollRaf=requestAnimationFrame(scrollStep);
     return;
   }
   if(scrollLast){
     const dt=Math.min(0.1,(ts-scrollLast)/1000);
-    /* v3.123: with a BPM plan the speed is the current row's
-       own pitch / duration (repeat rows crawl); without one,
-       the uniform effective speed, exactly as before. */
-    let spd=0;
-    if(scrollPlanEnsure()) spd=scrollPlanSpeedAt(scrollPos);
-    if(!(spd>0)) spd=effectiveScrollSpeed();
-    scrollPos += spd*dt;
+    if(tp){
+      if(timeClock.stamp==null) timeClock.stamp=ts;
+      const el=timeClock.base+(ts-timeClock.stamp)/1000;
+      if(el>=tp.endT){
+        scrollPos=tp.endPos; wrap.scrollTop=scrollPos; scrollLastWritten=scrollPos;
+        timeClock.base=0; timeClock.stamp=null;
+        stopScroll();
+        return;
+      }
+      scrollPos=timePosAt(tp, el);
+      timeHlApply(tp, el);
+      timeBadgeApply(el, tp.endT);
+    } else {
+      /* v3.123: with a BPM plan the speed is the current row's
+         own pitch / duration (repeat rows crawl); without one,
+         the uniform effective speed, exactly as before. */
+      let spd=0;
+      if(scrollPlanEnsure()) spd=scrollPlanSpeedAt(scrollPos);
+      if(!(spd>0)) spd=effectiveScrollSpeed();
+      scrollPos += spd*dt;
+    }
   }
   scrollLast=ts;
-  if(playState.loopSec>=0){
+  if(playState.loopSec>=0 && !tp){
     const secEl=$('psec-'+playState.loopSec);
     if(secEl){
       const wr=wrap.getBoundingClientRect(), r=secEl.getBoundingClientRect();
@@ -12261,8 +12482,38 @@ function scrollStep(ts){
   if(scrollPos + wrap.clientHeight >= wrap.scrollHeight - 4){ stopScroll(); return; }
   scrollRaf=requestAnimationFrame(scrollStep);
 }
-function startScroll(){ if(playState.scrolling) return; playState.scrolling=true; scrollLast=0; const wrap=$('sheetWrap'); scrollPos=wrap? wrap.scrollTop : 0; scrollLastWritten=scrollPos; scrollPlanEnsure(); scrollRaf=requestAnimationFrame(scrollStep); const bd=$('scrollBadge'); if(bd) bd.classList.remove('off'); }
-function stopScroll(){ playState.scrolling=false; scrollPos=null; scrollLastWritten=null; if(scrollRaf) cancelAnimationFrame(scrollRaf); scrollRaf=null; const bd=$('scrollBadge'); if(bd) bd.classList.add('off'); }
+function startScroll(){
+  if(playState.scrolling) return;
+  playState.scrolling=true; scrollLast=0;
+  const wrap=$('sheetWrap');
+  scrollPos=wrap? wrap.scrollTop : 0; scrollLastWritten=scrollPos;
+  scrollPlanEnsure();
+  /* v3.152: on a lineTimes song the scroll starts (or resumes)
+     at the clock's position — a paused clock keeps its place,
+     a different song starts from the top. */
+  const tp=timePlanEnsure();
+  if(tp){
+    if(timeClock.songId!==playState.openId){ timeClock.songId=playState.openId; timeClock.base=0; }
+    timeClock.stamp=null;
+    scrollPos=timePosAt(tp, timeClock.base);
+    if(wrap){ wrap.scrollTop=scrollPos; scrollLastWritten=scrollPos; }
+    timeHlApply(tp, timeClock.base);
+    timeBadgeApply(timeClock.base, tp.endT);
+  }
+  scrollRaf=requestAnimationFrame(scrollStep);
+  const bd=$('scrollBadge'); if(bd) bd.classList.remove('off');
+}
+function stopScroll(){
+  /* v3.152: pausing freezes the time clock where it stands —
+     the next startScroll resumes from the same second. */
+  if(timeClock.stamp!=null){ timeClock.base+=(performance.now()-timeClock.stamp)/1000; timeClock.stamp=null; }
+  timeHlClear();
+  const bd0=$('scrollBadge');
+  if(bd0){ const sp0=bd0.querySelector('span'); if(sp0 && sp0.textContent!=='▶ 自動スクロール中') sp0.textContent='▶ 自動スクロール中'; }
+  playState.scrolling=false; scrollPos=null; scrollLastWritten=null;
+  if(scrollRaf) cancelAnimationFrame(scrollRaf); scrollRaf=null;
+  const bd=$('scrollBadge'); if(bd) bd.classList.add('off');
+}
 function toggleScroll(){ if(playState.scrolling) stopScroll(); else startScroll(); }
 function stopPlayFx(){ try{ stopMetro(); }catch(e){} try{ stopScroll(); }catch(e){} try{ stopDrillAuto(); }catch(e){} try{ compStop(); }catch(e){} try{ flowStop(); }catch(e){} try{ unlockSongOverlay(); }catch(e){} }
 /* editor */
@@ -12385,10 +12636,58 @@ function renderSongEditor(){
     +'<label>コード譜（本文）</label><textarea id="pe-body" style="min-height:180px" oninput="peRefreshSecCopyBtn()" placeholder="#サビ&#10;[E]ゆめの[F#]つづき を…&#10;&#10;小節だけの行も書けます：&#10;E | F# | B | B&#10;&#10;見出しは #サビ のように # で始めます。歌詞の行は [E] のようにコードを [] で挟むと、その位置の真上に図が出ます。繰り返しは行末に「 ×2」と書くと畳めます（小節だけなら E | F# ×2 | B のように小節の後ろへ）。">'+esc(initBody)+'</textarea>'
     +'<div style="margin-top:8px"><button type="button" class="btn small" id="pe-seccopy-btn" onclick="peToggleSecCopy()"'+(peBodySections(initBody).length? '' : ' disabled')+'>セクションをコピー</button></div>'
     +'<div class="chiprow" id="pe-seccopy-list" style="display:none"></div>'
+    +peLineTimeRowsHtml(s, initBody)
     +'<label>弾き方メモ</label><textarea id="pe-memo" placeholder="ストロークなど">'+esc(s? (s.strum||s.memo||'') : '')+'</textarea>'
     +'<div class="btnrow"><button class="btn primary" onclick="playSaveSong()">保存</button><button class="btn" onclick="backToPlayList()">キャンセル</button></div>'
     +'</div>';
   el.innerHTML=h;
+}
+/* v3.152: the editor's per-line time fields. The list walks
+   the flat lines of the body the editor opened with (the same
+   order lineTimes is parallel to); each row carries one input,
+   prefilled from the song's stored times. Lines left blank
+   stay unset and are allocated from their neighbours when the
+   time scroll runs. */
+function peFlatLinesOf(body){ return flatPlayLines({builtin:false, body:body||''}); }
+function peLineLabel(ln){
+  if(!ln) return '';
+  if(ln.type==='bar') return (ln.raw||'').trim() || '（小節）';
+  const tx=(ln.segs||[]).map(sg=>sg.text||'').join('').trim();
+  if(tx) return tx;
+  const ch=(ln.segs||[]).filter(sg=>sg.chord).map(sg=>sg.chord).join(' ');
+  return ch || '（コードのみ）';
+}
+function peLineTimeRowsHtml(s, body){
+  if(!s) return '';
+  const flat=peFlatLinesOf(body);
+  if(!flat.length) return '';
+  const lt=lineTimesOf(s)||[];
+  let h='<label>行の時刻（任意）</label><div class="ltlist">';
+  flat.forEach((f, i)=>{
+    const v=(lt[i]!=null)? fmtLineTimeVal(lt[i]) : '';
+    h+='<div class="ltrow"><span class="ltlab">'+(i+1)+'. '+esc(peLineLabel(f.ln))+'</span>'
+      +'<input class="textin ltin" id="pe-lt-'+i+'" value="'+escA(v)+'" placeholder="0:00" inputmode="numeric"></div>';
+  });
+  h+='</div><div class="note">曲の頭から何分何秒の行かを「1:23」の形で入れます。空欄の行は、前後の行から自動で割り振ります。</div>';
+  return h;
+}
+/* Read the time fields back against the flat lines of the
+   body being saved. Returns undefined when the fields were
+   never rendered (leave the stored times untouched), null
+   when every field is blank (clear), else the array with
+   trailing blanks trimmed. */
+function peCollectLineTimes(body){
+  if(!$('pe-lt-0')) return undefined;
+  const flat=peFlatLinesOf(body);
+  const out=[]; let any=false;
+  for(let i=0;i<flat.length;i++){
+    const inp=$('pe-lt-'+i);
+    const v=inp? parseLineTimeInput(inp.value) : null;
+    out.push(v); if(v!=null) any=true;
+  }
+  if(!any) return null;
+  while(out.length && out[out.length-1]==null) out.pop();
+  return out;
 }
 function playSaveSong(){
   const title=($('pe-title').value||'').trim(); if(!title){ alert('タイトルを入れてください'); return; }
@@ -12409,6 +12708,19 @@ function playSaveSong(){
   const kShift=keyRootShift(existing? existing.key : (_es? _es.key : ''), key);
   const saveBody=kShift? transposeBodyText(body, kShift) : body;
   data.songs[id]=Object.assign({}, existing||{}, {title:title, artist:artist, bpm:bpm, key:key, capo:capo, body:saveBody, memo:memo, strum:memo, u:Date.now(), del:false});
+  /* v3.152: the per-line times ride the same save — onto the
+     song record, and for a built-in also into songMeta (the
+     home its key override and alignedBody already use). */
+  const ltArr=peCollectLineTimes(saveBody);
+  if(ltArr!==undefined){
+    if(ltArr) data.songs[id].lineTimes=ltArr; else delete data.songs[id].lineTimes;
+    if(_es && _es.builtin){
+      const nm=Object.assign({}, (data.songMeta||{})[editId]||{});
+      if(ltArr) nm.lineTimes=ltArr; else delete nm.lineTimes;
+      nm.u=Date.now();
+      data.songMeta[editId]=nm;
+    }
+  }
   saveLocal();
   playState.editingId=null;
   openPlaySong(id);
