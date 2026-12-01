@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.150">
+<meta name="app-version" content="3.151">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -536,6 +536,9 @@ select.textin{ appearance:none; }
 .sec-bar-name{ color:#ece5d8; font-weight:800; font-size:.88em; letter-spacing:.06em; }
 .loopbtn{ appearance:none; border:1px solid #574c3a; background:#1e1a17; color:#a99e8c; border-radius:999px; padding:6px 13px; font-size:.75em; min-height:32px; cursor:pointer; font-weight:700; flex:none; }
 .loopbtn.on{ background:#d8a24a; border-color:#d8a24a; color:#1c1508; }
+/* v3.151: the loop toggle is a repeat-mark icon button everywhere
+   (作曲 / 型 / 逆引き / 指板入力) — state rides the .btn.on colours. */
+.repbtn svg{ display:block; margin:0 auto; }
 .sec-bar-btns{ display:flex; align-items:center; gap:6px; flex:none; }
 .seccopybtn{ appearance:none; border:1px solid #574c3a; background:#1e1a17; color:#d8a24a; border-radius:999px; padding:6px 13px; font-size:.75em; min-height:32px; cursor:pointer; font-weight:700; flex:none; }
 .speedchip.on{ background:#d8a24a; color:#1c1508; border-color:#d8a24a; }
@@ -1633,7 +1636,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.150';
+const APP_VERSION='3.151';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4774,6 +4777,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.151','2026-12-01','ギターの音を自然にした：弦の鳴る間隔や強さ、音色に少しだけばらつきを持たせて、打ち込みっぽさを消した\n作曲の進行にループ再生を追加：セクションも全部も、繰り返しマークのボタンで止めるまで何度も聞ける。「型から始める」の進行も、その場で聞いてループできるようになった\n逆引きと指板入力のループも、同じ繰り返しマークのボタンに統一した'],
  ['3.150','2026-12-01','辞書で漢字の言葉に読み仮名を併記：履歴・検索結果・言葉のフォルダに「言葉（よみ）」の形で表示します。あわせて、定義が出なくなる不具合の修正と、作詞の歌詞欄を画面の下まで伸ばし、作詞の手引きを図鑑トップと同じカード形式に作り替えました'],
  ['3.149','2026-12-01','修練に「魂」のタブを追加：技術の先にある心構えと、音楽家たちの言葉'],
  ['3.148','2026-12-01','修練を完全版にした：段階ごとのロードマップと卒業の目安を追加し、項目ごとに目安と無料リソースへのリンクが付きました'],
@@ -6473,6 +6477,7 @@ function playTabsHtml(){
 function playSetTab(t){
   if(t===playTab) return;
   compStop();
+  flowStop();
   playTab=t;
   renderPlay();
   viewScrollTo(0);
@@ -7356,13 +7361,15 @@ function composeTabHtml(){
     const on=(si===composeState.cur);
     h+='<div class="compsec'+(on?' on':'')+'"><div class="compsec-head"><button class="tagchip'+(on?' on':'')+'" onclick="composeSetCur('+si+')">'+esc(s.name)+'</button>'
       +'<button class="btn small" id="compSecBtn'+si+'" onclick="compPlaySection('+si+')">▶ このセクション</button>'
+      +'<button class="btn small repbtn comploopbtn'+(compLoop?' on':'')+'" onclick="compToggleLoop()" aria-label="ループ">'+REPEAT_SVG+'</button>'
       +(composeState.sections.length>1? '<button class="btn small" onclick="composeDelSection('+si+')">削除</button>':'')
       +'</div><div class="compchips">'
       +(s.chords.length? s.chords.map((nm,ci)=>'<span class="compchip" id="compChip'+si+'-'+ci+'"><span onclick="composeHear(\''+nm+'\')">'+esc(nm)+'</span><button class="compx" onclick="composeDelChord('+si+','+ci+')" aria-label="削除">×</button></span>').join('') : '<span class="note">まだコードがありません</span>')
       +'</div></div>';
   });
   h+='<div class="chiprow" style="margin-bottom:12px">'+COMPOSE_SEC_PRESETS.map(n=>'<button class="tagchip" onclick="composeAddSection(\''+n+'\')">＋ '+n+'</button>').join('')+'</div>';
-  h+='<div class="btnrow"><button class="btn primary" id="compPlayAllBtn" onclick="compPlayAll()">▶ 全部聞く</button></div>';
+  h+='<div class="btnrow"><button class="btn primary" id="compPlayAllBtn" onclick="compPlayAll()">▶ 全部聞く</button>'
+    +'<button class="btn repbtn comploopbtn'+(compLoop?' on':'')+'" onclick="compToggleLoop()" aria-label="ループ">'+REPEAT_SVG+'</button></div>';
   /* start from a type: the 12 PROG_FLOWS, each shown with the
      diatonic row's own cells (v3.113: the v3.110 form — the
      standard horizontal diagram, the chord name + degree under
@@ -7376,7 +7383,9 @@ function composeTabHtml(){
     +PROG_FLOWS.map((f,fi)=>{
       const degs=String(f.deg||'').split('→').map(s=>s.trim());
       return '<div class="gtype"><div class="gtype-t"><span class="gtype-name">'+esc(f.name)+'<span class="gdeg">'+esc(f.deg)+'</span></span>'
-      +'<button class="btn small guse" onclick="composeApplyFlow('+fi+')">使う</button></div><div class="gflow">'
+      +'<span style="display:inline-flex;gap:6px;align-items:center"><button class="btn small" id="flowPlayBtn'+fi+'" onclick="flowTogglePlay('+fi+')">▶ 聞く</button>'
+      +'<button class="btn small repbtn flowloopbtn'+(flowLoopOn[fi]?' on':'')+'" data-fi="'+fi+'" onclick="flowToggleLoop('+fi+')" aria-label="ループ">'+REPEAT_SVG+'</button>'
+      +'<button class="btn small guse" onclick="composeApplyFlow('+fi+')">使う</button></span></div><div class="gflow">'
       +f.chords.map((c,ci)=>{
         const fr=getFingering(c, false);
         const okF=Array.isArray(fr) && fr.length===6;
@@ -7478,6 +7487,12 @@ function composeSaveSong(){
    the same clock. Stopping stops only the scheduling — struck
    voices ring out, per the app-wide invariant. */
 let compPlay=null, compHlQ=[], compHlRaf=0;
+/* v3.151: compLoop — the repeat-mark toggle's state for this
+   player (section and all share it). A mode, not a play
+   button, by the boards' doctrine: armed, it makes the
+   running (or next) playback wrap at its end and repeat
+   until stopped; the state survives stops, like fbPbState. */
+let compLoop=false;
 function compSeqBuild(scope){
   const seq=[];
   const push=(s, si)=>{ s.chords.forEach((nm,ci)=>seq.push({name:nm, si:si, ci:ci})); };
@@ -7489,6 +7504,7 @@ function compPlayAll(){ if(compPlay && compPlay.scope==='all'){ compStop(); retu
 function compPlaySection(si){ if(compPlay && compPlay.scope===si){ compStop(); return; } compPlayStart(si); }
 function compPlayStart(scope){
   compStop();
+  flowStop();
   const seq=compSeqBuild(scope);
   if(!seq.length) return;
   if(!chartEnsure()) return;
@@ -7502,7 +7518,14 @@ function compTick(){
   if(!chartAC){ compPlay=null; compBtnSync(); return; }
   const ahead=chartAC.currentTime+0.16, dur=4*60/compPlay.bpm;
   while(compPlay.nextT<ahead){
-    if(compPlay.step>=compPlay.seq.length){ const endT=compPlay.nextT; compPlay=null; compHlPush(-1,-1,endT); compBtnSync(); return; }
+    if(compPlay.step>=compPlay.seq.length){
+      /* v3.151: with the loop toggle on, the sequence wraps —
+         nextT already sits one bar past the last chord, so the
+         head lands exactly on the next bar line and the chip
+         highlight simply starts over. Off: end as before. */
+      if(compLoop && compPlay.seq.length){ compPlay.step=0; }
+      else { const endT=compPlay.nextT; compPlay=null; compHlPush(-1,-1,endT); compBtnSync(); return; }
+    }
     const it=compPlay.seq[compPlay.step];
     progStrumAt(it.name, compPlay.nextT);
     compHlPush(it.si, it.ci, compPlay.nextT);
@@ -7548,6 +7571,58 @@ function compBtnSync(){
   const b=document.getElementById('compPlayAllBtn');
   if(b) b.textContent=(compPlay && compPlay.scope==='all')? '■ 止める' : '▶ 全部聞く';
   composeState.sections.forEach((s, si)=>{ const sb=document.getElementById('compSecBtn'+si); if(sb) sb.textContent=(compPlay && compPlay.scope===si)? '■ 止める' : '▶ このセクション'; });
+  document.querySelectorAll('.comploopbtn').forEach(x=>{ x.classList.toggle('on', compLoop); });
+}
+function compToggleLoop(){ compLoop=!compLoop; compBtnSync(); }
+/* v3.151: the 型 cards can be HEARD, not only applied — ▶ 聞く
+   runs the flow's chords as shown on the card, one per bar at
+   the builder's BPM through the shared prog strum, and the
+   repeat-mark toggle beside it loops the run. The scheduler
+   is compTick's twin (audio-clock lookahead, chips have no
+   highlight to keep in step). Starting a flow stops the
+   compose player and the board schedulers, and compPlayStart
+   stops a flow in turn; leaving the tab stops it via
+   stopPlayFx / playSetTab, so a loop never survives its page. */
+let flowPlay=null, flowLoopOn={};
+function flowToggleLoop(fi){ flowLoopOn[fi]=!flowLoopOn[fi]; flowBtnSync(); }
+function flowTogglePlay(fi){ if(flowPlay && flowPlay.fi===fi){ flowStop(); return; } flowPlayStart(fi); }
+function flowPlayStart(fi){
+  const f=PROG_FLOWS[fi]; if(!f || !f.chords.length) return;
+  compStop();
+  flowStop();
+  if(typeof fbStopPlayback==='function') fbStopPlayback();
+  if(!chartEnsure()) return;
+  flowPlay={fi:fi, step:0, nextT:chartAC.currentTime+0.06, timer:null, bpm:Math.max(40, Math.min(240, +composeState.bpm||120))};
+  flowBtnSync();
+  flowTick();
+}
+function flowTick(){
+  if(!flowPlay) return;
+  flowPlay.timer=null;
+  if(!chartAC){ flowPlay=null; flowBtnSync(); return; }
+  const f=PROG_FLOWS[flowPlay.fi], ahead=chartAC.currentTime+0.16, dur=4*60/flowPlay.bpm;
+  while(flowPlay.nextT<ahead){
+    if(flowPlay.step>=f.chords.length){
+      if(flowLoopOn[flowPlay.fi]){ flowPlay.step=0; }
+      else { flowPlay=null; flowBtnSync(); return; }
+    }
+    progStrumAt(f.chords[flowPlay.step], flowPlay.nextT);
+    flowPlay.nextT+=dur; flowPlay.step++;
+  }
+  flowPlay.timer=setTimeout(flowTick, 55);
+}
+function flowStop(){
+  if(!flowPlay) return;
+  if(flowPlay.timer) clearTimeout(flowPlay.timer);
+  flowPlay=null;
+  flowBtnSync();
+}
+function flowBtnSync(){
+  PROG_FLOWS.forEach((f,fi)=>{
+    const b=document.getElementById('flowPlayBtn'+fi);
+    if(b) b.textContent=(flowPlay && flowPlay.fi===fi)? '■ 止める' : '▶ 聞く';
+  });
+  document.querySelectorAll('.flowloopbtn').forEach(x=>{ x.classList.toggle('on', !!flowLoopOn[+x.dataset.fi]); });
 }
 /* ================= コード page (v3.57) =================
    The chord tools that used to be four separate pages / entries (コード表,
@@ -7693,7 +7768,7 @@ function revPanelHTML(){
   /* v3.97: the reverse board gets the editor board's full play
      row — it was silent before; by the user's direction it plays
      now, loop toggle included, same rules on both boards. */
-  h+='<div class="fbplayrow"><div class="fbpgrid"><div class="fbpgrp"><button class="btn small" onclick="fbPlayAll(\'rc\')">全弦</button><select class="arpsel" id="rcStrumSel" onchange="fbStrumSelect(\'rc\', this.value)" aria-label="ストラムのパターン">'+fbStrumOptions('rc')+'</select></div><div class="fbpgrp"><button class="btn small" onclick="fbPlayArp(\'rc\')">アルペジオ</button><select class="arpsel" id="rcArpSel" onchange="fbArpSelect(\'rc\', this.value)" aria-label="アルペジオのパターン">'+FB_ARP_PATTERNS.map(p=>'<option value="'+esc(p.name)+'"'+(p.name===fbPbState.rc.pat? ' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select></div><button class="btn small" onclick="fbPlayOrder(\'rc\')">順番</button><div class="fbpgrp"><button class="btn small grow'+(fbPbState.rc.loop? ' on':'')+'" id="rcLoopBtn" onclick="fbToggleLoop(\'rc\')">ループ</button><button class="btn small grow" onclick="fbClear(\'rc\')">クリア</button></div></div></div>';
+  h+='<div class="fbplayrow"><div class="fbpgrid"><div class="fbpgrp"><button class="btn small" onclick="fbPlayAll(\'rc\')">全弦</button><select class="arpsel" id="rcStrumSel" onchange="fbStrumSelect(\'rc\', this.value)" aria-label="ストラムのパターン">'+fbStrumOptions('rc')+'</select></div><div class="fbpgrp"><button class="btn small" onclick="fbPlayArp(\'rc\')">アルペジオ</button><select class="arpsel" id="rcArpSel" onchange="fbArpSelect(\'rc\', this.value)" aria-label="アルペジオのパターン">'+FB_ARP_PATTERNS.map(p=>'<option value="'+esc(p.name)+'"'+(p.name===fbPbState.rc.pat? ' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select></div><button class="btn small" onclick="fbPlayOrder(\'rc\')">順番</button><div class="fbpgrp"><button class="btn small grow repbtn'+(fbPbState.rc.loop? ' on':'')+'" id="rcLoopBtn" onclick="fbToggleLoop(\'rc\')" aria-label="ループ">'+REPEAT_SVG+'</button><button class="btn small grow" onclick="fbClear(\'rc\')">クリア</button></div></div></div>';
   /* v3.119: the feel settings (swing / layback) live here now,
      directly under the play row they shape. */
   h+=feelPanelHTML();
@@ -7734,7 +7809,12 @@ function progChordMidis(name){
   return out;
 }
 function progStrumAt(name, t){
-  progChordMidis(name).forEach((m,k)=>{ try{ chartPluck(m, t+k*0.015, null); }catch(e){} });
+  /* v3.151: the chord change itself lands ±8ms off the bar line
+     and the strings of the sweep are uneven by ±3ms a string —
+     a progression placed by a hand, not snapped to a grid.
+     (chartPluck adds its own smaller wobble on top.) */
+  const t0=t+(Math.random()*2-1)*0.008;
+  progChordMidis(name).forEach((m,k)=>{ try{ chartPluck(m, t0+k*0.015+(k? (Math.random()*2-1)*0.003 : 0), null); }catch(e){} });
 }
 function howtoPanelHTML(){
   let h='';
@@ -8005,8 +8085,14 @@ let chartSched=[], chartGen=0, chartRegenAt=0;
 /* v3.107: (currentTime, wall-clock) sample for the parked-clock
    detector in chartClockParked — see chartWake. */
 let chartTimeMark=null;
-function chartKsBuffer(ctx, midi){
-  if(chartPluckCache[midi]) return chartPluckCache[midi];
+/* v3.151: THREE variants per pitch, built lazily on first use.
+   The single cached buffer made every strike of a pitch the
+   identical waveform — the core of the 打ち込み feel. The
+   variants differ in their noise burst and in the KS blend
+   (0.47 / 0.50 / 0.53 — the blend is the string's brightness),
+   so the same string never sounds twice exactly alike.
+   chartPluck picks one variant per strike via chartKsBuffer. */
+function chartKsBuild(ctx, midi, blend){
   const sr=ctx.sampleRate, len=Math.floor(sr*2);
   const buf=ctx.createBuffer(1, len, sr);
   const d=buf.getChannelData(0);
@@ -8014,11 +8100,20 @@ function chartKsBuffer(ctx, midi){
   const N=Math.max(2, Math.round(sr/freq));
   for(let i=0;i<N && i<len;i++) d[i]=Math.random()*2-1;
   const g=Math.pow(0.001, 1/(freq*1.8)); /* about -60dB by 1.8s at any pitch */
-  for(let i=N;i<len;i++){ const a=d[i-N], b=(i-N-1>=0)? d[i-N-1] : a; d[i]=g*0.5*(a+b); }
+  for(let i=N;i<len;i++){ const a=d[i-N], b=(i-N-1>=0)? d[i-N-1] : a; d[i]=g*(blend*a+(1-blend)*b); }
   const fade=Math.floor(sr*0.05); /* no click at the tail */
   for(let i=0;i<fade;i++) d[len-1-i]*=i/fade;
-  chartPluckCache[midi]=buf;
   return buf;
+}
+function chartKsVariants(ctx, midi){
+  if(chartPluckCache[midi]) return chartPluckCache[midi];
+  const vs=[chartKsBuild(ctx, midi, 0.47), chartKsBuild(ctx, midi, 0.50), chartKsBuild(ctx, midi, 0.53)];
+  chartPluckCache[midi]=vs;
+  return vs;
+}
+function chartKsBuffer(ctx, midi){
+  const vs=chartKsVariants(ctx, midi);
+  return vs[Math.floor(Math.random()*vs.length)%vs.length];
 }
 function stopChartStrum(){
   chartLiveSrc.forEach(s=>{ try{ s.stop(); }catch(e){} });
@@ -8031,6 +8126,11 @@ function stopChartStrum(){
    replacing the speaker emoji at the user's direction: dark round button,
    white flat glyph, like a video player's volume icon). */
 const SPEAKER_SVG='<svg class="spkico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>';
+/* v3.151: the repeat mark for every loop toggle — a line-drawn
+   SVG in currentColor, the house icon style (cf. SPEAKER_SVG).
+   The button around it is a plain .btn with .repbtn; the ON
+   state is the .btn.on accent, never a text label. */
+const REPEAT_SVG='<svg class="repico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>';
 /* v3.94: the chart voice's lazy init and single pluck, factored
    out of playChartFingering so the fretboard board players
    can schedule notes one at a time on the audio clock without
@@ -8299,10 +8399,27 @@ function chartMuteBuffer(ctx, midi){
    Plain calls (diagram strums, no board) behave as before, just
    through a unity gain. */
 function chartPluck(midi, when, opts){
+  const mute=!!(opts && opts.mute);
+  /* v3.151 humanisation — ONE layer under every play path
+     (diagram taps, strums, board sequences, progressions), so
+     no strike is machine-placed any more:
+     - timing: the strike lands ±5ms off its grid point (±2ms
+       for the muted chuck, which reads as rhythm, not colour);
+     - volume: the gain wanders ±15% per strike (±8% muted) —
+       multiplicative, so written accents keep their shape;
+     - colour: a random KS buffer variant (chartKsBuffer) plus
+       a ±3-cent playback-rate wobble, so the same pitch never
+       repeats the identical waveform.
+     The feel settings (swing / layback) live upstream in the
+     schedulers' slot times (fbSlotTime) and are NOT touched
+     here; this layer is always on, on top of any feel. */
+  when += (Math.random()*2-1) * (mute? 0.002 : 0.005);
   const src=chartAC.createBufferSource();
-  src.buffer=(opts && opts.mute)? chartMuteBuffer(chartAC, midi) : chartKsBuffer(chartAC, midi);
+  src.buffer=mute? chartMuteBuffer(chartAC, midi) : chartKsBuffer(chartAC, midi);
+  if(!mute) src.playbackRate.value=Math.pow(2, (Math.random()*2-1)*3/1200);
   const gn=chartAC.createGain();
-  const gv=(opts && opts.gain)? opts.gain : 1;
+  let gv=(opts && opts.gain)? opts.gain : 1;
+  gv*= 1 + (Math.random()*2-1) * (mute? 0.08 : 0.15);
   gn.gain.value=gv;
   src.connect(gn); gn.connect(chartMaster);
   const en={ src:src, gn:gn, midi:midi, when:when,
@@ -8422,7 +8539,10 @@ function playChartFingering(frets, btn, capo){
     if(!chartEnsure()) return;
     stopChartStrum();
     const t0=chartAC.currentTime+0.03;
-    chartFingeringMidis(frets, capo).forEach((m,k)=>{ chartPluck(m, t0+k*0.035); });
+    /* v3.151: the 35ms sweep stays, but each string after the
+       first wobbles ±4ms — a hand crossing the strings, not a
+       ruler. */
+    chartFingeringMidis(frets, capo).forEach((m,k)=>{ chartPluck(m, t0+k*0.035+(k? (Math.random()*2-1)*0.004 : 0)); });
   }catch(e){ /* audio unavailable: stay silent, never break the sheet */ }
 }
 function dispChord(orig){
@@ -10842,7 +10962,7 @@ function openChordEditor(ctx){
     +'<div id="ceBoard"></div><div class="fbnotes" id="ceNotes"></div><div class="fbcands" id="ceCands"></div>'
     +'<div class="fbsel" id="ceSel"></div>'
     +'<div class="note" id="ceBoardErr" style="color:#e5484d;visibility:hidden;margin-top:2px;height:15px;line-height:15px;overflow:hidden">候補からコードを選ぶか、下の欄に名前を付けてください</div>'
-    +'<div class="fbplayrow"><div class="fbpgrid"><div class="fbpgrp"><button class="btn small" onclick="fbPlayAll(\'ce\')">全弦</button><select class="arpsel" id="ceStrumSel" onchange="fbStrumSelect(\'ce\', this.value)" aria-label="ストラムのパターン">'+fbStrumOptions('ce')+'</select></div><div class="fbpgrp"><button class="btn small" onclick="fbPlayArp(\'ce\')">アルペジオ</button><select class="arpsel" id="ceArpSel" onchange="fbArpSelect(\'ce\', this.value)" aria-label="アルペジオのパターン">'+FB_ARP_PATTERNS.map(p=>'<option value="'+esc(p.name)+'"'+(p.name===fbPbState.ce.pat? ' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select></div><button class="btn small" onclick="fbPlayOrder(\'ce\')">順番</button><div class="fbpgrp"><button class="btn small grow'+(fbPbState.ce.loop? ' on':'')+'" id="ceLoopBtn" onclick="fbToggleLoop(\'ce\')">ループ</button><button class="btn small grow" onclick="fbClear(\'ce\')">クリア</button></div></div></div>'
+    +'<div class="fbplayrow"><div class="fbpgrid"><div class="fbpgrp"><button class="btn small" onclick="fbPlayAll(\'ce\')">全弦</button><select class="arpsel" id="ceStrumSel" onchange="fbStrumSelect(\'ce\', this.value)" aria-label="ストラムのパターン">'+fbStrumOptions('ce')+'</select></div><div class="fbpgrp"><button class="btn small" onclick="fbPlayArp(\'ce\')">アルペジオ</button><select class="arpsel" id="ceArpSel" onchange="fbArpSelect(\'ce\', this.value)" aria-label="アルペジオのパターン">'+FB_ARP_PATTERNS.map(p=>'<option value="'+esc(p.name)+'"'+(p.name===fbPbState.ce.pat? ' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select></div><button class="btn small" onclick="fbPlayOrder(\'ce\')">順番</button><div class="fbpgrp"><button class="btn small grow repbtn'+(fbPbState.ce.loop? ' on':'')+'" id="ceLoopBtn" onclick="fbToggleLoop(\'ce\')" aria-label="ループ">'+REPEAT_SVG+'</button><button class="btn small grow" onclick="fbClear(\'ce\')">クリア</button></div></div></div>'
     +'<div class="playform" style="margin-top:4px"><label>名前を付けて追加</label><input class="textin" id="ceFreeName" value="" oninput="ceFreeNameInput()" autocomplete="off" autocapitalize="off" placeholder="候補にない名前を付けたい時"></div>'
     +'</div>';
   h+='<div class="btnrow"><button class="btn primary" id="ceApplyBtn" onclick="playApplyChordEdit()">'+(isAdd? '追加':'変更')+'</button><button class="btn" onclick="closeDetail()">キャンセル</button></div>';
@@ -12144,7 +12264,7 @@ function scrollStep(ts){
 function startScroll(){ if(playState.scrolling) return; playState.scrolling=true; scrollLast=0; const wrap=$('sheetWrap'); scrollPos=wrap? wrap.scrollTop : 0; scrollLastWritten=scrollPos; scrollPlanEnsure(); scrollRaf=requestAnimationFrame(scrollStep); const bd=$('scrollBadge'); if(bd) bd.classList.remove('off'); }
 function stopScroll(){ playState.scrolling=false; scrollPos=null; scrollLastWritten=null; if(scrollRaf) cancelAnimationFrame(scrollRaf); scrollRaf=null; const bd=$('scrollBadge'); if(bd) bd.classList.add('off'); }
 function toggleScroll(){ if(playState.scrolling) stopScroll(); else startScroll(); }
-function stopPlayFx(){ try{ stopMetro(); }catch(e){} try{ stopScroll(); }catch(e){} try{ stopDrillAuto(); }catch(e){} try{ compStop(); }catch(e){} try{ unlockSongOverlay(); }catch(e){} }
+function stopPlayFx(){ try{ stopMetro(); }catch(e){} try{ stopScroll(); }catch(e){} try{ stopDrillAuto(); }catch(e){} try{ compStop(); }catch(e){} try{ flowStop(); }catch(e){} try{ unlockSongOverlay(); }catch(e){} }
 /* editor */
 function playNewSong(){ stopPlayFx(); playState.mode='edit'; playState.editingId=null; renderSongEditor(); viewScrollTo(0); }
 /* v3.111: the editor can now be entered from the song page's
