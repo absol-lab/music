@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.137">
+<meta name="app-version" content="3.138">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -784,6 +784,11 @@ figure.work .yrs{ font-size:11px; color:var(--sub); letter-spacing:.03em; line-h
 .grid.micro figure.work .yrs{ font-size:8.5px; -webkit-line-clamp:1; }
 .nophoto{ display:flex; align-items:center; justify-content:center; width:100%; height:100%; color:var(--sub); }
 .nophoto svg{ width:30px; height:30px; opacity:.8; display:block; }
+/* v3.138: the member silhouette — one shared bust silhouette
+   for members without a photo, bottom-anchored in the same
+   plate a photo fills, in a muted gray over the dark plate. */
+.msilu{ display:flex; align-items:flex-end; justify-content:center; width:100%; height:100%; color:#6f6455; }
+.msilu svg{ width:66%; height:auto; display:block; }
 /* v3.106: cards size to their own content (align-items:start) —
    the grid's default stretch made every card in a row as tall
    as its tallest neighbour, leaving a slab of fake empty space
@@ -1498,7 +1503,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.137';
+const APP_VERSION='3.138';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -1752,6 +1757,11 @@ function mergeData(a,b){
        data-side delivery lands. */
     if(!merged.influences && lose.influences) merged.influences=lose.influences;
     if(!merged.influenced && lose.influenced) merged.influenced=lose.influenced;
+    /* v3.138: the same explicit acceptance for videos (the
+       ライブ tab's [{title, date, note, url}] list) — named
+       here so a stale winning copy can never silently drop it
+       before the data-side delivery lands. */
+    if(!merged.videos && lose.videos) merged.videos=lose.videos;
     // essential flags are additive metadata on works_list entries: if the
     // loser flags a title that the winner lists without the flag, the flag
     // survives (matched by title; nothing is added or removed).
@@ -3236,10 +3246,13 @@ function closeArtistPage(leaving){
    carries a photo pool (photos: [{img, src}]); its cards ride the
    same works-grid type, and a photo opened in the lightbox can be
    promoted to the artist's thumbnail (portrait / portrait_src).
+   v3.138: a ライブ tab joins after インタビュー, present only
+   when the record carries a videos list ([{title, date, note,
+   url}]); its panel rides the interviews panel's card form.
    The pager never free-scrolls (the zukan .dpager is
    overflow:hidden): tab taps jump it, and its height is fitted
    to the active panel. */
-const ART_DTABS = [['albums','アルバム'],['members','メンバー'],['relations','関係'],['photos','写真'],['interviews','インタビュー'],['concerts','公演']];
+const ART_DTABS = [['albums','アルバム'],['members','メンバー'],['relations','関係'],['photos','写真'],['interviews','インタビュー'],['videos','ライブ'],['concerts','公演']];
 const MODES = ['wide','def','compact','mini','micro'];
 const MODE_LABELS = { wide:'ワイド', def:'標準', compact:'コンパクト', mini:'ミニ', micro:'マイクロ' };
 function modeLabel(m){ return MODE_LABELS[m] || m; }
@@ -3271,6 +3284,11 @@ function similarOf(rec){ return (Array.isArray(rec && rec.similar)? rec.similar:
 function influencesOf(rec){ return (Array.isArray(rec && rec.influences)? rec.influences: []).filter(s=>s && s.name); }
 function influencedOf(rec){ return (Array.isArray(rec && rec.influenced)? rec.influenced: []).filter(s=>s && s.name); }
 function interviewsOf(rec){ return (Array.isArray(rec && rec.interviews)? rec.interviews: []).filter(x=>x && (typeof x === 'string'? x.trim(): (x.title || x.text || x.quote || x.url))); }
+/* v3.138: the ライブ tab's list — [{title, date, note, url}]
+   entries the data side delivers; accepted like interviews
+   (records pass through wholesale, and the artists merge
+   names the field explicitly, like portrait_pos). */
+function videosOf(rec){ return (Array.isArray(rec && rec.videos)? rec.videos: []).filter(v=>v && (v.title || v.url)); }
 function sortedWorksList(rec){
   const wl = worksListOf(rec).slice();
   const yr = w=>{ const y = parseInt(w && w.year, 10); return isNaN(y)? null: y; };
@@ -3421,9 +3439,24 @@ function buildInterviewsPanelHTML(rec){
     return h + '</div>';
   }).join('');
 }
+/* v3.138: the ライブ panel — the interviews panel's card
+   form, one card per video: the title, the date ・ note meta
+   line (公演日/公開日 ・ 会場など), and the 開く route to
+   the video URL. */
+function buildVideosPanelHTML(rec){
+  return videosOf(rec).map(v=>{
+    let h = '<div class="card" style="margin-bottom:10px">';
+    if(v.title) h += '<div style="font-weight:700;font-size:.98em">' + esc(v.title) + '</div>';
+    const meta = [v.date, v.note].filter(Boolean).join(' ・ ');
+    if(meta) h += '<div class="ameta">' + esc(meta) + '</div>';
+    if(v.url) h += '<div class="btnrow"><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="' + esc(v.url) + '" target="_blank" rel="noopener">開く</a></div>';
+    return h + '</div>';
+  }).join('');
+}
 /* v3.101: the メンバー tab in card form — the 図鑑 list's card pattern
-   (artistTiles: .grid grid + figure.work skeleton, .ph plate with the
-   artNoPhotoHTML placeholder, figcaption .nm name + .yrs meta line)
+   (artistTiles: .grid grid + figure.work skeleton, .ph plate —
+   v3.138: the person silhouette, not the artNoPhotoHTML glyph,
+   when the member has no photo — figcaption .nm name + .yrs meta line)
    ported as-is, member data slotted in: photo = members[].img, name =
    .nm, meta line = role (former-member / support notes ride inside
    the role string in the data). A card with a photo keeps the old
@@ -3432,9 +3465,13 @@ function buildInterviewsPanelHTML(rec){
 function buildMembersPanelHTML(rec){
   const ms = membersOf(rec);
   return '<div class="grid compact">' + ms.map((m, i)=>{
+    /* v3.138: no photo (or a photo that fails) wears the
+       shared person silhouette in the same 4/3 plate — the
+       .noplate shrink the jacket-less album cards use would
+       break the row's alignment with photographed members. */
     const ph = m.img
-      ? '<div class="ph"><img src="' + esc(m.img) + '" alt="" loading="lazy" onerror="artPhErr(this)"></div>'
-      : '<div class="ph noplate">' + artNoPhotoHTML() + '</div>';
+      ? '<div class="ph"><img src="' + esc(m.img) + '" alt="" loading="lazy" onerror="memberPhErr(this)"></div>'
+      : '<div class="ph">' + memberSilhouetteHTML() + '</div>';
     const meta = [m.role, m.note].filter(Boolean).join(' ・ ');
     /* v3.106: every card — photo or not — opens the member's
        detail page (openMemberPage); the photo alone used to be
@@ -3460,7 +3497,10 @@ function openMemberPage(i){
   const rec = Object.values(data.artists || {}).find(x=>x && x.id===artPageId) || {};
   const m = membersOf(rec)[i]; if(!m) return;
   let h = '<div style="display:flex;gap:14px;align-items:flex-start">'
-    + (m.img? '<img src="' + esc(m.img) + '" alt="" style="width:118px;height:118px;object-fit:cover;object-position:50% 22%;border-radius:12px;border:1px solid var(--line);cursor:zoom-in" onclick="openMemberPhoto(' + i + ')">': '')
+    + (m.img? '<img src="' + esc(m.img) + '" alt="" style="width:118px;height:118px;object-fit:cover;object-position:50% 22%;border-radius:12px;border:1px solid var(--line);cursor:zoom-in" onclick="openMemberPhoto(' + i + ')">'
+      /* v3.138: no photo — the same silhouette, in the same
+         118px box the photo fills, so the header lines up. */
+      : '<div style="width:118px;height:118px;flex:none;background:var(--panel2);border-radius:12px;border:1px solid var(--line);overflow:hidden">' + memberSilhouetteHTML() + '</div>')
     + '<div style="flex:1;min-width:0"><div class="atitle" style="font-size:1.12em">' + esc(m.name) + '</div>'
     + (m.role? '<div class="aartist" style="margin-top:5px">' + esc(m.role) + '</div>': '')
     + (m.note? '<div class="ameta" style="margin-top:5px">' + esc(m.note) + '</div>': '')
@@ -3509,6 +3549,7 @@ function artPanelHTML(t, rec, a){
   }
   if(t === 'photos') return buildPhotosPanelHTML(rec);
   if(t === 'interviews') return buildInterviewsPanelHTML(rec);
+  if(t === 'videos') return buildVideosPanelHTML(rec);
   if(t === 'concerts'){
     const con = CONCERTS.filter(x=>x.a===artPageId);
     let h = con.map(x=>'<div class="grow2"><div style="flex:1;min-width:0"><div style="font-size:.92em">' + x.date + '　' + esc(x.venue) + '（' + esc(x.city) + '）</div><div class="ameta">' + esc(x.title) + '</div></div><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="' + x.url + '" target="_blank" rel="noopener">公式</a></div>').join('');
@@ -3793,6 +3834,7 @@ function openArtist(id){
   if(similarOf(rec).length || influencesOf(rec).length || influencedOf(rec).length) present.push('relations');
   if(photosOf(rec).length) present.push('photos');
   if(interviewsOf(rec).length) present.push('interviews');
+  if(videosOf(rec).length) present.push('videos');
   if(CONCERTS.filter(x=>x.a===id).length) present.push('concerts');
   artTabsPresent = present;
   if(artTabFor !== id || !artTab || present.indexOf(artTab) < 0) artTab = present[0] || null;
@@ -4298,6 +4340,23 @@ function artPhErr(img){
   ph.classList.add('noplate');
   ph.innerHTML=artNoPhotoHTML();
 }
+/* v3.138: one shared person silhouette for members without a
+   photo — a filled bust (head + shoulders) in the app's muted
+   gray, drawn in the plate a photo would fill (see the .msilu
+   CSS). The same silhouette serves the member card and the
+   member page header, so a photo-less member's layout lines
+   up with the photographed ones. */
+function memberSilhouetteHTML(){
+  return '<span class="msilu" aria-hidden="true"><svg viewBox="0 2.5 24 19" fill="currentColor"><circle cx="12" cy="6.8" r="3.3"/><path d="M12 11.3c3.2 0 6.1 1.7 7.6 4.4.6 1 .9 2.1.9 3.1v1.7H3.5v-1.7c0-1 .3-2.1.9-3.1C5.9 13 8.8 11.3 12 11.3z"/></svg></span>';
+}
+/* v3.138: a member photo that fails to load falls back to
+   the same silhouette plate (artPhErr's member counterpart —
+   no .noplate shrink, the plate keeps the photo's 4/3). */
+function memberPhErr(img){
+  const ph=img && img.parentNode;
+  if(!ph) return;
+  ph.innerHTML=memberSilhouetteHTML();
+}
 /* v3.59 (B): list cards ported from the zukan artists page's
    personCardHTML + .grid.compact (zukan v5.82.106, commit b3cb2fba) —
    same card skeleton (figure.work > .ph + figcaption .nm/.yrs) and
@@ -4377,6 +4436,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.138','2026-12-01','写真のないメンバーはシルエットに：メンバーの写真がない人は、人のシルエットのイラストで表示するよう統一しました\nライブタブを追加：ライブ動画があるアーティストには「ライブ」タブが付き、動画の一覧から開けます'],
  ['3.137','2026-12-01','U-FRETに譜面がある曲が分かるように：全曲リストで、U-FRETにコード譜がある曲は＋ボタンが金色になります'],
  ['3.136','2026-11-30','曲の設定で原曲キーを変えると、譜面のコードも新しいキーに移調されるようにした'],
  ['3.135','2026-11-30','全曲リストを1つのボックスにまとめた：曲ごとに枠で分けるのをやめて、全部を1つのボックスに入れて細い線で区切るようにした'],
