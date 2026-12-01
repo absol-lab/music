@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.141">
+<meta name="app-version" content="3.143">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -631,6 +631,17 @@ button.backbtn{ background:var(--bg); border:1.5px solid var(--line); border-rad
 .intvcard .intvtitle{font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho",serif; font-size:15.5px; font-weight:600; line-height:1.5;}
 .intvcard .intvmeta{display:flex; align-items:center; flex-wrap:wrap; gap:7px; margin-top:5px; font-size:12.5px; color:var(--sub);}
 .intvcard .intvkind{margin-top:0;}
+/* v3.143: 本人の言葉 — the zukan's .procquote type ported with
+   its variables in Musilabo's names (--bg2 -> --panel,
+   --accent -> --acc, --muted -> --sub, the serif stack the
+   interview cards use). Verbatim quotes only; the context
+   rides above in .qctx, the translation below in .procqja,
+   the source as a small link after the text. */
+.procquote{margin:8px 0; padding:10px 12px; background:var(--panel); border-left:3px solid var(--acc); border-radius:0 10px 10px 0; font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho",serif; font-size:15px; line-height:1.8; color:var(--tx);}
+.procquote a{font-size:12.5px; color:var(--acc);}
+.procquote .qsrc{font-size:12.5px; color:var(--sub);}
+.procquote .qctx{display:block; font-size:12.5px; color:var(--sub); line-height:1.65; margin-bottom:6px;}
+.procquote .procqja{display:block; margin-top:7px; font-size:.85em; color:var(--sub); line-height:1.75;}
 .intvfull{font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; font-size:11px; font-weight:700; letter-spacing:.06em; color:var(--acc); border:1px solid var(--acc); border-radius:999px; padding:1px 8px;}
 .intvkind{flex:none; font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; font-size:11.5px; letter-spacing:.06em; padding:3px 9px; border-radius:999px; border:1px solid var(--line); color:var(--sub); margin-top:1px;}
 .intvkind.vid{border-color:var(--acc); color:var(--acc); font-weight:600;}
@@ -1564,7 +1575,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.142';
+const APP_VERSION='3.143';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -1842,6 +1853,24 @@ function mergeData(a,b){
         if(!e || !e.url || !ivByUrl[e.url]) return e;
         const src=ivByUrl[e.url]; let out=e;
         ['type','note','thumb','summary_ja','text','text_ja','exhibition_id','exhibition_title'].forEach(k=>{
+          if((out[k]==null || out[k]==='') && src[k]!=null && src[k]!==''){ if(out===e) out=Object.assign({}, e); out[k]=src[k]; }
+        });
+        return out;
+      });
+    }
+    /* v3.143: the same explicit acceptance for quotes
+       （本人の言葉） — named here like the fields above, and
+       where both sides carry the list, entries matched by
+       text keep any field the winner's copy lacks, so a stale
+       winning copy can never strip a quote's source, context
+       or date back off. */
+    if(!merged.quotes && lose.quotes) merged.quotes=lose.quotes;
+    else if(Array.isArray(merged.quotes) && Array.isArray(lose.quotes)){
+      const qByText={}; lose.quotes.forEach(e=>{ const t=e && (e.text || e.quote); if(t && !qByText[t]) qByText[t]=e; });
+      if(Object.keys(qByText).length) merged.quotes=merged.quotes.map(e=>{
+        const t=e && (e.text || e.quote); if(!t || !qByText[t]) return e;
+        const src=qByText[t]; let out=e;
+        ['source','url','context','date','text_ja'].forEach(k=>{
           if((out[k]==null || out[k]==='') && src[k]!=null && src[k]!==''){ if(out===e) out=Object.assign({}, e); out[k]=src[k]; }
         });
         return out;
@@ -3406,6 +3435,27 @@ if(iv.quote && !o.note) o.note = String(iv.quote);
 return (o.title && o.url)? o: null;
 }).filter(Boolean);
 }
+/* v3.143: 本人の言葉 — the artist's verbatim quotes, in the
+   zukan's shape ([{text, source}] at the core; the staging
+   also carries url / context / date / text_ja and all of them
+   are accepted and kept). An entry lives on its text alone —
+   everything else is dressing — and a staged {quote} field is
+   read as the text, so the collected shape lands as-is. */
+function normalizeQuotes(list){
+return (Array.isArray(list)? list: []).map(q=>{
+q = (q && typeof q === 'object')? q: {};
+const o = {
+text: String(q.text || q.quote || ''),
+source: String(q.source || ''),
+url: String(q.url || ''),
+context: String(q.context || ''),
+date: String(q.date || ''),
+text_ja: String(q.text_ja || '')
+};
+return o.text? o: null;
+}).filter(Boolean);
+}
+function quotesOf(rec){ return normalizeQuotes(rec && rec.quotes); }
 function intvThumbURL(iv){
 if(!iv || iv.type !== 'video') return '';
 if(iv.thumb) return iv.thumb;
@@ -3579,7 +3629,22 @@ function openMemberPhoto(i){
    flies straight to the video's URL without the reader,
    while the rest of the card opens the reader. */
 function buildInterviewsPanelHTML(rec){
-  return interviewsOf(rec).map((iv, ii)=>{
+  /* v3.143: 本人の言葉 leads the panel when the record carries
+     quotes (the zukan puts the same section inside its
+     インタビュー tab) — verbatim quotes in .procquote blocks
+     under a subhead; no quotes, no section, and the interview
+     cards below render exactly as before. */
+  const qs = quotesOf(rec);
+  const qh = qs.length? '<h3 class="subhead">本人の言葉</h3>' + qs.map(q=>{
+    const src = [q.source, q.date].filter(Boolean).join(' ・ ');
+    return '<blockquote class="procquote">'
+    + (q.context? '<span class="qctx">' + esc(q.context) + '</span>': '')
+    + esc(q.text)
+    + (src? (q.url? ' <a href="' + escA(q.url) + '" target="_blank" rel="noopener">出典：' + esc(src) + ' ↗</a>': ' <span class="qsrc">出典：' + esc(src) + '</span>'): '')
+    + (q.text_ja? '<span class="procqja">' + esc(q.text_ja) + '</span>': '')
+    + '</blockquote>';
+  }).join(''): '';
+  return qh + interviewsOf(rec).map((iv, ii)=>{
     const th = intvThumbURL(iv);
     const kind = iv.type==='video'? '▶ 動画': (iv.type==='essay'? 'エッセイ': (iv.type==='interview'? 'インタビュー': '記事'));
     const hasFull = !!((iv.text||'').trim() || (iv.text_ja||'').trim());
@@ -4032,7 +4097,7 @@ function openArtist(id){
   if(membersOf(rec).length) present.push('members');
   if(similarOf(rec).length || influencesOf(rec).length || influencedOf(rec).length) present.push('relations');
   if(photosOf(rec).length) present.push('photos');
-  if(interviewsOf(rec).length) present.push('interviews');
+  if(interviewsOf(rec).length || quotesOf(rec).length) present.push('interviews');
   if(CONCERTS.filter(x=>x.a===id).length) present.push('concerts');
   artTabsPresent = present;
   if(artTabFor !== id || !artTab || present.indexOf(artTab) < 0) artTab = present[0] || null;
@@ -4634,6 +4699,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.143','2026-12-01','清志郎の発言集を読めるようにした：インタビューのタブに「本人の言葉」が増え、清志郎の言葉がその場で読めます'],
  ['3.142','2026-12-01','作詞の手引きをアーティスト別のカードにした：カードの頭を押すと、その人の作詞法がカードの中に開きます\n作詞法を追加：松本隆・清志郎・林檎・星野源・米津・あいみょん・Dylan・Fiona の、本人がインタビューなどで語った作り方を加えました'],
  ['3.141','2026-12-01','作詞の下書きが消える問題を修正：入力した歌詞が、一覧に戻ると消えてしまうことがある問題を直しました\n作詞のボタンを上へ移動：「一覧に戻る」と「この下書きを削除」を、タイトルの上に置きました\n辞書タブを追加：弾くタブに「辞書」が増えました。言葉を入力すると意味がその場で出るので、調べながら作詞できます'],
  ['3.140','2026-12-01','セーハの棒の表示を修正：開放弦のあるコードにセーハの棒が描かれてしまう問題を直しました'],
