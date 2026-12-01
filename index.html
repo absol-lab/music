@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.155">
+<meta name="app-version" content="3.156">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -953,13 +953,23 @@ h3.subhead:first-child{ margin-top:8px; }
 .scrollbadge span{ background:rgba(38,32,25,.88); color:var(--acc); font-size:.72em; padding:5px 11px; border-radius:999px; letter-spacing:.04em; }
 .scrollbadge.off{ opacity:0; }
 /* v3.153: the seek bar on a lineTimes song — drag to any
-   second, or jump back to the top with the ⏮ button. It
-   floats above the scroll badge (the badge parks at inset
-   + 74px and stands ~24px tall, so inset + 106px clears it
-   by the same 8px the badge keeps from the nav). Shown
+   second, or jump back to the top with the ⏮ button. Shown
    whenever the open song carries line times, playing or
-   paused; untimed songs never render it. */
-.timeseek{ position:fixed; left:14px; right:14px; bottom:calc(env(safe-area-inset-bottom, 0px) + 106px); z-index:26; display:flex; align-items:center; gap:10px; background:rgba(38,32,25,.92); border:1px solid var(--line); border-radius:999px; padding:6px 14px 6px 7px; transition:opacity .2s; }
+   paused; untimed songs never render it.
+   v3.156: the bar moves DOWN to the nav's own line and out
+   of the pencil's corner, at the user's word (it lay over
+   the edit button). The nav's top edge is inset + 66px
+   (bottom inset + 10px, 56px tall), so the bar parks at
+   inset + 74px — the 8px gap the scroll badge keeps, on
+   the same line as the badge. That line's right end is the
+   badge's: right:22px and ~110px wide at its longest
+   ("▶ 12:34 / 12:34"), so its left edge reaches ~132px
+   from the right; right:150px stops the bar short of it
+   with room to spare. The editfab's zone (right:26px +
+   48px wide, left edge 74px from the right) is cleared by
+   the same stop, so the ⏮ / slider / time label never sit
+   under the pencil or the badge again. */
+.timeseek{ position:fixed; left:14px; right:150px; bottom:calc(env(safe-area-inset-bottom, 0px) + 74px); z-index:26; display:flex; align-items:center; gap:10px; background:rgba(38,32,25,.92); border:1px solid var(--line); border-radius:999px; padding:6px 14px 6px 7px; transition:opacity .2s; }
 .timeseek.off{ opacity:0; pointer-events:none; }
 .timeseek .tsbtn{ appearance:none; flex:none; width:34px; height:34px; border-radius:999px; border:1px solid var(--line); background:rgba(255,255,255,.05); color:var(--acc); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; font-family:inherit; }
 .timeseek input[type=range]{ flex:1; min-width:0; accent-color:var(--acc); }
@@ -1682,7 +1692,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.155';
+const APP_VERSION='3.156';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4834,6 +4844,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.156','2026-12-01','シークバーの位置と大きさを調整：右下の編集ボタンと重なっていたので、横幅を縮めて左へ寄せ、縦は下のタブのすぐ上に来るまで下げた。時刻の表示がボタンに隠れることもなくなった'],
  ['3.155','2026-12-01','曲画面の設定を整理した：開くと一番上にスクロールの方式と速さが来るように並べ替えた。BPMに合わせる方式でも速さの行は消えず、曲の速さから自動で決まることが分かるようにした。歌詞の時刻（秒数）がある曲は、そちらが優先されることも書いた\\n文字の大きさを設定に足した：譜面の文字サイズを変える場所が今までなかったので、設定から大きく・小さくできるようにした\\n一番上の帯と設定は同じもの：譜面の一番上にあるカポ・かんたんと、スクロールした時に出る設定は、同じものを触っている。どちらで変えても、もう一方にそのまま反映される'],
  ['3.154','2026-12-01','『世界は広いよ』の時刻のずれを修正：実測の時刻が「最初の音」を基準にしていたため、歌詞が実際より約8秒早く進んでしまっていた。曲の頭を基準に直し、最初の歌詞は0:28に入るようになった\\n編集モードで歌詞の文頭に時刻が出るようにした：時刻の入った曲では、編集モードにすると各行の頭にその行の時刻が小さく出る。実測の時刻は金色、自動で割り振った時刻は控えめな色。時刻をタッチすると分のドラムと秒のドラムが開いて、回してその場で直せる。「自動に戻す」で実測を消して自動の割り振りに戻せる'],
  ['3.153','2026-12-01','秒数再生で時刻を動かせるように：秒数に合わせる再生の曲では、画面の下に時刻のバーが出るようになった。バーを動かせば好きな時刻へ移れて、今の行と譜面もその場所へついてくる。頭に戻るボタンも付けたので、最初から聞き直すのも一押しでできる。再生の途中でも、止めている間でも使える'],
