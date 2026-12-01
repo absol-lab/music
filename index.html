@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.149">
+<meta name="app-version" content="3.150">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -431,6 +431,8 @@ select.textin{ appearance:none; }
    .histdef itself stays selectable. */
 .histrow{ display:flex; align-items:center; gap:8px; padding:9px 2px; border-top:1px solid var(--line); cursor:pointer; }
 .histdef{ padding:2px 2px 10px; }
+/* v3.150: the reading beside a kanji headword — 言葉（よみ） */
+.dictreading{ color:var(--sub); font-size:.8em; font-weight:400; }
 .savedmark{ color:var(--green); font-size:.75em; margin-left:6px; }
 
 /* play / chord sheet */
@@ -514,6 +516,22 @@ select.textin{ appearance:none; }
 .stepper .sv b{ color:var(--acc); font-size:1.05em; }
 .songcard{ cursor:pointer; }
 .playform label{ display:block; font-size:.8em; color:var(--sub); margin:9px 0 4px; }
+/* v3.150: the lyric editor fills the screen down to just
+   above the floating nav. The wrapper is a flex column
+   whose height is the viewport minus the fixed header
+   (--hdrh, measured by fitHeader), the main top padding
+   (12px), the sub-tab pills (35px + 12px margin) and the
+   nav clearance (56px bar + 10px offset + 8px air + safe
+   area). Buttons and the title field keep their natural
+   height at the top; the lyric textarea flexes into all
+   the rest, so the writing surface runs to the bottom of
+   the screen instead of ending at a fixed height with
+   dead space under it. The textarea keeps its internal
+   scroll; with the keyboard up, iOS scrolls the focused
+   field into view as it does for every editor here. */
+.lyredit{ display:flex; flex-direction:column; min-height:300px; height:calc(100dvh - var(--hdrh, 0px) - 133px - env(safe-area-inset-bottom, 0px)); }
+.lyredit .playform{ flex:1; display:flex; flex-direction:column; min-height:0; }
+.lyredit textarea{ flex:1; min-height:0; resize:none; }
 .sec-bar{ display:flex; align-items:center; justify-content:space-between; gap:8px; background:#2e2820; border:1px solid #453b2f; border-radius:9px; padding:6px 8px 6px 12px; margin-bottom:8px; }
 .sec-bar-name{ color:#ece5d8; font-weight:800; font-size:.88em; letter-spacing:.06em; }
 .loopbtn{ appearance:none; border:1px solid #574c3a; background:#1e1a17; color:#a99e8c; border-radius:999px; padding:6px 13px; font-size:.75em; min-height:32px; cursor:pointer; font-weight:700; flex:none; }
@@ -1418,6 +1436,11 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 .lgbody{ margin-top:10px; border-top:1px solid var(--line); padding-top:12px; }
 .lgquote{ color:#e8dfca; font-size:.85em; line-height:1.65; margin-top:6px; padding-left:10px; border-left:2px solid var(--acc); }
 .lgsrc{ color:var(--sub); font-size:.72em; line-height:1.5; margin-top:3px; }
+/* v3.150: inside a guide card — a peek at the techniques
+   (the first two titles, muted like the meta line, two
+   lines at most) and the kind label in the accent. */
+.lgtitles{ font-size:11px; color:var(--sub); line-height:1.45; margin-top:3px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.lgkind{ font-size:10.5px; color:var(--acc); letter-spacing:.03em; margin-top:3px; }
 /* v3.147: 修練 — menu item rows, numbered steps and cautions
    inside the training cards (the cards themselves reuse the
    lyric guides' .lgcard form). */
@@ -1610,7 +1633,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.149';
+const APP_VERSION='3.150';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4751,6 +4774,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.150','2026-12-01','辞書で漢字の言葉に読み仮名を併記：履歴・検索結果・言葉のフォルダに「言葉（よみ）」の形で表示します。あわせて、定義が出なくなる不具合の修正と、作詞の歌詞欄を画面の下まで伸ばし、作詞の手引きを図鑑トップと同じカード形式に作り替えました'],
  ['3.149','2026-12-01','修練に「魂」のタブを追加：技術の先にある心構えと、音楽家たちの言葉'],
  ['3.148','2026-12-01','修練を完全版にした：段階ごとのロードマップと卒業の目安を追加し、項目ごとに目安と無料リソースへのリンクが付きました'],
  ['3.147','2026-12-01','「修練」タブを追加：ボイトレとギタートレの知識と練習メニューが、基礎からプロの領域まで読めます'],
@@ -6485,10 +6509,14 @@ function lyricsTabHtml(){
   if(cur){
     /* v3.141: the buttons lead the form (his call) — back to
        the list and delete sit above the title field. */
-    h+='<div class="btnrow" style="margin:0 0 12px"><button class="btn" onclick="closeLyricDraft()">一覧に戻る</button><button class="btn small" onclick="deleteLyricDraft()">この下書きを削除</button></div>'
+    h+='<div class="lyredit"><div class="btnrow" style="margin:0 0 12px"><button class="btn" onclick="closeLyricDraft()">一覧に戻る</button><button class="btn small" onclick="deleteLyricDraft()">この下書きを削除</button></div>'
       +'<div class="playform"><label>タイトル</label><input class="textin" id="lyr-title" value="'+escA(cur.title||'')+'" placeholder="タイトル" oninput="lyricDraftInput(\'title\', this.value)">'
-      +'<label>歌詞</label><textarea id="lyr-body" style="min-height:260px" placeholder="1行＝1行の歌詞" oninput="lyricDraftInput(\'body\', this.value)">'+esc(cur.body||'')+'</textarea></div>';
+      +'<label>歌詞</label><textarea id="lyr-body" placeholder="1行＝1行の歌詞" oninput="lyricDraftInput(\'body\', this.value)">'+esc(cur.body||'')+'</textarea></div></div>';
     return h;
+  }
+  if(lyricGuideDetail){
+    if(lyricGuideBySlug(lyricGuideDetail)) return lyricGuideDetailHtml();
+    lyricGuideDetail=null;
   }
   lyricEditId=null;
   const drafts=lyricDrafts();
@@ -6563,18 +6591,26 @@ const LS_DICT_CACHE='musicStandalone.dictcache.v1';
    screen (the word the folder-save button would file, and the
    short summary it would carry). saveNote is the one-line
    "入りました" the save row shows until the next lookup. */
-let dictState={word:'', html:'', loading:false, defWord:'', gloss:'', saveNote:''};
+let dictState={word:'', html:'', loading:false, defWord:'', gloss:'', saveNote:'', reading:''};
 let dictSeq=0, dictDebounce=null;
 function dictCacheGet(word){
   try{ const c=JSON.parse(storeGet(LS_DICT_CACHE)||'{}'); const e=c[word]; return (e && typeof e.html==='string')? e : null; }catch(e){ return null; }
 }
-function dictCachePut(word, html, gloss){
+function dictCachePut(word, html, gloss, reading){
   try{
     const c=JSON.parse(storeGet(LS_DICT_CACHE)||'{}');
-    c[word]={html:html, gloss:(typeof gloss==='string'? gloss : ''), u:Date.now()};
+    c[word]={html:html, gloss:(typeof gloss==='string'? gloss : ''), reading:(typeof reading==='string'? reading : ''), u:Date.now()};
     const keys=Object.keys(c);
     if(keys.length>100){ keys.sort((a,b)=>(+c[a].u||0)-(+c[b].u||0)); keys.slice(0, keys.length-100).forEach(k=>delete c[k]); }
     storeSet(LS_DICT_CACHE, JSON.stringify(c));
+  }catch(e){}
+}
+/* v3.150: drop one cache entry — the self-heal for a stored
+   result that is not a usable definition (see dictSearch). */
+function dictCacheDel(word){
+  try{
+    const c=JSON.parse(storeGet(LS_DICT_CACHE)||'{}');
+    if(word in c){ delete c[word]; storeSet(LS_DICT_CACHE, JSON.stringify(c)); }
   }catch(e){}
 }
 /* v3.144: the search history — every word a lookup runs for is
@@ -6588,17 +6624,46 @@ function dictCachePut(word, html, gloss){
    cache, it never rides the Drive payload. */
 const LS_DICT_HIST='musicStandalone.dicthist.v1';
 const DICT_HIST_MAX=50;
+/* v3.150: entries are {w, r} — the word and its reading
+   ('' until a lookup learns it). The v3.144–v3.149 store was
+   a plain string array; those entries still read fine and
+   gain their r the next time the word is opened. */
 function dictHistGet(){
-  try{ const h=JSON.parse(storeGet(LS_DICT_HIST)||'[]'); return Array.isArray(h)? h.filter(w=>typeof w==='string' && !!w) : []; }catch(e){ return []; }
+  try{
+    const h=JSON.parse(storeGet(LS_DICT_HIST)||'[]');
+    if(!Array.isArray(h)) return [];
+    const out=[];
+    h.forEach(e=>{
+      if(typeof e==='string'){ if(e) out.push({w:e, r:''}); }
+      else if(e && typeof e.w==='string' && e.w) out.push({w:e.w, r:(typeof e.r==='string'? e.r : '')});
+    });
+    return out;
+  }catch(e){ return []; }
 }
 function dictHistAdd(word){
   const w=String(word||'').trim();
   if(!w) return;
   try{
-    const h=dictHistGet().filter(x=>x!==w);
-    h.unshift(w);
+    const cur=dictHistGet();
+    const ex=cur.find(x=>x.w===w);
+    const h=cur.filter(x=>x.w!==w);
+    h.unshift({w:w, r:(ex? ex.r : '')});
     storeSet(LS_DICT_HIST, JSON.stringify(h.slice(0, DICT_HIST_MAX)));
   }catch(e){}
+  dictRefreshHist();
+}
+/* v3.150: fill in (or correct) the reading on a word already
+   in the history, in place — the row order does not move. */
+function dictHistSetReading(word, reading){
+  const w=String(word||'').trim(), r=String(reading||'').trim();
+  if(!w || !r) return;
+  try{
+    const h=dictHistGet();
+    const e=h.find(x=>x.w===w);
+    if(!e || e.r===r) return;
+    e.r=r;
+    storeSet(LS_DICT_HIST, JSON.stringify(h));
+  }catch(e){ return; }
   dictRefreshHist();
 }
 function dictHistClear(){
@@ -6623,9 +6688,10 @@ function dictHistHtml(){
     +'<div style="color:var(--sub);font-size:.85em;font-weight:700">検索履歴</div>'
     +'<button class="btn small" style="flex:none" onclick="dictHistClear()">履歴を消す</button></div>'
     +'<div style="margin-top:6px">';
-  h.forEach(w=>{
+  h.forEach(e=>{
+    const w=e.w;
     const open=(dictState.histOpen===w);
-    out+='<div class="histrow" onclick="dictHistToggle(\''+escJs(w)+'\')"><span class="oneline" style="flex:1;min-width:0">'+esc(w)+'</span>'
+    out+='<div class="histrow" onclick="dictHistToggle(\''+escJs(w)+'\')"><span class="oneline" style="flex:1;min-width:0">'+dictWordLabel(w, e.r)+'</span>'
       +'<span class="hvchev'+(open?' open':'')+'" aria-hidden="true">›</span></div>';
     if(open) out+='<div class="histdef">'+(dictState.histDef||'')+'</div>';
   });
@@ -6664,8 +6730,15 @@ function dictHistToggle(word){
   const body=cached? dictDefBodyFromCard(cached.html) : '';
   if(body){
     dictState.histDef='<div class="dictbody">'+body+'</div>';
+    /* v3.150: a cached definition also teaches the history
+       row its reading (from the entry, or re-derived from
+       the card body for entries cached before readings). */
+    const rd=cached.reading || dictReadingFromCard(w, cached.html);
+    if(rd && !cached.reading) dictCachePut(w, cached.html, cached.gloss || dictGlossFromResultHtml(cached.html), rd);
+    if(rd) dictHistSetReading(w, rd);
     dictRefreshHist(); return;
   }
+  if(cached) dictCacheDel(w); /* an unusable stored result never blocks a fresh fetch */
   dictState.histDef='<div style="color:var(--sub);font-size:.88em">調べています…</div>';
   dictRefreshHist();
   fetch(dictApiUrl(w)).then(r=>r.json()).then(j=>{
@@ -6676,9 +6749,11 @@ function dictHistToggle(word){
     if(page && !('missing' in page) && page.extract && String(page.extract).trim()){
       const b=dictFormatExtract(page.extract);
       if(b){
-        const card='<div class="card" style="cursor:default"><div class="atitle">'+esc(page.title||w)+'</div><div class="dictbody">'+b+'</div></div>'+dictExtLinksHtml(w);
-        dictCachePut(w, card, dictGlossFromResultHtml(card));
+        const rd=dictExtractReading(page.title||w, page.extract) || dictExtractReading(w, page.extract);
+        const card='<div class="card" style="cursor:default"><div class="atitle">'+dictWordLabel(page.title||w, rd)+'</div><div class="dictbody">'+b+'</div></div>'+dictExtLinksHtml(w);
+        dictCachePut(w, card, dictGlossFromResultHtml(card), rd);
         dictState.histDef='<div class="dictbody">'+b+'</div>';
+        if(rd) dictHistSetReading(w, rd);
       }else{
         dictState.histDef='<div style="color:var(--sub);font-size:.88em">「'+esc(w)+'」の意味は取れませんでした。</div>';
       }
@@ -6705,6 +6780,53 @@ function dictExtLinksHtml(word){
     +'<a class="btn small" style="'+st+'" href="https://kotobank.jp/word/'+e+'" target="_blank" rel="noopener">コトバンク</a>'
     +'<a class="btn small" style="'+st+'" href="https://www.weblio.jp/content/'+e+'" target="_blank" rel="noopener">Weblio国語辞典</a>'
     +'<a class="btn small" style="'+st+'" href="https://thesaurus.weblio.jp/content/'+e+'" target="_blank" rel="noopener">Weblio類語辞典</a></div>';
+}
+/* v3.150: the headword's reading, taken only from what the
+   extract itself prints — never guessed. Wiktionary leads a
+   noun entry with the word and its reading in brackets
+   (草鞋 (そうかい 又は そうあい)), sometimes as 【草鞋】そうかい,
+   and lead sentences open with 見出し語（よみ）は／とは. The
+   first kana-only candidate wins; a 又は alternative keeps
+   only its first (primary) reading. */
+function dictEscRe(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+function dictExtractReading(word, extract){
+  const w=String(word||'').trim();
+  if(!w) return '';
+  const clean=s=>{
+    const t=String(s||'').trim().split(/\s*又は\s*/)[0].trim();
+    return /^[ぁ-ゖァ-ヶー・]+$/.test(t)? t : '';
+  };
+  const reParen=new RegExp('^'+dictEscRe(w)+'\\s*[（(]([^）)]+)[）)]');
+  const reBrack=new RegExp('^【'+dictEscRe(w)+'】\\s*(\\S+)');
+  const lines=String(extract||'').split('\n');
+  for(const raw of lines){
+    const line=raw.replace(/^[#*:]+\s*/, '').trim();
+    if(!line || /^={2,}/.test(line)) continue;
+    let m=reParen.exec(line);
+    if(m){ const r=clean(m[1]); if(r) return r; }
+    m=reBrack.exec(line);
+    if(m){ const r=clean(m[1]); if(r) return r; }
+  }
+  return '';
+}
+/* The same extraction, run over a cached card's body text —
+   entries cached before v3.150 carry no reading of their
+   own, but the body's first line usually prints it. */
+function dictReadingFromCard(word, html){
+  const body=dictDefBodyFromCard(html);
+  if(!body) return '';
+  return dictExtractReading(word, body.replace(/<[^>]+>/g, '\n'));
+}
+/* 「言葉（よみ）」 as html: the reading rides in a muted,
+   smaller span, and only when it adds information — the
+   word carries kanji and the reading is not the word
+   itself (kana-only words get nothing). */
+function dictWordLabel(word, reading){
+  const w=String(word||''), r=String(reading||'').trim();
+  if(r && r!==w && /[\u3400-\u4dbf\u4e00-\u9fff]/.test(w)){
+    return esc(w)+'<span class="dictreading">（'+esc(r)+'）</span>';
+  }
+  return esc(w);
 }
 /* Format a Wiktionary plaintext extract for reading: prefer
    the 日本語 section when the page carries several languages,
@@ -6755,7 +6877,7 @@ function dictInput(v){
    starting, or the box was cleared) — the folder-save row
    must never offer to file the previous word. */
 function dictClearDef(){
-  dictState.defWord=''; dictState.gloss=''; dictState.saveNote=''; dictSavePick=false;
+  dictState.defWord=''; dictState.gloss=''; dictState.saveNote=''; dictState.reading=''; dictSavePick=false;
 }
 function dictOpen(title){
   dictState.word=title;
@@ -6770,12 +6892,25 @@ function dictSearch(){
   dictHistAdd(w);
   if(typeof dictClearDef==='function') dictClearDef();
   const cached=dictCacheGet(w);
-  if(cached){ dictSeq++; dictState.loading=false;
+  /* v3.150: a cached entry is served only when it is a real
+     definition card with a readable body. Anything else a
+     past version stored under this word — a near-match page,
+     a not-found note, an empty card — is dropped and the
+     word is looked up fresh: one transient miss used to
+     poison the word for good, and the definition never
+     came back even though the history kept recording the
+     searches. */
+  if(cached && dictDefBodyFromCard(cached.html)){ dictSeq++; dictState.loading=false;
     /* a cached definition is fileable too: its gloss rides in
        the cache entry (v3.145), and older entries without one
        get it re-derived from the cached card's text. */
     if(String(cached.html||'').includes('dictbody')){ dictState.defWord=w; dictState.gloss=cached.gloss || dictGlossFromResultHtml(cached.html); }
+    const rd=cached.reading || dictReadingFromCard(w, cached.html);
+    dictState.reading=rd;
+    if(rd && !cached.reading) dictCachePut(w, cached.html, dictState.gloss, rd);
+    if(rd) dictHistSetReading(w, rd);
     dictSetResult(cached.html); return; }
+  if(cached) dictCacheDel(w);
   const seq=++dictSeq;
   dictState.loading=true;
   dictSetResult('<div style="color:var(--sub);font-size:.9em;padding:10px 2px">調べています…</div>');
@@ -6785,10 +6920,18 @@ function dictSearch(){
     const keys=Object.keys(pages);
     const page=keys.length? pages[keys[0]] : null;
     if(page && !('missing' in page) && page.extract && String(page.extract).trim()){
-      const h='<div class="card" style="cursor:default"><div class="atitle">'+esc(page.title||w)+'</div><div class="dictbody">'+dictFormatExtract(page.extract)+'</div></div>'+dictExtLinksHtml(w);
-      dictState.defWord=w; dictState.gloss=dictGlossFromResultHtml(h);
-      dictState.loading=false; dictSetResult(h); dictCachePut(w, h, dictState.gloss);
-      return;
+      const body=dictFormatExtract(page.extract);
+      if(body){
+        const rd=dictExtractReading(page.title||w, page.extract) || dictExtractReading(w, page.extract);
+        const h='<div class="card" style="cursor:default"><div class="atitle">'+dictWordLabel(page.title||w, rd)+'</div><div class="dictbody">'+body+'</div></div>'+dictExtLinksHtml(w);
+        dictState.defWord=w; dictState.gloss=dictGlossFromResultHtml(h); dictState.reading=rd;
+        dictState.loading=false; dictSetResult(h); dictCachePut(w, h, dictState.gloss, rd);
+        if(rd) dictHistSetReading(w, rd);
+        return;
+      }
+      /* the extract carried nothing readable: fall through
+         to the near-match offer rather than present (and
+         cache) an empty card. */
     }
     /* no headword on Wiktionary: offer near matches instead */
     return fetch(dictSearchApiUrl(w)).then(r=>r.json()).then(sj=>{
@@ -6803,7 +6946,10 @@ function dictSearch(){
       }else{
         h='<div class="libempty">「'+esc(w)+'」は見つかりませんでした。</div>'+dictExtLinksHtml(w);
       }
-      dictSetResult(h); dictCachePut(w, h);
+      /* v3.150: a not-found / near-match result is shown but
+         never cached — caching it is what let one transient
+         miss replace a word's definition permanently. */
+      dictSetResult(h);
     });
   }).catch(()=>{
     if(seq!==dictSeq) return;
@@ -6859,6 +7005,15 @@ function addWordToFolder(fid, w, gloss){
   saveLocal();
   return true;
 }
+/* v3.150: a folder word's reading, looked up in the device
+   cache at render time — the folders' own data (Drive) is
+   not touched, so a word shows its reading only when this
+   device has looked the word up. */
+function dictFolderWordReading(w){
+  const c=dictCacheGet(w);
+  if(!c) return '';
+  return c.reading || dictReadingFromCard(w, c.html);
+}
 function dictSaveHtml(){
   const w=dictState.defWord||'';
   if(!w) return '';
@@ -6913,7 +7068,7 @@ function dictFoldersHtml(){
     if(open){
       if(!words.length) h+='<div style="color:var(--sub);font-size:.88em;padding:8px 2px 2px">まだ言葉がありません。</div>';
       words.forEach(e=>{
-        h+='<div class="wfword"><div style="flex:1;min-width:0" onclick="dictOpen(\''+escJs(e.w)+'\')"><span style="font-weight:700">'+esc(e.w)+'</span>'
+        h+='<div class="wfword"><div style="flex:1;min-width:0" onclick="dictOpen(\''+escJs(e.w)+'\')"><span style="font-weight:700">'+dictWordLabel(e.w, dictFolderWordReading(e.w))+'</span>'
           +(e.gloss? '<div style="color:var(--sub);font-size:.85em;line-height:1.6;margin-top:2px">'+esc(e.gloss)+'</div>' : '')
           +'</div><button class="btn small" style="flex:none" onclick="dictRemoveWord(\''+f.id+'\',\''+escJs(e.w)+'\')">外す</button></div>';
       });
@@ -6948,44 +7103,80 @@ function dictDeleteFolder(fid){
   if(dictOpenFolderId===fid) dictOpenFolderId=null;
   dictRefreshFolders();
 }
-/* ---------- 作詞の手引き (v3.142): one card per artist,
-   accordion-style — a tap on the card's head opens that
-   artist's techniques inside the card, another tap closes
-   it. The content is a built-in constant (knowledge, never
+/* ---------- 作詞の手引き (v3.142): one guide per artist.
+   The content is a built-in constant (knowledge, never
    part of the Drive payload). betcover!!'s seven entries
    are the original guide texts, moved unchanged: his came
    from taking the official lyrics collection apart. The
    other eight are each artist's own account of how they
-   write, gathered from interviews and essays — the card
-   says which kind it is, in small print at the top of the
-   opened body. The open state lives in lyricGuideOpen,
-   tab-local module state, so it never touches the drafts
-   or an edit in progress. ---------- */
+   write, gathered from interviews and essays — each card
+   and the detail head say which kind it is. v3.150: the
+   list is the encyclopedia top's card grid (see
+   lyricGuideHtml) and a tap opens a detail view
+   (lyricGuideDetailHtml); the open state is tab-local
+   module state, so it never touches the drafts or an
+   edit in progress. ---------- */
 const LYRIC_GUIDES=[{"slug":"betcover","artist":"betcover!!","kind":"analysis","techniques":[{"title":"小さな言葉を軸にする","body":"目立たない副詞を1つ決めて、曲のあちこちで繰り返す。「ちょっと」なら、付ける相手を行ごとに変える（時間がちょっと過ぎる、秒針がちょっとずれる、人がちょっと先走る）。感情の言葉より先に、繰り返せる小さな言葉が曲の背骨になる。"},{"title":"日常の断片を切って置く","body":"後部座席の子供、汚れたコンクリ、昼の月——場面の破片だけを置いて、説明も接続もしない。破片と破片のあいだは、聞く側が埋める。"},{"title":"視点は受ける側に置く","body":"主人公は行動せず、過ぎていくものを受ける。「なにをしてもなにもせず」「見てただけ」。気持ちを直接言わず、状態と物の描写で出す。"},{"title":"抽象を物にする","body":"抽象的な言葉を、具体的な物や場所にくっつけて動かす。「エネルギーの箱」「涙は島へ」。比喩は「AはB」と言い切るより、抽象＋物の組み合わせで作る。"},{"title":"反復は1語だけ替える","body":"同じ言い回しを繰り返して、最後に1語だけずらす（跡が箱に変わる、のように）。ずれた場所に意味が集まるので、替える語は慎重に選ぶ。"},{"title":"短い断定で落とす","body":"長い描写のあいだに「ダメでした」のような短い行を置く。短い行は、溜まった描写の重さを受け止める場所になる。"},{"title":"タイトルは生活の具体語から","body":"「二限」は学校の時間割の言葉。具体的な生活の言葉は、それだけで世界の入口になる。抽象的な題は後からでも付けられる。"}]},{"slug":"takashi-matsumoto","artist":"松本隆","kind":"interview","techniques":[{"title":"最初の2行が降りるまで待つ","body":"いきなり全体を書こうとせず、頭に引っかかっていたモチーフや言葉がフレーズになる瞬間をじっと待つ。出だしの2行が決まれば描く世界のピントが合い、風景が見えて一気に書ける。書けない時は無理に埋めず、最初の2行だけを何日でも寝かせる。","quote":"最初の２行が降りてくるのをじっと待つんです。頭の中に引っかかっていたモチーフや言葉が、フレーズになる瞬間がある","source":"サライ.jp インタビュー「松本隆（作詞家）」2025年7月27日"},{"title":"タイトルを先に付けてから書く","body":"詞を書く時はまずタイトルを付ける。タイトルを考えながら同時に歌詞のイメージもぼんやり膨らませていくのが手順で、途中でタイトルが変わることはあっても、入口はタイトルから入る。サビで繰り返す言葉をそのままタイトルにする国語的な決め方に縛られない。","quote":"僕は詞を書くときに、タイトルをまず付けるんだ","source":"音楽ナタリー はっぴいえんど再発特集 松本隆×児玉雨子対談 (2/3)"},{"title":"「好き」「愛してる」を言わず仕草で見せる","body":"好きという気持ちは直接の言葉では上手く伝わらないとして使わない。代わりに相手の時計をちらっと見る仕草に泣きそうになる、嫌いなはずの煙草の匂いのシャツにそっと寄り添う、といった動作と物で伝える。どうしても使うなら曲の最後に一度だけ置き、インパクトにする。","quote":"ぼくはあなたが好きって言っても上手くは伝わらない。仕草とかで伝える","source":"日本テレビ『世界一受けたい授業』2018年 松本隆出演回（文字起こしブログ）／関ジャム完全燃SHOW 2021年8月1日"},{"title":"具体的な数字を入れて距離を測る","body":"「知り合った日から半年」「八つまで数えて切った」「前髪1ミリ切りすぎた」のように、期間・回数・長さの具体的な数字を1か所入れる。数字があると男女の距離感や心情のリアルさが一気に伝わり、抽象的な恋の歌が手触りのある場面になる。逆に数字のない箇所はあえてぼかすと対比が効く。","source":"日本テレビ『世界一受けたい授業』2018年 松本隆出演回（文字起こしブログ）"},{"title":"存在しない色を作り、ガラス越しに街を見る","body":"黄色い電車と書くと総武線になって詩が壊れるので、「春色の汽車」「映画色の街」「夢色のスプーン」のように実在しない色を造語する。風景も街の中に立って描かず、窓ガラス1枚隔てた向こう側として描く。色を発明し、距離を1枚置くことで、現実の風景がそのまま映像になる。","quote":"ガラスを隔てて何かを見るということは昔から好きだね。自分で自分を隔離しているというか。でもコンクリートは嫌なんだ。ガラス越しくらいの距離感がちょうどいい","source":"音楽ナタリー はっぴいえんど再発特集 松本隆×児玉雨子対談 (3/3)／『世界一受けたい授業』2018年"}]},{"slug":"kiyoshiro-imawano","artist":"忌野清志郎","kind":"interview","techniques":[{"title":"伝えたいことがなければ歌わない","body":"メッセージソングかどうかで線を引かず、何を歌っても人に伝える行為だと考える。書き始める前に「どうしてもこれだけは伝えなきゃ」という一点を決め、それがないならその曲は書かない。ラブソングでも日常の歌でも、その一点が決まれば言葉の選び方が全てそこへ向かう。","quote":"メッセージがどうこういうけど、何だってメッセージだと思う。歌を歌う場合は、やっぱり人に伝えるんだってことを考えた方がいいですね。どうしてもこれだけ伝えなきゃってことがない人は、歌わなくてもいいんだ、別に","source":"『忌野清志郎』名言集（2020年）／先行収集 quotes.json 経由"},{"title":"ラブソングだけで終わらせない大人の責任","body":"恋愛だけを歌い続けることを大人として恥ずかしいと考え、原発・反戦・税制・児童虐待など今の社会で起きていることも同じ熱量で歌詞にする。1曲の中では大上段に構えず、自分の生活感覚から入るが、アルバム全体では必ず社会に触れる曲を混ぜるのが彼のバランスだった。","quote":"よく分からないラブソングみたいなものばっかりじゃ、ちょっと大人として情けないというか、恥ずかしくねえかっていうのがありましてね","source":"日刊スポーツ「ニッカン名言集」忌野清志郎（2005年5月15日掲載インタビュー）"},{"title":"漢字より仮名、英語より日本語の話し言葉で書く","body":"一語一語、わかりやすく伝わりやすい言葉を選ぶ。漢字を仮名に開き、書き言葉を話し言葉にし、ロックでも安易に英語に逃げない。ジョン・レノンの「MOTHER」を訳す時も Mother をマザーとせず「おかあさん どこにいるの 僕を抱いて」とした。歌う時も一語ずつはっきり聞き取れる発音を前提に詞を書く。","source":"note Toshiya Maeda「おかあさ〜ん 忌野清志郎の言葉。」／Re:minder「COVERS 作詞家・忌野清志郎の魅力」"},{"title":"禁止される生の言葉とトゲを消さない","body":"放送できない言葉が増えるほど日本語が痩せると考え、きれいに丸めた言葉ではなく生々しい生の言葉をあえて残す。ユーモアも同じで、笑いの中に批判を混ぜる。書いた後に「無難にしすぎていないか」を見直し、トゲのある一行を1つは残すのが彼の癖だった。","quote":"どいつもこいつもオエラガタがすべてやばい言葉を禁止禁止にしちまったのさ。生々とした生の言葉を全部言えないようにしたんだ。そのころから、この国はおかしくなっていった","source":"『使ってはいけない言葉 忌野清志郎の言葉』（2020年）／先行収集 quotes.json 経由"},{"title":"カバーは直訳せず自分の物語に書き換える","body":"洋楽カバーでは原詞を直訳せず、テーマと世界観は尊重した上で自分の想いと時代感覚で書き換える。「デイ・ドリーム・ビリーバー」は終わった夢と亡き母への歌に、「バラ・バラ」は語感だけを残して別のメッセージソングに変えた。既存の名訳がある曲はそれを土台に、今に合うよう手を入れる。","source":"Re:minder「RCサクセション『COVERS』忌野清志郎の作詞家としての力量をみよ！」／音楽ナタリー「音楽偉人伝 第12回 忌野清志郎（ソロ編）」"}]},{"slug":"ringo-shiina","artist":"椎名林檎","kind":"interview","techniques":[{"title":"英語の仮歌から当てはめる","body":"作詞は思いついた言葉を先に書くのではなく、まず曲のイメージを損なわない英語で仮の歌詞を書いてデモを作る。その後、メロディと母音・子音の関係を見て、英語詞にするか日本語詞にするかを決める。言葉は旋律に後から当てはめる作業として扱う。","quote":"思いつくのではなくあとから当てはめて行くという感じ","source":"EverybodyWiki「椎名林檎」楽曲制作の項（本人の作詞手順の要約）"},{"title":"辞書を読み、同音に別の漢字を当てる","body":"読書家と思われがちだが、本人曰くよく読んでいるのは辞書。その蓄積で、同じ響きに違う漢字を与えて意味をずらす。『おだいじに』では「良／善」「貴／尊」、「守る／護る」のように書き分け、耳では同じでも目で読むと別の価値が立つようにする。まず同音の候補を辞書で並べてから選ぶのが真似しやすい手順。","quote":"よく読んでいるのは辞書","source":"EverybodyWiki「椎名林檎」人物の項／jam03「椎名林檎『おだいじに』歌詞の意味を考察」"},{"title":"旧字・旧仮名で時代を外す","body":"『加爾基 精液 栗ノ花』ではブックレットの文字をすべて旧字体と歴史的仮名遣いに直した。2003年の『bounce』インタビューでは、この古めかしい表記はアルバムを貫く「輪廻」の普遍性と関係すると説明されている。特定の年代の流行語に寄せると古びる題材は、表記ごと時代から浮かせて書く。","source":"TOWER RECORDS『bounce』椎名林檎インタビュー（jam03考察記事が引用・参照）／EverybodyWiki「椎名林檎」"},{"title":"普段の言葉の組み合わせで平易に書く","body":"難解な印象に反して、本人は普段の生活で使っている通りの言葉の組み合わせで平易な作詞をしたいと語る。普段通りなら商品名などの固有名詞も出てくるはずだという考えで、『静かなる逆襲』にはTSUTAYAやSTARBUCKSが入る。飾った詩語に逃げる前に、実際に口にする言い回しと具体名で一行を作ってみる。","quote":"私はいつも、普段の生活で使っている通りの言葉の組み合わせで平易な作詞をしたいと思っているんです。","source":"音楽ナタリー 椎名林檎「日出処」インタビュー (3/5)"},{"title":"主語を点検し、一音も無駄にしない","body":"作詞の途中で迷ったら「これ、主格、誰よ？」と主語を確認し、何か言っているようで何も言っていない歌詞になっていないか自分に言い聞かせて書き直すという。一音ごとに意味が立つか点検し、曖昧なまま残さないのが手順。書き直しは推敲ではなく、音符単位の検査として行う。","quote":"一音たりとて無駄にしてはならない","source":"音楽ナタリー 椎名林檎「逆輸入 ～航空局～」インタビュー"}]},{"slug":"gen-hoshino","artist":"星野源","kind":"interview","techniques":[{"title":"くだらない方向へ逃げず、素直に作る","body":"ソロ第1作『ばかのうた』では、作る途中で恥ずかしくなってくだらない方向にハンドルを切りたくなったが、それでは今までと同じだと我慢し、素直に作ることだけを心がけたという。笑いやズラしでごまかしたくなった行こそ消さず、素直な文に置き換えて残すのが手順。","quote":"我慢して我慢して素直に作ろうっていうのだけを心がけました。","source":"CINRA『ばかのうた』星野源インタビュー"},{"title":"普通の幸せがなくなる怖さを書く","body":"初期の「ひとりぼっちの悲しさ」から、新しい曲では周りに人がいる中での悲しさ、普通の幸せがなくなることへの恐怖へ関心が移ったと語る。『ばかのうた』には「キッチン」「茶碗」「老夫婦」のような日常の物・関係が題になる。大きな事件でなく、失われると困る日常の具体物を先に並べてから歌詞にする。","quote":"普通の幸せがなくなることの恐怖っていうのが、いま自分のなかですごく気になってるんです。","source":"CINRA『ばかのうた』星野源インタビュー"},{"title":"圧縮して届け、聴き手の中で咲かせる","body":"『POP VIRUS』収録「アイデア」の歌詞について、圧縮して届けて聴いた人の中で咲くような歌詞が好きだと語っている。説明を全部歌詞に入れず、短い言葉に詰めて渡し、解釈の余白は聴き手側に残す。書いた後に説明文になっている行を削り、イメージだけ残すのが実践手順になる。","quote":"圧縮して届けて、聴いた人の中で咲くような、そういう歌詞がとても好き","source":"音楽ナタリー「星野源、Apple Musicで歌詞に込めた思いを語る」／Apple Music「星野源：歌詞のままに生きる」"},{"title":"平易な言葉の新しい組み合わせで対象を広げる","body":"「恋」では、恋愛のスタイルが多様化する時代に、実在しないものへの恋も含めてフィットする歌を目指し、「夫婦を超えてゆけ」という言葉が思いついたという。使う言葉自体は平易で、既存の二語を新しい組み合わせにするのが核。タイトルも、英語のloveでは「愛」になってしまう日本語の「恋」を選び、「いちばん気持ちよくておもしろかった」とReal Soundインタビューで明かしている。","quote":"それも含めてフィットする歌をつくれないかって考えたときに、「夫婦を超えてゆけ」って言葉が思いついたんです","source":"音楽ジャーナリスト高橋芳朗インタビュー（Wikipedia「恋 (星野源の曲)」が引用）／Real Sound 星野源『恋』インタビュー"},{"title":"エッセイで「言葉にできない想い」を言葉にする訓練をする","body":"エッセイ集『いのちの車窓から』は『ダ・ヴィンチ』連載に書き下ろしを加えた本で、「SUN」「恋」ができるまでの制作秘話も収める。本人は、見つめてきた景色と心が動いた瞬間が詰まっているとし、言葉にできない想いを言葉にする文筆の作業は面白いとコメントしている。作詞と別に、日々の景色と心が動いた瞬間を文章で言語化する習慣が歌詞の下地になる。","quote":"言葉にできない想いを言葉にする為に向き合う文筆の作業は、とても面白いです。","source":"音楽ナタリー「星野源、最新エッセイ集で『逃げ恥』秘話や『紅白歌合戦』を語る」／エッセイ集『いのちの車窓から』本人コメント"}]},{"slug":"kenshi-yonezu","artist":"米津玄師","kind":"interview","techniques":[{"title":"テーマを直接言わず、アイコンの物に置き換える","body":"「死」「鎮魂」とテーマをそのままタイトルや歌詞に書くと鼻につく・下品になるとして捨てる。代わりに、仮歌の段階で浮かんだ具体的な物（レモンなど）を象徴として残し、テーマ自体は歌詞に明記しない。まずテーマ語を1つ書き、それを言い換える日用品・食べ物・匂いの候補を並べて置き換えてみる。","quote":"直接的な表現は鼻についたんです","source":"音楽ナタリー 米津玄師「Lemon」インタビュー"},{"title":"輪郭だけをなぞり、中心はあやふやに残す","body":"悲しみや死のような重い題材は、正面から説明し尽くさず、あえてぼかしたまま周囲の情景やリズムで輪郭だけをなぞる。書きながら「ここは決めない」と決めた部分を1か所残し、明るい・跳ねる曲調との落差で題材の重さを浮かび上がらせる。","quote":"あえてあやふやなままにしておいて、「輪郭をなぞる」ことによって現れるものがある","source":"音楽ナタリー 米津玄師「Lemon」インタビュー"},{"title":"考えずに出た一行を信じて、曲の核にする","body":"仮歌の段階で理由なくパッと出てきた一行は、後から理屈で直さず「これしかない」と判断したらタイトルやサビの核に据える。逆に最後まで出てこない箇所は締切直前まで空けておき、書けた瞬間に自分で合点がいくかどうかを採用基準にする。","quote":"特に考えることなくパッとできた1行だったんです","source":"音楽ナタリー 米津玄師「Lemon」インタビュー"},{"title":"先に制約を課してから作り始める","body":"カップリング曲などでは「ハイハットを使わない」「ベースで強弱を付ける」といった制約を自分に課してからトラックを作り始める。歌詞でも使わない言葉・使わない表現を先に決めると、普段選ばない言い回しに寄せられる。制約は途中で破ってもよいが、最初に置くことが手順になっている。","quote":"いろんな制約を自分に課しながらトラックをまず作りました","source":"音楽ナタリー 米津玄師「Lemon」インタビュー"},{"title":"物語・箱庭から作り、主観を直接出さない","body":"ハチ／初期から、曲の前に箱庭的な街、登場人物、物語を想像することから始める。タイアップでも台詞に寄せず脚本全体のニュアンスと流れをつかみ、浮かんだぼんやりした像を作り上げる。まず場所と人物を箇条書きにし、主人公を自分と決めず住人として設定してから歌詞に入る。","quote":"登場人物を考えたり、物語を作ったり、人々が住んでいる場所を想像するのが昔から好きだった","source":"音楽ナタリー 米津玄師1stアルバム「diorama」インタビュー／「STRAY SHEEP」インタビュー"}]},{"slug":"aimyon","artist":"あいみょん","kind":"interview","techniques":[{"title":"サビの一行から連想で膨らませる","body":"出来事が起きてから曲にするタイプではなく、先に浮かんだサビの一行（例：麦わら帽子とマリーゴールドを重ねた一行）から連想を広げて全体を膨らませる。書き始めはテーマ決めではなく、口に出して気持ちいい一行を1つ拾い、そこから季節・風・切なさなど連想語を並べてAメロへ逆算する。","quote":"サビのフレーズから「風と切なさ」を連想して、そこから曲を膨らませていきました","source":"音楽ナタリー あいみょん「マリーゴールド」インタビュー"},{"title":"短い小説として起承転結を付け、2番で動かす","body":"作詞は短い小説を書く感覚で、起承転結を付ける。1番は設定説明になりがちだと自覚し、2番の冒頭で物語が動き出す転換点を必ず置く。最後まで聴かせる前提で、1番で伏せた情報や感情の変化を2番以降に回収する構成を先に決める。読書で身に付けた型として本人も語っている。","quote":"私にとって作詞はものすごく短い小説を書いているような感覚なんです","source":"音楽ナタリー あいみょん「マリーゴールド」インタビュー／ダ・ヴィンチWeb"},{"title":"実体験でなく妄想で書き、口調から視点を決める","body":"歌詞が実体験に基づくことは少なく、多くは妄想で書く。先に浮かんだフレーズの口調が「〜だぜ」なら全体が男性目線になるなど、視点は設定から決めず言葉の語尾・口調から決まる。まず一行の話し方を決め、その人物になり切って続きを妄想で書くと、性別や立場を越えた一人称が作れる。","quote":"妄想で書くことが多いです。短編小説を書いているような感覚ですね","source":"NYLON JAPAN あいみょん インタビュー"},{"title":"作詞作曲は同時、弾き語りデモを携帯で録る","body":"作詞と作曲は同時で、ギターを弾いて歌ったものを自宅で携帯で録音したデモが全ての中心。書く時は考え込まず、言葉が下りてくるままに書き、できなければ無理をせず寝る。曲作りを義務・仕事にしないことが手順に組み込まれている。まず弾き語りで歌い切れる形にしてから、アレンジは後で他者に委ねる。","quote":"自宅でギターを弾いて歌ったものを携帯で録音してそれを作品に仕上げているだけなんです","source":"音楽ナタリー あいみょん「マリーゴールド」インタビュー／Real Sound"},{"title":"直接言わず置き換え語のパズルにする","body":"官能的・生々しい題材は直接的な言葉で書かず、アイスクリームのような別の物に置き換え、聴き手がどう受け取るかを客観的に計算しながらはめ込む。本人はこれをゲーム／パズルと呼ぶ。際どい一行を書いたら、置き換え語を1つ入れ、第三者ならどう誤読するかを想像してから採用するかどうかを決める。","quote":"ゲームとかパズルみたいな感じで、うまい具合に当てはめていかないといけない","source":"Real Sound あいみょん『満月の夜なら』インタビュー"}]},{"slug":"bob-dylan","artist":"Bob Dylan","kind":"interview","techniques":[{"title":"既存曲を頭の中で回し続ける","body":"好きな既存曲を1曲選び、運転中も会話中も頭の中で繰り返し再生し続ける。ある時点で元の言葉が少しずつ自分の言葉に置き換わり始めたら、そこから書き始める。ゼロから旋律を作ろうとせず、まず借りた曲を体に入れるのが先。","quote":"I'll take a song I know and simply start playing it in my head.","source":"Los Angeles Times, Robert Hilburn interview (2003)"},{"title":"古い型に新しい言葉を載せる","body":"伝統曲やスピリチュアル、ブルースの旋律と形式はそのまま借り、言葉だけを入れ替える。初期のディランは伝統曲の言葉を並べ替え、自分の言葉を少し足すところから始めた。型が既にある分、言葉の内容と時代への当てはめに集中できる。","quote":"I could slip in verses or lines from old spirituals or blues","source":"Chronicles: Volume One (2004)"},{"title":"意識の流れを積み上げて寝かせる","body":"まず意識の流れのまま節を大量に積み上げ、完成させようとせず一度放置する。後日戻ってきて使える行だけを抜き出し、並べ替える。最後の節が最初にできて曲全体の行き先になることもあるので、順番通りに書くことに固執しない。","quote":"you pile up stream-of-consciousness verses and then leave it alone and come pull things out","source":"The New York Times, Douglas Brinkley interview (2020)"},{"title":"聞いた言葉を手でメモする","body":"書けない時期も、耳にした会話や思いついた短いフレーズを紙に手書きで留める習慣だけは続ける。締切などの圧がかかった時にその断片の山が材料になる。1回に14〜30時間集中して書き、数日休む波も含めて自分の周期として扱う。","quote":"I just jot down little phrases and things I overhear","source":"Every Mind Polluting Word: Bob Dylan Interviews"},{"title":"名曲を分解して仕組みを盗む","body":"心を掴んだ曲は丸ごと分解し、形式・自由な連想のつなぎ方・旋律の決まりを外す箇所など、効いている仕組みを特定する。ロバート・ジョンソンの歌詞は紙片に書き写し、行の組み立てとパターンを近くで調べた。表面を真似るのではなく、構造を自分の曲に移す。","quote":"I took the song apart and unzipped it","source":"Chronicles: Volume One (2004)"}]},{"slug":"fiona-apple","artist":"Fiona Apple","kind":"interview","techniques":[{"title":"同じノートに何年も書き足す","body":"新しいノートに替えず、同じノート群に新しい歌詞を古い歌詞の隣へ何年も書き足し続ける。15歳の時に書いた行が25年以上後に『Relay』の核になったように、未完成の行は捨てず将来の自分に掘り起こさせる。過去と現在が同じページで重なることが作風になる。","quote":"Evil is a relay sport / When the one who's burned turns to pass the torch","source":"The New Yorker, Emily Nussbaum profile (2020)"},{"title":"単語カードとアルファベットで探す","body":"気になる単語をインデックスカードに集めておく（例：Angel、Excel、Intel、Gel のような音の近い語群）。下書きの上部にアルファベットを書き、パズルを解く感覚で頭韻・脚韻・ダジャレと偶然の意味の接続を探す。言葉が喉の奥を滑る感覚になるまで音で選ぶ。","source":"The New Yorker, Emily Nussbaum profile (2020)"},{"title":"リズムと打音を先に作る","body":"散歩やハイキングで落ち葉をビートに合わせて踏むなど、歩行のリズムから曲を始める。家の中の物や体を叩いた長いワンテイクを GarageBand に録り、『percussion orchestra』として組み立ててから、その上に言葉を書く。編集で間違いを消さず、間違いごと上から演奏して取り込む。","quote":"Walking and hiking and marching have always been very important to me for thinking, and also for making music.","source":"Vulture, Rachel Handler interview (2020)"},{"title":"何年も寝かせて組み直す","body":"書きかけで止まった曲は無理に終わらせず、『今の自分にはまだ足す知識がない』として寝かせる。数年後にノートから行が顔を出した時、続きが突然分かることがある。完成までに曲の相手が別の人に変わることも、解体して着せ替える（redress する）ことも自然な工程として受け入れる。","quote":"The songs change who they're about a lot.","source":"Vulture, Rachel Handler interview (2020)"},{"title":"刺さった一言を即座に黒板へ","body":"テレビや日常で耳にした決定的な一言は、その場で立ち上がって黒板に書いて固定する。ドラマ『The Fall』の捨て台詞がそのままアルバムタイトルと全体の主題になった。タイトルや核の言葉が先に決まれば、残りの曲はその言葉に向けて集めていける。","quote":"She just says, 'Fetch the bolt cutters.' I shot up from the couch and I wrote it on the blackboard immediately","source":"NPR interview with Ailsa Chang (2020)"}]}];
-let lyricGuideOpen=null;
-function toggleLyricGuide(slug){
-  lyricGuideOpen=(lyricGuideOpen===slug)? null : slug;
-  renderPlay();
+let lyricGuideDetail=null;
+function lyricGuideBySlug(slug){ return LYRIC_GUIDES.find(g=>g.slug===slug) || null; }
+function lyricGuideKindLabel(g){ return g.kind==='analysis'? '歌詞の分析から抽出' : '本人が語った作り方'; }
+/* The guide artist's row in the encyclopedia's own terms —
+   the same resolution the 図鑑 grid's cards use
+   (findArtistIdByAnyName over data.artists, then the
+   allArtists row for artistPortrait / artistPortraitPos). */
+function lyricGuideArtistRow(g){
+  const id=findArtistIdByAnyName(g.artist);
+  if(!id) return null;
+  return allArtists().find(x=>x[0]===id) || null;
 }
+function openLyricGuide(slug){ lyricGuideDetail=slug; renderPlay(); viewScrollTo(0); }
+function closeLyricGuide(){ lyricGuideDetail=null; renderPlay(); }
+/* v3.150: the guide list wears the encyclopedia top's card
+   form — the same fixed 3-column .grid.compact and the
+   same figure.work skeleton as artistTiles (photo plate,
+   .nm name in the marquee form, .yrs meta line), with the
+   guide's own data in the slots: photo = the artist's
+   portrait (the shared silhouette when the artist is not
+   registered), meta = 技法 Nつ, then a peek into the card
+   — the first two technique titles — and the kind label,
+   so the card carries its contents like the
+   encyclopedia's do instead of standing as an empty
+   plate. */
 function lyricGuideHtml(){
   let h='<h3 class="subhead" style="margin-top:20px">作詞の手引き</h3>';
-  LYRIC_GUIDES.forEach(g=>{
-    const open=(lyricGuideOpen===g.slug);
-    h+='<div class="card lgcard"><div class="lghead" onclick="toggleLyricGuide(\''+g.slug+'\')">'
-      +'<div class="lgname"><span class="nmwrap"><span class="nmtx">'+esc(g.artist)+'</span></span>'
-      +'<span class="hvchev'+(open?' open':'')+'" aria-hidden="true">›</span></div>'
-      +'<div class="ameta">技法 '+g.techniques.length+'つ</div></div>';
-    if(open){
-      h+='<div class="lgbody"><div class="ameta" style="margin:0 0 10px">'+(g.kind==='analysis'? '歌詞の分析から抽出した作り方' : '本人がインタビューなどで語った作り方')+'</div>';
-      g.techniques.forEach(t=>{
-        h+='<div class="gsec"><div class="sheet-secname">'+esc(t.title)+'</div><div class="gnote">'+esc(t.body)+'</div>'
-          +(t.quote? '<div class="lgquote">'+esc(t.quote)+'</div>' : '')
-          +(t.source? '<div class="lgsrc">出典：'+esc(t.source)+'</div>' : '')
-          +'</div>';
-      });
-      h+='</div>';
-    }
-    h+='</div>';
+  h+='<div class="grid compact">'+LYRIC_GUIDES.map(g=>{
+    const a=lyricGuideArtistRow(g);
+    const p=a? artistPortrait(a) : '';
+    const pos=p? artistPortraitPos(a) : '';
+    const ph=p
+      ? '<div class="ph"><img src="'+p+'" alt="" loading="lazy"'+(pos? ' style="object-position:'+esc(pos)+'"' : '')+' onerror="memberPhErr(this)"></div>'
+      : '<div class="ph">'+memberSilhouetteHTML()+'</div>';
+    const titles=g.techniques.slice(0, 2).map(t=>t.title).join('／');
+    return '<figure class="work" role="button" tabindex="0" onclick="openLyricGuide(\''+g.slug+'\')">'
+      +ph
+      +'<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">'+esc(g.artist)+'</span></span></div>'
+      +'<div class="yrs">技法 '+g.techniques.length+'つ</div>'
+      +(titles? '<div class="lgtitles">'+esc(titles)+'</div>' : '')
+      +'<div class="lgkind">'+esc(lyricGuideKindLabel(g))+'</div>'
+      +'</figcaption></figure>';
+  }).join('')+'</div>';
+  return h;
+}
+/* The guide detail view: a back button, the artist's name
+   and the kind note, then the techniques in the same
+   .gsec form the old accordion body used — texts
+   unchanged. */
+function lyricGuideDetailHtml(){
+  const g=lyricGuideBySlug(lyricGuideDetail);
+  if(!g) return '';
+  let h='<div class="btnrow" style="margin:0 0 12px"><button class="btn" onclick="closeLyricGuide()">手引きの一覧に戻る</button></div>'
+    +'<div class="atitle" style="font-size:1.12em">'+esc(g.artist)+'</div>'
+    +'<div class="ameta" style="margin:4px 0 12px">'+(g.kind==='analysis'? '歌詞の分析から抽出した作り方' : '本人がインタビューなどで語った作り方')+'</div>';
+  g.techniques.forEach(t=>{
+    h+='<div class="gsec"><div class="sheet-secname">'+esc(t.title)+'</div><div class="gnote">'+esc(t.body)+'</div>'
+      +(t.quote? '<div class="lgquote">'+esc(t.quote)+'</div>' : '')
+      +(t.source? '<div class="lgsrc">出典：'+esc(t.source)+'</div>' : '')
+      +'</div>';
   });
   return h;
 }
