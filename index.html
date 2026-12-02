@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.165">
+<meta name="app-version" content="3.166">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -1772,7 +1772,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.165';
+const APP_VERSION='3.166';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5026,6 +5026,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.166','2026-12-02','通知の全開封が2回タップでできるように直した：通知の件数は未開封の数で出すようにし、件数のところを2回続けて押しても全開封できるようにした\\n辞書の履歴ボタンの名前を「検索履歴」にした：見出しの横のボタンがそのまま「検索履歴」になり、押すと履歴が開く'],
  ['3.165','2026-12-02','辞書の検索履歴をボタンにまとめた：履歴は見出しの横のボタンを押した時だけ開くようにして、普段は場所を取らないようにした。調べた言葉の意味は、検索欄のすぐ下に出る\\n作詞で何も書いていない下書きが残らないようにした：新しい下書きを空のまま閉じても、一覧に「無題」が増えないようにした\\n通知を全部開いても固まらないようにした：通知が多い時も一覧を少しずつ出すようにして、全開封もその場で済むようにした\\nおすすめのジャケットからApple Musicへ飛べるようにした：フィードのジャケットを押すと、そのアルバムのApple Musicページが開く（そのアルバムが見つかった時だけ）'],
  ['3.164','2026-12-02','辞書がひらがなでも引けるようにした：ひらがなで入れた言葉も、カタカナの見出しで引いて意味と写真を出す。検索履歴も正式な表記に寄せて、ひらがなとカタカナで二重に残らないようにした\\n辞書の検索履歴を小さくした：履歴の文字と行の余白を詰めて、調べた意味が画面に収まりやすくした'],
  ['3.163','2026-12-02','曲リストのアルバム棚の頭を詰めて固定した：戻るボタンとアーティスト名を1行にまとめ、大きさ切替の大きなパネルを細い1行にした。アルバムをスクロールしても頭が上に残る。図鑑のアーティストページのアルバム・写真の棚も、同じ細い形に揃えた\\n辞書に日本語の定義と写真が載るようにした：ウィクショナリーに無い言葉は、まず Wikipedia の日本語の説明を定義として出すようにした（英語の訳語だけが載る問題の修正）。見えるものには、その言葉の写真も一緒に載る'],
@@ -5440,16 +5441,21 @@ function renderBellPage(){
      offset as before. */
   const st=(prevSc && !bellResetScroll)? (prevSc.scrollTop||0) : 0;
   bellResetScroll=false;
-  const done=reqDoneList().slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
-  /* v3.56: the 通知 tab lists all requests, open ones included. The
-     pill badge above still counts completed ones (done) and the bell
-     badge (bellUnread) is unchanged. */
+  /* v3.166: the 通知 pill's badge counts UNREAD (unacked)
+     completed requests — the history pill's way (vUnread /
+     #ntHistBdg). The pre-v3.166 badge showed the total done
+     count, which never moved when anything was read, so the
+     pill double-tap's mark-all looked dead from the user's
+     seat even when it fired: the number he was tapping
+     ("301件") is exactly the thing that has to clear. */
+  const rUnread=bellReqUnread();
+  /* v3.56: the 通知 tab lists all requests, open ones included. */
   const allReq=reqCache.filter(r=>r).slice().sort((a,b)=>((b.updatedAt||b.createdAt||0))-((a.updatedAt||a.createdAt||0)));
   const vUnread=bellHistUnread();
   let h='<div class="aroot"><div class="ahead nt-head"><button class="ppill pback" onclick="closeBellPage()">‹ 戻る</button><div class="nt-title">通知</div></div>'
     +'<div class="ascroll" id="bellScroll">'
     +'<div class="nttabs">'
-    +'<button class="ntpill'+(bellTab==='nt'?' on':'')+'" onclick="bellPillTap(\'nt\',event)">通知'+(done.length? '<span class="ntbdg">'+done.length+'</span>':'')+'</button>'
+    +'<button class="ntpill'+(bellTab==='nt'?' on':'')+'" onclick="bellPillTap(\'nt\',event)">通知'+(rUnread? '<span class="ntbdg" id="ntReqBdg" onclick="event.stopPropagation();bellPillTap(\'nt\',event)">'+rUnread+'</span>':'')+'</button>'
     +'<button class="ntpill'+(bellTab==='hist'?' on':'')+'" onclick="bellPillTap(\'hist\',event)">更新履歴'+(vUnread? '<span class="ntbdg" id="ntHistBdg">'+vUnread+'</span>':'')+'</button>'
     +'</div><div id="bellBody">';
   if(bellTab==='nt') h+=allReq.length? bellNtCardsHtml(allReq) : '<div class="libempty">お知らせはまだありません。</div>';
@@ -5529,6 +5535,11 @@ function ackRequest(id){
       if(nb && nb.parentNode) nb.parentNode.removeChild(nb);
     }
   }
+  /* v3.166: keep the pill's unread count in step, the way
+     ackVersion updates #ntHistBdg. */
+  const left=bellReqUnread();
+  const bd=$('ntReqBdg');
+  if(bd){ if(left>0) bd.textContent=String(left); else if(bd.parentNode) bd.parentNode.removeChild(bd); }
   renderBell();
 }
 /* v3.110: opening a notification confirms THAT notification
@@ -5584,6 +5595,12 @@ function markAllRequestsRead(){
      leaving them undrawn. */
   const badges=document.querySelectorAll('#bellBody .ntcard .newbdg');
   for(let i=0;i<badges.length;i++){ const nb=badges[i]; if(nb.parentNode) nb.parentNode.removeChild(nb); }
+  /* v3.166: the pill's count clears in place too — the
+     history side's mark-all removes #ntHistBdg the same
+     way. Without this the count the user double-tapped
+     stayed on screen and the mark-all read as broken. */
+  const bd=$('ntReqBdg');
+  if(bd && bd.parentNode) bd.parentNode.removeChild(bd);
   renderBell();
 }
 function markAllHistoryRead(){
@@ -7656,15 +7673,16 @@ function dictHistClear(){
 function dictHistHtml(){
   const h=dictHistGet();
   if(!h.length) return '';
-  /* v3.165: the list lives behind its button — the header
-     row keeps the 検索履歴 label and carries the open/close
-     button where 履歴を消す used to sit, and the rows (with
-     the clear button inside the opened list) render only
-     while the panel is open (dictState.histPanel). */
+  /* v3.165: the list lives behind its button — the rows
+     (with the clear button inside the opened list) render
+     only while the panel is open (dictState.histPanel).
+     v3.166: the button itself is named 検索履歴 (the user's
+     word) — no separate label beside it, and the name does
+     not change with the open state. The button sits on the
+     right, where 履歴を消す used to sit. */
   const panel=!!dictState.histPanel;
-  let out='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">'
-    +'<div style="color:var(--sub);font-size:.78em;font-weight:700">検索履歴</div>'
-    +'<button class="btn small" style="flex:none;font-size:.78em;padding:2px 9px" onclick="dictHistPanelToggle()">'+(panel? '閉じる' : '開く')+'</button></div>';
+  let out='<div style="display:flex;align-items:center;justify-content:flex-end;gap:8px">'
+    +'<button class="btn small" style="flex:none;font-size:.78em;padding:2px 9px" onclick="dictHistPanelToggle()">検索履歴</button></div>';
   if(!panel) return out;
   out+='<div style="margin-top:3px">';
   h.forEach(e=>{
