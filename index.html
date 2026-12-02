@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.181">
+<meta name="app-version" content="3.182">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -537,7 +537,6 @@ select.textin{ appearance:none; }
    INSIDE this app (the zukan app is signed in; this one
    was not). A small quiet text button — the row already
    carries the title and the mode pills. */
-.tsytsignin{ appearance:none; background:none; border:0; color:var(--sky); font-family:inherit; font-size:.74em; padding:4px 2px; min-height:28px; cursor:pointer; flex:none; white-space:nowrap; text-decoration:underline; text-underline-offset:3px; -webkit-tap-highlight-color:transparent; }
 .tsflow{ position:relative; height:150px; flex:none; overflow:hidden; background:#1a1611; border:1px solid #453b2f; border-radius:8px; margin-bottom:10px; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
 /* v3.178: NO transition on the strip. The tick writes the
    transform every 200ms; a 240ms transition restarted on
@@ -1894,7 +1893,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.181';
+const APP_VERSION='3.182';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5309,6 +5308,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.182','2026-12-02','サインインのボタンをその他のページへ移した：同期プレイヤーの上からは外して、その他の「YouTube」から入れるようにした'],
  ['3.181','2026-12-02','サインインのボタンがエラーになっていたのを直した：押すと Google のエラーが出ていたのを、YouTube 本体へ進む形に直した。サインインが終わったら、ホーム画面からアプリを開き直して'],
  ['3.180','2026-12-02','同期プレイヤーから YouTube にサインインできるようにした：プレイヤーの上の「YouTubeにサインイン」から入ると、このアプリの中でも Premium が効いて広告が出なくなる。サインインの後は、開いていた曲に戻る'],
  ['3.179','2026-12-02','広告の間はタブが止まり、音も消えるようにした：動画に広告が入っている間は、タブ譜の光もスクロールも止めて、音も自動で消える。本編に戻ると、その場所からまた一緒に進む'],
@@ -5989,6 +5989,9 @@ function renderSet(){
       '<div class="btnrow" style="margin-top:2px"><button class="btn" onclick="exportData()">エクスポート</button>'
       +'<label class="btn" style="display:inline-flex;align-items:center">インポート<input type="file" accept="application/json" style="display:none" onchange="importData(this)"></label></div>'
       +'<div class="note" style="margin-top:6px">評価・メモ・好みの軸などを music.json として書き出し／読み込みします。</div>')
+    + setRow('youtube','YouTube', '',
+      '<div class="btnrow" style="margin-top:2px"><button class="btn" onclick="tsYtSignIn()">YouTubeにサインイン</button></div>'
+      +'<div class="note" style="margin-top:6px">動画と同期の再生で Premium を効かせるためのサインインです。終わったら、ホーム画面からアプリを開き直してください。</div>')
     + setRow('about','このアプリについて', 'v'+APP_VERSION,
       '<div class="note">Musilabo v'+APP_VERSION+'</div>')
     +'</div>';
@@ -7659,7 +7662,10 @@ function tsYtSignIn(){
      v3.180 passed the app URL (github.io) and Google
      answered 400 malformed (seen on his phone). Continue
      to youtube.com itself; after signing in he comes
-     back by reopening the app from the home screen. */
+     back by reopening the app from the home screen.
+     v3.182: the button moved out of the player header
+     (in the way once he was signed in) into the その他
+     view's YouTube row — this function is unchanged. */
   stashPlaceBeforeReload(null);
   location.href='https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F';
 }
@@ -7698,7 +7704,6 @@ function renderTabSync(){
   let h='<div class="tsroot">';
   h+='<div class="tshead"><button class="ppill pback" onclick="closeTabSync()">← 曲に戻る</button>'
     +'<div class="stitle-main"><span class="stitle">'+esc(song.title||'無題')+'</span>'+(song.artist? '<span class="sartist">'+esc(song.artist)+'</span>':'')+'</div>'
-    +'<button class="tsytsignin" onclick="tsYtSignIn()">YouTubeにサインイン</button>'
     +'<span class="ctlpop-pills tsmodes"><button class="ppill'+(tsMode==='v'?' on':'')+'" onclick="tsSetMode(\'v\')">縦</button><button class="ppill'+(tsMode==='flow'?' on':'')+'" onclick="tsSetMode(\'flow\')">流れ</button></span></div>';
   h+='<div class="tsplayer">'+tsEmbedHtml(ts.video)
     +'<div class="tsyterr off" id="tsYtErr"><p>この動画はアプリ内で再生できませんでした</p>'
