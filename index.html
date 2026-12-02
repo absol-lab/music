@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.170">
+<meta name="app-version" content="3.171">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -1800,7 +1800,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.170';
+const APP_VERSION='3.171';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5059,6 +5059,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.171','2026-12-02','タブ譜の数字の重なりを直した：弦の間隔を広げ、パワーコードのように縦に積んだ数字同士が潰れずに読めるようにした'],
  ['3.170','2026-12-02','タブ譜を見やすく描き直した：文字の羅列だったタブ譜を、線の上に数字が乗る正式な譜面の形に描き直した。小節番号と、音の長さを示す棒と付点も付く'],
  ['3.169','2026-12-02','タブ譜を表示できるようにした：曲にタブ譜のデータがあると、指定したセクションの頭にタブ譜が出る'],
  ['3.168','2026-12-02','アルバム棚の頭で大きさ切替とアーティスト名の並びを入れ替えた：大きさ切替が戻るボタンの隣に来て、アーティスト名は「アルバム N枚」と同じ行に移った\\nここの大きさ切替は小さい2段階を無くした：この棚だけ、大きさは3段階から選ぶ'],
@@ -6763,23 +6764,32 @@ function tabSystemSVG(lines, startBar){
     return null;
   }
   /* geometry: a fixed 360-wide viewBox the sheet scales
-     to its own width — no sideways scrolling, ever. */
-  const VBW=360, PADL=16, PADT=13, DY=9, Y0=PADT+3;
+     to its own width — no sideways scrolling, ever.
+     v3.171: the string spacing must clear the note
+     numbers seated on the strings — at DY=9 the 11.5px
+     digits (and their 9.6-high line-cut patches) on
+     neighbouring strings overlapped and crushed in
+     stacked power chords. DY=14 gives the digits room
+     (14 > 11.5*1.15) and the 10.4-high patches stay
+     inside one string's band, never touching the next. */
+  const VBW=360, PADL=16, PADT=13, DY=14, Y0=PADT+3, NUMFS=11.5, PHALF=5.2;
   const colW=(VBW-PADL-5)/Math.max(1, W);
   const cx=col=> PADL+(col+0.5)*colW;
   const numCx=(col,len)=> PADL+(col+len/2)*colW;
   const yStr=si=> Y0+si*DY;
   const yBot=yStr(5), beamBase=yBot+15.5;
+  const VBH=Math.ceil(beamBase+4.5);
   function stemXOf(ev){
     const rep=repOf(ev.col, false);
     if(rep && rep.t.kind==='num') return numCx(ev.col, rep.t.text.length)+rep.t.text.length*3.35+1.8;
     return cx(ev.col)+4.8;
   }
   events.forEach(ev=>{ ev.stemX=stemXOf(ev); });
-  let s='<svg viewBox="0 0 '+VBW+' 82" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">';
+  let s='<svg viewBox="0 0 '+VBW+' '+VBH+'" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">';
   for(let i=0;i<6;i++) s+='<line x1="'+PADL+'" y1="'+yStr(i)+'" x2="'+r1(PADL+W*colW)+'" y2="'+yStr(i)+'" stroke="'+LINEC+'" stroke-width="0.8"/>';
   bars.forEach(c=>{ s+='<line x1="'+r1(cx(c))+'" y1="'+yStr(0)+'" x2="'+r1(cx(c))+'" y2="'+yBot+'" stroke="'+BARC+'" stroke-width="1"/>'; });
-  ['T','A','B'].forEach((ch,i)=>{ s+='<text x="7" y="'+(Y0+11+i*13.5)+'" text-anchor="middle" style="fill:'+GOLDC+';font-size:9px;font-weight:700" font-family="sans-serif">'+ch+'</text>'; });
+  const labelMid=(Y0+yBot)/2;
+  ['T','A','B'].forEach((ch,i)=>{ s+='<text x="7" y="'+r1(labelMid+(i-1)*DY+3.2)+'" text-anchor="middle" style="fill:'+GOLDC+';font-size:9px;font-weight:700" font-family="sans-serif">'+ch+'</text>'; });
   segs.forEach((sg,k)=>{ s+='<text x="'+r1(cx(sg.st)+1.5)+'" y="'+(PADT-3.5)+'" style="fill:'+DIMC+';font-size:7.5px" font-family="sans-serif">'+(startBar+k)+'</text>'; });
   /* stems, from each attack's topmost note down */
   events.forEach(ev=>{
@@ -6824,11 +6834,11 @@ function tabSystemSVG(lines, startBar){
       const y=yStr(si);
       if(t.kind==='num'){
         const len=t.text.length, ccx=numCx(t.col, len), wdt=len*6.7+4.5;
-        s+='<rect x="'+r1(ccx-wdt/2)+'" y="'+r1(y-4.8)+'" width="'+r1(wdt)+'" height="9.6" fill="'+BG+'"/>';
-        s+='<text x="'+r1(ccx)+'" y="'+(y+4)+'" text-anchor="middle" style="fill:'+INK+';font-size:11.5px;font-weight:700" font-family="sans-serif">'+t.text+'</text>';
+        s+='<rect x="'+r1(ccx-wdt/2)+'" y="'+r1(y-PHALF)+'" width="'+r1(wdt)+'" height="'+r1(PHALF*2)+'" fill="'+BG+'"/>';
+        s+='<text x="'+r1(ccx)+'" y="'+(y+4)+'" text-anchor="middle" style="fill:'+INK+';font-size:'+NUMFS+'px;font-weight:700" font-family="sans-serif">'+t.text+'</text>';
         if(t.sym) s+='<text x="'+r1(ccx+len*3.35+1.4)+'" y="'+(y+3)+'" style="fill:'+INK+';font-size:8.5px" font-family="sans-serif">'+esc(t.sym)+'</text>';
       } else if(t.kind==='mute'){
-        s+='<rect x="'+r1(cx(t.col)-4.3)+'" y="'+r1(y-4.8)+'" width="8.6" height="9.6" fill="'+BG+'"/>';
+        s+='<rect x="'+r1(cx(t.col)-4.3)+'" y="'+r1(y-PHALF)+'" width="8.6" height="'+r1(PHALF*2)+'" fill="'+BG+'"/>';
         s+='<text x="'+r1(cx(t.col))+'" y="'+(y+3.8)+'" text-anchor="middle" style="fill:'+INK+';font-size:10.5px;font-weight:700" font-family="sans-serif">×</text>';
       } else {
         s+='<text x="'+r1(cx(t.col))+'" y="'+(y+4)+'" text-anchor="middle" style="fill:'+INK+';font-size:11px" font-family="sans-serif">'+esc(t.text)+'</text>';
