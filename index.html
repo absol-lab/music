@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.194">
+<meta name="app-version" content="3.195">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2020,6 +2020,37 @@ button, #nav, #nav *, .fretboard, .fretboard *,
    the overview given a left escape from it. The
    v3.194 rules ride at the tail, after the v3.193
    seats.
+   v3.195: his recording of the v3.194 seats showed
+   the dock painted over the overview after all (the
+   escape only moved the systems; the dock still
+   floated over the strip's own ground), the overview
+   systems sliced mid-staff by the 64px row, and the
+   104px player too small for the embed to draw
+   itself straight — the picture shoved to one side
+   and squashed, with empty room all around it. The
+   tab root is re-cut so the overlap is impossible by
+   construction: the grid's first column is a rail
+   the dock's width wide and kept empty — the dock
+   rides inside it at the bottom-left, and every
+   other seat lives in the second column alone. The
+   head and the player share the top row (the head's
+   pills at the corners, the player centred between
+   them, the mini info at the row's bottom-left), so
+   the player is a real size again — 248px, or 48% of
+   the column where that is less, the info capped to
+   end 16px before the player's left edge on every
+   width — and the root's bottom pad drops to a plain
+   margin, the bottom pill this screen trades for the
+   dock no longer needing clearance. The overview
+   becomes a filmstrip: a sideways scroller whose
+   systems are fitted by height (each system's height
+   IS the strip's, so no staff is ever sliced), its
+   section titles slim vertical labels, the sounding
+   system centred along the strip (tsOvMark's
+   horizontal seat). On short screens the rows
+   un-merge, the overview stands down and the head
+   title returns. The v3.195 rules ride at the tail,
+   after the v3.194 seats.
    This block sits at the END of the stylesheet
    on purpose: the .songroot and .sheetwrap base rules
    live far below the sync CSS, and at equal specificity
@@ -2112,6 +2143,38 @@ button, #nav, #nav *, .fretboard, .fretboard *,
   }
   body:has(#v-play.on .tsroot > .tsflow) #nav{ left:calc(10px + env(safe-area-inset-left, 0px)); right:auto; margin-left:0; margin-right:0; bottom:calc(env(safe-area-inset-bottom, 0px) + 2px); width:132px; max-width:none; height:auto; display:grid; grid-template-columns:repeat(2, 1fr); gap:2px; padding:4px; border-radius:20px; background:var(--panel); background:color-mix(in srgb, var(--panel) 84%, transparent); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
   body:has(#v-play.on .tsroot > .tsflow) #nav button{ height:40px; border-radius:14px; }
+  /* v3.195: the tab root's rail cut and filmstrip (see
+     the block head). The rail is 140px: the dock's
+     seat (10px + the side inset) plus its 132px ends
+     at 142 + inset, the main column starts at
+     14 + inset + 140 + the 12px gap = 166 + inset —
+     24px of air on every phone, the insets cancelling
+     out of the subtraction. The player's 48% cap and
+     the info's half-minus-140 cap are one budget: the
+     player's left edge lands at (W − min(248, .48W))/2
+     into the column and the info ends at W/2 − 140,
+     which is 16px or more apart at every width W. */
+  .tsroot:has(> .tsflow){ grid-template-columns:140px minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) 56px; column-gap:12px; row-gap:6px; padding-bottom:calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .tsroot:has(> .tsflow) .tshead{ grid-column:1 / -1; grid-row:1; align-self:start; margin-bottom:0; }
+  .tsroot:has(> .tsflow) .tsplayer{ grid-column:2; grid-row:1; justify-self:center; align-self:center; width:min(248px, 48%); margin:0; z-index:auto; }
+  .tsroot:has(> .tsflow) .tsinfo{ display:block; grid-column:2; grid-row:1; align-self:end; justify-self:start; width:auto; min-width:0; max-width:calc(50% - 140px); margin:0; overflow:hidden; z-index:auto; }
+  .tsroot:has(> .tsflow) .tsinfo-title{ white-space:normal; }
+  .tsroot:has(> .tsflow) .tsflow{ grid-column:2; grid-row:2; }
+  .tsroot:has(> .tsflow) .tsov{ grid-column:2; grid-row:3; padding-left:0; overflow-x:auto; overflow-y:hidden; touch-action:pan-x; }
+  .tsroot:has(> .tsflow) .tsov-cap{ display:none; }
+  .tsroot:has(> .tsflow) .tsov-in{ display:flex; flex-direction:row; align-items:stretch; gap:8px; height:100%; width:max-content; min-width:100%; box-sizing:border-box; padding:2px; }
+  .tsroot:has(> .tsflow) .tsov .tsblock-title{ writing-mode:vertical-rl; flex:none; width:15px; margin:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:.62em; }
+  .tsroot:has(> .tsflow) .tsov .tsys{ flex:none; width:auto; height:100%; margin:0; }
+  .tsroot:has(> .tsflow) .tsov .tabbox{ height:100%; box-sizing:border-box; margin:0; padding:3px 5px 2px; }
+  .tsroot:has(> .tsflow) .tsov .tabbox svg{ height:100%; width:auto; }
+  @media (max-height: 350px){
+    .tsroot:has(> .tsflow){ grid-template-rows:auto auto minmax(0,1fr) 0px; row-gap:4px; }
+    .tsroot:has(> .tsflow) .tshead{ margin-bottom:4px; }
+    .tsroot:has(> .tsflow) .tshead .stitle-main{ display:block; }
+    .tsroot:has(> .tsflow) .tsplayer{ grid-column:2; grid-row:2; align-self:start; width:min(192px, 100%); }
+    .tsroot:has(> .tsflow) .tsinfo{ display:none; }
+    .tsroot:has(> .tsflow) .tsflow{ grid-row:3; }
+  }
 }
 </style>
 </head>
@@ -2153,7 +2216,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.194';
+const APP_VERSION='3.195';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5586,6 +5649,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.195','2026-12-03','横画面のタブ譜で、タブバーが譜面に被らないようにした：左にタブバー専用の場所を作り、譜面は残りの右側だけに置いた\n横画面のタブ譜で、動画を大きくした：小さいと映像が正しく映らなかった\n横画面のタブ譜で、全体図が欠けないようにした：下の全体図は横に流れる形にして、譜面が途中で切れないようにした'],
  ['3.194','2026-12-03','横画面では、下のタブバーを少し下げて、譜面が見える範囲を広げた\n横画面のタブ譜では、動画を上部の中央に小さく置き、譜面を下にずらして横幅いっぱいに表示するようにした\n下の全体図を小さくした\nタブ譜の横画面では、下のタブバーを左下に小さくまとめた'],
  ['3.193','2026-12-03','横画面では、動画の下に曲名やキーなどの情報を出すようにした：ヘッダーの曲名はそちらへ移した\n横画面のタブ譜は、動画を左上に小さく固定して、譜面を横幅いっぱいに表示するようにした\n同期画面の弾き方メモを小さくした：長いメモは2行までにして、押すと全文が読める'],
  ['3.192','2026-12-03','横画面では、同期画面で動画と譜面が左右に並ぶようにした：動画が左、譜面が右で、両方見ながら弾ける\n曲ページの譜面も、横画面では幅いっぱいに広がるようにした'],
@@ -8615,7 +8679,11 @@ function renderTabSync(){
     const fl=tabFlowSVG(ts, r.model);
     tsFlowW=fl.width;
     h+='<div class="tsflow" id="tsFlow"><div class="tsflow-in" id="tsFlowIn">'+fl.svg+'</div><div class="tsflow-line" id="tsFlowLine"></div></div>';
-    h+='<div class="tsov" id="tsOv"><div class="tsov-cap">全体のタブ譜</div>'+r.html+'</div>';
+    /* v3.195: the overview's systems ride in one inner
+       box — a plain block upright (the column and its
+       centre-follow are exactly as before), the
+       landscape filmstrip's flex row sideways. */
+    h+='<div class="tsov" id="tsOv"><div class="tsov-cap">全体のタブ譜</div><div class="tsov-in" id="tsOvIn">'+r.html+'</div></div>';
   } else {
     h+='<div class="tsscroll" id="tsScroll">'+r.html+'</div>';
   }
@@ -8871,6 +8939,21 @@ function tsOvMark(bi, si){
   if(el.classList) el.classList.add('tsov-cur');
   const ov=$('tsOv');
   if(!ov) return;
+  /* v3.195: sideways the overview is a filmstrip, so
+     the mark centres along the strip — the same
+     arithmetic on the other axis. The strip exists
+     only under the landscape media and only when the
+     song overflows it; every other case (upright, a
+     short song, the short-screen tier) keeps the
+     centre seat below. */
+  if(window.matchMedia && window.matchMedia('(orientation: landscape) and (max-height: 560px)').matches && ov.scrollWidth > ov.clientWidth + 1){
+    const target=tsScrollCenterTarget(el.offsetLeft, el.offsetWidth, ov.clientWidth, ov.scrollWidth - ov.clientWidth);
+    if(Math.abs(target - ov.scrollLeft) >= 1){
+      if(ov.scrollTo){ try{ ov.scrollTo({ left: target, behavior: 'smooth' }); return; }catch(e){} }
+      ov.scrollLeft=target;
+    }
+    return;
+  }
   tsCenterSys(ov, el);
 }
 /* v3.176: switch the sync player's view mode. The
