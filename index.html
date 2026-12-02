@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.191">
+<meta name="app-version" content="3.192">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -1949,6 +1949,48 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 #toast.on{display:flex; align-items:center; gap:12px; text-align:left;}
 #toastact{flex:none; min-height:48px; padding:0 18px; border:1px solid var(--bg); border-radius:999px; color:var(--bg); background:transparent; font-size:13.5px; font-weight:600; font-family:inherit;}
 .hidden{display:none !important;}
+/* v3.192: landscape, on the chart screens only (his
+   call: 「tab譜コード譜の時の横画面の表示だけ先作っと
+   こう」). In portrait the sync root stacks head /
+   16:9 player / chart down the screen; turned sideways
+   that same stack puts a full-width player over the
+   whole height and the chart off the bottom — his
+   screenshot was all video and no score. Sideways, the
+   sync root becomes a grid: the head spans the top,
+   the player takes the left column at its natural 16:9
+   (start-aligned, never stretched), and the chart owns
+   the right column — the chord scroller whole, the tab
+   flow strip over its overview. The middle row is a
+   fixed 158px (the flow strip's own 150px and its
+   margin) so the player's height can never stretch it;
+   the chord scroller simply spans it unseen. The follow
+   maths never reads this CSS: csFollowTo / tsFlowFollow
+   measure the live elements, and layoutSyncViews
+   re-fits the pads and re-centres the sounding line
+   when a turn lands. The max-height guard keeps the
+   rule on phones (a tablet's landscape is tall enough
+   for the stack); every other screen keeps the portrait
+   layout at any width. The song page already spans the
+   full width sideways (its overlay is viewport-fixed)
+   — here it only gains clearance for the side
+   safe-area insets a turned phone puts at its edges,
+   so neither the chart nor its wrap starts under the
+   notch. This block sits at the END of the stylesheet
+   on purpose: the .songroot and .sheetwrap base rules
+   live far below the sync CSS, and at equal specificity
+   only a later rule can move their padding and edges. */
+@media (orientation: landscape) and (max-height: 560px){
+  .tsroot{ display:grid; grid-template-columns:minmax(0,45%) minmax(0,1fr); grid-template-rows:auto 158px minmax(0,1fr); column-gap:12px;
+    padding-left:calc(14px + env(safe-area-inset-left, 0px)); padding-right:calc(14px + env(safe-area-inset-right, 0px)); }
+  .tshead{ grid-column:1 / -1; grid-row:1; }
+  .tsplayer{ grid-column:1; grid-row:2 / 4; width:auto; margin-bottom:0; align-self:start; }
+  .csscroll, .tsscroll{ grid-column:2; grid-row:2 / 4; min-height:0; }
+  .tsflow{ grid-column:2; grid-row:2; margin-bottom:8px; }
+  .tsov{ grid-column:2; grid-row:3; min-height:0; }
+  .ctlpop.syncpop{ right:calc(14px + env(safe-area-inset-right, 0px)); }
+  .songroot{ padding-left:calc(14px + env(safe-area-inset-left, 0px)); padding-right:calc(14px + env(safe-area-inset-right, 0px)); }
+  .sheetwrap{ left:calc(14px + env(safe-area-inset-left, 0px)); right:calc(14px + env(safe-area-inset-right, 0px)); }
+}
 </style>
 </head>
 <body>
@@ -1989,7 +2031,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.191';
+const APP_VERSION='3.192';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5422,6 +5464,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.192','2026-12-03','横画面では、同期画面で動画と譜面が左右に並ぶようにした：動画が左、譜面が右で、両方見ながら弾ける\n曲ページの譜面も、横画面では幅いっぱいに広がるようにした'],
  ['3.191','2026-12-03','タブ譜の同期画面から「縦／流れ」の切替を外した：表示は流れに固定した\nタブ譜の記号やコード名が、流れ表示でも出るようにした'],
  ['3.190','2026-12-03','編集モードでは譜面と編集の道具だけにした：同期ボタンやカポ、弾き方メモなどは編集を抜けると戻る'],
  ['3.189','2026-12-03','タブ譜を本物の楽譜の見た目にした：小節の上にコード名、音の長さを示す符幹と休符、ハンマリングやチョーキングなどの記号まで描くようにした\n同期画面で光る行が、最初から真ん中に来るようにした\n同期画面の最初に、キーやBPMと弾き方メモを出すようにした'],
@@ -12716,6 +12759,45 @@ function layoutSheetWrap(){
 }
 window.addEventListener('resize', layoutSongOverlay);
 window.addEventListener('orientationchange', layoutSongOverlay);
+/* v3.192: the sync views are not layoutSongOverlay's
+   business (it owns the song page and the code view),
+   but a turn rebuilds their geometry wholesale, and
+   not everything in them re-derives itself from the
+   new shape: the chord plan's signature keys on
+   scrollHeight alone, so a turn that leaves the sheet
+   no taller (only wider) would keep the old plan and
+   leave the sounding line resting off-centre until
+   the next line change; the tab overview's centre mark
+   likewise only moves on a system change. The flow
+   strip itself needs nothing — tsFlowFollow reads the
+   live viewport width on every tick — but its cached
+   translate is dropped so the next tick re-places it
+   even at a standstill. Runs at once and twice more
+   while the turn settles; each pass re-checks the mode,
+   so a view closed mid-turn is left alone. */
+function layoutSyncViews(){
+  if(typeof playState==='undefined' || !playState) return;
+  if(playState.mode==='chordsync'){
+    if(!$('csScroll')) return;
+    if(typeof csFitPads==='function') csFitPads();
+    csPlanSig='';
+    if(typeof csPlanEnsure==='function') csPlanEnsure();
+    if(csNowIdx>=0 && typeof csFollowTo==='function') csFollowTo(csNowIdx);
+  } else if(playState.mode==='tabsync'){
+    tsFlowLastTx=null;
+    if(tsOvKey){
+      const p=tsOvKey.split(':'); tsOvKey='';
+      if(typeof tsOvMark==='function') tsOvMark(+p[0], +p[1]);
+    }
+  }
+}
+function scheduleSyncLayout(){
+  layoutSyncViews();
+  setTimeout(layoutSyncViews, 150);
+  setTimeout(layoutSyncViews, 450);
+}
+window.addEventListener('resize', scheduleSyncLayout);
+window.addEventListener('orientationchange', scheduleSyncLayout);
 function onSheetScroll(){
   /* v3.131: the original (pre-v3.90) visibility rule, restored
      at the user's word: while the in-sheet control row
