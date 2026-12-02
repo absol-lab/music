@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.179">
+<meta name="app-version" content="3.180">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -531,6 +531,13 @@ select.textin{ appearance:none; }
    a real tab score in miniature, tappable to jump. The
    vertical mode's DOM carries neither piece. */
 .tsmodes{ margin-left:auto; }
+/* v3.180: the sign-in door in the sync player's head row.
+   A home-screen app keeps its own sign-in state, so the
+   embed only inherits his Premium once he has signed in
+   INSIDE this app (the zukan app is signed in; this one
+   was not). A small quiet text button — the row already
+   carries the title and the mode pills. */
+.tsytsignin{ appearance:none; background:none; border:0; color:var(--sky); font-family:inherit; font-size:.74em; padding:4px 2px; min-height:28px; cursor:pointer; flex:none; white-space:nowrap; text-decoration:underline; text-underline-offset:3px; -webkit-tap-highlight-color:transparent; }
 .tsflow{ position:relative; height:150px; flex:none; overflow:hidden; background:#1a1611; border:1px solid #453b2f; border-radius:8px; margin-bottom:10px; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
 /* v3.178: NO transition on the strip. The tick writes the
    transform every 200ms; a 240ms transition restarted on
@@ -1887,7 +1894,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.179';
+const APP_VERSION='3.180';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5302,6 +5309,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.180','2026-12-02','同期プレイヤーから YouTube にサインインできるようにした：プレイヤーの上の「YouTubeにサインイン」から入ると、このアプリの中でも Premium が効いて広告が出なくなる。サインインの後は、開いていた曲に戻る'],
  ['3.179','2026-12-02','広告の間はタブが止まり、音も消えるようにした：動画に広告が入っている間は、タブ譜の光もスクロールも止めて、音も自動で消える。本編に戻ると、その場所からまた一緒に進む'],
  ['3.178','2026-12-02','同期プレイヤーの追随を全体図の動き方に揃えた：今弾いている段が真ん中に来続け、譜面だけが勝手に流れていかないようにした\n流れ表示が再生線に合うようにした：譜面の移動の遅れをなくした。全体のタブ譜は真ん中に置いた\nプレイヤーの中でもコード進行をタブの上に書くようにした：曲ページと同じく、セクションの進行がタブ譜の真上に来る\n動画との時刻合わせを小節ごとの実測にした：今鳴っている音の表示が、測った小節の時刻で合うようになった\nプレイヤーを開き直しても動画が最初に戻らないようにした：見ていた場所から続きが再生される'],
  ['3.177','2026-12-02','アプリを開いたら「弾く」から始まるようにした\n同期プレイヤーの動画を図鑑と同じ埋め込み方に作り替えた：広告が出なかった図鑑の形そのままに、サインインが埋め込みにも効くようにした'],
@@ -7635,6 +7643,22 @@ function closeTabSync(){
   playState.mode='song';
   renderPlay();
 }
+function tsYtSignIn(){
+  /* v3.180: sign in to YouTube from inside THIS app. A
+     home-screen app holds its own sign-in state — the
+     zukan app is signed in (no ads there), this one was
+     not, so the embed never saw his Premium. The jump is
+     a plain top-frame navigation in this same web view
+     (never a popup or a new-tab link — those would land
+     in Safari and sign THAT in, not the app). The place is
+     stashed first with the same mechanism the update
+     reload uses, so when the sign-in's continue brings
+     him back to the app URL (or he reopens the app and
+     the stash is still fresh) he lands on this song. */
+  stashPlaceBeforeReload(null);
+  const appUrl=location.href.split('#')[0];
+  location.href='https://accounts.google.com/ServiceLogin?service=youtube&continue='+encodeURIComponent(appUrl);
+}
 function tsStopSync(){
   if(tsTickTimer){ clearInterval(tsTickTimer); tsTickTimer=null; }
   if(tsPlayer){ try{ tsPlayer.destroy(); }catch(e){} tsPlayer=null; }
@@ -7670,6 +7694,7 @@ function renderTabSync(){
   let h='<div class="tsroot">';
   h+='<div class="tshead"><button class="ppill pback" onclick="closeTabSync()">← 曲に戻る</button>'
     +'<div class="stitle-main"><span class="stitle">'+esc(song.title||'無題')+'</span>'+(song.artist? '<span class="sartist">'+esc(song.artist)+'</span>':'')+'</div>'
+    +'<button class="tsytsignin" onclick="tsYtSignIn()">YouTubeにサインイン</button>'
     +'<span class="ctlpop-pills tsmodes"><button class="ppill'+(tsMode==='v'?' on':'')+'" onclick="tsSetMode(\'v\')">縦</button><button class="ppill'+(tsMode==='flow'?' on':'')+'" onclick="tsSetMode(\'flow\')">流れ</button></span></div>';
   h+='<div class="tsplayer">'+tsEmbedHtml(ts.video)
     +'<div class="tsyterr off" id="tsYtErr"><p>この動画はアプリ内で再生できませんでした</p>'
@@ -15739,7 +15764,11 @@ function initSheetSwipe(){
 const UPD_PLACE_KEY='musicUpdPlace';
 function stashPlaceBeforeReload(target){
   try{
-    const songId=(typeof playState!=='undefined' && playState && playState.mode==='song')? (playState.openId||null) : null;
+    /* v3.180: the sync player (mode 'tabsync') stashes its
+       song too — the YouTube sign-in jump (tsYtSignIn) uses
+       this same stash to bring him back to the song he was
+       playing along to. */
+    const songId=(typeof playState!=='undefined' && playState && (playState.mode==='song' || playState.mode==='tabsync'))? (playState.openId||null) : null;
     /* v3.57: also stash the play sub-mode (+ コード pill) so an update
        reload can land back where the user was. Stashes written by older
        versions carry no playMode; stashes naming a pre-consolidation mode
