@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.163">
+<meta name="app-version" content="3.164">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -438,9 +438,14 @@ select.textin{ appearance:none; }
    one thin row per word (.histrow, in the no-callout list
    below) — and the meaning a tap opens rides .histdef right
    under its row. The definition inside is reading prose, so
-   .histdef itself stays selectable. */
-.histrow{ display:flex; align-items:center; gap:8px; padding:9px 2px; border-top:1px solid var(--line); cursor:pointer; }
-.histdef{ padding:2px 2px 10px; }
+   .histdef itself stays selectable.
+   v3.164: quieter still — the rows carried the full text
+   size and tall padding, and the block pushed the result
+   off the screen. The row text itself drops a size and
+   the padding thins, so the definition card stays the
+   loud thing on the page. */
+.histrow{ display:flex; align-items:center; gap:8px; padding:5px 2px; border-top:1px solid var(--line); cursor:pointer; font-size:.86em; }
+.histdef{ padding:2px 2px 8px; }
 /* v3.150: the reading beside a kanji headword — 言葉（よみ） */
 .dictreading{ color:var(--sub); font-size:.8em; font-weight:400; }
 .savedmark{ color:var(--green); font-size:.75em; margin-left:6px; }
@@ -1763,7 +1768,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.163';
+const APP_VERSION='3.164';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4995,6 +5000,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.164','2026-12-02','辞書がひらがなでも引けるようにした：ひらがなで入れた言葉も、カタカナの見出しで引いて意味と写真を出す。検索履歴も正式な表記に寄せて、ひらがなとカタカナで二重に残らないようにした\\n辞書の検索履歴を小さくした：履歴の文字と行の余白を詰めて、調べた意味が画面に収まりやすくした'],
  ['3.163','2026-12-02','曲リストのアルバム棚の頭を詰めて固定した：戻るボタンとアーティスト名を1行にまとめ、大きさ切替の大きなパネルを細い1行にした。アルバムをスクロールしても頭が上に残る。図鑑のアーティストページのアルバム・写真の棚も、同じ細い形に揃えた\\n辞書に日本語の定義と写真が載るようにした：ウィクショナリーに無い言葉は、まず Wikipedia の日本語の説明を定義として出すようにした（英語の訳語だけが載る問題の修正）。見えるものには、その言葉の写真も一緒に載る'],
  ['3.162','2026-12-02','辞書で引ける言葉を増やし、意味がすぐ読めるようにした：ウィクショナリーに載っていない言葉は、英語版ウィクショナリーと Wikipedia も当たって意味を出すようにした。引けた時も語源や発音などの付帯情報は省き、意味を中心に表示する\\n曲リストの大きさ切替をリクエストボタンの隣に寄せた：「＋曲をリクエスト」と大きさ切替が2段を占めていたのを、1行にまとめた\\n各画面の見出しと操作ボタンを上に固定した：スクロールしても、見出しとタブと操作ボタンがタイトル行の下に残り続ける。固定される分、余白は詰めてコンパクトにした\\nおすすめの情報源を媒体ごとのアイコンに分けた：Pitchfork／RYM／Gorilla vs. Bear をそれぞれのアイコンで選んで、その媒体の記事だけに絞り込める'],
  ['3.161','2026-12-02','辞書の履歴は見出しの形で残るようにした：ひらがなで調べても、履歴には辞書の見出し（漢字の言葉）が残る。同じ言葉がひらがなと漢字で二重に残ることもなくなった。いままでの履歴に残っているひらがなの項目も、漢字の見出しが分かるものは置き換えて整理する'],
@@ -7340,6 +7346,26 @@ const DICT_HIST_MAX=50;
    one-time cleanup of rows stored before this (see
    dictHistCleanList, run on the first history read). */
 function dictHasKanji(s){ return /[\u3400-\u4dbf\u4e00-\u9fff]/.test(String(s||'')); }
+/* v3.164: fold hiragana onto katakana — the same word in
+   either kana dress is the same word （ぼろねーぜ = ボロネーゼ）.
+   The fold drives both the lookup candidates (a hiragana
+   search is retried in katakana) and the history's idea of
+   sameness (the two rows are one row, filed under the
+   formal surface). Kanji and everything else pass through
+   untouched, so two different words can never fold equal
+   unless they are the same word re-dressed. */
+function dictKanaFold(s){ return String(s||'').replace(/[\u3041-\u3096]/g, ch=>String.fromCharCode(ch.charCodeAt(0)+0x60)); }
+/* Which surface of a word the history keeps when two kana
+   dresses meet: a kanji form beats any kana, a katakana
+   form beats a hiragana one — the form a dictionary would
+   print （ボロネーゼ is the word; ぼろねーぜ is how it was
+   typed). */
+function dictFormScore(s){
+  const t=String(s||'');
+  if(dictHasKanji(t)) return 3;
+  if(/[\u30a1-\u30f6]/.test(t) && !/[\u3041-\u3096]/.test(t)) return 2;
+  return 1;
+}
 /* The headword an extract prints at its own lead — the word
    standing before the reading bracket (草鞋 (そうかい) …) or
    inside 【…】 — read off the first content line only, so a
@@ -7391,7 +7417,13 @@ function dictHeadwordFromCard(html){
    and a kana row that is exactly the reading of a kanji
    row in the list folds into it. Duplicates merge, newest
    first; anything the cache cannot prove stays as it is.
-   Returns the input array itself when nothing changed. */
+   Returns the input array itself when nothing changed.
+   v3.164: a cached head also proves a rename when it is
+   the same word in its formal kana dress （ぼろねーぜ's
+   entry landing on ボロネーゼ）, and rows that differ only
+   in kana fold into one even with no cache proof at all —
+   the formal surface wins, the merged row keeps the
+   newest position and any reading the group had. */
 function dictHistCleanList(list){
   let cache={};
   try{ cache=JSON.parse(storeGet(LS_DICT_CACHE)||'{}'); }catch(e){}
@@ -7401,15 +7433,16 @@ function dictHistCleanList(list){
     if(typeof e.head==='string' && e.head) return e.head;
     return dictHeadwordFromCard(e.html);
   };
+  const proves=(row, head)=> !!head && head!==row && (dictHasKanji(head) || dictKanaFold(head)===dictKanaFold(row));
   let changed=false;
   const mapped=list.map(e=>{
     if(!e.w || dictHasKanji(e.w)) return e;
     let head=headOfKey(e.w);
-    if(!head || !dictHasKanji(head)){
+    if(!proves(e.w, head)){
       const byReading=list.find(x=>x.w!==e.w && dictHasKanji(x.w) && x.r && x.r===e.w);
       head=byReading? byReading.w : '';
     }
-    if(head && head!==e.w && dictHasKanji(head)){ changed=true; return {w:head, r:e.r}; }
+    if(proves(e.w, head)){ changed=true; return {w:head, r:e.r}; }
     return e;
   });
   const out=[];
@@ -7418,7 +7451,16 @@ function dictHistCleanList(list){
     if(ex){ changed=true; if(!ex.r && e.r) ex.r=e.r; return; }
     out.push(e);
   });
-  return changed? out : list;
+  const folded=[];
+  out.forEach(e=>{
+    const f=dictKanaFold(e.w);
+    const g=folded.find(x=>dictKanaFold(x.w)===f);
+    if(!g){ folded.push({w:e.w, r:e.r}); return; }
+    changed=true;
+    if(dictFormScore(e.w)>dictFormScore(g.w)) g.w=e.w;
+    if(!g.r && e.r) g.r=e.r;
+  });
+  return changed? folded : list;
 }
 /* v3.150: entries are {w, r} — the word and its reading
    ('' until a lookup learns it). The v3.144–v3.149 store was
@@ -7450,12 +7492,20 @@ function dictHistGet(){
   }catch(e){ return []; }
 }
 function dictHistAdd(word){
-  const w=String(word||'').trim();
-  if(!w) return;
+  const w0=String(word||'').trim();
+  if(!w0) return;
   try{
     const cur=dictHistGet();
-    const ex=cur.find(x=>x.w===w);
-    const h=cur.filter(x=>x.w!==w);
+    /* v3.164: sameness folds kana — a row for the same word
+       in the other kana dress is this word's row, never a
+       twin. The surviving surface is the more formal of
+       the two, so typing ぼろねーぜ under an existing
+       ボロネーゼ row adds nothing, and typing ボロネーゼ
+       under a stray ぼろねーぜ row renames it on the spot. */
+    const f=dictKanaFold(w0);
+    const ex=cur.find(x=>dictKanaFold(x.w)===f);
+    const w=(ex && dictFormScore(ex.w)>dictFormScore(w0))? ex.w : w0;
+    const h=cur.filter(x=>dictKanaFold(x.w)!==f);
     h.unshift({w:w, r:(ex? ex.r : '')});
     storeSet(LS_DICT_HIST, JSON.stringify(h.slice(0, DICT_HIST_MAX)));
   }catch(e){}
@@ -7489,7 +7539,11 @@ function dictHistCanonicalize(from, to, reading){
   try{
     const h=dictHistGet();
     const exT=h.find(x=>x.w===t), exF=f? h.find(x=>x.w===f) : null;
-    const out=h.filter(x=>x.w!==t && x.w!==f);
+    /* v3.164: any other row that is the headword in the
+       other kana dress folds away too — the headword's row
+       is the only row for this word. */
+    const ft=dictKanaFold(t);
+    const out=h.filter(x=>x.w!==t && x.w!==f && dictKanaFold(x.w)!==ft);
     out.unshift({w:t, r:r || (exT? exT.r : '') || (exF? exF.r : '')});
     storeSet(LS_DICT_HIST, JSON.stringify(out.slice(0, DICT_HIST_MAX)));
   }catch(e){ return; }
@@ -7514,9 +7568,9 @@ function dictHistHtml(){
   const h=dictHistGet();
   if(!h.length) return '';
   let out='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">'
-    +'<div style="color:var(--sub);font-size:.85em;font-weight:700">検索履歴</div>'
-    +'<button class="btn small" style="flex:none" onclick="dictHistClear()">履歴を消す</button></div>'
-    +'<div style="margin-top:6px">';
+    +'<div style="color:var(--sub);font-size:.78em;font-weight:700">検索履歴</div>'
+    +'<button class="btn small" style="flex:none;font-size:.78em;padding:2px 9px" onclick="dictHistClear()">履歴を消す</button></div>'
+    +'<div style="margin-top:3px">';
   h.forEach(e=>{
     const w=e.w;
     const open=(dictState.histOpen===w);
@@ -7577,53 +7631,22 @@ function dictHistToggle(word){
   if(cached) dictCacheDel(w); /* an unusable stored result never blocks a fresh fetch */
   dictState.histDef='<div style="color:var(--sub);font-size:.88em">調べています…</div>';
   dictRefreshHist();
-  fetch(dictApiUrl(w)).then(r=>r.json()).then(j=>{
+  /* v3.164: the same walking lookup as the search box
+     (see dictLookupWord) — a row filed under a hiragana
+     dress still opens its word's meaning in place, and
+     the row renames to the headword it landed on. */
+  dictLookupWord(w).then(hit=>{
     if(seq!==dictState.histSeq || dictState.histOpen!==w) return;
-    const pages=(j && j.query && j.query.pages) || {};
-    const keys=Object.keys(pages);
-    const page=keys.length? pages[keys[0]] : null;
-    if(page && !('missing' in page) && page.extract && String(page.extract).trim()){
-      const b=dictFormatExtract(page.extract, page.title||w);
-      if(b){
-        const rd=dictExtractReading(page.title||w, page.extract) || dictExtractReading(w, page.extract);
-        const head=dictResolveHeadword(w, page.title, page.extract);
-        /* v3.163: the photo rides here too, as in the
-           search box (see dictSearch) — the accordion shows
-           the same body the card carries. */
-        const photoP=fetch(dictWikiApiUrl(w)).then(r=>r.json()).then(wj=>{
-          const wpages=(wj && wj.query && wj.query.pages) || {};
-          const wkeys=Object.keys(wpages);
-          const wpage=wkeys.length? wpages[wkeys[0]] : null;
-          return (wpage && !('missing' in wpage) && wpage.thumbnail && typeof wpage.thumbnail.source==='string')? wpage.thumbnail.source : '';
-        }).catch(()=> '');
-        photoP.then(thumb=>{
-          if(seq!==dictState.histSeq || dictState.histOpen!==w) return;
-          const img=thumb? '<img class="dictimg" src="'+esc(thumb)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '';
-          const card='<div class="card" style="cursor:default"><div class="atitle">'+dictWordLabel(page.title||w, rd)+'</div><div class="dictbody">'+img+b+'</div></div>'+dictExtLinksHtml(w);
-          dictCachePut(w, card, dictGlossFromResultHtml(card), rd, head);
-          dictState.histDef='<div class="dictbody">'+img+b+'</div>';
-          dictHistCanonicalize(w, head, rd);
-          if(head!==w) dictState.histOpen=head;
-          dictRefreshHist();
-        });
-        return;
-      }
+    if(hit){
+      dictCachePut(w, hit.html, dictGlossFromResultHtml(hit.html), hit.reading, hit.head);
+      if(hit.head && hit.head!==w) dictCachePut(hit.head, hit.html, dictGlossFromResultHtml(hit.html), hit.reading, hit.head);
+      dictState.histDef='<div class="dictbody">'+dictDefBodyFromCard(hit.html)+'</div>';
+      dictHistCanonicalize(w, hit.head, hit.reading);
+      if(hit.head!==w) dictState.histOpen=hit.head;
+    }else{
+      dictState.histDef='<div style="color:var(--sub);font-size:.88em">「'+esc(w)+'」の見出しはありませんでした。</div>';
     }
-    /* v3.162: the same fallback chain as the search box —
-       a history row for a word the Japanese Wiktionary
-       lacks still opens its meaning in place. */
-    dictFetchFallback(w).then(fb=>{
-      if(seq!==dictState.histSeq || dictState.histOpen!==w) return;
-      if(fb){
-        dictCachePut(w, fb.html, dictGlossFromResultHtml(fb.html), fb.reading, fb.head);
-        dictState.histDef='<div class="dictbody">'+dictDefBodyFromCard(fb.html)+'</div>';
-        dictHistCanonicalize(w, fb.head, fb.reading);
-        if(fb.head!==w) dictState.histOpen=fb.head;
-      }else{
-        dictState.histDef='<div style="color:var(--sub);font-size:.88em">「'+esc(w)+'」の見出しはありませんでした。</div>';
-      }
-      dictRefreshHist();
-    });
+    dictRefreshHist();
   }).catch(()=>{
     if(seq!==dictState.histSeq || dictState.histOpen!==w) return;
     dictState.histDef='<div style="color:var(--sub);font-size:.88em">辞書を引けませんでした（通信エラー）。</div>';
@@ -7635,6 +7658,13 @@ function dictApiUrl(word){
 }
 function dictSearchApiUrl(word){
   return 'https://ja.wiktionary.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(word)+'&format=json&origin=*';
+}
+/* v3.164: the Japanese Wikipedia's own search — the last
+   resolver, for a typing no exact title anywhere matches.
+   Its top hit's title names an article that really
+   exists, and the ordinary rungs take it from there. */
+function dictWikiSearchApiUrl(word){
+  return 'https://ja.wikipedia.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(word)+'&srlimit=3&format=json&origin=*';
 }
 /* v3.162: the fallback chain for words the Japanese
    Wiktionary has no entry for — everyday words it simply
@@ -7769,6 +7799,60 @@ function dictFetchFallback(w){
     }).catch(()=>null);
   });
 }
+/* v3.164: one word, one lookup — the Japanese Wiktionary
+   rung (the word's photo fetched alongside, as since
+   v3.163) and then the fallback chain above. Resolves
+   {html, reading, head} or null; never rejects, so the
+   caller can walk on to the next candidate word. */
+function dictFetchWord(tw){
+  const ja=fetch(dictApiUrl(tw)).then(r=>r.json()).then(j=>{
+    const pages=(j && j.query && j.query.pages) || {};
+    const keys=Object.keys(pages);
+    const page=keys.length? pages[keys[0]] : null;
+    if(!page || ('missing' in page) || !page.extract || !String(page.extract).trim()) return null;
+    const body=dictFormatExtract(page.extract, page.title||tw);
+    if(!body) return null;
+    const rd=dictExtractReading(page.title||tw, page.extract) || dictExtractReading(tw, page.extract);
+    const head=dictResolveHeadword(tw, page.title, page.extract);
+    return fetch(dictWikiApiUrl(tw)).then(r=>r.json()).then(wj=>{
+      const wpages=(wj && wj.query && wj.query.pages) || {};
+      const wkeys=Object.keys(wpages);
+      const wpage=wkeys.length? wpages[wkeys[0]] : null;
+      return (wpage && !('missing' in wpage) && wpage.thumbnail && typeof wpage.thumbnail.source==='string')? wpage.thumbnail.source : '';
+    }).catch(()=> '').then(thumb=>{
+      const img=thumb? '<img class="dictimg" src="'+esc(thumb)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '';
+      const html='<div class="card" style="cursor:default"><div class="atitle">'+dictWordLabel(page.title||tw, rd)+'</div><div class="dictbody">'+img+body+'</div></div>'+dictExtLinksHtml(tw);
+      return {html:html, reading:rd, head:head};
+    });
+  });
+  return ja.then(hit=> hit || dictFetchFallback(tw)).catch(()=> dictFetchFallback(tw));
+}
+/* v3.164: the word as typed may not be the word as filed —
+   a hiragana typing of a katakana word （ぼろねーぜ） has
+   no entry anywhere under its own dress, so the lookup
+   walks the dresses before giving up: the typed word,
+   then its katakana fold, then the title the Japanese
+   Wikipedia's search resolves it to. The first candidate
+   that lands anywhere wins, and the hit is filed under
+   its headword (resolved inside the rungs), so display,
+   cache and history all carry the formal surface
+   （ボロネーゼ）. Resolves {html, reading, head} or null. */
+function dictLookupWord(w){
+  const cands=[w];
+  const f=dictKanaFold(w);
+  if(f!==w) cands.push(f);
+  const walk=i=> (i>=cands.length)? Promise.resolve(null)
+    : dictFetchWord(cands[i]).then(hit=> hit || walk(i+1));
+  return walk(0).then(hit=>{
+    if(hit) return hit;
+    return fetch(dictWikiSearchApiUrl(w)).then(r=>r.json()).then(sj=>{
+      const hits=(sj && sj.query && sj.query.search) || [];
+      const title=hits.length? String(hits[0].title||'').trim() : '';
+      if(!title || cands.indexOf(title)>=0) return null;
+      return dictFetchWord(title);
+    }).catch(()=>null);
+  });
+}
 function dictExtLinksHtml(word){
   const e=encodeURIComponent(word);
   const st='text-decoration:none;display:inline-flex;align-items:center';
@@ -7871,7 +7955,7 @@ function dictTabHtml(){
   return '<div class="playform"><label>言葉</label>'
     +'<div style="display:flex;gap:8px;align-items:stretch"><input class="textin" id="dict-word" style="flex:1;min-width:0" value="'+escA(dictState.word||'')+'" placeholder="調べたい言葉" oninput="dictInput(this.value)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();dictSearch();}">'
     +'<button class="btn primary" style="flex:none" onclick="dictSearch()">検索</button></div></div>'
-    +'<div id="dictHistWrap" style="margin-top:14px">'+dictHistHtml()+'</div>'
+    +'<div id="dictHistWrap" style="margin-top:10px">'+dictHistHtml()+'</div>'
     +'<div id="dictResult">'+(dictState.html||'')+'</div>'
     +'<div id="dictSaveWrap">'+dictSaveHtml()+'</div>'
     +'<div id="dictFoldersWrap" style="margin-top:16px">'+dictFoldersHtml()+'</div>';
@@ -7931,59 +8015,25 @@ function dictSearch(){
   const seq=++dictSeq;
   dictState.loading=true;
   dictSetResult('<div style="color:var(--sub);font-size:.9em;padding:10px 2px">調べています…</div>');
-  fetch(dictApiUrl(w)).then(r=>r.json()).then(j=>{
+  /* v3.164: the lookup walks the word's other dresses
+     before giving up (see dictLookupWord) — a hiragana
+     typing lands on its katakana word. A hit is a real
+     definition: shown, cached and filed under its
+     headword exactly like a direct hit (the cache also
+     remembers it under the headword itself, so the formal
+     surface serves from cache next time). */
+  dictLookupWord(w).then(hit=>{
     if(seq!==dictSeq) return;
-    const pages=(j && j.query && j.query.pages) || {};
-    const keys=Object.keys(pages);
-    const page=keys.length? pages[keys[0]] : null;
-    if(page && !('missing' in page) && page.extract && String(page.extract).trim()){
-      const body=dictFormatExtract(page.extract, page.title||w);
-      if(body){
-        const rd=dictExtractReading(page.title||w, page.extract) || dictExtractReading(w, page.extract);
-        /* v3.161: the history files under the resolved
-           headword (草鞋 for a わらじ search), and the cache
-           remembers it for the next serve. */
-        const head=dictResolveHeadword(w, page.title, page.extract);
-        /* v3.163: a word you can see gets its photo — the
-           Japanese Wikipedia's picture for the same word,
-           fetched off the same URL the fallback's lead rung
-           uses (thumbnail only). No picture, no image area;
-           a dead photo fetch never costs the definition. */
-        const photoP=fetch(dictWikiApiUrl(w)).then(r=>r.json()).then(wj=>{
-          const wpages=(wj && wj.query && wj.query.pages) || {};
-          const wkeys=Object.keys(wpages);
-          const wpage=wkeys.length? wpages[wkeys[0]] : null;
-          return (wpage && !('missing' in wpage) && wpage.thumbnail && typeof wpage.thumbnail.source==='string')? wpage.thumbnail.source : '';
-        }).catch(()=> '');
-        return photoP.then(thumb=>{
-          if(seq!==dictSeq) return;
-          const img=thumb? '<img class="dictimg" src="'+esc(thumb)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '';
-          const h='<div class="card" style="cursor:default"><div class="atitle">'+dictWordLabel(page.title||w, rd)+'</div><div class="dictbody">'+img+body+'</div></div>'+dictExtLinksHtml(w);
-          dictState.defWord=w; dictState.gloss=dictGlossFromResultHtml(h); dictState.reading=rd;
-          dictState.loading=false; dictSetResult(h); dictCachePut(w, h, dictState.gloss, rd, head);
-          dictHistCanonicalize(w, head, rd);
-        });
-      }
-      /* the extract carried nothing readable: fall through
-         to the near-match offer rather than present (and
-         cache) an empty card. */
+    if(hit){
+      dictState.defWord=w; dictState.gloss=dictGlossFromResultHtml(hit.html); dictState.reading=hit.reading;
+      dictState.loading=false; dictSetResult(hit.html);
+      dictCachePut(w, hit.html, dictState.gloss, hit.reading, hit.head);
+      if(hit.head && hit.head!==w) dictCachePut(hit.head, hit.html, dictState.gloss, hit.reading, hit.head);
+      dictHistCanonicalize(w, hit.head, hit.reading);
+      return;
     }
-    /* v3.162: no headword on the Japanese Wiktionary — before
-       giving up to near matches, try the fallback chain
-       (v3.163: the Japanese Wikipedia's lead first, then the
-       English Wiktionary's Japanese section). A hit is a
-       real definition: it is shown, cached and filed like
-       any other. */
-    return dictFetchFallback(w).then(fb=>{
-      if(seq!==dictSeq) return;
-      if(fb){
-        dictState.defWord=w; dictState.gloss=dictGlossFromResultHtml(fb.html); dictState.reading=fb.reading;
-        dictState.loading=false; dictSetResult(fb.html); dictCachePut(w, fb.html, dictState.gloss, fb.reading, fb.head);
-        dictHistCanonicalize(w, fb.head, fb.reading);
-        return;
-      }
-      /* no headword anywhere: offer near matches instead */
-      return fetch(dictSearchApiUrl(w)).then(r=>r.json()).then(sj=>{
+    /* no headword anywhere: offer near matches instead */
+    return fetch(dictSearchApiUrl(w)).then(r=>r.json()).then(sj=>{
       if(seq!==dictSeq) return;
       const hits=((sj && sj.query && sj.query.search) || []).slice(0, 8);
       dictState.loading=false;
@@ -7999,7 +8049,6 @@ function dictSearch(){
          never cached — caching it is what let one transient
          miss replace a word's definition permanently. */
       dictSetResult(h);
-      });
     });
   }).catch(()=>{
     if(seq!==dictSeq) return;
