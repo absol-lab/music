@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.185">
+<meta name="app-version" content="3.186">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -562,7 +562,14 @@ select.textin{ appearance:none; }
    view is never editable, so the sheet builders' insert
    tabs stay hidden here (the .sheetwrap gate does that on
    the song page; this view is not a .sheetwrap). */
-.csscroll{ position:relative; flex:1; min-height:0; overflow-y:auto; border-radius:14px; touch-action:pan-y; }
+/* v3.186: the scroller wears an edge fade — a mask
+   pinned to the frame of the area (it does not ride
+   the scrolling rows), so a line near the top or
+   bottom edge dims away the way Apple Music's lyric
+   view fades its ends. */
+.csscroll{ position:relative; flex:1; min-height:0; overflow-y:auto; border-radius:14px; touch-action:pan-y;
+  -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 9%, #000 91%, transparent 100%);
+  mask-image:linear-gradient(to bottom, transparent 0, #000 9%, #000 91%, transparent 100%); }
 .csscroll .sheet{ margin-top:0; }
 /* v3.184: the gate above lost the cascade — .insbtn.insslot
    sets display:inline-flex at the SAME specificity (0,2,0)
@@ -580,12 +587,20 @@ select.textin{ appearance:none; }
    leaked head slot into one tall blank block over the
    lyric. The row now stands at its content's height. */
 .csscroll .lyr-line.has-linehead .seg-top{ height:0; min-height:0; }
-.csrow{ cursor:pointer; border-radius:6px; }
-/* v3.185: the lit line wears its glow as background
-   only — the inset left bar read as a bracket-like
-   frame around the line and he asked for it gone.
-   The fill stays; no border, no bar, no shadow. */
-.csrow.csnow{ background:rgba(216,162,74,.10); }
+/* v3.186: brightness is the highlight now (the Apple
+   Music lyric model he sent): the sounding line sits
+   at full opacity and every other line dims by its
+   distance from it — one away .55, two away .42,
+   three or more .32 — text and diagrams together,
+   since the dim lands on the row. The change of line
+   cross-fades over .4s on the shared ease instead of
+   snapping. The gold fill .csnow wore until v3.185 is
+   gone: brightness alone marks the line. */
+.csrow{ cursor:pointer; border-radius:6px; transition:opacity .4s var(--ease); }
+.csrow.csd1{ opacity:.55; }
+.csrow.csd2{ opacity:.42; }
+.csrow.csd3{ opacity:.32; }
+.csrow.csnow{ opacity:1; }
 .bar-row{ display:flex; flex-wrap:wrap; align-items:flex-start; padding-bottom:8px; margin-bottom:20px; border-bottom:1px solid rgba(236,229,216,.07); }
 .bar-cell{ display:flex; flex-direction:column; align-items:center; width:var(--cell); padding:1px 2px 3px; border-left:1px solid #453b2f; }
 .barpart:first-child .bar-cell:first-child{ border-left:none; }
@@ -1926,7 +1941,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.185';
+const APP_VERSION='3.186';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5350,6 +5365,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.186','2026-12-03','同期画面の歌詞の見え方を Apple Music 風にした：今の行だけが明るく、離れた行ほど暗くなる。上下の端も少し暗くし、スクロールの動きを滑らかにした'],
  ['3.185','2026-12-03','同期画面で、今弾いている行が一番上ではなく少し下に来るようにした：スクロールしても歌詞がすぐ見えなくならないように余裕を持たせた\\n同期画面で、今弾いている行の枠をなくした：光る背景だけにした'],
  ['3.184','2026-12-03','同期画面の＋と空白を消した：コード譜と動画の同期画面で、コードのない所に出ていた＋の枠と、歌詞だけの行にできていた大きな空白をなくした'],
  ['3.183','2026-12-02','コード譜が動画と一緒に進むようにした：タブ譜のない曲でも、YouTubeの動画をアプリの中で再生しながら、コード譜の今の行が光って自動で送られる。行を押すと動画もその場所へ移る'],
@@ -8150,6 +8166,7 @@ function closeChordSync(){
 }
 function csStopSync(){
   if(csTickTimer){ clearInterval(csTickTimer); csTickTimer=null; }
+  csAnim=null;
   if(tsPlayer){ try{ tsPlayer.destroy(); }catch(e){} tsPlayer=null; }
   csPlan=null; csPlanSig=''; csNowIdx=-1; csVideoId=''; csLastNow=-1; tsYtState=-1;
   tsAd=false; tsAdWeMuted=false; tsKnownDur=0; tsDurData=0;
@@ -8321,8 +8338,53 @@ function csPlanEnsure(){
    The previous row's height is measured off its own
    element, never a fixed number; the first line (and
    any line whose predecessor cannot be measured) rests
-   at the top as before. Eased by the scroller's own
-   smooth scroll, the way tsCenterSys lands a system. */
+   at the top as before.
+   v3.186: the ride itself is the app's own easing now —
+   an rAF glide on --ease over .8s (Apple Music's lyric
+   scroll slides, it does not step), replacing the
+   browser's smooth scroll. A fresh follow mid-glide
+   re-aims from wherever the chart currently rests;
+   csStopSync cancels the glide with the view. */
+let csAnim=null;
+function csEase(x){
+  /* cubic-bezier(.22,.9,.28,1) — the app's --ease —
+     solved for y at x (Newton, clamped to the curve). */
+  if(x<=0) return 0;
+  if(x>=1) return 1;
+  let t=x;
+  for(let i=0;i<8;i++){
+    const u=1-t;
+    const bx=3*u*u*t*.22 + 3*u*t*t*.28 + t*t*t;
+    const dx=3*u*u*.22 + 6*u*t*.06 + 3*t*t*.72;
+    if(Math.abs(bx-x)<1e-6 || dx<1e-6) break;
+    t-=(bx-x)/dx;
+    if(t<0) t=0; else if(t>1) t=1;
+  }
+  const u=1-t;
+  return 3*u*u*t*.9 + 3*u*t*t*1 + t*t*t;
+}
+function csRafFn(){
+  if(typeof window!=='undefined' && window.requestAnimationFrame) return window.requestAnimationFrame.bind(window);
+  if(typeof requestAnimationFrame==='function') return requestAnimationFrame;
+  return null;
+}
+function csScrollTo(wrap, target){
+  const from=wrap.scrollTop||0;
+  if(Math.abs(target-from)<1){ csAnim=null; return; }
+  const raf=csRafFn();
+  if(!raf){ wrap.scrollTop=target; return; }
+  const anim={ wrap:wrap, from:from, to:target, t0:-1 };
+  csAnim=anim;
+  const step=function(now){
+    if(csAnim!==anim) return;
+    if(anim.t0<0) anim.t0=(typeof now==='number')? now : 0;
+    const p=(now-anim.t0)/800;
+    if(p>=1){ wrap.scrollTop=anim.to; csAnim=null; return; }
+    wrap.scrollTop=anim.from + (anim.to-anim.from)*csEase(p<0? 0 : p);
+    raf(step);
+  };
+  raf(step);
+}
 function csFollowTo(idx){
   const wrap=$('csScroll'); if(!wrap || !csPlan) return;
   const maxTop=Math.max(0, wrap.scrollHeight - wrap.clientHeight);
@@ -8333,9 +8395,21 @@ function csFollowTo(idx){
     if(prev && prev.offsetHeight>0) lead=prev.offsetHeight;
   }
   const target=Math.max(0, Math.min(maxTop, (csPlan.tops[idx]||0) - lead));
-  if(Math.abs(target-wrap.scrollTop)<1) return;
-  if(wrap.scrollTo){ try{ wrap.scrollTo({ top: target, behavior: 'smooth' }); return; }catch(e){} }
-  wrap.scrollTop=target;
+  csScrollTo(wrap, target);
+}
+/* The dim, by distance (v3.186): the sounding line
+   carries no dim class (full brightness), its
+   neighbours wear csd1/csd2, everything further out
+   csd3 — the CSS above holds the numbers and the
+   cross-fade. Recomputed only when the line changes,
+   so a frozen ad leaves the field exactly as it was. */
+function csApplyDim(rows, idx){
+  for(let i=0;i<rows.length;i++){
+    const d=Math.abs(i-idx), r=rows[i];
+    if(d===1) r.classList.add('csd1'); else r.classList.remove('csd1');
+    if(d===2) r.classList.add('csd2'); else r.classList.remove('csd2');
+    if(d>=3) r.classList.add('csd3'); else r.classList.remove('csd3');
+  }
 }
 /* One sync step: judge the ad first (the tab player's
    machinery, against syncVideo.dur) and freeze while one
@@ -8343,8 +8417,9 @@ function csFollowTo(idx){
    On the content's clock, the current line is the last
    line whose second has come (timeHlApply's rule); when
    it changes — or a seek lands, or an ad ends — the
-   follow lands it at the top of the chart area. The
-   step retires itself whenever the view is gone. */
+   follow glides it to its resting place and the dim
+   field is re-centred on it. The step retires itself
+   whenever the view is gone. */
 function csSyncTick(){
   if(playState.mode!=='chordsync'){ csStopSync(); return; }
   if(!$('csScroll')){ csStopSync(); return; }
@@ -8369,6 +8444,7 @@ function csSyncTick(){
     if(csNowIdx>=0 && rows[csNowIdx]) rows[csNowIdx].classList.remove('csnow');
     csNowIdx=idx;
     if(rows[idx]) rows[idx].classList.add('csnow');
+    csApplyDim(rows, idx);
     csFollowTo(idx);
   } else if(seeked || (wasAd && !inAd)){
     if(rows[idx] && !rows[idx].classList.contains('csnow')) rows[idx].classList.add('csnow');
