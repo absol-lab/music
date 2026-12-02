@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.186">
+<meta name="app-version" content="3.187">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -531,6 +531,19 @@ select.textin{ appearance:none; }
    a real tab score in miniature, tappable to jump. The
    vertical mode's DOM carries neither piece. */
 .tsmodes{ margin-left:auto; }
+/* v3.187: the sync heads' right-end cluster — the AM
+   button and the single 設定 button the sync settings
+   live behind. The title (.stitle-main, flex:1) already
+   absorbs the row's free space, so the cluster lands on
+   the right edge in both sync views with no margin of
+   its own; in the tab head it simply follows the mode
+   pills. */
+.tshead-btns{ display:flex; align-items:center; gap:8px; flex:none; }
+/* v3.187: the sync views' settings popup hangs under
+   their own head — the song page's .ctlpop top offset
+   is measured for that page's taller head stack and
+   would float this one over the player. */
+.ctlpop.syncpop{ top:calc(env(safe-area-inset-top, 0px) + 56px); }
 /* v3.180: the sign-in door in the sync player's head row.
    A home-screen app keeps its own sign-in state, so the
    embed only inherits his Premium once he has signed in
@@ -1941,7 +1954,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.186';
+const APP_VERSION='3.187';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5365,6 +5378,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.187','2026-12-03','同期できる曲は、開いたら最初から同期画面にした：動画と譜面がすぐ出る\n同期画面の右上に設定と Apple Music のボタンを付けた：設定は1か所にまとめ、AM へもすぐ飛べる\nコード譜とタブ譜の両方がある曲は、同期画面の中で切り替えられるようにした'],
  ['3.186','2026-12-03','同期画面の歌詞の見え方を Apple Music 風にした：今の行だけが明るく、離れた行ほど暗くなる。上下の端も少し暗くし、スクロールの動きを滑らかにした'],
  ['3.185','2026-12-03','同期画面で、今弾いている行が一番上ではなく少し下に来るようにした：スクロールしても歌詞がすぐ見えなくならないように余裕を持たせた\\n同期画面で、今弾いている行の枠をなくした：光る背景だけにした'],
  ['3.184','2026-12-03','同期画面の＋と空白を消した：コード譜と動画の同期画面で、コードのない所に出ていた＋の枠と、歌詞だけの行にできていた大きな空白をなくした'],
@@ -7297,6 +7311,16 @@ function syncDoorKind(song){
   if(songTabSong(song)) return 'tab';
   return null;
 }
+/* v3.187: where OPENING a song lands. A song carrying a
+   sync stream opens straight into its sync view — the
+   chord chart's when both ride (the tab stays one tap
+   away inside the view, see syncSwitchKind) — and the
+   song page is no longer an intermediate stop. A song
+   with no stream lands on the song page as always. */
+function syncLandingMode(song){
+  const k=syncDoorKind(song);
+  return k==='chord'? 'chordsync' : k==='tab'? 'tabsync' : 'song';
+}
 /* v3.173: the YouTube-synced tab player. A song record
    may carry a tabSong field: {video, blocks, dur?} — the
    whole song as tab blocks in playing order, each block
@@ -7746,8 +7770,11 @@ function openTabSync(){
 function closeTabSync(){
   tsStopSync();
   tsRestoreT=0; tsRestorePlay=false;
-  playState.mode='song';
-  renderPlay();
+  /* v3.187: back goes straight to the list, as on the
+     chord sync — the sync view is the song's landing
+     now, not a room off the song page. */
+  syncPopOpen=false;
+  backToPlayList();
 }
 function tsYtSignIn(){
   /* v3.180: sign in to YouTube from inside THIS app. A
@@ -7806,7 +7833,8 @@ function renderTabSync(){
   let h='<div class="tsroot">';
   h+='<div class="tshead"><button class="ppill pback" onclick="closeTabSync()">← 曲に戻る</button>'
     +'<div class="stitle-main"><span class="stitle">'+esc(song.title||'無題')+'</span>'+(song.artist? '<span class="sartist">'+esc(song.artist)+'</span>':'')+'</div>'
-    +'<span class="ctlpop-pills tsmodes"><button class="ppill'+(tsMode==='v'?' on':'')+'" onclick="tsSetMode(\'v\')">縦</button><button class="ppill'+(tsMode==='flow'?' on':'')+'" onclick="tsSetMode(\'flow\')">流れ</button></span></div>';
+    +'<span class="ctlpop-pills tsmodes"><button class="ppill'+(tsMode==='v'?' on':'')+'" onclick="tsSetMode(\'v\')">縦</button><button class="ppill'+(tsMode==='flow'?' on':'')+'" onclick="tsSetMode(\'flow\')">流れ</button></span>'
+    +syncHeadBtnsHtml(song)+'</div>';
   h+='<div class="tsplayer">'+tsEmbedHtml(ts.video)
     +'<div class="tsyterr off" id="tsYtErr"><p>この動画はアプリ内で再生できませんでした</p>'
     +'<span><a class="ppill" href="https://www.youtube.com/watch?v='+esc(ts.video)+'" target="_blank" rel="noopener">YouTubeで開く</a> '
@@ -7819,6 +7847,7 @@ function renderTabSync(){
   } else {
     h+='<div class="tsscroll" id="tsScroll">'+r.html+'</div>';
   }
+  h+=syncSetPopHtml(song, 'tab');
   h+='</div>';
   el.innerHTML=h;
   /* v3.178: park the strip where the rebuild will pick
@@ -8128,6 +8157,138 @@ function tabSyncTapSystem(bi, si){
   if(tsMode==='flow') tsFlowFollow(t);
   tsSyncTick();
 }
+/* ================= v3.187: the sync views' head cluster + settings =================
+   Both sync views carry the same furniture at the head's
+   right end: an Apple Music button and one 設定 button.
+   The AM button follows the app's standing AM rule —
+   pre-resolved, complete matches only, never a white
+   page: a stored amlink flies at once; otherwise the
+   song's album context (the album whose tracks claim
+   the song, the play list's own matching) is pre-fetched
+   through resolveTrackAmUrl at render time, and the tap
+   flies ONLY when the cache holds that resolution's
+   real track URL — a search-URL fallback or a resolution
+   still in flight leaves the tap alone, exactly as
+   feedCoverTap treats the feed's jackets.
+   The 設定 popup gathers what actually takes effect in
+   the view it hangs over: on the chord chart, capo /
+   かんたん / 文字サイズ (the chart re-renders from the
+   same playState the song page reads); on the tab, none
+   of those bite (the engraving is fixed), so its popup
+   carries only the stream switch, the song editor and
+   the way to the song page. Scroll mode / speed are the
+   song page's own (the video drives these follows) and
+   are NOT shown — a setting that does nothing is not
+   offered. */
+let syncPopOpen=false;
+function playAmStoredUrl(song){
+  if(!song) return '';
+  const meta=(data.songMeta||{})[song.id]||{};
+  return song.amlink||meta.amlink||'';
+}
+function syncAmCtx(song){
+  if(!song) return null;
+  const a=findArtistByName(song.artist||'');
+  if(!a) return null;
+  const rec=Object.values(data.artists||{}).find(x=>x && x.id===a[0]) || null;
+  if(!rec) return null;
+  const mine=allPlaySongs().filter(s=>String(s.artist||'')===a[1]);
+  const pack=playAlbumsFor(rec, mine);
+  const w=pack.albums.find(w=>(w.tracks||[]).some(t=>playSongKey(t)===playSongKey(song.title)));
+  return w? { artist:a[1], album:String(w.title||'') } : null;
+}
+function amIsTrackUrl(u){
+  return typeof u==='string' && u.indexOf('/album/')>=0 && u.indexOf('?i=')>=0 && u.indexOf('/search')<0;
+}
+function syncAmBtnHtml(song){
+  const stored=playAmStoredUrl(song);
+  if(stored) return '<a class="ppill ambtn" href="'+esc(stored)+'" aria-label="Apple Musicで開く">♫</a>';
+  const ctx=syncAmCtx(song);
+  if(ctx) amPrefetchTrack(ctx.artist, ctx.album, song.title);
+  return '<button type="button" class="ppill ambtn" onclick="openSyncAm()" aria-label="Apple Musicで開く">♫</button>';
+}
+function openSyncAm(){
+  const song=playSongById(playState.openId); if(!song) return;
+  const stored=playAmStoredUrl(song);
+  if(stored){ amGo(stored); return; }
+  const ctx=syncAmCtx(song); if(!ctx) return;
+  amPrefetchTrack(ctx.artist, ctx.album, song.title);
+  const v=amTrackCache[amTrackKey(ctx.artist, ctx.album, song.title)];
+  if(amIsTrackUrl(v)) amGo(v);
+}
+function syncHeadBtnsHtml(song){
+  return '<span class="tshead-btns">'+syncAmBtnHtml(song)
+    +'<button type="button" class="ppill" onclick="syncTogglePop()">設定</button></span>';
+}
+function syncTogglePop(){
+  syncPopOpen=!syncPopOpen;
+  const p=$('syncPop'); if(p) p.classList.toggle('off', !syncPopOpen);
+}
+function syncSetPopHtml(song, kind){
+  const both=!!(songSyncVideo(song) && songTabSong(song));
+  let rows='';
+  if(kind==='chord'){
+    rows+='<div class="ctlpop-row"><span class="ctlpop-lbl">カポ</span><span class="pstep"><button onclick="syncAdjCapo(-1)">−</button><span class="pv"><b>'+playState.capo+'</b></span><button onclick="syncAdjCapo(1)">＋</button></span></div>'
+      +'<div class="ctlpop-row"><span class="ctlpop-lbl">かんたん</span><button class="ppill'+(playState.easy?' on':'')+'" onclick="syncToggleEasy()">かんたん</button></div>'
+      +'<div class="ctlpop-row"><span class="ctlpop-lbl">文字サイズ</span><span class="pstep"><button onclick="syncStepFont(-1)" aria-label="文字を小さく">−</button><span class="pv" id="syncFontLbl">'+Math.round(playState.font*100)+'%</span><button onclick="syncStepFont(1)" aria-label="文字を大きく">＋</button></span></div>';
+  }
+  if(both) rows+='<div class="ctlpop-row"><span class="ctlpop-lbl">表示</span><span class="ctlpop-pills"><button class="ppill'+(kind==='chord'?' on':'')+'" onclick="syncSwitchKind(\'chord\')">コード譜</button><button class="ppill'+(kind==='tab'?' on':'')+'" onclick="syncSwitchKind(\'tab\')">タブ譜</button></span></div>';
+  if(!song.builtin) rows+='<div class="ctlpop-row"><span class="ctlpop-lbl">曲の編集</span><button class="ppill" onclick="syncEditSong(\''+song.id+'\')">編集</button></div>';
+  rows+='<div class="ctlpop-row"><span class="ctlpop-lbl">曲ページ</span><button class="ppill" onclick="syncOpenSongPage()">開く</button></div>';
+  return '<div class="ctlpop syncpop'+(syncPopOpen?'':' off')+'" id="syncPop">'+rows+'</div>';
+}
+/* The chord chart re-renders from playState on every
+   rebuild and the player pockets its place across one
+   (v3.178's rule), so a capo / かんたん change is just a
+   re-render of the view that is already up. */
+function syncAdjCapo(d){ playState.capo=Math.max(0, Math.min(7, playState.capo+d)); renderPlay(); }
+function syncToggleEasy(){ playState.easy=!playState.easy; renderPlay(); }
+/* The font stepper lands on the live sheet directly —
+   playSetFont's own discipline, on this view's sheet. */
+function syncStepFont(d){
+  const v=Math.round((playState.font+(d>0? .1 : -.1))*10)/10;
+  playState.font=Math.max(.7, Math.min(1.5, v));
+  const sh=$('csSheet'); if(sh) sh.style.fontSize=(playState.font*16)+'px';
+  const l=$('syncFontLbl'); if(l) l.textContent=Math.round(playState.font*100)+'%';
+}
+/* Both streams on one song: the switch lives inside the
+   sync view now. The playing position hands over — the
+   two streams are the same song, so the other view's
+   restore pocket takes the clock as it stands. */
+function syncSwitchKind(kind){
+  const song=playSongById(playState.openId); if(!song) return;
+  let t=0, playing=false;
+  if(tsPlayer && typeof tsPlayer.getCurrentTime==='function'){
+    try{ t=tsPlayer.getCurrentTime()||0; playing=(tsYtState===1); }catch(e){}
+  }
+  if(kind==='chord' && playState.mode!=='chordsync' && songSyncVideo(song)){
+    tsStopSync(); csRestoreT=t; csRestorePlay=playing;
+    playState.mode='chordsync'; renderPlay();
+  } else if(kind==='tab' && playState.mode!=='tabsync' && songTabSong(song)){
+    csStopSync(); tsRestoreT=t; tsRestorePlay=playing;
+    playState.mode='tabsync'; renderPlay();
+  }
+}
+/* The song page keeps everything the sync views do not
+   carry (the in-sheet chord editing, the key picker,
+   the scroll settings); the popup's 曲ページ row is the
+   way there. */
+function syncOpenSongPage(){
+  syncPopOpen=false;
+  if(playState.mode==='chordsync') csStopSync();
+  else if(playState.mode==='tabsync') tsStopSync();
+  playState.mode='song';
+  renderPlay();
+}
+/* The song editor, reached from the sync popup: the
+   live player stops first (the editor replaces the
+   whole view, player iframe included). */
+function syncEditSong(id){
+  syncPopOpen=false;
+  if(playState.mode==='chordsync') csStopSync();
+  else if(playState.mode==='tabsync') tsStopSync();
+  playEditSong(id);
+}
 /* ================= v3.183: the chord-chart sync player =================
    The tab player's sibling, for songs whose sheet is a
    chord chart rather than a tab stream (betcover!! —
@@ -8161,8 +8322,11 @@ function openChordSync(){
 function closeChordSync(){
   csStopSync();
   csRestoreT=0; csRestorePlay=false;
-  playState.mode='song';
-  renderPlay();
+  /* v3.187: the sync view is where opening the song
+     lands now — there is no song page behind it to fall
+     back to, so 曲に戻る goes straight to the list. */
+  syncPopOpen=false;
+  backToPlayList();
 }
 function csStopSync(){
   if(csTickTimer){ clearInterval(csTickTimer); csTickTimer=null; }
@@ -8192,7 +8356,8 @@ function renderChordSync(){
   csVideoId=sv.video;
   let h='<div class="tsroot">';
   h+='<div class="tshead"><button class="ppill pback" onclick="closeChordSync()">← 曲に戻る</button>'
-    +'<div class="stitle-main"><span class="stitle">'+esc(song.title||'無題')+'</span>'+(song.artist? '<span class="sartist">'+esc(song.artist)+'</span>':'')+'</div></div>';
+    +'<div class="stitle-main"><span class="stitle">'+esc(song.title||'無題')+'</span>'+(song.artist? '<span class="sartist">'+esc(song.artist)+'</span>':'')+'</div>'
+    +syncHeadBtnsHtml(song)+'</div>';
   h+='<div class="tsplayer">'+tsEmbedHtml(sv.video, 'csPlayer')
     +'<div class="tsyterr off" id="csYtErr"><p>この動画はアプリ内で再生できませんでした</p>'
     +'<span><a class="ppill" href="https://www.youtube.com/watch?v='+esc(sv.video)+'" target="_blank" rel="noopener">YouTubeで開く</a> '
@@ -8200,6 +8365,7 @@ function renderChordSync(){
   h+='<div class="csscroll" id="csScroll"><div class="sheet" id="csSheet" style="font-size:'+(playState.font*16)+'px">'
     +csChartHTML(song)
     +'</div></div>';
+  h+=syncSetPopHtml(song, 'chord');
   h+='</div>';
   el.innerHTML=h;
   csInitPlayer(sv.video);
@@ -9167,8 +9333,11 @@ function playDrillHtml(songs){
 function openPlaySong(id){
   const s=playSongById(id); if(!s) return;
   stopPlayFx();
-  playState.openId=id; playState.mode='song'; playState.transpose=0; playState.capo=(+s.capo||0); playState.easy=false; playState.font=1; playState.bpm=(+s.bpm||120); playState.scrollSpeed=18; playState.speedPct=100; playState.loopSec=-1; playState.strumOpen=false; playState.chordEdit=false; ctlPopOpen=false;
-  renderSong(); applyBpmScrollSpeed(); viewScrollTo(0);
+  /* v3.187: a song with a sync stream lands in its sync
+     view from the first frame (syncLandingMode) — the
+     song page is no longer an intermediate stop. */
+  playState.openId=id; playState.mode=syncLandingMode(s); playState.transpose=0; playState.capo=(+s.capo||0); playState.easy=false; playState.font=1; playState.bpm=(+s.bpm||120); playState.scrollSpeed=18; playState.speedPct=100; playState.loopSec=-1; playState.strumOpen=false; playState.chordEdit=false; ctlPopOpen=false; syncPopOpen=false;
+  renderPlay(); applyBpmScrollSpeed(); viewScrollTo(0);
 }
 function backToPlayList(){ stopPlayFx(); if(typeof fbStopPlayback==='function') fbStopPlayback(); playState.mode='list'; playState.openId=null; playState.chordEdit=false; chordEditCtx=null; ctlPopOpen=false; renderPlay(); }
 /* ================= 弾く tabs: 作詞 / 作曲 (v3.112) =================
@@ -16233,8 +16402,10 @@ function reopenSongForRestore(id){
      fresh listen, so the plays counter must not move. */
   const s=playSongById(id); if(!s) return;
   stopPlayFx();
-  playState.openId=id; playState.mode='song'; playState.transpose=0; playState.capo=(+s.capo||0); playState.easy=false; playState.font=1; playState.bpm=(+s.bpm||120); playState.scrollSpeed=18; playState.speedPct=100; playState.loopSec=-1; playState.strumOpen=false; playState.chordEdit=false; ctlPopOpen=false;
-  renderSong(); applyBpmScrollSpeed(); viewScrollTo(0);
+  /* v3.187: the restore lands where opening the song
+     lands — a synced song comes back into its sync view. */
+  playState.openId=id; playState.mode=syncLandingMode(s); playState.transpose=0; playState.capo=(+s.capo||0); playState.easy=false; playState.font=1; playState.bpm=(+s.bpm||120); playState.scrollSpeed=18; playState.speedPct=100; playState.loopSec=-1; playState.strumOpen=false; playState.chordEdit=false; ctlPopOpen=false; syncPopOpen=false;
+  renderPlay(); applyBpmScrollSpeed(); viewScrollTo(0);
 }
 function restorePlaceAfterUpdate(){
   let raw=null;
