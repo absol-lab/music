@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.195">
+<meta name="app-version" content="3.196">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2051,6 +2051,28 @@ button, #nav, #nav *, .fretboard, .fretboard *,
    un-merge, the overview stands down and the head
    title returns. The v3.195 rules ride at the tail,
    after the v3.194 seats.
+   v3.196: his screenshot of the rail cut: the rail
+   above the little dock was all dead space and the
+   chart sat shoved to the right (「tab譜全部右に
+   ずらしちゃったのね」). His word: if the rail
+   stays, the pill belongs in one vertical line
+   (「左下のピルタブは縦一列の方がいいんじゃ
+   ない？」). So the dock becomes a full-height
+   vertical bar: the six items in one column, the
+   buttons sharing the bar's whole height between
+   the root's own top and bottom margins — no dead
+   space anywhere in the rail — and the rail narrows
+   from 140px to 72px, the bar itself 60px wide at
+   an 8px seat, the 68px handed back to the chart.
+   The head gives up the rail's column too (its back
+   pill now starts at the main column's edge, clear
+   of the bar's top), and the player's cap gains a
+   height term — (100vh − 240px) × 16/9 — so the
+   wider column cannot push the player past the
+   height the strip's deepest staff needs: at the
+   smallest main-tier phone the player takes 240px
+   and the strip keeps its full 156px. The v3.196
+   rules ride at the tail, after the v3.195 seats.
    This block sits at the END of the stylesheet
    on purpose: the .songroot and .sheetwrap base rules
    live far below the sync CSS, and at equal specificity
@@ -2175,6 +2197,27 @@ button, #nav, #nav *, .fretboard, .fretboard *,
     .tsroot:has(> .tsflow) .tsinfo{ display:none; }
     .tsroot:has(> .tsflow) .tsflow{ grid-row:3; }
   }
+  /* v3.196: the rail narrows and the dock becomes a
+     full-height vertical bar (see the block head).
+     The rail is 72px: the bar's seat (8 + the side
+     inset) plus its 60px ends at 68 + inset, the
+     main column starts at 14 + inset + 72 + the
+     12px gap = 98 + inset — 30px of air on every
+     phone, the insets cancelling out, and the chart
+     68px wider than the v3.195 cut gave it. The bar
+     stretches between the root's own top and bottom
+     margins (8px over each safe-area inset), its six
+     buttons sharing the height evenly — the rail has
+     no dead space left. The head stays out of the
+     rail's column, so its back pill never sits under
+     the bar's top button. */
+  .tsroot:has(> .tsflow){ grid-template-columns:72px minmax(0,1fr); }
+  .tsroot:has(> .tsflow) .tshead{ grid-column:2; }
+  @media (min-height: 351px){
+    .tsroot:has(> .tsflow) .tsplayer{ width:min(248px, 48%, calc((100vh - 240px) * 16 / 9)); }
+  }
+  body:has(#v-play.on .tsroot > .tsflow) #nav{ left:calc(8px + env(safe-area-inset-left, 0px)); top:calc(env(safe-area-inset-top, 0px) + 8px); bottom:calc(env(safe-area-inset-bottom, 0px) + 8px); width:60px; display:flex; flex-direction:column; }
+  body:has(#v-play.on .tsroot > .tsflow) #nav button{ flex:1; height:auto; }
 }
 </style>
 </head>
@@ -2216,7 +2259,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.195';
+const APP_VERSION='3.196';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5649,6 +5692,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.196','2026-12-03','横画面のタブ譜では、左のタブバーを縦一列にして、譜面の幅を広げた：タブバーは細くして高さいっぱいに使い、空いた幅は譜面に回した'],
  ['3.195','2026-12-03','横画面のタブ譜で、タブバーが譜面に被らないようにした：左にタブバー専用の場所を作り、譜面は残りの右側だけに置いた\n横画面のタブ譜で、動画を大きくした：小さいと映像が正しく映らなかった\n横画面のタブ譜で、全体図が欠けないようにした：下の全体図は横に流れる形にして、譜面が途中で切れないようにした'],
  ['3.194','2026-12-03','横画面では、下のタブバーを少し下げて、譜面が見える範囲を広げた\n横画面のタブ譜では、動画を上部の中央に小さく置き、譜面を下にずらして横幅いっぱいに表示するようにした\n下の全体図を小さくした\nタブ譜の横画面では、下のタブバーを左下に小さくまとめた'],
  ['3.193','2026-12-03','横画面では、動画の下に曲名やキーなどの情報を出すようにした：ヘッダーの曲名はそちらへ移した\n横画面のタブ譜は、動画を左上に小さく固定して、譜面を横幅いっぱいに表示するようにした\n同期画面の弾き方メモを小さくした：長いメモは2行までにして、押すと全文が読める'],
