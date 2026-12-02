@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.184">
+<meta name="app-version" content="3.185">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -581,7 +581,11 @@ select.textin{ appearance:none; }
    lyric. The row now stands at its content's height. */
 .csscroll .lyr-line.has-linehead .seg-top{ height:0; min-height:0; }
 .csrow{ cursor:pointer; border-radius:6px; }
-.csrow.csnow{ background:rgba(216,162,74,.10); box-shadow:inset 3px 0 0 var(--acc); }
+/* v3.185: the lit line wears its glow as background
+   only — the inset left bar read as a bracket-like
+   frame around the line and he asked for it gone.
+   The fill stays; no border, no bar, no shadow. */
+.csrow.csnow{ background:rgba(216,162,74,.10); }
 .bar-row{ display:flex; flex-wrap:wrap; align-items:flex-start; padding-bottom:8px; margin-bottom:20px; border-bottom:1px solid rgba(236,229,216,.07); }
 .bar-cell{ display:flex; flex-direction:column; align-items:center; width:var(--cell); padding:1px 2px 3px; border-left:1px solid #453b2f; }
 .barpart:first-child .bar-cell:first-child{ border-left:none; }
@@ -1922,7 +1926,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.184';
+const APP_VERSION='3.185';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5346,6 +5350,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.185','2026-12-03','同期画面で、今弾いている行が一番上ではなく少し下に来るようにした：スクロールしても歌詞がすぐ見えなくならないように余裕を持たせた\\n同期画面で、今弾いている行の枠をなくした：光る背景だけにした'],
  ['3.184','2026-12-03','同期画面の＋と空白を消した：コード譜と動画の同期画面で、コードのない所に出ていた＋の枠と、歌詞だけの行にできていた大きな空白をなくした'],
  ['3.183','2026-12-02','コード譜が動画と一緒に進むようにした：タブ譜のない曲でも、YouTubeの動画をアプリの中で再生しながら、コード譜の今の行が光って自動で送られる。行を押すと動画もその場所へ移る'],
  ['3.182','2026-12-02','サインインのボタンをその他のページへ移した：同期プレイヤーの上からは外して、その他の「YouTube」から入れるようにした'],
@@ -8308,15 +8313,26 @@ function csPlanEnsure(){
   if(sig!==csPlanSig){ csPlanSig=sig; csPlan=csBuildPlan(); }
   return csPlan;
 }
-/* Land a line at the top of the chart area — the
-   lineTimes HOLD model's resting place (a line sits at
-   the top from its own second until the next line's),
-   eased by the scroller's own smooth scroll, the way
-   tsCenterSys lands a system. */
+/* Land a line one row BELOW the top of the chart area
+   (v3.185, his call): the lineTimes HOLD model's resting
+   place is the current line's top minus the PREVIOUS
+   row's height, so the line above stays in view and a
+   line does not scroll out of sight the moment it lands.
+   The previous row's height is measured off its own
+   element, never a fixed number; the first line (and
+   any line whose predecessor cannot be measured) rests
+   at the top as before. Eased by the scroller's own
+   smooth scroll, the way tsCenterSys lands a system. */
 function csFollowTo(idx){
   const wrap=$('csScroll'); if(!wrap || !csPlan) return;
   const maxTop=Math.max(0, wrap.scrollHeight - wrap.clientHeight);
-  const target=Math.max(0, Math.min(maxTop, csPlan.tops[idx]||0));
+  let lead=0;
+  if(idx>0){
+    const rows=wrap.querySelectorAll('.csrow');
+    const prev=rows && rows[idx-1];
+    if(prev && prev.offsetHeight>0) lead=prev.offsetHeight;
+  }
+  const target=Math.max(0, Math.min(maxTop, (csPlan.tops[idx]||0) - lead));
   if(Math.abs(target-wrap.scrollTop)<1) return;
   if(wrap.scrollTo){ try{ wrap.scrollTo({ top: target, behavior: 'smooth' }); return; }catch(e){} }
   wrap.scrollTop=target;
