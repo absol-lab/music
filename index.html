@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.177">
+<meta name="app-version" content="3.178">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -531,13 +531,19 @@ select.textin{ appearance:none; }
    a real tab score in miniature, tappable to jump. The
    vertical mode's DOM carries neither piece. */
 .tsmodes{ margin-left:auto; }
-.tsflow{ position:relative; height:136px; flex:none; overflow:hidden; background:#1a1611; border:1px solid #453b2f; border-radius:8px; margin-bottom:10px; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
-.tsflow-in{ position:absolute; top:0; left:0; height:100%; padding-top:6px; box-sizing:border-box; will-change:transform; transition:transform .24s linear; }
+.tsflow{ position:relative; height:150px; flex:none; overflow:hidden; background:#1a1611; border:1px solid #453b2f; border-radius:8px; margin-bottom:10px; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+/* v3.178: NO transition on the strip. The tick writes the
+   transform every 200ms; a 240ms transition restarted on
+   every write, so the strip never arrived — it trailed
+   the playhead by a transition's length forever and kept
+   gliding after pause ("置き去りにされる"). The transform
+   the tick computes is the place, written as-is. */
+.tsflow-in{ position:absolute; top:0; left:0; height:100%; padding-top:6px; box-sizing:border-box; will-change:transform; }
 .tsflow-in svg{ display:block; }
 .tsflow-line{ position:absolute; top:0; bottom:0; width:2px; margin-left:-1px; background:var(--acc); opacity:.85; pointer-events:none; }
 .tsov{ position:relative; flex:1; min-height:0; overflow-y:auto; border-radius:14px; touch-action:pan-y; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
 .tsov-cap{ font-size:.8em; font-weight:700; color:#d8a24a; letter-spacing:.05em; margin:2px 0 6px; }
-.tsov .tsys{ width:64%; }
+.tsov .tsys{ width:64%; margin:0 auto; }
 .tsov .tsblock-title{ font-size:.75em; margin:10px 0 4px; }
 .tsov .tabbox{ margin-bottom:5px; }
 .tsov .tsys.tsov-cur .tabbox{ border-color:var(--acc); box-shadow:0 0 0 1px var(--acc); }
@@ -1881,7 +1887,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.177';
+const APP_VERSION='3.178';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -2109,6 +2115,26 @@ function mergeData(a,b){
        runs on) — named here like tab above, so a stale
        winning copy can never silently drop it. */
     if(!mergedSong.tabSong && lose.tabSong) mergedSong.tabSong=lose.tabSong;
+    /* v3.178: the same protection one level down, for
+       barT (the per-bar measured times inside tabSong's
+       blocks). If the winning copy's tabSong predates
+       barT, the overlay above keeps its barT-less blocks
+       and the sync player's per-bar anchors would
+       silently fall back to block interpolation. Carry
+       barT over block by block (same bar = same block)
+       wherever the winner's block lacks it. */
+    if(mergedSong.tabSong && lose.tabSong && Array.isArray(mergedSong.tabSong.blocks) && Array.isArray(lose.tabSong.blocks)){
+      let need=false;
+      const mblocks=mergedSong.tabSong.blocks.map((blk, i)=>{
+        const lb=lose.tabSong.blocks[i];
+        if(blk && lb && !blk.barT && Array.isArray(lb.barT) && lb.barT.length>=2 && (lb.bar==null || blk.bar==null || +lb.bar===+blk.bar)){
+          need=true;
+          return Object.assign({}, blk, { barT: lb.barT });
+        }
+        return blk;
+      });
+      if(need) mergedSong.tabSong=Object.assign({}, mergedSong.tabSong, { blocks: mblocks });
+    }
     out.songs[id]=mergedSong;
   });
   /* v3.112: lyrics drafts merge exactly like songs — the newer
@@ -5269,6 +5295,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.178','2026-12-02','同期プレイヤーの追随を全体図の動き方に揃えた：今弾いている段が真ん中に来続け、譜面だけが勝手に流れていかないようにした\n流れ表示が再生線に合うようにした：譜面の移動の遅れをなくした。全体のタブ譜は真ん中に置いた\nプレイヤーの中でもコード進行をタブの上に書くようにした：曲ページと同じく、セクションの進行がタブ譜の真上に来る\n動画との時刻合わせを小節ごとの実測にした：今鳴っている音の表示が、測った小節の時刻で合うようになった\nプレイヤーを開き直しても動画が最初に戻らないようにした：見ていた場所から続きが再生される'],
  ['3.177','2026-12-02','アプリを開いたら「弾く」から始まるようにした\n同期プレイヤーの動画を図鑑と同じ埋め込み方に作り替えた：広告が出なかった図鑑の形そのままに、サインインが埋め込みにも効くようにした'],
  ['3.176','2026-12-02','同期プレイヤーに「流れ」表示を試せるようにした：タブ譜が1本の譜面になって右から左へ流れ、今鳴っている音が再生線に合う。縦表示との切り替えはプレイヤーの中\n流れ表示の下に小さい全体のタブ譜を置いた：押すと動画も譜面もその場所へ移る'],
  ['3.175','2026-12-02','同期プレイヤーで弾いている譜面が真ん中に来るようにした：再生に合わせて、今弾いている段が画面の真ん中に来続ける\nタブ譜のある曲ではコード進行をタブの上に書くようにした：小節ごとのコード表は出さず、セクションの進行を1行でタブ譜の真上に書く。歌詞の行は歌詞だけにした'],
@@ -6869,6 +6896,30 @@ function sectionProgression(sec){
   });
   return out;
 }
+/* v3.178: one chart section's chords BAR BY BAR — for
+   each bar line, one entry per part (one part = one
+   bar), the part's chord names in order with
+   consecutive duplicates folded within the part,
+   joined for display. The flow staff writes these
+   above their bars, tab-book style. Lyric lines carry
+   no bar grid to hang a chord on, so — exactly like
+   sectionProgression — they do not count. */
+function sectionBarChords(sec){
+  const bars=[];
+  ((sec && sec.lines) || []).forEach(ln=>{
+    if(!ln || ln.type!=='bar') return;
+    barLineTokens(ln.raw).forEach(part=>{
+      const names=[];
+      (part||[]).forEach(tok=>{
+        if(isNoChordToken(tok)) return;
+        const nm=dispChord(tok);
+        if(nm && names[names.length-1]!==nm) names.push(nm);
+      });
+      bars.push(names.join(' '));
+    });
+  });
+  return bars;
+}
 /* v3.170: the engraver. One system (six text lines)
    becomes one SVG, drawn the way the official tab books
    do it. The data stays text; only the drawing changed.
@@ -7155,23 +7206,98 @@ function songTabSong(song){
       if(lines.some(l=> l.trim())) systems.push(lines);
     });
     if(!systems.length) return;
-    blocks.push({ title: String(b.title==null? '' : b.title).trim(), bar: bar, t: t, systems: systems });
+    /* v3.178: barT — the per-bar measured start times
+       (length = the block's bars + 1, barT[0] === t) the
+       audit measured off the video's audio. Kept only
+       when it reads as a clean non-decreasing run of
+       seconds; anything else and the block falls back
+       to plain block-anchor interpolation. */
+    let barT=null;
+    if(Array.isArray(b.barT)){
+      const nums=b.barT.map(v=>+v);
+      if(nums.length>=2 && nums.every(v=>isFinite(v)) && nums.every((v,i)=> i===0 || v>=nums[i-1])) barT=nums;
+    }
+    blocks.push({ title: String(b.title==null? '' : b.title).trim(), bar: bar, t: t, systems: systems, barT: barT });
   });
   if(!blocks.length) return null;
   blocks.sort((a,b)=> a.t-b.t);
   return { video: video, blocks: blocks };
 }
+/* v3.178: the sync player's chord map, read off the
+   song's own chart the way the song page reads it. A
+   tab block belongs to the chart section of the same
+   name (a parenthetical suffix on the block's title —
+   イントロ（クリーン） — is decoration; ブレイク is the
+   chart's 間奏). Returns, per block, the section's
+   progression line (sectionProgression's reading,
+   bar lines only) and, per absolute bar position, the
+   bar's chord label (sectionBarChords) for the flow
+   staff. Consecutive blocks of one section tile its
+   bars in order; a section revisited later starts
+   over. Sections the chart sings (lyric lines only)
+   yield nothing — no progression is invented. */
+function tsSecBaseName(name){
+  return String(name||'').replace(/[（(][^）)]*[）)]\s*$/,'').trim();
+}
+function tabSyncProgMap(song, ts){
+  const lines={}, barChords={};
+  if(!song || !ts) return { lines: lines, barChords: barChords };
+  let secs=[];
+  try{ secs=songSections(song)||[]; }catch(e){ secs=[]; }
+  const byName={};
+  secs.forEach(sec=>{ const nm=String((sec&&sec.name)||'').trim(); if(nm && !byName[nm]) byName[nm]=sec; });
+  const alias={ 'ブレイク': '間奏' };
+  let lastKey='', offset=0;
+  (ts.blocks||[]).forEach((b, bi)=>{
+    let nm=tsSecBaseName(b.title);
+    if(!byName[nm] && alias[nm]) nm=alias[nm];
+    const sec=byName[nm];
+    if(!sec){ lastKey=''; offset=0; return; }
+    if(nm!==lastKey){ offset=0; lastKey=nm; }
+    const prog=sectionProgression(sec);
+    if(prog.length) lines[bi]=prog.join(' → ');
+    const bars=sectionBarChords(sec);
+    const nb=(b.systems||[]).length;
+    for(let j=0; j<nb; j++){
+      if(bars.length){
+        const lbl=bars[(offset+j)%bars.length];
+        if(lbl) barChords[(b.bar-1)+j]=lbl;
+      }
+    }
+    offset+=nb;
+  });
+  return { lines: lines, barChords: barChords };
+}
 /* Renders the whole stream and builds the sync model in
    the same pass: anchors (each block's bar position ->
    its t), every attack as an event with a bar position,
-   and each system's start bar position (tap-to-seek). */
-function tabSyncRender(ts){
+   and each system's start bar position (tap-to-seek).
+   v3.178: a block carrying barT anchors EVERY bar, not
+   just its head — the song accelerates measurably from
+   intro to outro, and block-level linear interpolation
+   drifted up to ~0.78s off the measured grid. Without
+   barT the block head stays the only anchor, as
+   before. prog (tabSyncProgMap) rides along: its lines
+   print above the blocks when showProg, its barChords
+   go into the model for the flow staff. */
+function tabSyncRender(ts, prog, showProg){
   let h='';
   const anchors=[], events=[], sysStarts={}, flowSys={};
+  const pushAnchor=(bp, t)=>{
+    const lastA=anchors[anchors.length-1];
+    if(lastA && bp<lastA.barPos) return;
+    if(lastA && bp===lastA.barPos){ lastA.t=t; return; }
+    anchors.push({ barPos: bp, t: t });
+  };
   let endBarPos=0;
   ts.blocks.forEach((b, bi)=>{
-    anchors.push({ barPos: b.bar-1, t: b.t });
+    if(b.barT && b.barT.length>=2){
+      for(let j=0; j<b.barT.length; j++) pushAnchor(b.bar-1+j, b.barT[j]);
+    } else {
+      pushAnchor(b.bar-1, b.t);
+    }
     if(b.title) h+='<div class="tsblock-title">'+esc(b.title)+'</div>';
+    if(showProg && prog && prog.lines && prog.lines[bi]) h+='<div class="secprog">'+esc(prog.lines[bi])+'</div>';
     let bar=b.bar;
     b.systems.forEach((sys, si)=>{
       const sysBarStart=bar;
@@ -7197,7 +7323,7 @@ function tabSyncRender(ts){
     });
   });
   events.sort((a,b)=> a.barPos-b.barPos);
-  return { html: h, model: { anchors: anchors, events: events, sysStarts: sysStarts, flowSys: flowSys, endBarPos: endBarPos } };
+  return { html: h, model: { anchors: anchors, events: events, sysStarts: sysStarts, flowSys: flowSys, endBarPos: endBarPos, barChords: (prog && prog.barChords) || {} } };
 }
 /* seconds per bar past the last anchor, read off the
    nearest measured span (a flat fallback for a song
@@ -7284,7 +7410,12 @@ function tsFlowTranslateX(now, playheadX, totalW){
 function tabFlowSVG(ts, model){
   const BG='#1a1611', INK='#ece5d8', LINEC='#77694f', BARC='#9a8560', GOLDC='#d8a24a', DIMC='#a68d5f', STEMC='#cdbfa5';
   const r1=v=> Math.round(v*10)/10;
-  const TIT=12, BARN=25, Y0=32, DY=14, NUMFS=11.5, PHALF=5.2;
+  /* v3.178: a third header row — the bar's chord name
+     above the staff, tab-book style (CHY), read off the
+     chart into model.barChords by tabSyncProgMap. The
+     staff drops to make room: titles 11, chords 24, bar
+     numbers just over the top line (Y0-5). */
+  const TIT=11, CHY=24, Y0=44, BARN=Y0-5, DY=14, NUMFS=11.5, PHALF=5.2;
   const yStr=si=> Y0+si*DY;
   const yBot=yStr(5), beamBase=yBot+15.5;
   const H=Math.ceil(beamBase+4.5);
@@ -7352,6 +7483,8 @@ function tabFlowSVG(ts, model){
         const x=bx((fs.sysBarStart-1)+k);
         s+='<line x1="'+r1(x)+'" y1="'+yStr(0)+'" x2="'+r1(x)+'" y2="'+yBot+'" stroke="'+BARC+'" stroke-width="1"/>';
         s+='<text x="'+r1(x+1.5)+'" y="'+BARN+'" style="fill:'+DIMC+';font-size:7.5px" font-family="sans-serif">'+(fs.sysBarStart+k)+'</text>';
+        const ch=model.barChords? model.barChords[(fs.sysBarStart-1)+k] : '';
+        if(ch) s+='<text class="tsfchord" x="'+r1(x+2)+'" y="'+CHY+'" style="fill:'+GOLDC+';font-size:9px;font-weight:700" font-family="sans-serif">'+esc(ch)+'</text>';
       });
     });
   });
@@ -7445,8 +7578,8 @@ function tabFlowSVG(ts, model){
   const svg='<svg width="'+totalW+'" height="'+H+'" viewBox="0 0 '+totalW+' '+H+'" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+s+'</svg>';
   return { svg: svg, width: totalW, attacks: attacks };
 }
-let tsPlayer=null, tsTickTimer=null, tsModel=null, tsVideoId='', tsCurEv=-1, tsCurEvEl=null, tsYtState=-1, tsLastNow=-1, tsYtApiPromise=null, tsCenterKey='';
-let tsFlowEvEl=null, tsOvKey='', tsFlowW=0, tsRestoreT=0, tsRestorePlay=false;
+let tsPlayer=null, tsTickTimer=null, tsModel=null, tsVideoId='', tsCurEv=-1, tsCurEvEl=null, tsYtState=-1, tsLastNow=-1, tsYtApiPromise=null, tsFollowKey='';
+let tsFlowEvEl=null, tsOvKey='', tsFlowW=0, tsRestoreT=0, tsRestorePlay=false, tsFlowLastTx=null;
 function tsLoadYtApi(){
   if(window.YT && YT.Player) return Promise.resolve(true);
   if(tsYtApiPromise) return tsYtApiPromise;
@@ -7480,16 +7613,32 @@ function closeTabSync(){
 function tsStopSync(){
   if(tsTickTimer){ clearInterval(tsTickTimer); tsTickTimer=null; }
   if(tsPlayer){ try{ tsPlayer.destroy(); }catch(e){} tsPlayer=null; }
-  tsCurEv=-1; tsCurEvEl=null; tsFlowEvEl=null; tsOvKey=''; tsFlowW=0; tsYtState=-1; tsLastNow=-1; tsCenterKey='';
+  tsCurEv=-1; tsCurEvEl=null; tsFlowEvEl=null; tsOvKey=''; tsFlowW=0; tsYtState=-1; tsLastNow=-1; tsFollowKey=''; tsFlowLastTx=null;
 }
 function renderTabSync(){
   const el=$('v-play'); if(!el) return;
   const song=playSongById(playState.openId);
   const ts=song? songTabSong(song) : null;
   if(!song || !ts){ playState.mode='song'; renderSong(); return; }
+  /* v3.178: pocket the live player's place BEFORE the
+     rebuild destroys it — on EVERY rebuild, not just a
+     mode switch (v3.176 handed it over only there). Any
+     other rebuild — a retry, a stray re-render — handed
+     the new player nothing, so the video started over
+     at 0:00 and the intro played again ("イントロが
+     ループする"). onReady hands the pocketed place and
+     playing state back (see tsInitPlayer), so a rebuild
+     costs a blink, not the song. */
+  if(tsPlayer && tsVideoId===ts.video && typeof tsPlayer.getCurrentTime==='function'){
+    try{
+      const ct=tsPlayer.getCurrentTime()||0;
+      if(ct>0){ tsRestoreT=ct; tsRestorePlay=(tsYtState===1); }
+    }catch(e){}
+  }
   tsStopSync();
   lockSongOverlay();
-  const r=tabSyncRender(ts);
+  const prog=tabSyncProgMap(song, ts);
+  const r=tabSyncRender(ts, prog, tsMode!=='flow');
   tsModel=r.model; tsVideoId=ts.video;
   let h='<div class="tsroot">';
   h+='<div class="tshead"><button class="ppill pback" onclick="closeTabSync()">← 曲に戻る</button>'
@@ -7509,7 +7658,9 @@ function renderTabSync(){
   }
   h+='</div>';
   el.innerHTML=h;
-  if(tsMode==='flow') tsFlowFollow(0);
+  /* v3.178: park the strip where the rebuild will pick
+     the song up (the pocketed place), not at 0. */
+  if(tsMode==='flow') tsFlowFollow(tsRestoreT>0? tsRestoreT : 0);
   tsInitPlayer(ts.video);
 }
 function tsRetryPlayer(){
@@ -7614,23 +7765,34 @@ function tsSyncTick(){
   if(idx<0) return;
   const ev=tsModel.events[idx];
   if(flow){
-    if(tsYtState===1 || seeked) tsFlowFollow(now);
+    /* v3.178: the strip is re-placed on EVERY tick, not
+       only while the state reads as playing — with the
+       CSS transition gone (see .tsflow-in), the write
+       is the place, so the sounding note cannot trail
+       the playhead or glide on after a pause. */
+    tsFlowFollow(now);
     return;
   }
   const sysEl=$('tsys-'+ev.bi+'-'+ev.si);
   if(!sysEl) return;
-  /* v3.175: the sounding system is kept at the CENTRE of
-     the tab area. It is re-centred when the system
-     changes, and pulled back to the centre when a hand
-     scroll has carried it clear out of view — a nudge
-     that leaves it visible is left alone, so the view
-     never fights the reader's hand. */
-  if(tsYtState===1 || seeked){
-    const key=ev.bi+':'+ev.si;
-    const sc=$('tsScroll');
-    const outOfView=(sysEl.offsetTop+sysEl.offsetHeight<=sc.scrollTop || sysEl.offsetTop>=sc.scrollTop+sc.clientHeight);
-    if(key!==tsCenterKey || outOfView){ tsScrollToSystem(sysEl); tsCenterKey=key; }
-  }
+  /* v3.178: the vertical stream follows THE WAY THE
+     OVERVIEW DOES (his call: "全体図の動き方で") — when
+     the sounding system changes, or a seek lands, it is
+     centred in its scroller by the one shared call
+     (tsScrollToSystem -> tsCenterSys, the same call
+     tsOvMark makes for the overview). v3.175's version
+     also gated on the player state and pulled the
+     system back whenever a hand scroll had carried it
+     out of view; mid-glide that check read a
+     half-scrolled scrollTop and re-issued the glide
+     against itself, so the sheet chased its own tail
+     and the sounding system slipped away ("勝手に流れ
+     ていってしまう"). The overview never did any of
+     that — so now neither does the main stream. A hand
+     scroll inside one system is left alone; the next
+     system re-centres. */
+  const key=ev.bi+':'+ev.si;
+  if(key!==tsFollowKey || seeked){ tsFollowKey=key; tsScrollToSystem(sysEl); }
 }
 /* v3.176: glide the flow strip so the strip point whose
    time it is sits on the playhead, and keep the
@@ -7641,7 +7803,10 @@ function tsFlowFollow(now){
   const ph=tsFlowPlayheadX(view.clientWidth);
   const line=$('tsFlowLine');
   if(line) line.style.left=ph+'px';
-  inner.style.transform='translateX('+tsFlowTranslateX(now, ph, tsFlowW)+'px)';
+  const tx=tsFlowTranslateX(now, ph, tsFlowW);
+  if(tsFlowLastTx!=null && Math.abs(tx-tsFlowLastTx)<0.5) return;
+  tsFlowLastTx=tx;
+  inner.style.transform='translateX('+tx+'px)';
 }
 /* v3.176: mark the sounding system in the overview and
    keep it in view there (centred, the same arithmetic
@@ -7662,10 +7827,7 @@ function tsOvMark(bi, si){
   if(el.classList) el.classList.add('tsov-cur');
   const ov=$('tsOv');
   if(!ov) return;
-  const target=tsScrollCenterTarget(el.offsetTop, el.offsetHeight, ov.clientHeight, ov.scrollHeight-ov.clientHeight);
-  if(Math.abs(target-ov.scrollTop)<1) return;
-  if(ov.scrollTo){ try{ ov.scrollTo({ top: target, behavior: 'smooth' }); return; }catch(e){} }
-  ov.scrollTop=target;
+  tsCenterSys(ov, el);
 }
 /* v3.176: switch the sync player's view mode. The
    choice is remembered; switching mid-play hands the
@@ -7692,12 +7854,20 @@ function tsScrollCenterTarget(elTop, elH, viewH, maxTop){
   const t=elTop + elH/2 - viewH/2;
   return Math.max(0, Math.min(Math.max(0, maxTop), t));
 }
+/* v3.178: THE centre-follow — one arithmetic for every
+   tab scroller the player owns. The vertical stream
+   (tsScrollToSystem) and the flow overview (tsOvMark)
+   both land here, so the two views move alike by
+   construction, not by parallel copies of the maths. */
+function tsCenterSys(container, el){
+  if(!container || !el) return;
+  const target=tsScrollCenterTarget(el.offsetTop, el.offsetHeight, container.clientHeight, container.scrollHeight - container.clientHeight);
+  if(Math.abs(target-container.scrollTop)<1) return;
+  if(container.scrollTo){ try{ container.scrollTo({ top: target, behavior: 'smooth' }); return; }catch(e){} }
+  container.scrollTop=target;
+}
 function tsScrollToSystem(sysEl){
-  const sc=$('tsScroll'); if(!sc || !sysEl) return;
-  const target=tsScrollCenterTarget(sysEl.offsetTop, sysEl.offsetHeight, sc.clientHeight, sc.scrollHeight - sc.clientHeight);
-  if(Math.abs(target-sc.scrollTop)<1) return;
-  if(sc.scrollTo){ try{ sc.scrollTo({ top: target, behavior: 'smooth' }); return; }catch(e){} }
-  sc.scrollTop=target;
+  tsCenterSys($('tsScroll'), sysEl);
 }
 /* Tap a system: the video jumps to that system's first
    bar (a block's first system lands exactly on its
