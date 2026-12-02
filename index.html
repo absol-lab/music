@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.192">
+<meta name="app-version" content="3.193">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -628,8 +628,26 @@ select.textin{ appearance:none; }
 .csinfo{ padding:24px 2px 4px; }
 .csinfo-meta{ font-size:.78em; color:var(--sub); }
 .csinfo-meta b{ color:var(--acc); }
-.csinfo-memo{ display:flex; gap:8px; align-items:flex-start; margin-top:7px; background:#2e2820; border:1px solid #453b2f; color:#d9d0bf; border-radius:9px; padding:5px 11px; font-size:.8em; line-height:1.45; box-sizing:border-box; }
+.csinfo-memo{ display:flex; gap:8px; align-items:flex-start; margin-top:7px; background:#2e2820; border:1px solid #453b2f; color:#d9d0bf; border-radius:9px; padding:4px 9px; font-size:.7em; line-height:1.45; box-sizing:border-box; cursor:pointer; }
 .csinfo-memo b{ color:var(--acc); flex:none; }
+/* v3.193: the memo runs smaller than the key / BPM line
+   (his word: 「弾き方メモ、デカすぎ」) and clamps to two
+   lines; a tap on the memo opens the full text, a
+   second tap closes it (syncMemoTap). The song page's
+   own memo strip (.strumstrip) is not this. */
+.csinfo-memo .csmemo-t{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.csinfo-memo.open .csmemo-t{ display:block; }
+/* v3.193: the landscape sync views' song-info block,
+   seated under the player (its grid seat and the tab
+   view's mini form live in the landscape block at the
+   stylesheet's end). Portrait never shows it: portrait
+   keeps the head title and, for chord sync, the
+   in-sheet info above. */
+.tsinfo{ display:none; }
+.tsinfo-title{ font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tsinfo-title .sartist{ color:var(--acc2); font-size:.8em; margin-left:7px; font-weight:400; }
+.tsinfo-mini .tsinfo-title{ font-size:.85em; }
+.tsinfo-mini .csinfo-meta{ font-size:.68em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .cspad{ height:120px; }
 .csrow.csnow{ opacity:1; }
 .bar-row{ display:flex; flex-wrap:wrap; align-items:flex-start; padding-bottom:8px; margin-bottom:20px; border-bottom:1px solid rgba(236,229,216,.07); }
@@ -1975,7 +1993,16 @@ button, #nav, #nav *, .fretboard, .fretboard *,
    — here it only gains clearance for the side
    safe-area insets a turned phone puts at its edges,
    so neither the chart nor its wrap starts under the
-   notch. This block sits at the END of the stylesheet
+   notch.
+   v3.193: the space under the sideways player takes
+   the song's info (title / artist / key / BPM / capo /
+   memo — tsInfoHtml), and the head gives up its title
+   to it; the tab root goes further and gives the tab
+   the full width, the player becoming a small tile
+   fixed over the flow row's top-left, clear of the
+   playhead. The v3.193 rules ride at the block's tail,
+   after the v3.192 seats they re-cut.
+   This block sits at the END of the stylesheet
    on purpose: the .songroot and .sheetwrap base rules
    live far below the sync CSS, and at equal specificity
    only a later rule can move their padding and edges. */
@@ -1988,6 +2015,36 @@ button, #nav, #nav *, .fretboard, .fretboard *,
   .tsflow{ grid-column:2; grid-row:2; margin-bottom:8px; }
   .tsov{ grid-column:2; grid-row:3; min-height:0; }
   .ctlpop.syncpop{ right:calc(14px + env(safe-area-inset-right, 0px)); }
+  /* v3.193: sideways, the song's info moves under the
+     player (tsInfoHtml) — the head gives up its title
+     (the back pill and the buttons stay, the buttons
+     pushed right), and the chord sheet's own head info
+     stands down, so the info lives in exactly one
+     place per orientation. The chord root's rows are
+     re-cut for the move: head / player / info, with
+     the scroller spanning the last two — its height is
+     the same space as before, so the follow maths is
+     untouched. The tab root instead gives the tab the
+     full width (his word: a sideways tab that does not
+     use the width is pointless): the player shrinks to
+     a small tile fixed at the flow row's top-left, the
+     mini info under it, both riding over the strip's
+     left edge. The playhead sits at 27% of the strip
+     (TS_FLOW_PH_FRAC) and the tile is capped at 22vw /
+     176px, so the tile's right edge always stays left
+     of the playhead — the sounding note is never under
+     the video. The budget is pinned in test_v3193. */
+  .tshead .stitle-main{ display:none; }
+  .tshead-btns{ margin-left:auto; }
+  .tsinfo{ display:block; grid-column:1; grid-row:3; min-height:0; overflow-y:auto; margin-top:10px; }
+  .tsroot:has(> .csscroll){ grid-template-rows:auto auto minmax(0,1fr); }
+  .tsroot:has(> .csscroll) .tsplayer{ grid-row:2; }
+  .tsroot:has(> .csscroll) .csinfo{ display:none; }
+  .tsroot:has(> .tsflow){ grid-template-columns:minmax(0,1fr); }
+  .tsroot:has(> .tsflow) .tsplayer{ grid-column:1; grid-row:2; width:min(176px, 22vw); margin-bottom:0; z-index:6; }
+  .tsroot:has(> .tsflow) .tsflow{ grid-column:1; }
+  .tsroot:has(> .tsflow) .tsov{ grid-column:1; }
+  .tsroot:has(> .tsflow) .tsinfo{ grid-row:2; align-self:start; width:min(176px, 22vw); margin-top:calc(min(176px, 22vw) * 9 / 16 + 6px); overflow:visible; z-index:6; }
   .songroot{ padding-left:calc(14px + env(safe-area-inset-left, 0px)); padding-right:calc(14px + env(safe-area-inset-right, 0px)); }
   .sheetwrap{ left:calc(14px + env(safe-area-inset-left, 0px)); right:calc(14px + env(safe-area-inset-right, 0px)); }
 }
@@ -2031,7 +2088,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.192';
+const APP_VERSION='3.193';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5464,6 +5521,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.193','2026-12-03','横画面では、動画の下に曲名やキーなどの情報を出すようにした：ヘッダーの曲名はそちらへ移した\n横画面のタブ譜は、動画を左上に小さく固定して、譜面を横幅いっぱいに表示するようにした\n同期画面の弾き方メモを小さくした：長いメモは2行までにして、押すと全文が読める'],
  ['3.192','2026-12-03','横画面では、同期画面で動画と譜面が左右に並ぶようにした：動画が左、譜面が右で、両方見ながら弾ける\n曲ページの譜面も、横画面では幅いっぱいに広がるようにした'],
  ['3.191','2026-12-03','タブ譜の同期画面から「縦／流れ」の切替を外した：表示は流れに固定した\nタブ譜の記号やコード名が、流れ表示でも出るようにした'],
  ['3.190','2026-12-03','編集モードでは譜面と編集の道具だけにした：同期ボタンやカポ、弾き方メモなどは編集を抜けると戻る'],
@@ -8484,6 +8542,9 @@ function renderTabSync(){
     +'<div class="tsyterr off" id="tsYtErr"><p>この動画はアプリ内で再生できませんでした</p>'
     +'<span><a class="ppill" href="https://www.youtube.com/watch?v='+esc(ts.video)+'" target="_blank" rel="noopener">YouTubeで開く</a> '
     +'<button class="ppill" onclick="tsRetryPlayer()">再試行</button></span></div></div>';
+  /* v3.193: the landscape mini info under the shrunken
+     player tile (portrait never shows it). */
+  h+=tsInfoHtml(song, true);
   if(tsMode==='flow'){
     const fl=tabFlowSVG(ts, r.model);
     tsFlowW=fl.width;
@@ -9008,13 +9069,58 @@ function csStopSync(){
    under them in the strum strip's dress. A song with
    no memo simply has no memo row. As the song plays,
    the block scrolls away with everything else. */
+/* v3.193: the playing memo for the sync views' info
+   blocks (the portrait chord sheet head and, sideways,
+   the block under the player). His word: 「弾き方メモ、
+   デカすぎ」 — it runs smaller than the key / BPM line
+   and clamps to two lines; a tap opens the full text.
+   The song page's own memo is a different element and
+   is not this. */
+function syncMemoHtml(song){
+  const memo=song.strum||song.memo;
+  if(!memo) return '';
+  return '<div class="csinfo-memo" onclick="syncMemoTap(this)"><b>弾き方メモ</b><span class="csmemo-t">'+esc(memo)+'</span></div>';
+}
+function syncMemoTap(el){
+  if(!el || !el.classList) return;
+  el.classList.toggle('open');
+  /* The portrait chord pads count this block's height;
+     re-fit so an opened memo re-centres the first line
+     instead of pushing it off the middle. A view with
+     no pads (tab sync, landscape) simply skips it. */
+  if(typeof csFitPads==='function') csFitPads();
+}
+/* v3.193: the song's info for the landscape sync
+   views, where it rides under the player: the head
+   gives up its title to this block, and the chord
+   sheet's own head info stands down sideways, so the
+   info lives in exactly one place per orientation.
+   Title and artist, then the meta line the portrait
+   sheet head carries (key / BPM / sounding key /
+   capo, live values), then — for the chord view —
+   the memo. The tab view's mini form keeps title and
+   meta only: the full-width tab comes first there
+   and the memo is not forced in. Portrait builds the
+   block too and simply never shows it (display:none
+   outside the landscape query). */
+function tsInfoHtml(song, mini){
+  let h='<div class="tsinfo'+(mini? ' tsinfo-mini':'')+'" id="tsInfo">'
+    +'<div class="tsinfo-title">'+esc(song.title||'無題')
+    +(song.artist? '<span class="sartist">'+esc(song.artist)+'</span>':'')+'</div>'
+    +'<div class="csinfo-meta">原曲キー '+esc(song.key||'-')
+    +' ・ BPM '+playState.bpm
+    +' ・ 実音キー <b>'+esc(soundingKey(song))+'</b>'
+    +' ・ カポ '+playState.capo+'</div>';
+  if(!mini) h+=syncMemoHtml(song);
+  h+='</div>';
+  return h;
+}
 function csInfoHtml(song){
   let h='<div class="csinfo" id="csInfo"><div class="csinfo-meta">原曲キー '+esc(song.key||'-')
     +' ・ BPM '+playState.bpm
     +' ・ 実音キー <b>'+esc(soundingKey(song))+'</b>'
     +' ・ カポ '+playState.capo+'</div>';
-  const memo=song.strum||song.memo;
-  if(memo) h+='<div class="csinfo-memo"><b>弾き方メモ</b><span>'+esc(memo)+'</span></div>';
+  h+=syncMemoHtml(song);
   h+='</div>';
   return h;
 }
@@ -9069,6 +9175,9 @@ function renderChordSync(){
     +'<div class="tsyterr off" id="csYtErr"><p>この動画はアプリ内で再生できませんでした</p>'
     +'<span><a class="ppill" href="https://www.youtube.com/watch?v='+esc(sv.video)+'" target="_blank" rel="noopener">YouTubeで開く</a> '
     +'<button class="ppill" onclick="csRetryPlayer()">再試行</button></span></div></div>';
+  /* v3.193: the landscape info block under the player
+     (portrait never shows it — see tsInfoHtml). */
+  h+=tsInfoHtml(song, false);
   h+='<div class="csscroll" id="csScroll"><div class="sheet" id="csSheet" style="font-size:'+(playState.font*16)+'px">'
     +csInfoHtml(song)
     +'<div class="cspad" id="csPadTop"></div>'
