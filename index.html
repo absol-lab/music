@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.176">
+<meta name="app-version" content="3.177">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -1850,17 +1850,17 @@ button, #nav, #nav *, .fretboard, .fretboard *,
   <div class="hrow"><h1>Musilabo<span id="syncdot" onclick="syncBarTap()" title="同期"></span><span class="en">MUSIC ATLAS</span></h1><button id="bell" onclick="openHistory()" aria-label="通知"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span id="bellbdg"></span></button></div>
 </header>
 <main>
-  <section class="view on" id="v-rec"></section>
+  <section class="view" id="v-rec"></section>
   <section class="view" id="v-art"></section>
-  <section class="view" id="v-play"></section>
+  <section class="view on" id="v-play"></section>
   <section class="view" id="v-code"></section>
   <section class="view" id="v-train"></section>
   <section class="view" id="v-set"></section>
 </main>
 <nav id="nav">
-  <button data-v="rec" class="on" onclick="go('rec')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg><span>おすすめ</span></button>
+  <button data-v="rec" onclick="go('rec')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg><span>おすすめ</span></button>
   <button data-v="art" onclick="go('art')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span>図鑑</span></button>
-  <button data-v="play" onclick="go('play')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span>弾く</span></button>
+  <button data-v="play" class="on" onclick="go('play')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span>弾く</span></button>
   <button data-v="code" onclick="go('code')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v18M10 3v18M14 3v18M18 3v18M3 8h18M3 13h18M3 18h18"/><circle cx="8" cy="10.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="15.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="16" cy="10.5" r="1.6" fill="currentColor" stroke="none"/></svg><span>コード</span></button>
   <button data-v="train" onclick="go('train')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5M7.5 6.5v11M16.5 6.5v11M20 9.5v5M7.5 12h9"/></svg><span>修練</span></button>
   <button data-v="set" onclick="go('set')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.2v2.7M12 18.1v2.7M3.2 12h2.7M18.1 12h2.7M5.8 5.8l1.9 1.9M16.3 16.3l1.9 1.9M18.2 5.8l-1.9 1.9M7.7 16.3l-1.9 1.9"/></svg><span>その他</span></button>
@@ -1881,7 +1881,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.176';
+const APP_VERSION='3.177';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -2038,7 +2038,13 @@ let syncStatus='disconnected', syncRunning=false, syncTimer=null, lastSyncAt=0;
    bumps it on every mutation, and syncNow compares it across
    its awaits to notice edits that landed mid-sync. */
 let dataGen=0;
-let curView='rec';
+/* v3.177: the app opens on 弾く (his call). HOME_VIEW is
+   the boot view when no update-restore stash is waiting;
+   restorePlaceAfterUpdate still wins over it. The static
+   HTML carries the matching 'on' classes (v-play section,
+   play nav button) so the first frame agrees. */
+const HOME_VIEW='play';
+let curView=HOME_VIEW;
 function blankData(){ return { version:1, updatedAt:0, ratings:{}, custom:{}, criteria:null, criteriaUpdatedAt:0, artists:{}, world:{nodes:[], edges:[]}, jazz:{nodes:[], edges:[]}, songs:{}, songMeta:{}, lyrics:{}, wordfolders:{}, songLyrics:{} }; }
 function normalizeData(d){
   const b=blankData(); if(!d || typeof d!=='object') return b;
@@ -5263,6 +5269,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.177','2026-12-02','アプリを開いたら「弾く」から始まるようにした\n同期プレイヤーの動画を図鑑と同じ埋め込み方に作り替えた：広告が出なかった図鑑の形そのままに、サインインが埋め込みにも効くようにした'],
  ['3.176','2026-12-02','同期プレイヤーに「流れ」表示を試せるようにした：タブ譜が1本の譜面になって右から左へ流れ、今鳴っている音が再生線に合う。縦表示との切り替えはプレイヤーの中\n流れ表示の下に小さい全体のタブ譜を置いた：押すと動画も譜面もその場所へ移る'],
  ['3.175','2026-12-02','同期プレイヤーで弾いている譜面が真ん中に来るようにした：再生に合わせて、今弾いている段が画面の真ん中に来続ける\nタブ譜のある曲ではコード進行をタブの上に書くようにした：小節ごとのコード表は出さず、セクションの進行を1行でタブ譜の真上に書く。歌詞の行は歌詞だけにした'],
  ['3.174','2026-12-02','タブ譜のある曲では譜面のコード図を消した：押さえ方はタブで分かるので、譜面は歌詞とコード名だけにした\n設定のスクロール切替を横並びにした：デフォルトとBPMが1行に並ぶ\n動画と同期のボタンを曲名の下に置いた：タブ譜のデータがある曲では、譜面の上に独立したボタンが出る\n同期プレイヤーの広告対策を図鑑と同じにした：埋め込みを標準ドメインにして、Premiumのログインが効くようにした'],
@@ -7488,7 +7495,7 @@ function renderTabSync(){
   h+='<div class="tshead"><button class="ppill pback" onclick="closeTabSync()">← 曲に戻る</button>'
     +'<div class="stitle-main"><span class="stitle">'+esc(song.title||'無題')+'</span>'+(song.artist? '<span class="sartist">'+esc(song.artist)+'</span>':'')+'</div>'
     +'<span class="ctlpop-pills tsmodes"><button class="ppill'+(tsMode==='v'?' on':'')+'" onclick="tsSetMode(\'v\')">縦</button><button class="ppill'+(tsMode==='flow'?' on':'')+'" onclick="tsSetMode(\'flow\')">流れ</button></span></div>';
-  h+='<div class="tsplayer"><div id="tsPlayer"></div>'
+  h+='<div class="tsplayer">'+tsEmbedHtml(ts.video)
     +'<div class="tsyterr off" id="tsYtErr"><p>この動画はアプリ内で再生できませんでした</p>'
     +'<span><a class="ppill" href="https://www.youtube.com/watch?v='+esc(ts.video)+'" target="_blank" rel="noopener">YouTubeで開く</a> '
     +'<button class="ppill" onclick="tsRetryPlayer()">再試行</button></span></div></div>';
@@ -7507,28 +7514,30 @@ function renderTabSync(){
 }
 function tsRetryPlayer(){
   const e=$('tsYtErr'); if(e) e.classList.add('off');
-  if(tsVideoId) tsInitPlayer(tsVideoId);
+  /* v3.177: a retry rebuilds the whole view, so the fresh
+     iframe is again created inside this tap's call stack. */
+  renderTabSync();
 }
 function tsShowYtErr(){
   const e=$('tsYtErr'); if(e) e.classList.remove('off');
 }
-/* v3.174: the zukan viewer's ad-free embed practice, ported:
-   the embed must live on the STANDARD domain (www.youtube.com)
-   — on the nocookie domain the viewer's Premium sign-in cannot
-   reach the embed, so ads show. The IFrame API's iframe gets
-   storage-access in its allow (so the sign-in can be read
-   inside the embed) and the same referrerpolicy the zukan
-   viewer sets. The host pin in tsInitPlayer keeps the API
-   from ever building the iframe on another domain. */
-function tsPatchYtIframe(){
-  if(!tsPlayer || typeof tsPlayer.getIframe!=='function') return;
-  let f=null;
-  try{ f=tsPlayer.getIframe(); }catch(e){}
-  if(!f || !f.getAttribute || !f.setAttribute) return;
-  const toks=String(f.getAttribute('allow')||'').split(';').map(s=>s.trim()).filter(Boolean);
-  if(toks.indexOf('storage-access')<0) toks.push('storage-access');
-  f.setAttribute('allow', toks.join('; '));
-  f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+/* v3.177: the zukan viewer's embed, copied exactly
+   (playViewerVideo): renderTabSync builds the iframe
+   straight into the DOM — inside the opening tap's call
+   stack — on the STANDARD domain (never nocookie, where
+   the viewer's Premium sign-in cannot reach the embed
+   and ads run) with the zukan viewer's own attribute
+   set, storage-access in allow included, and the same
+   referrerpolicy. The v3.174 approach (let the API
+   generate the iframe, then patch its attributes after
+   the fact) did not kill the ads on the device, so it is
+   gone: the API now only ADOPTS this iframe — YT.Player
+   on an existing iframe wires getCurrentTime / seekTo /
+   events onto it, and the enablejsapi=1 in the src is
+   what makes it adoptable. rel / playsinline ride in
+   the src, where playerVars used to put them. */
+function tsEmbedHtml(videoId){
+  return '<iframe id="tsPlayer" src="https://www.youtube.com/embed/'+encodeURIComponent(videoId)+'?enablejsapi=1&playsinline=1&rel=0" title="動画" allow="autoplay; encrypted-media; picture-in-picture; storage-access" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
 }
 function tsInitPlayer(videoId){
   tsYtState=-1; tsCurEv=-1; tsLastNow=-1;
@@ -7537,12 +7546,8 @@ function tsInitPlayer(videoId){
     if(!ok || !(window.YT && YT.Player)){ tsShowYtErr(); return; }
     try{
       tsPlayer=new YT.Player('tsPlayer', {
-        host: 'https://www.youtube.com',
-        videoId: videoId,
-        playerVars: { playsinline: 1, rel: 0 },
         events: {
           onReady: function(){
-            tsPatchYtIframe();
             /* v3.176: a mode switch rebuilds the player;
                the place (and the playing state) is handed
                back, so trying the other view costs nothing. */
