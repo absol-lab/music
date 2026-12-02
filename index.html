@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.171">
+<meta name="app-version" content="3.172">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -330,6 +330,12 @@ input[type=range]::-moz-range-thumb{ width:22px; height:22px; border-radius:50%;
    gold ＋ — the gold side of the app's state language,
    against the queued sky of .trkck above. */
 .btn.small.trkuf{ color:var(--acc); border-color:var(--acc); }
+/* v3.172: the track row's 歌詞 button — collected wears
+   the gold frame (its tap opens the reader); requested
+   wears the queued sky frame, colour only, the same
+   state language as the similar-artist chips. */
+.trkbox .ppill.lyrhave{ color:var(--acc); border-color:var(--acc); }
+.trkbox .ppill.lyrwait{ color:var(--sky); border-color:var(--sky); cursor:default; }
 /* v3.160: a registered track's mark is a bare check glyph in
    the done green — no text pill. The glyph is U+2714 followed
    by U+FE0E (text presentation), so it never turns into an
@@ -700,6 +706,20 @@ button.backbtn{ background:var(--bg); border:1.5px solid var(--line); border-rad
 #intvreader .irbody{flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:6px 16px calc(22px + env(safe-area-inset-bottom));}
 #intvreader .bodytext{white-space:pre-wrap; overflow-wrap:anywhere; font-size:15px; line-height:1.8; padding:14px 16px; margin:0 0 10px; background:var(--panel); border:1px solid var(--line); border-radius:14px; font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho",serif;}
 #intvreader .small{font-size:13px; color:var(--sub);}
+/* v3.172: the lyrics reader — the interview reader's
+   overlay shell under its own id, plus the two-tier line:
+   a foreign lyric's 意訳 rides small above its original
+   (the ruby-like layout), a stanza break is a gap. */
+#lyrreader{position:fixed; inset:0; z-index:700; background:var(--bg); display:flex; flex-direction:column;}
+#lyrreader.hidden{display:none;}
+#lyrreader .irhead{flex:none; padding:calc(10px + env(safe-area-inset-top)) 14px 8px; display:flex; align-items:center;}
+#lyrreader .irbody{flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:6px 16px calc(22px + env(safe-area-inset-bottom));}
+#lyrreader .bodytext{white-space:normal; overflow-wrap:anywhere; font-size:15px; line-height:1.8; padding:14px 16px; margin:0 0 10px; background:var(--panel); border:1px solid var(--line); border-radius:14px; font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho",serif;}
+#lyrreader .lyrline{margin:0 0 .95em;}
+#lyrreader .lyrline:last-child{margin-bottom:0;}
+#lyrreader .lyrtrans{font-size:.78em; color:var(--sub); line-height:1.55; margin-bottom:.12em;}
+#lyrreader .lyrorig{line-height:1.7;}
+#lyrreader .lyrgap{height:.95em;}
 .intvcard{display:flex; gap:10px; align-items:flex-start; width:100%; text-align:left; margin:8px 0; padding:12px; background:var(--panel); border:1px solid var(--line); border-radius:10px; color:var(--tx); font-family:inherit; cursor:pointer; min-height:44px; box-sizing:border-box;}
 .intvcard .intvtitle{font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho",serif; font-size:15.5px; font-weight:600; line-height:1.5;}
 .intvcard .intvmeta{display:flex; align-items:center; flex-wrap:wrap; gap:7px; margin-top:5px; font-size:12.5px; color:var(--sub);}
@@ -1797,10 +1817,14 @@ button, #nav, #nav *, .fretboard, .fretboard *,
   <div class="irhead"><button class="backbtn" onclick="closeIntvReader()">‹ 戻る</button></div>
   <div class="irbody" id="irbody"></div>
 </div>
+<div id="lyrreader" class="hidden" role="dialog" aria-label="歌詞">
+  <div class="irhead"><button class="backbtn" onclick="closeLyricsReader()">‹ 戻る</button></div>
+  <div class="irbody" id="lrbody"></div>
+</div>
 
 <script>
 "use strict";
-const APP_VERSION='3.171';
+const APP_VERSION='3.172';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -1958,7 +1982,7 @@ let syncStatus='disconnected', syncRunning=false, syncTimer=null, lastSyncAt=0;
    its awaits to notice edits that landed mid-sync. */
 let dataGen=0;
 let curView='rec';
-function blankData(){ return { version:1, updatedAt:0, ratings:{}, custom:{}, criteria:null, criteriaUpdatedAt:0, artists:{}, world:{nodes:[], edges:[]}, jazz:{nodes:[], edges:[]}, songs:{}, songMeta:{}, lyrics:{}, wordfolders:{} }; }
+function blankData(){ return { version:1, updatedAt:0, ratings:{}, custom:{}, criteria:null, criteriaUpdatedAt:0, artists:{}, world:{nodes:[], edges:[]}, jazz:{nodes:[], edges:[]}, songs:{}, songMeta:{}, lyrics:{}, wordfolders:{}, songLyrics:{} }; }
 function normalizeData(d){
   const b=blankData(); if(!d || typeof d!=='object') return b;
   b.updatedAt=+d.updatedAt||0;
@@ -1977,6 +2001,11 @@ function normalizeData(d){
      the same explicit acceptance as lyrics, so a device save
      can never drop the field the tab writes. */
   if(d.wordfolders && typeof d.wordfolders==='object') b.wordfolders=d.wordfolders;
+  /* v3.172: the collected song lyrics (data.songLyrics) —
+     the same explicit acceptance as lyrics / wordfolders,
+     so a device save can never drop the collection the
+     album track rows read their 歌詞 button state from. */
+  if(d.songLyrics && typeof d.songLyrics==='object') b.songLyrics=d.songLyrics;
   if(d.world && Array.isArray(d.world.nodes) && Array.isArray(d.world.edges)) b.world={nodes:d.world.nodes, edges:d.world.edges};
   if(d.jazz && Array.isArray(d.jazz.nodes) && Array.isArray(d.jazz.edges)) b.jazz={nodes:d.jazz.nodes, edges:d.jazz.edges};
   Object.keys(d).forEach(k=>{ if(!(k in b)) b[k]=d[k]; });
@@ -2036,6 +2065,17 @@ function mergeData(a,b){
     const win=(+y.u||0)>(+x.u||0)? y : x;
     const lose=(win===y)? x : y;
     out.wordfolders[id]=Object.assign({}, lose, win);
+  });
+  /* v3.172: collected song lyrics merge exactly like
+     wordfolders — per id, the newer u wins, overlaid on
+     the loser so a field only one side carries survives. */
+  const slids=new Set([...Object.keys(a.songLyrics||{}),...Object.keys(b.songLyrics||{})]);
+  slids.forEach(id=>{ const x=(a.songLyrics||{})[id], y=(b.songLyrics||{})[id];
+    if(!y){ out.songLyrics[id]=x; return; }
+    if(!x){ out.songLyrics[id]=y; return; }
+    const win=(+y.u||0)>(+x.u||0)? y : x;
+    const lose=(win===y)? x : y;
+    out.songLyrics[id]=Object.assign({}, lose, win);
   });
   const smids=new Set([...Object.keys(a.songMeta||{}),...Object.keys(b.songMeta||{})]);
   smids.forEach(id=>{
@@ -4019,6 +4059,47 @@ function renderIntvReader(){
   if(iv.url) h += '<div class="irsrc">出典：<a href="'+escA(iv.url)+'" target="_blank" rel="noopener">'+esc(iv.source || iv.url)+'</a></div>';
   body.innerHTML = h;
 }
+/* v3.172: the lyrics reader, the interview reader's form —
+   the track title, the artist ・ album meta, then the
+   lines on the reading panel. A foreign-language record
+   (lang set and not 'ja') sets each line in two tiers:
+   the Japanese 意訳 small above, the original as the body
+   line. A Japanese record shows the original alone. A
+   line with no original is a stanza break and renders as
+   a gap; a foreign line with no translation yet shows its
+   original alone. */
+let lyrReaderId='';
+function openLyricsReader(artistName, albumTitle, trackTitle){
+  const rec=songLyricsOf(artistName, albumTitle, trackTitle); if(!rec) return;
+  lyrReaderId=songLyricsId(artistName, albumTitle, trackTitle);
+  renderLyricsReader();
+  const bd=$('lrbody'); if(bd) bd.scrollTop=0;
+  const ov=$('lyrreader'); if(ov) ov.classList.remove('hidden');
+}
+function closeLyricsReader(){
+  const ov=$('lyrreader'); if(ov) ov.classList.add('hidden');
+  const bd=$('lrbody'); if(bd) bd.innerHTML='';
+}
+function lyricsBodyHtml(rec){
+  const foreign=!!(rec.lang && String(rec.lang).trim().toLowerCase()!=='ja');
+  let h='<div class="irtitle">'+esc(rec.title||'')+'</div>'
+    +'<div class="irmeta"><span>'+[rec.artist, rec.album].filter(Boolean).map(esc).join(' ・ ')+'</span></div>'
+    +'<div class="bodytext">'
+    +(Array.isArray(rec.lines)? rec.lines : []).map(ln=>{
+      const orig=String((ln && ln.orig) || '');
+      if(!orig.trim()) return '<div class="lyrgap"></div>';
+      const trans=foreign? String((ln && ln.trans) || '') : '';
+      return '<div class="lyrline">'+(trans? '<div class="lyrtrans">'+esc(trans)+'</div>' : '')+'<div class="lyrorig">'+esc(orig)+'</div></div>';
+    }).join('')
+    +'</div>';
+  return h;
+}
+function renderLyricsReader(){
+  const body=$('lrbody'); if(!body) return;
+  const rec=(data.songLyrics||{})[lyrReaderId];
+  if(!rec){ closeLyricsReader(); return; }
+  body.innerHTML=lyricsBodyHtml(rec);
+}
 /* v3.101: the メンバー tab in card form — the 図鑑 list's card pattern
    (artistTiles: .grid grid + figure.work skeleton, .ph plate —
    v3.138: the person silhouette, not the artNoPhotoHTML glyph,
@@ -4500,6 +4581,7 @@ function trkMetaHtml(s){
 function trackRowHtml(t, i){
   return '<div class="grow2"><div style="flex:1;min-width:0"><div style="font-size:.92em">'+esc(t)+'</div>'+trkMetaHtml(findPlaySongFor(t, albumTrackCtx.artist))+'</div>'
     +'<button type="button" class="ppill ambtn" onclick="openTrackAM('+i+')" aria-label="Apple Musicで開く">♫</button>'
+    +'<span id="trklyr'+i+'" style="display:inline-flex">'+trackLyricsCtlHtml(t, i)+'</span>'
     +'<span id="trkctl'+i+'" style="display:inline-flex">'+trackCtlHtml(t, i)+'</span></div>';
 }
 function refreshTrackCtl(i){
@@ -4511,6 +4593,50 @@ async function sendTrackRequest(i){
   if(findPlaySongFor(t, albumTrackCtx.artist) || reqSongPendingFor(t, albumTrackCtx.artist)){ refreshTrackCtl(i); return; }
   const r=await submitRequestEntry('song', t, '', {artist:albumTrackCtx.artist, album:albumTrackCtx.album});
   if(r.ok) refreshTrackCtl(i);
+}
+/* v3.172: one collected-lyrics record's id, derived
+   deterministically from artist + album + track, so the
+   track row's button state and the collector's write land
+   on the same record: 'lyr:' + artistId + ':' +
+   normText(album) + ':' + normText(title). The artist id
+   is the data.artists key, resolved from the row's artist
+   name by findArtistIdByAnyName; an artist the resolver
+   does not know falls back to its folded name. */
+function songLyricsId(artistName, albumTitle, trackTitle){
+  const aid=findArtistIdByAnyName(artistName) || normText(artistName);
+  return 'lyr:'+aid+':'+normText(albumTitle)+':'+normText(trackTitle);
+}
+/* The collected record for one track, or null — a record
+   whose lines are missing or empty has nothing to read
+   yet and does not count as collected. */
+function songLyricsOf(artistName, albumTitle, trackTitle){
+  const rec=(data.songLyrics||{})[songLyricsId(artistName, albumTitle, trackTitle)];
+  return (rec && Array.isArray(rec.lines) && rec.lines.length)? rec : null;
+}
+/* v3.172: the lyrics control on a track row, in the app's
+   three-state language. Collected -> a gold 詞 button
+   whose tap opens the reader. Requested -> the same 詞
+   held in the queued sky frame (frame colour only, no
+   words of explanation — the similar-chip rule). Neither
+   -> a plain 詞 button that files the request. */
+function trackLyricsCtlHtml(t, i){
+  if(songLyricsOf(albumTrackCtx.artist, albumTrackCtx.album, t)) return '<button type="button" class="ppill ambtn lyrhave" onclick="openTrackLyrics('+i+')" aria-label="歌詞を読む">詞</button>';
+  if(reqLyricsPendingFor(t, albumTrackCtx.artist, albumTrackCtx.album)) return '<span class="ppill ambtn lyrwait" aria-label="歌詞リクエスト済み">詞</span>';
+  return '<button type="button" class="ppill ambtn" onclick="sendLyricsRequest('+i+')" aria-label="歌詞をリクエスト">詞</button>';
+}
+function refreshTrackLyricsCtl(i){
+  const el=$('trklyr'+i); if(!el) return;
+  const t=albumTrackList[i]; if(t) el.innerHTML=trackLyricsCtlHtml(t, i);
+}
+async function sendLyricsRequest(i){
+  const t=albumTrackList[i]; if(!t) return;
+  if(songLyricsOf(albumTrackCtx.artist, albumTrackCtx.album, t) || reqLyricsPendingFor(t, albumTrackCtx.artist, albumTrackCtx.album)){ refreshTrackLyricsCtl(i); return; }
+  const r=await submitRequestEntry('lyrics', t, '', {artist:albumTrackCtx.artist, album:albumTrackCtx.album});
+  if(r.ok) refreshTrackLyricsCtl(i);
+}
+function openTrackLyrics(i){
+  const t=albumTrackList[i]; if(!t) return;
+  openLyricsReader(albumTrackCtx.artist, albumTrackCtx.album, t);
 }
 function openAlbum(id){
   const c=catById(id); if(!c) return;
@@ -4557,11 +4683,15 @@ function reqStatusLabel(s){ return ({pending:'順番待ち', working:'処理中'
    artist next to the title; once one is done and the delivered song is
    registered, the row itself opens the song. */
 function reqHistRowHtml(r){
-  const label=r.type==='info'? '情報リクエスト' : (r.type==='song'? '曲リクエスト' : 'アーティスト追加');
+  const label=r.type==='info'? '情報リクエスト' : (r.type==='song'? '曲リクエスト' : (r.type==='lyrics'? '歌詞リクエスト' : 'アーティスト追加'));
   const song=(r.type==='song' && r.status==='done')? reqSongOf(r) : null;
-  return '<div class="grow2"'+(song? ' onclick="reqOpenSong(\''+song.id+'\')" style="cursor:pointer"' : '')+'><div style="flex:1;min-width:0"><div style="font-size:.92em"><b>'+esc(r.name||'')+'</b> <span class="ameta">'+label+'</span>'
-    +(r.type==='song' && r.artist? ' <span class="ameta">'+esc(r.artist)+'</span>' : '')
+  /* v3.172: a delivered lyrics request opens the reader,
+     the way a delivered song request opens the song. */
+  const lyr=(!song && r.type==='lyrics' && r.status==='done')? songLyricsOf(r.artist||'', r.album||'', r.name||'') : null;
+  return '<div class="grow2"'+(song? ' onclick="reqOpenSong(\''+song.id+'\')" style="cursor:pointer"' : (lyr? ' onclick="openLyricsReader(\''+escJs(r.artist||'')+'\',\''+escJs(r.album||'')+'\',\''+escJs(r.name||'')+'\')" style="cursor:pointer"' : ''))+'><div style="flex:1;min-width:0"><div style="font-size:.92em"><b>'+esc(r.name||'')+'</b> <span class="ameta">'+label+'</span>'
+    +((r.type==='song' || r.type==='lyrics') && r.artist? ' <span class="ameta">'+esc(r.artist)+'</span>' : '')
     +(song? ' <span class="ameta" style="color:var(--acc)">弾く ›</span>' : '')
+    +(lyr? ' <span class="ameta" style="color:var(--acc)">歌詞 ›</span>' : '')
     +'</div>'
     +(r.note? '<div class="ameta">'+esc(r.note)+'</div>':'')
     +(r.reply? '<div class="ameta" style="color:var(--ink)">'+esc(r.reply)+'</div>':'')
@@ -4695,6 +4825,18 @@ function reqSongPendingFor(title, artistName){
   const k=String(title||'').trim().toLowerCase(); if(!k) return null;
   return reqCache.find(r=>r && r.type==='song' && String(r.name||'').trim().toLowerCase()===k
     && (!artistName || !r.artist || sameArtistName(r.artist, artistName))
+    && (r.status==='pending' || r.status==='working' || !r.status)) || null;
+}
+/* v3.172: the lyrics twin of reqSongPendingFor — a pending
+   / working type:'lyrics' entry for this track. Scoped by
+   artist AND album whenever the entry carries them, so one
+   album's track never borrows another album's wait for a
+   same-title song. */
+function reqLyricsPendingFor(title, artistName, albumTitle){
+  const k=String(title||'').trim().toLowerCase(); if(!k) return null;
+  return reqCache.find(r=>r && r.type==='lyrics' && String(r.name||'').trim().toLowerCase()===k
+    && (!artistName || !r.artist || sameArtistName(r.artist, artistName))
+    && (!albumTitle || !r.album || normText(r.album)===normText(albumTitle))
     && (r.status==='pending' || r.status==='working' || !r.status)) || null;
 }
 /* A registered song (built-in or delivered into data.songs) by title
@@ -5059,6 +5201,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.172','2026-12-02','アルバムの収録曲から歌詞をリクエストできるようにした：収録曲の各行に歌詞ボタンが付き、押すと歌詞集めのリクエストが送られる。集まった歌詞はそのボタンからそのまま読めて、外国語の歌詞は各行の上に日本語の意訳が小さく付く'],
  ['3.171','2026-12-02','タブ譜の数字の重なりを直した：弦の間隔を広げ、パワーコードのように縦に積んだ数字同士が潰れずに読めるようにした'],
  ['3.170','2026-12-02','タブ譜を見やすく描き直した：文字の羅列だったタブ譜を、線の上に数字が乗る正式な譜面の形に描き直した。小節番号と、音の長さを示す棒と付点も付く'],
  ['3.169','2026-12-02','タブ譜を表示できるようにした：曲にタブ譜のデータがあると、指定したセクションの頭にタブ譜が出る'],
