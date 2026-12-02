@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.168">
+<meta name="app-version" content="3.169">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -459,6 +459,16 @@ select.textin{ appearance:none; }
 .sheet-sec{ margin-bottom:12px; }
 .sheet-sec:last-child{ margin-bottom:4px; }
 .sheet-secname{ font-weight:800; font-size:.92em; color:#d8a24a; border-bottom:2px solid #453b2f; padding-bottom:5px; margin-bottom:8px; letter-spacing:.06em; }
+/* v3.169: tab blocks (song.tab) — a six-line staff in a
+   monospace pre, one pre per system, seated at a section
+   head (or the sheet's head). The staff is notation, not
+   prose, so it takes the controls' treatment: no text
+   selection, no copy callout. A long system scrolls
+   sideways inside its own box, never widening the sheet. */
+.tabblock{ margin:0 0 14px; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+.tabblock-title{ font-size:.8em; font-weight:700; color:#d8a24a; letter-spacing:.05em; margin-bottom:4px; }
+.tabstaff{ font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace; font-size:.76em; line-height:1.55; white-space:pre; overflow-x:auto; background:#1a1611; border:1px solid #453b2f; border-radius:8px; padding:8px 10px; margin:0 0 8px; color:#ece5d8; }
+.tabstaff:last-child{ margin-bottom:0; }
 .bar-row{ display:flex; flex-wrap:wrap; align-items:flex-start; padding-bottom:8px; margin-bottom:20px; border-bottom:1px solid rgba(236,229,216,.07); }
 .bar-cell{ display:flex; flex-direction:column; align-items:center; width:var(--cell); padding:1px 2px 3px; border-left:1px solid #453b2f; }
 .barpart:first-child .bar-cell:first-child{ border-left:none; }
@@ -1781,7 +1791,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.168';
+const APP_VERSION='3.169';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -1988,6 +1998,11 @@ function mergeData(a,b){
        here like the fields above, so a stale winning copy can
        never silently drop it. */
     if(!mergedSong.lineTimes && lose.lineTimes) mergedSong.lineTimes=lose.lineTimes;
+    /* v3.169: the same explicit acceptance for tab (the
+       tablature blocks the sheet seats at section heads) —
+       named here like lineTimes above, so a stale winning
+       copy can never silently drop it. */
+    if(!mergedSong.tab && lose.tab) mergedSong.tab=lose.tab;
     out.songs[id]=mergedSong;
   });
   /* v3.112: lyrics drafts merge exactly like songs — the newer
@@ -5035,6 +5050,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.169','2026-12-02','タブ譜を表示できるようにした：曲にタブ譜のデータがあると、指定したセクションの頭にタブ譜が出る'],
  ['3.168','2026-12-02','アルバム棚の頭で大きさ切替とアーティスト名の並びを入れ替えた：大きさ切替が戻るボタンの隣に来て、アーティスト名は「アルバム N枚」と同じ行に移った\\nここの大きさ切替は小さい2段階を無くした：この棚だけ、大きさは3段階から選ぶ'],
  ['3.167','2026-12-02','辞書の「検索履歴」ボタンの余白を詰めた：ボタンが文字に沿う大きさになって、場所を取らなくなった'],
  ['3.166','2026-12-02','通知の全開封が2回タップでできるように直した：通知の件数は未開封の数で出すようにし、件数のところを2回続けて押しても全開封できるようにした\\n辞書の履歴ボタンの名前を「検索履歴」にした：見出しの横のボタンがそのまま「検索履歴」になり、押すと履歴が開く'],
@@ -6566,6 +6582,51 @@ function lineTimesOf(song){
   if(!lt) return null;
   const out=lt.map(v=> (typeof v==='number' && isFinite(v) && v>=0)? v : null);
   return out.some(v=>v!=null)? out : null;
+}
+/* v3.169: tablature (タブ譜). A song record may carry a tab
+   field: an array of blocks {at, title, systems}. at names
+   a body section (its 見出し string); the block is seated
+   at that section's head, under its section bar. A block
+   whose at is empty or matches no section rides at the
+   sheet's head instead. systems is an array of systems,
+   each system an array of exactly six strings — the staff
+   lines, high string (1弦) first, as tab is written.
+   songTabBlocks validates the shape defensively: anything
+   malformed is dropped, never rendered half-broken. */
+function songTabBlocks(song){
+  if(!song || !Array.isArray(song.tab)) return [];
+  const out=[];
+  song.tab.forEach(b=>{
+    if(!b || typeof b!=='object' || !Array.isArray(b.systems)) return;
+    const systems=[];
+    b.systems.forEach(sys=>{
+      if(!Array.isArray(sys) || sys.length!==6) return;
+      const lines=sys.map(l=> String(l==null? '' : l));
+      if(lines.some(l=> l.trim())) systems.push(lines);
+    });
+    if(!systems.length) return;
+    out.push({ at: String(b.at==null? '' : b.at).trim(), title: String(b.title==null? '' : b.title).trim(), systems: systems });
+  });
+  return out;
+}
+/* Where each block lands: the first section whose name
+   equals the block's at takes it; the rest go to the head. */
+function tabPlacement(blocks, secs){
+  const head=[], bySec={};
+  (blocks||[]).forEach(b=>{
+    let placed=-1;
+    if(b.at){ for(let si=0; si<(secs||[]).length; si++){ if(String(secs[si].name||'').trim()===b.at){ placed=si; break; } } }
+    if(placed>=0){ (bySec[placed]=bySec[placed]||[]).push(b); }
+    else head.push(b);
+  });
+  return { head: head, bySec: bySec };
+}
+function tabBlockHtml(b){
+  let h='<div class="tabblock">';
+  if(b.title) h+='<div class="tabblock-title">'+esc(b.title)+'</div>';
+  b.systems.forEach(sys=>{ h+='<pre class="tabstaff">'+sys.map(l=> esc(l)).join('\n')+'</pre>'; });
+  h+='</div>';
+  return h;
 }
 /* "1:23" -> 83, "83" -> 83, "" / junk -> null (unset). */
 function parseLineTimeInput(str){
@@ -10222,6 +10283,14 @@ function renderSong(){
      timed song's lines can carry their time chips. */
   const ltHas=!!lineTimesOf(song);
   let flt=0;
+  /* v3.169: the song's tab blocks, placed before the walk —
+     a block whose at names a section rides at that
+     section's head; the rest open the sheet. Tab blocks are
+     not lines: flatPlayLines and the scroll plans never see
+     them, they only add height the live-measured tops
+     already account for. */
+  const tabPlace=tabPlacement(songTabBlocks(song), secs);
+  tabPlace.head.forEach(b=>{ h+=tabBlockHtml(b); });
   secs.forEach((sec,si)=>{
     h+='<div class="sheet-sec" id="psec-'+si+'">';
     /* section-start ＋ (v3.26): lives in the header row, right after the title —
@@ -10231,6 +10300,9 @@ function renderSong(){
     if(firstLn && firstLn.type==='lyric') secStartIns='<button class="insbtn inscircle" data-slot="seg" data-si="'+si+'" data-li="0" data-at="0" onclick="playInsertChord(event,'+si+',0,0)" aria-label="先頭にコードを追加">＋</button>';
     else if(firstLn && firstLn.type==='bar') secStartIns=barInsHTML(si, 0, -1, 0, '先頭にコードを追加', true);
     h+='<div class="sec-bar"><span class="sec-bar-left"><span class="sec-bar-name">'+(sec.name? esc(sec.name) : 'セクション '+(si+1))+'</span>'+secStartIns+'</span><span class="sec-bar-btns">'+'<button class="seccopybtn" onclick="playCopySection(event,'+si+')">コピー</button>'+'<button class="loopbtn'+(playState.loopSec===si?' on':'')+'" data-sec="'+si+'" onclick="playToggleLoop('+si+')">↻ ループ</button></span></div>';
+    /* v3.169: this section's tab blocks ride at its head,
+       under the section bar, before its first line. */
+    (tabPlace.bySec[si]||[]).forEach(b=>{ h+=tabBlockHtml(b); });
     const lyrLines=(lyrMap[si]!=null? String(lyrMap[si]) : '').split('\n');
     let rowIdx=0;
     sec.lines.forEach((ln, li)=>{
