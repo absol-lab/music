@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.189">
+<meta name="app-version" content="3.190">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -1328,6 +1328,23 @@ h3.subhead:first-child{ margin-top:8px; }
    always in the DOM and only its visibility follows .editing, because
    entering edit mode (playToggleChordEdit) never re-renders the sheet. */
 .sheetwrap:not(.editing) .seccopybtn{ display:none; }
+/* v3.190: edit mode strips the song page to the sheet and its
+   tools (his word: 編集モードでは譜面と編集の道具だけ). The
+   play-facing furniture — the sync door under the head and the
+   sync pill inside the control band, the control band itself
+   (カポ / かんたん / ♫), the playing memo, the section bars'
+   loop buttons and the bottom seek bar — is always in the DOM
+   and only hidden while the page root wears .editing; leaving
+   edit mode brings every piece back untouched. The head (title,
+   the key・BPM line, the diatonic row), the section chips, the
+   section copy / insert tools and the sheet itself stay. The
+   gate rides on .songroot (not #sheetWrap) because the door
+   and the seek bar live outside the sheet's scroller. */
+.songroot.editing .tabsync-door{ display:none; }
+.songroot.editing .sheetctl{ display:none; }
+.songroot.editing .strumstrip{ display:none; }
+.songroot.editing .loopbtn{ display:none; }
+.songroot.editing .timeseek{ display:none; }
 /* v3.72: repeat marks — the ×N badge is data (always shown, folded
    display). v3.91: the per-line × setting BUTTON is gone — in edit
    mode, tapping a line unit's empty space opens the repeat popup
@@ -1973,7 +1990,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.189';
+const APP_VERSION='3.190';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5406,6 +5423,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.190','2026-12-03','編集モードでは譜面と編集の道具だけにした：同期ボタンやカポ、弾き方メモなどは編集を抜けると戻る'],
  ['3.189','2026-12-03','タブ譜を本物の楽譜の見た目にした：小節の上にコード名、音の長さを示す符幹と休符、ハンマリングやチョーキングなどの記号まで描くようにした\n同期画面で光る行が、最初から真ん中に来るようにした\n同期画面の最初に、キーやBPMと弾き方メモを出すようにした'],
  ['3.188','2026-12-03','同期画面の設定から『曲ページ』ボタンを外した\n『曲の編集』は、押したらそのまま譜面の編集モードに入るようにした'],
  ['3.187','2026-12-03','同期できる曲は、開いたら最初から同期画面にした：動画と譜面がすぐ出る\n同期画面の右上に設定と Apple Music のボタンを付けた：設定は1か所にまとめ、AM へもすぐ飛べる\nコード譜とタブ譜の両方がある曲は、同期画面の中で切り替えられるようにした'],
@@ -12696,7 +12714,11 @@ function renderSong(){
   const doorKind=syncDoorKind(song);
   const noDiag=tabBlocks.length>0 || !!tsSong;
   sheetNoDiag=noDiag;
-  let h='<div class="songroot">';
+  /* v3.190: the page root wears the same .editing gate as the
+     sheet (see the CSS at .songroot.editing), so a landing that
+     arrives with edit mode armed (syncEditSong) is stripped to
+     the sheet and its tools from the first paint. */
+  let h='<div class="songroot'+(playState.chordEdit?' editing':'')+'">';
   h+='<div class="songhead"><div class="stitle-row"><button class="ppill pback" onclick="backToPlayList()">← 一覧</button>'
     +'<div class="stitle-main"><span class="stitle">'+esc(song.title||'無題')+'</span>'+(song.artist? '<span class="sartist">'+esc(song.artist)+'</span>':'')+'</div>'
     +'<div class="smeta">原曲キー '+esc(song.key||'-')+' ・ BPM <span id="bpmLbl">'+playState.bpm+'</span> ・ 実音キー <b>'+esc(soundingKey(song))+'</b> ・ カポ '+playState.capo+'</div>'
@@ -13884,6 +13906,11 @@ function playToggleChordEdit(){
   playState.chordEdit=!playState.chordEdit;
   if(playState.chordEdit){ stopScroll(); }
   const w=$('sheetWrap'); if(w) w.classList.toggle('editing', playState.chordEdit);
+  /* v3.190: the page root wears the gate too — the sync door
+     and the seek bar live outside the sheet's scroller, so
+     their edit-mode hiding (CSS at .songroot.editing) follows
+     this class, flipped here with the sheet's own. */
+  const rt=w && w.closest? w.closest('.songroot') : null; if(rt) rt.classList.toggle('editing', playState.chordEdit);
   const f=$('editFab'); if(f) f.classList.toggle('on', playState.chordEdit);
   /* v3.154: the toggle stays render-free, but the time chips'
      allocated values follow the new layout's row tops — refill
