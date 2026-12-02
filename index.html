@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.174">
+<meta name="app-version" content="3.175">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -497,14 +497,25 @@ select.textin{ appearance:none; }
 .tsyterr.off{ display:none; }
 .tsyterr p{ margin:0; font-size:.9em; line-height:1.5; }
 /* v3.174: the sync player's standalone door under the song
-   head; the no-diagram sheet a tabbed song gets (the tab
-   shows the fingers, so the chart keeps names + lyrics);
-   and the settings popup's scroll-mode pills on one line. */
+   head; the no-diagram sheet a tabbed song gets; and the
+   settings popup's scroll-mode pills on one line.
+   v3.175: that sheet drops the chart itself (bar lines
+   undrawn, lyric lines lyrics only, the progression above
+   each tab block — .secprog / .bar-row.tabskip below). */
 .tabsync-door{ padding:8px 0 2px; }
 .tabsync-btn{ appearance:none; display:flex; align-items:center; justify-content:center; width:100%; min-height:46px; border:1px solid var(--acc); border-radius:999px; background:rgba(216,162,74,.13); color:var(--acc); font-family:inherit; font-size:.95em; font-weight:700; cursor:pointer; }
 .sheet.nodg .seg-top:not(.runslot){ height:auto; min-height:0; justify-content:flex-start; }
 .bar-cell.nodg{ justify-content:center; padding-top:6px; padding-bottom:6px; }
 .bar-cell.nodg .cname{ margin-top:0; }
+/* v3.175: a tabbed song's bar lines are not drawn at all —
+   an empty zero-height row keeps the 1:1 line indexing
+   the scroll plans count on, nothing of it shows. */
+.bar-row.tabskip{ display:block; height:0; min-height:0; padding:0; margin:0; border:0; }
+/* v3.175: a section's chord progression, one compact line
+   directly above its tab block (a tabbed song's bar lines
+   no longer spell the harmony out in cells). */
+.secprog{ font-size:.8em; color:#b3a68c; letter-spacing:.04em; margin:0 0 6px; white-space:nowrap; overflow-x:auto; scrollbar-width:none; }
+.secprog::-webkit-scrollbar{ display:none; }
 .ctlpop-pills{ display:inline-flex; align-items:center; gap:6px; flex-wrap:nowrap; }
 .tsscroll{ position:relative; flex:1; min-height:0; overflow-y:auto; border-radius:14px; touch-action:pan-y; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
 .tsblock-title{ font-size:.85em; font-weight:700; color:#d8a24a; letter-spacing:.05em; margin:14px 0 6px; }
@@ -1851,7 +1862,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.174';
+const APP_VERSION='3.175';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5233,6 +5244,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.175','2026-12-02','同期プレイヤーで弾いている譜面が真ん中に来るようにした：再生に合わせて、今弾いている段が画面の真ん中に来続ける\nタブ譜のある曲ではコード進行をタブの上に書くようにした：小節ごとのコード表は出さず、セクションの進行を1行でタブ譜の真上に書く。歌詞の行は歌詞だけにした'],
  ['3.174','2026-12-02','タブ譜のある曲では譜面のコード図を消した：押さえ方はタブで分かるので、譜面は歌詞とコード名だけにした\n設定のスクロール切替を横並びにした：デフォルトとBPMが1行に並ぶ\n動画と同期のボタンを曲名の下に置いた：タブ譜のデータがある曲では、譜面の上に独立したボタンが出る\n同期プレイヤーの広告対策を図鑑と同じにした：埋め込みを標準ドメインにして、Premiumのログインが効くようにした'],
  ['3.173','2026-12-02','動画と同期してタブ譜が進むプレイヤーを付けた：タブ譜のデータがある曲では、YouTubeの動画をアプリの中で再生しながら、今鳴っている音が譜面の上で光り、譜面も自動で送られる。譜面を押すと、動画もその場所へ移る'],
  ['3.172','2026-12-02','アルバムの収録曲から歌詞をリクエストできるようにした：収録曲の各行に歌詞ボタンが付き、押すと歌詞集めのリクエストが送られる。集まった歌詞はそのボタンからそのまま読めて、外国語の歌詞は各行の上に日本語の意訳が小さく付く'],
@@ -6809,6 +6821,27 @@ function tabPlacement(blocks, secs){
   });
   return { head: head, bySec: bySec };
 }
+/* v3.175: one section's chord progression — the display
+   names of its bar lines' chords, in order, consecutive
+   duplicates folded into one. On a tabbed song the bar
+   lines themselves are not drawn, so this line (written
+   directly above the section's tab block) is where the
+   harmony stays readable. Lyric-line chords do not
+   count: the progression is the bar lines' story. */
+function sectionProgression(sec){
+  const out=[];
+  ((sec && sec.lines) || []).forEach(ln=>{
+    if(!ln || ln.type!=='bar') return;
+    barLineTokens(ln.raw).forEach(part=>{
+      (part||[]).forEach(tok=>{
+        if(isNoChordToken(tok)) return;
+        const nm=dispChord(tok);
+        if(nm && out[out.length-1]!==nm) out.push(nm);
+      });
+    });
+  });
+  return out;
+}
 /* v3.170: the engraver. One system (six text lines)
    becomes one SVG, drawn the way the official tab books
    do it. The data stays text; only the drawing changed.
@@ -7179,7 +7212,7 @@ function tabSyncLocate(model, now){
   }
   return idx;
 }
-let tsPlayer=null, tsTickTimer=null, tsModel=null, tsVideoId='', tsCurEv=-1, tsCurEvEl=null, tsYtState=-1, tsLastNow=-1, tsYtApiPromise=null;
+let tsPlayer=null, tsTickTimer=null, tsModel=null, tsVideoId='', tsCurEv=-1, tsCurEvEl=null, tsYtState=-1, tsLastNow=-1, tsYtApiPromise=null, tsCenterKey='';
 function tsLoadYtApi(){
   if(window.YT && YT.Player) return Promise.resolve(true);
   if(tsYtApiPromise) return tsYtApiPromise;
@@ -7211,7 +7244,7 @@ function closeTabSync(){
 function tsStopSync(){
   if(tsTickTimer){ clearInterval(tsTickTimer); tsTickTimer=null; }
   if(tsPlayer){ try{ tsPlayer.destroy(); }catch(e){} tsPlayer=null; }
-  tsCurEv=-1; tsCurEvEl=null; tsYtState=-1; tsLastNow=-1;
+  tsCurEv=-1; tsCurEvEl=null; tsYtState=-1; tsLastNow=-1; tsCenterKey='';
 }
 function renderTabSync(){
   const el=$('v-play'); if(!el) return;
@@ -7285,9 +7318,10 @@ function tsStartTick(){
 }
 /* One sync step: read the player's clock, light the
    attack that is sounding, and (while playing, or right
-   after a seek) keep its system in view under the
-   player. The step retires itself whenever the view is
-   gone, so no path out of the view can leak the loop. */
+   after a seek) keep its system at the centre of the tab
+   area (v3.175). The step retires itself whenever the
+   view is gone, so no path out of the view can leak the
+   loop. */
 function tsSyncTick(){
   if(playState.mode!=='tabsync' || !$('tsScroll')){ tsStopSync(); return; }
   if(!tsPlayer || typeof tsPlayer.getCurrentTime!=='function' || !tsModel) return;
@@ -7296,25 +7330,50 @@ function tsSyncTick(){
   const seeked=(tsLastNow>=0 && Math.abs(now-tsLastNow)>1.5);
   tsLastNow=now;
   const idx=tabSyncLocate(tsModel, now);
-  if(idx===tsCurEv && !seeked) return;
-  if(tsCurEvEl){ tsCurEvEl.setAttribute('fill-opacity','0'); tsCurEvEl=null; }
-  tsCurEv=idx;
+  if(idx!==tsCurEv || seeked){
+    if(tsCurEvEl){ tsCurEvEl.setAttribute('fill-opacity','0'); tsCurEvEl=null; }
+    tsCurEv=idx;
+    if(idx>=0){
+      const ev0=tsModel.events[idx];
+      const sysEl0=$('tsys-'+ev0.bi+'-'+ev0.si);
+      if(sysEl0){
+        const rect=sysEl0.querySelector('.tabhl[data-col="'+ev0.col+'"]');
+        if(rect){ rect.setAttribute('fill-opacity','0.32'); tsCurEvEl=rect; }
+      }
+    }
+  }
   if(idx<0) return;
   const ev=tsModel.events[idx];
   const sysEl=$('tsys-'+ev.bi+'-'+ev.si);
   if(!sysEl) return;
-  const rect=sysEl.querySelector('.tabhl[data-col="'+ev.col+'"]');
-  if(rect){ rect.setAttribute('fill-opacity','0.32'); tsCurEvEl=rect; }
-  if(tsYtState===1 || seeked) tsScrollToSystem(sysEl);
+  /* v3.175: the sounding system is kept at the CENTRE of
+     the tab area. It is re-centred when the system
+     changes, and pulled back to the centre when a hand
+     scroll has carried it clear out of view — a nudge
+     that leaves it visible is left alone, so the view
+     never fights the reader's hand. */
+  if(tsYtState===1 || seeked){
+    const key=ev.bi+':'+ev.si;
+    const sc=$('tsScroll');
+    const outOfView=(sysEl.offsetTop+sysEl.offsetHeight<=sc.scrollTop || sysEl.offsetTop>=sc.scrollTop+sc.clientHeight);
+    if(key!==tsCenterKey || outOfView){ tsScrollToSystem(sysEl); tsCenterKey=key; }
+  }
+}
+/* The scroll target that puts a system's centre on the
+   scroll area's centre, clamped to the scrollable range
+   — the head and tail systems rest at the ends instead
+   of inventing blank space. Pure, so the tests can pin
+   the arithmetic. */
+function tsScrollCenterTarget(elTop, elH, viewH, maxTop){
+  const t=elTop + elH/2 - viewH/2;
+  return Math.max(0, Math.min(Math.max(0, maxTop), t));
 }
 function tsScrollToSystem(sysEl){
   const sc=$('tsScroll'); if(!sc || !sysEl) return;
-  const top=sysEl.offsetTop, hgt=sysEl.offsetHeight;
-  if(top<sc.scrollTop+4 || top+hgt>sc.scrollTop+sc.clientHeight-4){
-    const target=Math.max(0, top-sc.clientHeight*0.22);
-    if(sc.scrollTo){ try{ sc.scrollTo({ top: target, behavior: 'smooth' }); return; }catch(e){} }
-    sc.scrollTop=target;
-  }
+  const target=tsScrollCenterTarget(sysEl.offsetTop, sysEl.offsetHeight, sc.clientHeight, sc.scrollHeight - sc.clientHeight);
+  if(Math.abs(target-sc.scrollTop)<1) return;
+  if(sc.scrollTo){ try{ sc.scrollTo({ top: target, behavior: 'smooth' }); return; }catch(e){} }
+  sc.scrollTop=target;
 }
 /* Tap a system: the video jumps to that system's first
    bar (a block's first system lands exactly on its
@@ -10965,10 +11024,16 @@ function renderSong(){
   /* v3.174: a song with tab data (excerpt blocks or a full
      tabSong stream) draws NO chord diagrams in the sheet —
      the tab shows the fingers, and the power-chord diagram
-     grids only buried it. Lyrics, section bars and the tab
-     blocks stay; the diatonic row in the head is not part
-     of the sheet and keeps its diagrams. sheetNoDiag is
-     read by the segment builders (barCellHTML / segHTML). */
+     grids only buried it.
+     v3.175 (his call, from the device): the chord chart
+     itself goes too. Bar lines are not drawn at all (an
+     empty placeholder keeps the line indexing — see the
+     bar branch below), lyric lines are lyrics only, and
+     each section's chord progression rides as one compact
+     line directly above its tab block. Lyrics, section
+     bars and the tab blocks stay; the diatonic row in the
+     head is not part of the sheet and keeps its diagrams.
+     sheetNoDiag is read by renderSong and lyrLineHTML. */
   const tabBlocks=songTabBlocks(song);
   const tsSong=songTabSong(song);
   const noDiag=tabBlocks.length>0 || !!tsSong;
@@ -11022,13 +11087,40 @@ function renderSong(){
     else if(firstLn && firstLn.type==='bar') secStartIns=barInsHTML(si, 0, -1, 0, '先頭にコードを追加', true);
     h+='<div class="sec-bar"><span class="sec-bar-left"><span class="sec-bar-name">'+(sec.name? esc(sec.name) : 'セクション '+(si+1))+'</span>'+secStartIns+'</span><span class="sec-bar-btns">'+'<button class="seccopybtn" onclick="playCopySection(event,'+si+')">コピー</button>'+'<button class="loopbtn'+(playState.loopSec===si?' on':'')+'" data-sec="'+si+'" onclick="playToggleLoop('+si+')">↻ ループ</button></span></div>';
     /* v3.169: this section's tab blocks ride at its head,
-       under the section bar, before its first line. */
-    (tabPlace.bySec[si]||[]).forEach(b=>{ h+=tabBlockHtml(b); });
+       under the section bar, before its first line.
+       v3.175: first, the section's chord progression as
+       one compact line directly above the blocks — on a
+       tabbed song the bar lines no longer render, so the
+       progression is where the section's harmony stays
+       readable. A section without tab blocks gets no
+       progression line (never forced). */
+    const secTabs=tabPlace.bySec[si]||[];
+    if(secTabs.length){
+      const prog=sectionProgression(sec);
+      if(prog.length) h+='<div class="secprog">'+esc(prog.join(' → '))+'</div>';
+    }
+    secTabs.forEach(b=>{ h+=tabBlockHtml(b); });
     const lyrLines=(lyrMap[si]!=null? String(lyrMap[si]) : '').split('\n');
     let rowIdx=0;
     sec.lines.forEach((ln, li)=>{
       if(ln.type==='blank'){ h+='<div style="height:5px"></div>'; return; }
       if(ln.type==='bar'){
+        /* v3.175: on a tabbed song the bar line itself is
+           not drawn — no cells, no chord names (the tab
+           carries the part; the section's progression
+           rides above its tab block). An empty zero-height
+           .bar-row keeps the 1:1 line indexing the scroll
+           plans and the line-time machinery count on. The
+           built-in lyric underlay and the flat counters
+           run exactly as for a drawn row. */
+        if(noDiag){
+          let ph='<div class="bar-row tabskip" data-li="'+li+'">';
+          if(ltHas) ph+=ltMarkHTML(flt);
+          ph+='</div>'; h+=ph;
+          if(song.builtin && !aligned){ const lt=(lyrLines[rowIdx]||'').trim(); if(lt) h+='<div class="sheet-lyr">'+esc(lt)+'</div>'; }
+          rowIdx++; flt++;
+          return;
+        }
         let row='<div class="bar-row" data-li="'+li+'">';
         if(ltHas) row+=ltMarkHTML(flt);
         /* v3.104: the row's head slot and per-part slots are gone —
@@ -11688,10 +11780,12 @@ let chordEditCtx=null;
    index for bar lines). The .insmark slot is a real element inserted into /
    removed from the sheet DOM by showInsMark/hideInsMark; no re-render. */
 let insMarkCtx=null;
-/* sheetNoDiag (v3.174): set by renderSong for a song with
-   tab data — its sheet drops chord diagrams (names only,
-   the tab shows the fingers). Read by barCellHTML and
-   segHTML below. */
+/* sheetNoDiag (v3.174, extended v3.175): set by renderSong
+   for a song with tab data — its sheet drops the chord
+   chart entirely (the tab shows the part): bar lines are
+   not drawn, lyric lines are lyrics only, and each
+   section's progression rides above its tab block. Read
+   by renderSong and lyrLineHTML. */
 let sheetNoDiag=false;
 /* ============ sheet segment builders (shared with renderSong) ============
    segHTML / barCellHTML / barInsHTML below are used ONLY by renderSong.
@@ -11795,6 +11889,19 @@ function lyrLineHTML(si, li, segs, ln, flt){
      layout — instead of floating inline beside the text. */
   if(hasLineHead){
     lh+='<span class="linehead-row"><button class="insbtn insslot linehead" data-slot="seg" data-si="'+si+'" data-li="'+li+'" data-at="0" onclick="playInsertChordLineHead(event,'+si+','+li+')" aria-label="この行の先頭にコードを追加">＋</button></span>';
+  }
+  /* v3.175: on a tabbed song a lyric line is lyrics only —
+     no chord names ride above the words (the tab carries
+     the chords; the section's progression is written
+     above its tab block). The line keeps its time chip,
+     its head insert slot and its repeat badge, and the
+     lyric stays one tappable span, so lyric editing
+     still lands on the line. */
+  if(sheetNoDiag){
+    if(lineText.trim()) lh+='<span class="seg-lyr" onclick="playEditLyric(event,'+si+','+li+')">'+esc(lineText)+'</span>';
+    if(ln && ln.repeat) lh+='<span class="segtail"><span class="segtail-top"><span class="repbadge">×'+ln.repeat+'</span></span></span>';
+    lh+='</div>';
+    return lh;
   }
   const n=segs.length;
   const isEmptyChord=sg=>!!sg.chord && !String(sg.text||'').trim();
