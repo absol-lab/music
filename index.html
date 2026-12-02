@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.173">
+<meta name="app-version" content="3.174">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -496,6 +496,16 @@ select.textin{ appearance:none; }
 .tsyterr{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; background:#171310; color:#ece5d8; text-align:center; padding:12px; box-sizing:border-box; }
 .tsyterr.off{ display:none; }
 .tsyterr p{ margin:0; font-size:.9em; line-height:1.5; }
+/* v3.174: the sync player's standalone door under the song
+   head; the no-diagram sheet a tabbed song gets (the tab
+   shows the fingers, so the chart keeps names + lyrics);
+   and the settings popup's scroll-mode pills on one line. */
+.tabsync-door{ padding:8px 0 2px; }
+.tabsync-btn{ appearance:none; display:flex; align-items:center; justify-content:center; width:100%; min-height:46px; border:1px solid var(--acc); border-radius:999px; background:rgba(216,162,74,.13); color:var(--acc); font-family:inherit; font-size:.95em; font-weight:700; cursor:pointer; }
+.sheet.nodg .seg-top:not(.runslot){ height:auto; min-height:0; justify-content:flex-start; }
+.bar-cell.nodg{ justify-content:center; padding-top:6px; padding-bottom:6px; }
+.bar-cell.nodg .cname{ margin-top:0; }
+.ctlpop-pills{ display:inline-flex; align-items:center; gap:6px; flex-wrap:nowrap; }
 .tsscroll{ position:relative; flex:1; min-height:0; overflow-y:auto; border-radius:14px; touch-action:pan-y; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
 .tsblock-title{ font-size:.85em; font-weight:700; color:#d8a24a; letter-spacing:.05em; margin:14px 0 6px; }
 .tsblock-title:first-child{ margin-top:2px; }
@@ -1841,7 +1851,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.173';
+const APP_VERSION='3.174';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5223,6 +5233,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.174','2026-12-02','タブ譜のある曲では譜面のコード図を消した：押さえ方はタブで分かるので、譜面は歌詞とコード名だけにした\n設定のスクロール切替を横並びにした：デフォルトとBPMが1行に並ぶ\n動画と同期のボタンを曲名の下に置いた：タブ譜のデータがある曲では、譜面の上に独立したボタンが出る\n同期プレイヤーの広告対策を図鑑と同じにした：埋め込みを標準ドメインにして、Premiumのログインが効くようにした'],
  ['3.173','2026-12-02','動画と同期してタブ譜が進むプレイヤーを付けた：タブ譜のデータがある曲では、YouTubeの動画をアプリの中で再生しながら、今鳴っている音が譜面の上で光り、譜面も自動で送られる。譜面を押すと、動画もその場所へ移る'],
  ['3.172','2026-12-02','アルバムの収録曲から歌詞をリクエストできるようにした：収録曲の各行に歌詞ボタンが付き、押すと歌詞集めのリクエストが送られる。集まった歌詞はそのボタンからそのまま読めて、外国語の歌詞は各行の上に日本語の意訳が小さく付く'],
  ['3.171','2026-12-02','タブ譜の数字の重なりを直した：弦の間隔を広げ、パワーコードのように縦に積んだ数字同士が潰れずに読めるようにした'],
@@ -7230,6 +7241,24 @@ function tsRetryPlayer(){
 function tsShowYtErr(){
   const e=$('tsYtErr'); if(e) e.classList.remove('off');
 }
+/* v3.174: the zukan viewer's ad-free embed practice, ported:
+   the embed must live on the STANDARD domain (www.youtube.com)
+   — on the nocookie domain the viewer's Premium sign-in cannot
+   reach the embed, so ads show. The IFrame API's iframe gets
+   storage-access in its allow (so the sign-in can be read
+   inside the embed) and the same referrerpolicy the zukan
+   viewer sets. The host pin in tsInitPlayer keeps the API
+   from ever building the iframe on another domain. */
+function tsPatchYtIframe(){
+  if(!tsPlayer || typeof tsPlayer.getIframe!=='function') return;
+  let f=null;
+  try{ f=tsPlayer.getIframe(); }catch(e){}
+  if(!f || !f.getAttribute || !f.setAttribute) return;
+  const toks=String(f.getAttribute('allow')||'').split(';').map(s=>s.trim()).filter(Boolean);
+  if(toks.indexOf('storage-access')<0) toks.push('storage-access');
+  f.setAttribute('allow', toks.join('; '));
+  f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+}
 function tsInitPlayer(videoId){
   tsYtState=-1; tsCurEv=-1; tsLastNow=-1;
   tsLoadYtApi().then(ok=>{
@@ -7237,10 +7266,11 @@ function tsInitPlayer(videoId){
     if(!ok || !(window.YT && YT.Player)){ tsShowYtErr(); return; }
     try{
       tsPlayer=new YT.Player('tsPlayer', {
+        host: 'https://www.youtube.com',
         videoId: videoId,
         playerVars: { playsinline: 1, rel: 0 },
         events: {
-          onReady: function(){ tsStartTick(); },
+          onReady: function(){ tsPatchYtIframe(); tsStartTick(); },
           onStateChange: function(e){ tsYtState=e.data; tsSyncTick(); },
           onError: function(){ tsShowYtErr(); }
         }
@@ -10932,13 +10962,30 @@ function renderSong(){
   const aligned=builtinAligned(song);
   const secs=songSections(song);
   const lyrMap=(song.builtin && !aligned)? builtinLyrics(song) : {};
+  /* v3.174: a song with tab data (excerpt blocks or a full
+     tabSong stream) draws NO chord diagrams in the sheet —
+     the tab shows the fingers, and the power-chord diagram
+     grids only buried it. Lyrics, section bars and the tab
+     blocks stay; the diatonic row in the head is not part
+     of the sheet and keeps its diagrams. sheetNoDiag is
+     read by the segment builders (barCellHTML / segHTML). */
+  const tabBlocks=songTabBlocks(song);
+  const tsSong=songTabSong(song);
+  const noDiag=tabBlocks.length>0 || !!tsSong;
+  sheetNoDiag=noDiag;
   let h='<div class="songroot">';
   h+='<div class="songhead"><div class="stitle-row"><button class="ppill pback" onclick="backToPlayList()">← 一覧</button>'
     +'<div class="stitle-main"><span class="stitle">'+esc(song.title||'無題')+'</span>'+(song.artist? '<span class="sartist">'+esc(song.artist)+'</span>':'')+'</div>'
     +'<div class="smeta">原曲キー '+esc(song.key||'-')+' ・ BPM <span id="bpmLbl">'+playState.bpm+'</span> ・ 実音キー <b>'+esc(soundingKey(song))+'</b> ・ カポ '+playState.capo+'</div>'
     +diatonicRowHtml(song)
     +'</div>';
-  h+='<div class="sheetwrap'+(playState.chordEdit?' editing':'')+'" id="sheetWrap" onclick="sheetTap(event)" onscroll="onSheetScroll()"><div class="sheet" id="playSheet" style="font-size:'+(playState.font*16)+'px">';
+  /* v3.174: the sync player's standalone door — a tabSong
+     song gets a wide button under the head, above the
+     sheet, findable without opening the control band or
+     the settings popup (the v3.173 doors in those two
+     places stay). */
+  if(tsSong) h+='<div class="tabsync-door"><button class="tabsync-btn" onclick="openTabSync()">▶ 動画と同期</button></div>';
+  h+='<div class="sheetwrap'+(playState.chordEdit?' editing':'')+'" id="sheetWrap" onclick="sheetTap(event)" onscroll="onSheetScroll()"><div class="sheet'+(noDiag?' nodg':'')+'" id="playSheet" style="font-size:'+(playState.font*16)+'px">';
   h+='<div class="prow sheetctl" id="sheetCtl">'
     +'<div class="pstep"><span>カポ</span><button onclick="playAdjCapo(-1)">−</button><span class="pv"><b>'+playState.capo+'</b></span><button onclick="playAdjCapo(1)">＋</button></div>'
     +'<button class="ppill'+(playState.easy?' on':'')+'" onclick="playToggleEasy()">かんたん</button>'
@@ -10963,7 +11010,7 @@ function renderSong(){
      not lines: flatPlayLines and the scroll plans never see
      them, they only add height the live-measured tops
      already account for. */
-  const tabPlace=tabPlacement(songTabBlocks(song), secs);
+  const tabPlace=tabPlacement(tabBlocks, secs);
   tabPlace.head.forEach(b=>{ h+=tabBlockHtml(b); });
   secs.forEach((sec,si)=>{
     h+='<div class="sheet-sec" id="psec-'+si+'">';
@@ -11059,7 +11106,10 @@ function renderSong(){
     /* the mode switch (v3.129, see playSetScrollMode).
        デフォルト = the original uniform scroll with the
        5-step bar; BPM = the per-line plan. */
-    +'<div class="ctlpop-row"><span class="ctlpop-lbl">スクロール</span><span><button class="ppill'+(scrollMode==='default'?' on':'')+'" onclick="playSetScrollMode(\'default\')">デフォルト</button> <button class="ppill'+(scrollMode==='bpm'?' on':'')+'" onclick="playSetScrollMode(\'bpm\')">BPM</button></span></div>'
+    /* v3.174: the two mode pills ride in a nowrap inline-flex
+       (.ctlpop-pills) — as a plain inline span they wrapped
+       onto two staggered lines inside the narrow popup. */
+    +'<div class="ctlpop-row"><span class="ctlpop-lbl">スクロール</span><span class="ctlpop-pills"><button class="ppill'+(scrollMode==='default'?' on':'')+'" onclick="playSetScrollMode(\'default\')">デフォルト</button><button class="ppill'+(scrollMode==='bpm'?' on':'')+'" onclick="playSetScrollMode(\'bpm\')">BPM</button></span></div>'
     /* the speed row never disappears (v3.155): the 5-step
        bar in default mode (v3.131); in bpm mode the pace is
        derived from the song, and the row says so instead of
@@ -11638,6 +11688,11 @@ let chordEditCtx=null;
    index for bar lines). The .insmark slot is a real element inserted into /
    removed from the sheet DOM by showInsMark/hideInsMark; no re-render. */
 let insMarkCtx=null;
+/* sheetNoDiag (v3.174): set by renderSong for a song with
+   tab data — its sheet drops chord diagrams (names only,
+   the tab shows the fingers). Read by barCellHTML and
+   segHTML below. */
+let sheetNoDiag=false;
 /* ============ sheet segment builders (shared with renderSong) ============
    segHTML / barCellHTML / barInsHTML below are used ONLY by renderSong.
    v3.37: chord add / edit / delete used to patch the affected DOM node in
@@ -11911,6 +11966,16 @@ function segHTML(si, li, sgi, sg, inRun, headAt){
      classic stacked segment keeps its 48 diagram and the
      name inside the 64px .seg-top band, untouched. */
   const cd=chordDiagram(sg.chord, inRun? 44:48), dc=cd.name;
+  /* v3.174: a tabbed song's sheet carries no diagrams — the
+     unit is the chord name over its lyric, no chip. The .ced
+     top keeps its editor address; the sheet's .nodg CSS
+     collapses the diagram band the top would reserve. */
+  if(sheetNoDiag){
+    if(inRun){
+      return '<span class="seg" data-idx="'+sgi+'"><span class="seg-top ced" data-mv="seg" data-si="'+si+'" data-li="'+li+'" data-idx="'+sgi+'" onclick="playEditChord(event,'+si+','+li+','+sgi+')"><span class="cname"'+cnameFitAttr(dc, 58)+' onclick="playEditChord(event,'+si+','+li+','+sgi+')">'+esc(dc)+'</span></span></span>';
+    }
+    return '<span class="seg" data-idx="'+sgi+'"><span class="seg-top ced" data-mv="seg" data-si="'+si+'" data-li="'+li+'" data-idx="'+sgi+'" onclick="playEditChord(event,'+si+','+li+','+sgi+')"><span class="cname">'+esc(dc)+'</span></span><span class="seg-lyr" onclick="playEditLyric(event,'+si+','+li+')">'+esc(sg.text)+'</span></span>';
+  }
   if(inRun){
     return '<span class="seg" data-idx="'+sgi+'"><span class="seg-top ced" data-mv="seg" data-si="'+si+'" data-li="'+li+'" data-idx="'+sgi+'" onclick="playEditChord(event,'+si+','+li+','+sgi+')"><span class="dgchip" data-frets="'+cd.frets.join(',')+'">'+cd.svg+'</span></span><span class="cname"'+cnameFitAttr(dc, 58)+' onclick="playEditChord(event,'+si+','+li+','+sgi+')">'+esc(dc)+'</span></span>';
   }
@@ -11944,6 +12009,12 @@ function barCellHTML(si, li, pi, ti, tok){
     return '<div class="bar-cell ced" data-mv="bar" data-si="'+si+'" data-li="'+li+'" data-pi="'+pi+'" data-ti="'+ti+'" onclick="playEditChordBar(event,'+si+','+li+','+pi+','+ti+')"><span class="ncbox">N.C.</span><div class="cname cname-pad" aria-hidden="true">&nbsp;</div></div>';
   }
   const cd=chordDiagram(tok, 44), dc=cd.name;
+  /* v3.174: a tabbed song's sheet carries no diagrams — the
+     cell keeps its address and editor wiring, the chord
+     name alone rides in it. */
+  if(sheetNoDiag){
+    return '<div class="bar-cell ced nodg" data-mv="bar" data-si="'+si+'" data-li="'+li+'" data-pi="'+pi+'" data-ti="'+ti+'" onclick="playEditChordBar(event,'+si+','+li+','+pi+','+ti+')"><div class="cname"'+cnameFitAttr(dc, 54)+'>'+esc(dc)+'</div></div>';
+  }
   /* v3.125: the bar name gets the same one-line fit as the
      run name (cnameFitAttr) — a long name shrinks onto one
      line instead of wrapping inside the cell. Short names
