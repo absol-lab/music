@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.167">
+<meta name="app-version" content="3.168">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -870,17 +870,26 @@ figure.work .yrs{ font-size:11px; color:var(--sub); letter-spacing:.03em; line-h
 .worksreq .modebar{ flex:none; flex-shrink:0; }
 .worksreq .modebar button{ flex:0 0 40px; width:40px; }
 /* v3.163: the drill's head rows and the shelves' bare
-   toolbar rows. In the play drill the back button and the
-   artist's name share ONE row (.drillhead), and the album
+   toolbar rows. In the play drill the head is two slim
+   rows inside the sticky .viewhead, and the shelves'
    toolbar stands as a plain row (.shelfrows) where the
    big .worksreq.shelf panel used to sit — the same
    slimming on the artist page's album/photo shelves, so
    the form is one across the app. The .shelfrows child
    rules mirror the .worksreq ones declaration for
    declaration: the parts keep their exact shape, only the
-   panel around them is gone. */
+   panel around them is gone.
+   v3.168: the drill's two rows trade contents (his
+   words: the size switch goes on the 曲リスト row, the
+   artist's name on the アルバム N枚 row) — .drillhead now
+   carries the back button and the size bar, and the
+   artist's name rides the .shelfrows row with the count.
+   The bar keeps the shelf cells' 40px form here too. */
 .drillhead{ display:flex; align-items:center; gap:10px; min-width:0; }
 .drillhead .btn{ flex:none; }
+.drillhead .modebar{ flex:none; flex-shrink:0; }
+.drillhead .modebar button{ flex:0 0 40px; width:40px; }
+.shelfrows .drillname{ flex:1; }
 .drillname{ font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho",serif; font-size:17px; font-weight:600; letter-spacing:.05em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
 .shelfrows{ margin:0 0 10px; }
 .viewhead .shelfrows{ margin-bottom:0; }
@@ -1772,7 +1781,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.167';
+const APP_VERSION='3.168';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5026,6 +5035,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.168','2026-12-02','アルバム棚の頭で大きさ切替とアーティスト名の並びを入れ替えた：大きさ切替が戻るボタンの隣に来て、アーティスト名は「アルバム N枚」と同じ行に移った\\nここの大きさ切替は小さい2段階を無くした：この棚だけ、大きさは3段階から選ぶ'],
  ['3.167','2026-12-02','辞書の「検索履歴」ボタンの余白を詰めた：ボタンが文字に沿う大きさになって、場所を取らなくなった'],
  ['3.166','2026-12-02','通知の全開封が2回タップでできるように直した：通知の件数は未開封の数で出すようにし、件数のところを2回続けて押しても全開封できるようにした\\n辞書の履歴ボタンの名前を「検索履歴」にした：見出しの横のボタンがそのまま「検索履歴」になり、押すと履歴が開く'],
  ['3.165','2026-12-02','辞書の検索履歴をボタンにまとめた：履歴は見出しの横のボタンを押した時だけ開くようにして、普段は場所を取らないようにした。調べた言葉の意味は、検索欄のすぐ下に出る\\n作詞で何も書いていない下書きが残らないようにした：新しい下書きを空のまま閉じても、一覧に「無題」が増えないようにした\\n通知を全部開いても固まらないようにした：通知が多い時も一覧を少しずつ出すようにして、全開封もその場で済むようにした\\nおすすめのジャケットからApple Musicへ飛べるようにした：フィードのジャケットを押すと、そのアルバムのApple Musicページが開く（そのアルバムが見つかった時だけ）'],
@@ -7168,12 +7178,38 @@ function playArtistListHtml(songs){
 }
 /* v3.163: the drill returns its head apart from its body,
    like the list does (playListParts), so renderPlay can
-   seat the head inside the sticky .viewhead: the back
-   button and the artist's name share ONE row (.drillhead),
-   and the album shelf's toolbar rides under it as a bare
-   row (.shelfrows) — the big panel is gone, here and on
-   the artist page alike (his standing rule: one form
-   across the app). */
+   seat the head inside the sticky .viewhead as two slim
+   rows — the big panel is gone, here and on the artist
+   page alike (his standing rule: one form across the app).
+   v3.168: the rows trade contents: the top row
+   (.drillhead) carries the back button and the size bar,
+   the bare row (.shelfrows) under it carries the artist's
+   name and the album count. */
+/* v3.168: on THIS shelf only, the size bar drops its two
+   densest stops (his words: ここだけは小さいやつ二つ
+   いらない) — the drill offers wide / def / compact. The
+   stored mode (music.albumMode, shared with the artist
+   page) is never rewritten by this: when it points at a
+   dropped stop, the drill shows the nearest remaining
+   one, and picking a stop here goes through the same
+   artSetAlbumMode as everywhere else. */
+const PLAY_DRILL_MODES = ['wide','def','compact'];
+function playDrillMode(){
+  if(PLAY_DRILL_MODES.indexOf(artAlbumMode) >= 0) return artAlbumMode;
+  const si = MODES.indexOf(artAlbumMode);
+  let best = PLAY_DRILL_MODES[0], bd = Infinity;
+  PLAY_DRILL_MODES.forEach(m=>{ const d = Math.abs(MODES.indexOf(m) - si); if(d < bd){ bd = d; best = m; } });
+  return best;
+}
+function playDrillModeBarHtml(){
+  const cur = playDrillMode();
+  return '<div class="modebar" role="group" aria-label="表示の大きさ">'
+    + PLAY_DRILL_MODES.map(m=>'<button type="button" class="' + (cur === m? 'on': '') + '" data-amode="' + m + '" aria-label="' + esc(modeLabel(m)) + '" onclick="playDrillSetMode(\'' + m + '\')">' + modeIcon(m) + '</button>').join('') + '</div>';
+}
+function playDrillSetMode(m){
+  if(PLAY_DRILL_MODES.indexOf(m) < 0) return;
+  artSetAlbumMode(m);
+}
 function playDrillHtml(songs){
   const a=playDrillArtist? allArtists().find(x=>x[0]===playDrillArtist) : null;
   if(!a){ playDrillArtist=null; playDrillAlbum=null; return playListParts(songs); }
@@ -7201,7 +7237,13 @@ function playDrillHtml(songs){
     return {head:head, body:body};
   }
   const pack=playAlbumsFor(rec, mine);
-  let head='<div class="drillhead">'+backBtn+'<span class="drillname">'+esc(a[1])+'</span></div>';
+  /* v3.168: the size bar takes the name's old place beside
+     the back button, and the name moves down beside the
+     album count. With no albums there is no bar to show,
+     so the name keeps the top row as before. */
+  let head='<div class="drillhead">'+backBtn
+    +(pack.albums.length? playDrillModeBarHtml() : '<span class="drillname">'+esc(a[1])+'</span>')
+    +'</div>';
   let body='';
   if(pack.albums.length){
     /* v3.133: the albums panel's own shelf — the switch
@@ -7210,10 +7252,14 @@ function playDrillHtml(songs){
        size is shared with the artist page's albums.
        v3.158: the part itself is now the modebar
        (albumModeBarHtml), like every other size switch.
-       v3.163: the row stands bare in the head — no panel. */
-    head+='<div class="shelfrows"><div class="wrrow">' + albumModeBarHtml()
+       v3.163: the row stands bare in the head — no panel.
+       v3.168: the bar itself moved up into .drillhead and
+       is this shelf's own three-stop bar (playDrillModeBarHtml);
+       this row now carries the artist's name and the count,
+       and the grid rides the drill's effective mode. */
+    head+='<div class="shelfrows"><div class="wrrow"><span class="drillname">'+esc(a[1])+'</span>'
       + '<span class="wcount">アルバム '+pack.albums.length+'枚</span></div></div>';
-    body+='<div class="gallery wm-'+artAlbumMode+'">'+pack.albums.map(w=>playAlbumCardHtml(w)).join('')+'</div>';
+    body+='<div class="gallery wm-'+playDrillMode()+'">'+pack.albums.map(w=>playAlbumCardHtml(w)).join('')+'</div>';
   }
   /* v3.135: the album-less songs gather in one box too,
      not a frame apiece. */
