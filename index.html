@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.169">
+<meta name="app-version" content="3.170">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -459,16 +459,25 @@ select.textin{ appearance:none; }
 .sheet-sec{ margin-bottom:12px; }
 .sheet-sec:last-child{ margin-bottom:4px; }
 .sheet-secname{ font-weight:800; font-size:.92em; color:#d8a24a; border-bottom:2px solid #453b2f; padding-bottom:5px; margin-bottom:8px; letter-spacing:.06em; }
-/* v3.169: tab blocks (song.tab) — a six-line staff in a
-   monospace pre, one pre per system, seated at a section
-   head (or the sheet's head). The staff is notation, not
-   prose, so it takes the controls' treatment: no text
-   selection, no copy callout. A long system scrolls
-   sideways inside its own box, never widening the sheet. */
+/* v3.169: tab blocks (song.tab), seated at a section head
+   (or the sheet's head). The staff is notation, not prose,
+   so it takes the controls' treatment: no text selection,
+   no copy callout.
+   v3.170: the staff is DRAWN, not typed — tabSystemSVG
+   parses the six text lines and engraves an SVG in the
+   official tab-book manner (numbers seated on their line
+   with the line cut behind them, bar lines through the
+   staff with small bar numbers above, a TAB label at the
+   left, rhythm stems and beams under the staff). Each
+   system scales to the sheet's width via its viewBox, so
+   nothing scrolls sideways. The box keeps the old pre's
+   dark ground — the engraved numbers cut their lines with
+   that same ground colour, so it must not drift. */
 .tabblock{ margin:0 0 14px; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
 .tabblock-title{ font-size:.8em; font-weight:700; color:#d8a24a; letter-spacing:.05em; margin-bottom:4px; }
-.tabstaff{ font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace; font-size:.76em; line-height:1.55; white-space:pre; overflow-x:auto; background:#1a1611; border:1px solid #453b2f; border-radius:8px; padding:8px 10px; margin:0 0 8px; color:#ece5d8; }
-.tabstaff:last-child{ margin-bottom:0; }
+.tabbox{ background:#1a1611; border:1px solid #453b2f; border-radius:8px; padding:7px 9px 5px; margin:0 0 8px; }
+.tabbox:last-child{ margin-bottom:0; }
+.tabbox svg{ display:block; width:100%; height:auto; }
 .bar-row{ display:flex; flex-wrap:wrap; align-items:flex-start; padding-bottom:8px; margin-bottom:20px; border-bottom:1px solid rgba(236,229,216,.07); }
 .bar-cell{ display:flex; flex-direction:column; align-items:center; width:var(--cell); padding:1px 2px 3px; border-left:1px solid #453b2f; }
 .barpart:first-child .bar-cell:first-child{ border-left:none; }
@@ -1791,7 +1800,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.169';
+const APP_VERSION='3.170';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5050,6 +5059,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.170','2026-12-02','タブ譜を見やすく描き直した：文字の羅列だったタブ譜を、線の上に数字が乗る正式な譜面の形に描き直した。小節番号と、音の長さを示す棒と付点も付く'],
  ['3.169','2026-12-02','タブ譜を表示できるようにした：曲にタブ譜のデータがあると、指定したセクションの頭にタブ譜が出る'],
  ['3.168','2026-12-02','アルバム棚の頭で大きさ切替とアーティスト名の並びを入れ替えた：大きさ切替が戻るボタンの隣に来て、アーティスト名は「アルバム N枚」と同じ行に移った\\nここの大きさ切替は小さい2段階を無くした：この棚だけ、大きさは3段階から選ぶ'],
  ['3.167','2026-12-02','辞書の「検索履歴」ボタンの余白を詰めた：ボタンが文字に沿う大きさになって、場所を取らなくなった'],
@@ -6621,10 +6631,228 @@ function tabPlacement(blocks, secs){
   });
   return { head: head, bySec: bySec };
 }
+/* v3.170: the engraver. One system (six text lines)
+   becomes one SVG, drawn the way the official tab books
+   do it. The data stays text; only the drawing changed.
+   - The text is parsed column by column. A digit run is
+     a fret number (two digits max — a pair counts as one
+     number only as a plausible fret at a column no other
+     string attacks, so a strummed '11' stays two attacks
+     while a lone melodic '10' stays one note), x is a
+     mute, and the marks that trail or sit between numbers
+     (b h p / \ ~) are carried as small annotations beside
+     the number — shown, never forced into an interpretation.
+   - Six staff lines, high string on top. Each number
+     sits ON its line, the line cut behind it by a patch
+     of the box's ground colour. '|' columns become bar
+     lines through the staff, numbered small above the
+     staff, the count running across the whole block
+     (startBar comes in, the next bar number goes out).
+   - Rhythm: the ASCII column is read as a 16th-note
+     grid slot. Every attack column takes a stem under
+     the staff; attacks inside one beat are beamed
+     together (a second beam, or a stub, where 16ths meet
+     8ths; a lone short attack takes a flag). An attack
+     lasting 3 (or 6 / 12) slots takes an augmentation
+     dot beside its topmost number. A column that will
+     not read on the grid keeps a bare stem — the rhythm
+     is offered, never forced.
+   Text inside the SVG takes inline styles for fill and
+   size, like diagramSVG: the app-wide `svg text` rule
+   would otherwise repaint it. */
+function tabSystemSVG(lines, startBar){
+  const BG='#1a1611', INK='#ece5d8', LINEC='#77694f', BARC='#9a8560', GOLDC='#d8a24a', DIMC='#a68d5f', STEMC='#cdbfa5';
+  const r1=v=> Math.round(v*10)/10;
+  /* normalize: every row starts at its first '|' (the
+     string-name letter drops away) and is padded to one
+     width, so columns line up across the six strings. */
+  const rows=(lines||[]).map(l=>{ const t=String(l==null? '' : l); const i=t.indexOf('|'); return i>=0? t.slice(i) : t; });
+  let W=0; rows.forEach(rw=>{ W=Math.max(W, rw.length); });
+  const grid=rows.map(rw=> rw.padEnd(W, '-'));
+  /* Digit runs are spotted before tokenizing: whether a
+     two-digit run is one fret number or two attacks is
+     decided by its column's company (see tokens). */
+  function digitRuns(row){
+    const out=[]; let i=0;
+    while(i<row.length){
+      if(row[i]>='0' && row[i]<='9'){ let j=i; while(j<row.length && row[j]>='0' && row[j]<='9') j++; out.push({col:i, text:row.slice(i, j)}); i=j; }
+      else i++;
+    }
+    return out;
+  }
+  const runs=grid.map(digitRuns);
+  function colShared(si, col){
+    for(let s2=0; s2<6; s2++){
+      if(s2===si) continue;
+      const row=grid[s2]||'';
+      if(row[col]==='x' || row[col]==='X') return true;
+      if((runs[s2]||[]).some(r=> r.col===col)) return true;
+    }
+    return false;
+  }
+  function tokens(row, si){
+    const out=[]; let i=0;
+    while(i<row.length){
+      const c=row[i];
+      if(c>='0' && c<='9'){
+        /* a digit run: one fret number, or several
+           attacks side by side? A pair reads as one
+           number only when it is a plausible fret
+           (10–24) AND its column is not a shared attack
+           column — in a strummed chord ('1-11-x') every
+           digit is its own attack, while a lone melodic
+           '10' is a single note. */
+        let j=i; while(j<row.length && row[j]>='0' && row[j]<='9') j++;
+        const run=row.slice(i, j);
+        let k=0;
+        while(k<run.length){
+          let num=run[k];
+          if(k+1<run.length){
+            const v=+(run[k]+run[k+1]);
+            if(v>=10 && v<=24 && !colShared(si, i+k)) num=run[k]+run[k+1];
+          }
+          let sym='';
+          let e=i+k+num.length;
+          while(e<row.length && 'bhp~'.indexOf(row[e])>=0){ sym+=row[e]; e++; }
+          out.push({col:i+k, kind:'num', text:num, sym:sym});
+          k+=num.length;
+        }
+        i=j;
+      }
+      else if(c==='x' || c==='X'){ out.push({col:i, kind:'mute', text:'', sym:''}); i++; }
+      else if(c==='/' || c==='\\'){ out.push({col:i, kind:'sym', text:c, sym:''}); i++; }
+      else i++;
+    }
+    return out;
+  }
+  const toks=grid.map((row, si)=> tokens(row, si));
+  if(!grid.length || !W) return { svg:'', next:startBar };
+  /* bar lines: the '|' columns (shared by all rows once
+     normalized) */
+  const bars=[];
+  for(let c=0; c<W; c++) if(grid[0][c]==='|') bars.push(c);
+  /* segments between bar lines. A trailing stub with no
+     attack in it (the closing bar line's own tail) is not
+     a bar and takes no number. */
+  const segs=[];
+  for(let k=0; k<bars.length; k++){
+    const st=bars[k], en=(k+1<bars.length)? bars[k+1] : W;
+    const has=toks.some(ts=> ts.some(t=> t.col>st && t.col<en && t.kind!=='sym'));
+    if(has || k<bars.length-1) segs.push({st:st, en:en});
+  }
+  if(!segs.length && bars.length) segs.push({st:bars[0], en:W});
+  /* attacks: the union of number / mute columns, each
+     with its span to the next attack or its bar's end */
+  const evCols=[];
+  toks.forEach(ts=> ts.forEach(t=>{ if(t.kind!=='sym' && evCols.indexOf(t.col)<0) evCols.push(t.col); }));
+  evCols.sort((a,b)=> a-b);
+  function segOf(col){ for(let k=0; k<segs.length; k++) if(col>segs[k].st && col<segs[k].en) return segs[k]; return null; }
+  const events=evCols.map((col,idx)=>{
+    const seg=segOf(col) || {st:col-1, en:W};
+    let nx=(idx+1<evCols.length)? evCols[idx+1] : seg.en;
+    if(nx>seg.en) nx=seg.en;
+    return { col:col, seg:seg, dur:Math.max(1, nx-col) };
+  });
+  function tokAt(si, col, numOnly){
+    const ts=toks[si]||[];
+    for(let k=0; k<ts.length; k++) if(ts[k].col===col && ts[k].kind!=='sym' && (!numOnly || ts[k].kind==='num')) return ts[k];
+    return null;
+  }
+  function repOf(col, numOnly){
+    for(let si=0; si<6; si++){ const t=tokAt(si, col, numOnly); if(t) return { t:t, s:si }; }
+    return null;
+  }
+  /* geometry: a fixed 360-wide viewBox the sheet scales
+     to its own width — no sideways scrolling, ever. */
+  const VBW=360, PADL=16, PADT=13, DY=9, Y0=PADT+3;
+  const colW=(VBW-PADL-5)/Math.max(1, W);
+  const cx=col=> PADL+(col+0.5)*colW;
+  const numCx=(col,len)=> PADL+(col+len/2)*colW;
+  const yStr=si=> Y0+si*DY;
+  const yBot=yStr(5), beamBase=yBot+15.5;
+  function stemXOf(ev){
+    const rep=repOf(ev.col, false);
+    if(rep && rep.t.kind==='num') return numCx(ev.col, rep.t.text.length)+rep.t.text.length*3.35+1.8;
+    return cx(ev.col)+4.8;
+  }
+  events.forEach(ev=>{ ev.stemX=stemXOf(ev); });
+  let s='<svg viewBox="0 0 '+VBW+' 82" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">';
+  for(let i=0;i<6;i++) s+='<line x1="'+PADL+'" y1="'+yStr(i)+'" x2="'+r1(PADL+W*colW)+'" y2="'+yStr(i)+'" stroke="'+LINEC+'" stroke-width="0.8"/>';
+  bars.forEach(c=>{ s+='<line x1="'+r1(cx(c))+'" y1="'+yStr(0)+'" x2="'+r1(cx(c))+'" y2="'+yBot+'" stroke="'+BARC+'" stroke-width="1"/>'; });
+  ['T','A','B'].forEach((ch,i)=>{ s+='<text x="7" y="'+(Y0+11+i*13.5)+'" text-anchor="middle" style="fill:'+GOLDC+';font-size:9px;font-weight:700" font-family="sans-serif">'+ch+'</text>'; });
+  segs.forEach((sg,k)=>{ s+='<text x="'+r1(cx(sg.st)+1.5)+'" y="'+(PADT-3.5)+'" style="fill:'+DIMC+';font-size:7.5px" font-family="sans-serif">'+(startBar+k)+'</text>'; });
+  /* stems, from each attack's topmost note down */
+  events.forEach(ev=>{
+    const rep=repOf(ev.col, false);
+    const yFrom=rep? yStr(rep.s) : yBot;
+    s+='<line x1="'+r1(ev.stemX)+'" y1="'+yFrom+'" x2="'+r1(ev.stemX)+'" y2="'+beamBase+'" stroke="'+STEMC+'" stroke-width="1.1"/>';
+  });
+  /* beams and flags, beat by beat */
+  const groups={};
+  events.forEach(ev=>{
+    const beat=Math.floor((ev.col-ev.seg.st-1)/4);
+    const key=ev.seg.st+':'+beat;
+    (groups[key]=groups[key]||[]).push(ev);
+  });
+  Object.keys(groups).forEach(key=>{
+    const g=groups[key];
+    let run=[];
+    const flush=()=>{
+      if(run.length>=2){
+        s+='<rect x="'+r1(run[0].stemX)+'" y="'+(beamBase-2.8)+'" width="'+r1(run[run.length-1].stemX-run[0].stemX)+'" height="2.8" fill="'+STEMC+'"/>';
+        run.forEach((ev,p)=>{
+          if(ev.dur!==1) return;
+          const nxEv=run[p+1], pvEv=run[p-1];
+          if(nxEv && nxEv.dur===1) s+='<rect x="'+r1(ev.stemX)+'" y="'+(beamBase-7.4)+'" width="'+r1(nxEv.stemX-ev.stemX)+'" height="2.2" fill="'+STEMC+'"/>';
+          else if(nxEv) s+='<rect x="'+r1(ev.stemX)+'" y="'+(beamBase-7.4)+'" width="'+r1(colW*0.55)+'" height="2.2" fill="'+STEMC+'"/>';
+          if(pvEv && pvEv.dur>1) s+='<rect x="'+r1(ev.stemX-colW*0.55)+'" y="'+(beamBase-7.4)+'" width="'+r1(colW*0.55)+'" height="2.2" fill="'+STEMC+'"/>';
+        });
+      } else if(run.length===1){
+        const ev=run[0];
+        s+='<path d="M '+r1(ev.stemX)+' '+beamBase+' q 1 -4.5 6 -6.5" stroke="'+STEMC+'" stroke-width="1.3" fill="none"/>';
+        if(ev.dur===1) s+='<path d="M '+r1(ev.stemX)+' '+(beamBase-4.5)+' q 1 -4.5 6 -6.5" stroke="'+STEMC+'" stroke-width="1.3" fill="none"/>';
+      }
+      run=[];
+    };
+    g.forEach(ev=>{ if(ev.dur<=3) run.push(ev); else { flush(); } });
+    flush();
+  });
+  /* the notes themselves: a ground-colour patch cuts the
+     line, the number sits on the line */
+  for(let si=0; si<6; si++){
+    (toks[si]||[]).forEach(t=>{
+      const y=yStr(si);
+      if(t.kind==='num'){
+        const len=t.text.length, ccx=numCx(t.col, len), wdt=len*6.7+4.5;
+        s+='<rect x="'+r1(ccx-wdt/2)+'" y="'+r1(y-4.8)+'" width="'+r1(wdt)+'" height="9.6" fill="'+BG+'"/>';
+        s+='<text x="'+r1(ccx)+'" y="'+(y+4)+'" text-anchor="middle" style="fill:'+INK+';font-size:11.5px;font-weight:700" font-family="sans-serif">'+t.text+'</text>';
+        if(t.sym) s+='<text x="'+r1(ccx+len*3.35+1.4)+'" y="'+(y+3)+'" style="fill:'+INK+';font-size:8.5px" font-family="sans-serif">'+esc(t.sym)+'</text>';
+      } else if(t.kind==='mute'){
+        s+='<rect x="'+r1(cx(t.col)-4.3)+'" y="'+r1(y-4.8)+'" width="8.6" height="9.6" fill="'+BG+'"/>';
+        s+='<text x="'+r1(cx(t.col))+'" y="'+(y+3.8)+'" text-anchor="middle" style="fill:'+INK+';font-size:10.5px;font-weight:700" font-family="sans-serif">×</text>';
+      } else {
+        s+='<text x="'+r1(cx(t.col))+'" y="'+(y+4)+'" text-anchor="middle" style="fill:'+INK+';font-size:11px" font-family="sans-serif">'+esc(t.text)+'</text>';
+      }
+    });
+  }
+  /* augmentation dots, beside each dotted attack's
+     topmost number */
+  events.forEach(ev=>{
+    if(ev.dur!==3 && ev.dur!==6 && ev.dur!==12) return;
+    const rep=repOf(ev.col, true);
+    if(!rep) return;
+    const len=rep.t.text.length;
+    const dx=numCx(ev.col, len)+len*3.35+(rep.t.sym? rep.t.sym.length*4.8+1.6 : 0)+3.6;
+    s+='<circle cx="'+r1(dx)+'" cy="'+r1(yStr(rep.s)-3.6)+'" r="1.15" fill="'+INK+'"/>';
+  });
+  s+='</svg>';
+  return { svg:'<div class="tabbox">'+s+'</div>', next:startBar+segs.length };
+}
 function tabBlockHtml(b){
   let h='<div class="tabblock">';
   if(b.title) h+='<div class="tabblock-title">'+esc(b.title)+'</div>';
-  b.systems.forEach(sys=>{ h+='<pre class="tabstaff">'+sys.map(l=> esc(l)).join('\n')+'</pre>'; });
+  let bar=1;
+  b.systems.forEach(sys=>{ const r=tabSystemSVG(sys, bar); h+=r.svg; bar=r.next; });
   h+='</div>';
   return h;
 }
