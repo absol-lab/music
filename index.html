@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.187">
+<meta name="app-version" content="3.188">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -1954,7 +1954,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.187';
+const APP_VERSION='3.188';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5378,6 +5378,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.188','2026-12-03','同期画面の設定から『曲ページ』ボタンを外した\n『曲の編集』は、押したらそのまま譜面の編集モードに入るようにした'],
  ['3.187','2026-12-03','同期できる曲は、開いたら最初から同期画面にした：動画と譜面がすぐ出る\n同期画面の右上に設定と Apple Music のボタンを付けた：設定は1か所にまとめ、AM へもすぐ飛べる\nコード譜とタブ譜の両方がある曲は、同期画面の中で切り替えられるようにした'],
  ['3.186','2026-12-03','同期画面の歌詞の見え方を Apple Music 風にした：今の行だけが明るく、離れた行ほど暗くなる。上下の端も少し暗くし、スクロールの動きを滑らかにした'],
  ['3.185','2026-12-03','同期画面で、今弾いている行が一番上ではなく少し下に来るようにした：スクロールしても歌詞がすぐ見えなくならないように余裕を持たせた\\n同期画面で、今弾いている行の枠をなくした：光る背景だけにした'],
@@ -8233,8 +8234,14 @@ function syncSetPopHtml(song, kind){
       +'<div class="ctlpop-row"><span class="ctlpop-lbl">文字サイズ</span><span class="pstep"><button onclick="syncStepFont(-1)" aria-label="文字を小さく">−</button><span class="pv" id="syncFontLbl">'+Math.round(playState.font*100)+'%</span><button onclick="syncStepFont(1)" aria-label="文字を大きく">＋</button></span></div>';
   }
   if(both) rows+='<div class="ctlpop-row"><span class="ctlpop-lbl">表示</span><span class="ctlpop-pills"><button class="ppill'+(kind==='chord'?' on':'')+'" onclick="syncSwitchKind(\'chord\')">コード譜</button><button class="ppill'+(kind==='tab'?' on':'')+'" onclick="syncSwitchKind(\'tab\')">タブ譜</button></span></div>';
-  if(!song.builtin) rows+='<div class="ctlpop-row"><span class="ctlpop-lbl">曲の編集</span><button class="ppill" onclick="syncEditSong(\''+song.id+'\')">編集</button></div>';
-  rows+='<div class="ctlpop-row"><span class="ctlpop-lbl">曲ページ</span><button class="ppill" onclick="syncOpenSongPage()">開く</button></div>';
+  /* v3.188: the 曲の編集 row rides for every song,
+     built-in ones included — it lands in the sheet's
+     own edit mode now (see syncEditSong), which is not
+     the meta form only own songs could open. The old
+     曲ページ row is gone (his call: the button earned
+     nothing — the edit landing leaves the plain song
+     page up when edit mode is left). */
+  rows+='<div class="ctlpop-row"><span class="ctlpop-lbl">曲の編集</span><button class="ppill" onclick="syncEditSong(\''+song.id+'\')">編集</button></div>';
   return '<div class="ctlpop syncpop'+(syncPopOpen?'':' off')+'" id="syncPop">'+rows+'</div>';
 }
 /* The chord chart re-renders from playState on every
@@ -8269,10 +8276,12 @@ function syncSwitchKind(kind){
     playState.mode='tabsync'; renderPlay();
   }
 }
-/* The song page keeps everything the sync views do not
-   carry (the in-sheet chord editing, the key picker,
-   the scroll settings); the popup's 曲ページ row is the
-   way there. */
+/* Leaving a sync view for the song page: the popup
+   state closes and the live player stops first (its
+   iframe is destroyed with the view), then the mode
+   dispatch re-renders. Until v3.187 the sync popup's
+   曲ページ row called this directly; v3.188 removed
+   that row, and the edit landing below is the way. */
 function syncOpenSongPage(){
   syncPopOpen=false;
   if(playState.mode==='chordsync') csStopSync();
@@ -8280,14 +8289,21 @@ function syncOpenSongPage(){
   playState.mode='song';
   renderPlay();
 }
-/* The song editor, reached from the sync popup: the
-   live player stops first (the editor replaces the
-   whole view, player iframe included). */
+/* v3.188: 曲の編集 in the sync popup lands on the song
+   page with the in-sheet chord edit mode already on —
+   the mode where chords are rewritten in place (line
+   taps, chord chips, split / join, the time chips, all
+   through commitSections). NOT the meta-info form: his
+   words were 「押したら普通に編集モードになって欲しい」.
+   The form stays reachable from the song page's own
+   doors, as before. The edit flag is set before the
+   landing renders, so the sheet is built wearing its
+   .editing gate and the lit edit FAB; leaving edit
+   mode afterwards leaves the plain song page up. */
 function syncEditSong(id){
-  syncPopOpen=false;
-  if(playState.mode==='chordsync') csStopSync();
-  else if(playState.mode==='tabsync') tsStopSync();
-  playEditSong(id);
+  playState.openId=id;
+  playState.chordEdit=true;
+  syncOpenSongPage();
 }
 /* ================= v3.183: the chord-chart sync player =================
    The tab player's sibling, for songs whose sheet is a
