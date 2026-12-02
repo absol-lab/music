@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.160">
+<meta name="app-version" content="3.161">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -1708,7 +1708,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.160';
+const APP_VERSION='3.161';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4922,6 +4922,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.161','2026-12-02','辞書の履歴は見出しの形で残るようにした：ひらがなで調べても、履歴には辞書の見出し（漢字の言葉）が残る。同じ言葉がひらがなと漢字で二重に残ることもなくなった。いままでの履歴に残っているひらがなの項目も、漢字の見出しが分かるものは置き換えて整理する'],
  ['3.160','2026-12-02','同名の曲の取り違えを直した：別のアーティストのアルバムで、同名の曲が「登録済み」になってしまうのを直した。そのアルバムのアーティスト本人の曲だけが登録済みになり、速さとキーの表示も本人のものだけが出る。リクエスト済みの印も同じく本人の分だけに出る\n登録済みの印をチェック印に変えた：収録曲リストの「登録済み」という文字の印をやめて、緑のチェック印だけの表示にした'],
  ['3.159','2026-12-02','情報源に Gorilla vs. Bear が加わった：おすすめのフィードの情報源が、Pitchfork と RYM に Gorilla vs. Bear を加えた3つになった。Gorilla vs. Bear の年間リストなどから届いたアルバムには、その印のチップと「Gorilla vs. Bearで読む」ボタンが付き、元の記事へそのまま飛べる'],
  ['3.158','2026-12-01','大きさ切替を図鑑と同じ形に統一：アルバムと写真の大きさ切替が、今までの丸いボタンの並びから、図鑑トップと同じ「1本のバーがマスに区切られ、選んでいるマスに金の下線が付く」形になった。図鑑や曲リストの切替も図鑑トップと寸分違わない形に揃えた。大きさの段階（5段階）と、選んだ大きさを覚えている仕組みは今までどおり'],
@@ -7182,10 +7183,17 @@ let dictSeq=0, dictDebounce=null;
 function dictCacheGet(word){
   try{ const c=JSON.parse(storeGet(LS_DICT_CACHE)||'{}'); const e=c[word]; return (e && typeof e.html==='string')? e : null; }catch(e){ return null; }
 }
-function dictCachePut(word, html, gloss, reading){
+function dictCachePut(word, html, gloss, reading, head){
   try{
     const c=JSON.parse(storeGet(LS_DICT_CACHE)||'{}');
-    c[word]={html:html, gloss:(typeof gloss==='string'? gloss : ''), reading:(typeof reading==='string'? reading : ''), u:Date.now()};
+    /* v3.161: head is the headword the lookup landed on when
+       it differs from the word that was typed (わらじ → 草鞋).
+       The history files under the headword, and the stored
+       head is what lets a later cached serve — and the
+       one-time history cleanup — rename without a fetch.
+       An entry re-put without a head keeps the one it had. */
+    const prevHead=(c[word] && typeof c[word].head==='string')? c[word].head : '';
+    c[word]={html:html, gloss:(typeof gloss==='string'? gloss : ''), reading:(typeof reading==='string'? reading : ''), head:(typeof head==='string' && head)? head : prevHead, u:Date.now()};
     const keys=Object.keys(c);
     if(keys.length>100){ keys.sort((a,b)=>(+c[a].u||0)-(+c[b].u||0)); keys.slice(0, keys.length-100).forEach(k=>delete c[k]); }
     storeSet(LS_DICT_CACHE, JSON.stringify(c));
@@ -7207,9 +7215,100 @@ function dictCacheDel(word){
    dictHistToggle). It lives apart from the
    result cache on purpose: cache entries may be evicted by
    the cache cap, but the history stays a history. Like the
-   cache, it never rides the Drive payload. */
+   cache, it never rides the Drive payload.
+   v3.161: a row is filed under the headword the lookup
+   landed on (dictHistCanonicalize), not the raw input, and
+   rows stored before that are cleaned once on first read
+   (dictHistCleanList). */
 const LS_DICT_HIST='musicStandalone.dicthist.v1';
 const DICT_HIST_MAX=50;
+/* v3.161: the history files a word under the headword the
+   lookup landed on, not under the raw input — a hiragana
+   search no longer leaves a hiragana row next to the kanji
+   one for the same word. dictState.histCleaned guards the
+   one-time cleanup of rows stored before this (see
+   dictHistCleanList, run on the first history read). */
+function dictHasKanji(s){ return /[\u3400-\u4dbf\u4e00-\u9fff]/.test(String(s||'')); }
+/* The headword an extract prints at its own lead — the word
+   standing before the reading bracket (草鞋 (そうかい) …) or
+   inside 【…】 — read off the first content line only, so a
+   stray bracket deeper in the entry never renames a word. */
+function dictHeadwordFromExtract(extract){
+  const lines=String(extract||'').split('\n');
+  for(const raw of lines){
+    const line=raw.replace(/^[#*:]+\s*/, '').trim();
+    if(!line || /^={2,}/.test(line)) continue;
+    let m=/^【(.+?)】/.exec(line);
+    if(m) return m[1].trim();
+    m=/^(\S+?)\s*[（(][ぁ-ゖァ-ヶー・]+(?:\s*又は\s*[ぁ-ゖァ-ヶー・]+)?[）)]/.exec(line);
+    if(m) return m[1].trim();
+    return '';
+  }
+  return '';
+}
+/* The headword a lookup actually landed on: the printed
+   lead of the entry itself wins, then the page title the
+   API resolved to. A kanji form beats a kana one; the raw
+   input is the fallback, so katakana words — and words
+   whose headword is the input — keep the input. */
+function dictResolveHeadword(input, pageTitle, extract){
+  const inp=String(input||'').trim();
+  const cands=[];
+  const lead=dictHeadwordFromExtract(extract);
+  if(lead) cands.push(lead);
+  const pt=String(pageTitle||'').trim();
+  if(pt) cands.push(pt);
+  for(const c of cands){ if(c!==inp && dictHasKanji(c)) return c; }
+  for(const c of cands){ if(c && c!==inp) return c; }
+  return inp;
+}
+/* The headword a cached definition card was titled with —
+   its .atitle text with the reading label stripped. ''
+   when the cached page is not a definition card. */
+function dictHeadwordFromCard(html){
+  const m=/<div class="atitle">([\s\S]*?)<\/div>/.exec(String(html||''));
+  if(!m) return '';
+  return m[1].replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'")
+    .replace(/[（(][ぁ-ゖァ-ヶー・]+[）)]\s*$/, '').trim();
+}
+/* The one-time cleanup of a pre-v3.161 history: a kana-only
+   row is renamed to its kanji headword when this device's
+   cache can prove it — the cache entry stored under the
+   kana word carries the definition card, whose title is
+   the headword (or the head stored with it since v3.161) —
+   and a kana row that is exactly the reading of a kanji
+   row in the list folds into it. Duplicates merge, newest
+   first; anything the cache cannot prove stays as it is.
+   Returns the input array itself when nothing changed. */
+function dictHistCleanList(list){
+  let cache={};
+  try{ cache=JSON.parse(storeGet(LS_DICT_CACHE)||'{}'); }catch(e){}
+  const headOfKey=k=>{
+    const e=cache[k];
+    if(!e || typeof e.html!=='string') return '';
+    if(typeof e.head==='string' && e.head) return e.head;
+    return dictHeadwordFromCard(e.html);
+  };
+  let changed=false;
+  const mapped=list.map(e=>{
+    if(!e.w || dictHasKanji(e.w)) return e;
+    let head=headOfKey(e.w);
+    if(!head || !dictHasKanji(head)){
+      const byReading=list.find(x=>x.w!==e.w && dictHasKanji(x.w) && x.r && x.r===e.w);
+      head=byReading? byReading.w : '';
+    }
+    if(head && head!==e.w && dictHasKanji(head)){ changed=true; return {w:head, r:e.r}; }
+    return e;
+  });
+  const out=[];
+  mapped.forEach(e=>{
+    const ex=out.find(x=>x.w===e.w);
+    if(ex){ changed=true; if(!ex.r && e.r) ex.r=e.r; return; }
+    out.push(e);
+  });
+  return changed? out : list;
+}
 /* v3.150: entries are {w, r} — the word and its reading
    ('' until a lookup learns it). The v3.144–v3.149 store was
    a plain string array; those entries still read fine and
@@ -7223,6 +7322,19 @@ function dictHistGet(){
       if(typeof e==='string'){ if(e) out.push({w:e, r:''}); }
       else if(e && typeof e.w==='string' && e.w) out.push({w:e.w, r:(typeof e.r==='string'? e.r : '')});
     });
+    if(!dictState.histCleaned){
+      dictState.histCleaned=true;
+      /* the cleanup is best-effort by design: anything at
+         all going wrong in it just leaves the stored rows
+         exactly as they were, never a broken read. */
+      try{
+        const cleaned=dictHistCleanList(out);
+        if(cleaned!==out){
+          try{ storeSet(LS_DICT_HIST, JSON.stringify(cleaned)); }catch(e){}
+          return cleaned;
+        }
+      }catch(e){}
+    }
     return out;
   }catch(e){ return []; }
 }
@@ -7249,6 +7361,26 @@ function dictHistSetReading(word, reading){
     if(!e || e.r===r) return;
     e.r=r;
     storeSet(LS_DICT_HIST, JSON.stringify(h));
+  }catch(e){ return; }
+  dictRefreshHist();
+}
+/* v3.161: file a lookup in the history under its headword,
+   not under the raw input that was typed. The input's own
+   row (dictHistAdd put it there when the search started) is
+   renamed to the headword; when the headword is already in
+   the history the two merge into one row, brought to the
+   front. Headword === input just fills the reading in, in
+   place, like dictHistSetReading did. */
+function dictHistCanonicalize(from, to, reading){
+  const f=String(from||'').trim(), t=String(to||'').trim(), r=String(reading||'').trim();
+  if(!t) return;
+  if(f===t){ if(r) dictHistSetReading(t, r); return; }
+  try{
+    const h=dictHistGet();
+    const exT=h.find(x=>x.w===t), exF=f? h.find(x=>x.w===f) : null;
+    const out=h.filter(x=>x.w!==t && x.w!==f);
+    out.unshift({w:t, r:r || (exT? exT.r : '') || (exF? exF.r : '')});
+    storeSet(LS_DICT_HIST, JSON.stringify(out.slice(0, DICT_HIST_MAX)));
   }catch(e){ return; }
   dictRefreshHist();
 }
@@ -7320,8 +7452,12 @@ function dictHistToggle(word){
        row its reading (from the entry, or re-derived from
        the card body for entries cached before readings). */
     const rd=cached.reading || dictReadingFromCard(w, cached.html);
-    if(rd && !cached.reading) dictCachePut(w, cached.html, cached.gloss || dictGlossFromResultHtml(cached.html), rd);
-    if(rd) dictHistSetReading(w, rd);
+    /* v3.161: the row files under the entry's headword —
+       a legacy kana row renames (and merges) right here. */
+    const head=(typeof cached.head==='string' && cached.head)? cached.head : (dictHeadwordFromCard(cached.html) || w);
+    if(rd && !cached.reading) dictCachePut(w, cached.html, cached.gloss || dictGlossFromResultHtml(cached.html), rd, head);
+    dictHistCanonicalize(w, head, rd);
+    if(head!==w) dictState.histOpen=head;
     dictRefreshHist(); return;
   }
   if(cached) dictCacheDel(w); /* an unusable stored result never blocks a fresh fetch */
@@ -7337,9 +7473,11 @@ function dictHistToggle(word){
       if(b){
         const rd=dictExtractReading(page.title||w, page.extract) || dictExtractReading(w, page.extract);
         const card='<div class="card" style="cursor:default"><div class="atitle">'+dictWordLabel(page.title||w, rd)+'</div><div class="dictbody">'+b+'</div></div>'+dictExtLinksHtml(w);
-        dictCachePut(w, card, dictGlossFromResultHtml(card), rd);
+        const head=dictResolveHeadword(w, page.title, page.extract);
+        dictCachePut(w, card, dictGlossFromResultHtml(card), rd, head);
         dictState.histDef='<div class="dictbody">'+b+'</div>';
-        if(rd) dictHistSetReading(w, rd);
+        dictHistCanonicalize(w, head, rd);
+        if(head!==w) dictState.histOpen=head;
       }else{
         dictState.histDef='<div style="color:var(--sub);font-size:.88em">「'+esc(w)+'」の意味は取れませんでした。</div>';
       }
@@ -7493,8 +7631,11 @@ function dictSearch(){
     if(String(cached.html||'').includes('dictbody')){ dictState.defWord=w; dictState.gloss=cached.gloss || dictGlossFromResultHtml(cached.html); }
     const rd=cached.reading || dictReadingFromCard(w, cached.html);
     dictState.reading=rd;
-    if(rd && !cached.reading) dictCachePut(w, cached.html, dictState.gloss, rd);
-    if(rd) dictHistSetReading(w, rd);
+    /* v3.161: file the history row under the headword this
+       entry belongs to, not the typed input. */
+    const head=(typeof cached.head==='string' && cached.head)? cached.head : (dictHeadwordFromCard(cached.html) || w);
+    if(rd && !cached.reading) dictCachePut(w, cached.html, dictState.gloss, rd, head);
+    dictHistCanonicalize(w, head, rd);
     dictSetResult(cached.html); return; }
   if(cached) dictCacheDel(w);
   const seq=++dictSeq;
@@ -7511,8 +7652,12 @@ function dictSearch(){
         const rd=dictExtractReading(page.title||w, page.extract) || dictExtractReading(w, page.extract);
         const h='<div class="card" style="cursor:default"><div class="atitle">'+dictWordLabel(page.title||w, rd)+'</div><div class="dictbody">'+body+'</div></div>'+dictExtLinksHtml(w);
         dictState.defWord=w; dictState.gloss=dictGlossFromResultHtml(h); dictState.reading=rd;
-        dictState.loading=false; dictSetResult(h); dictCachePut(w, h, dictState.gloss, rd);
-        if(rd) dictHistSetReading(w, rd);
+        /* v3.161: the history files under the resolved
+           headword (草鞋 for a わらじ search), and the cache
+           remembers it for the next serve. */
+        const head=dictResolveHeadword(w, page.title, page.extract);
+        dictState.loading=false; dictSetResult(h); dictCachePut(w, h, dictState.gloss, rd, head);
+        dictHistCanonicalize(w, head, rd);
         return;
       }
       /* the extract carried nothing readable: fall through
