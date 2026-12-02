@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.172">
+<meta name="app-version" content="3.173">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -484,6 +484,23 @@ select.textin{ appearance:none; }
 .tabbox{ background:#1a1611; border:1px solid #453b2f; border-radius:8px; padding:7px 9px 5px; margin:0 0 8px; }
 .tabbox:last-child{ margin-bottom:0; }
 .tabbox svg{ display:block; width:100%; height:auto; }
+/* v3.173: the YouTube-synced tab player. The view takes
+   the song overlay (fixed, like .songroot): a head row,
+   the 16:9 player fixed under it, and the whole tab song
+   scrolling in its own area below. Tapping a system
+   seeks the video to that system. */
+.tsroot{ position:absolute; inset:0; display:flex; flex-direction:column; padding:calc(8px + env(safe-area-inset-top)) 14px calc(72px + env(safe-area-inset-bottom, 0px)); box-sizing:border-box; }
+.tshead{ display:flex; align-items:center; gap:10px; margin-bottom:10px; flex:none; }
+.tsplayer{ position:relative; width:100%; aspect-ratio:16/9; background:#000; border:1px solid #453b2f; border-radius:10px; overflow:hidden; flex:none; margin-bottom:10px; }
+.tsplayer iframe{ position:absolute; inset:0; width:100%; height:100%; border:0; }
+.tsyterr{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; background:#171310; color:#ece5d8; text-align:center; padding:12px; box-sizing:border-box; }
+.tsyterr.off{ display:none; }
+.tsyterr p{ margin:0; font-size:.9em; line-height:1.5; }
+.tsscroll{ position:relative; flex:1; min-height:0; overflow-y:auto; border-radius:14px; touch-action:pan-y; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+.tsblock-title{ font-size:.85em; font-weight:700; color:#d8a24a; letter-spacing:.05em; margin:14px 0 6px; }
+.tsblock-title:first-child{ margin-top:2px; }
+.tsys{ cursor:pointer; }
+.tabhl{ transition:fill-opacity .18s var(--ease); }
 .bar-row{ display:flex; flex-wrap:wrap; align-items:flex-start; padding-bottom:8px; margin-bottom:20px; border-bottom:1px solid rgba(236,229,216,.07); }
 .bar-cell{ display:flex; flex-direction:column; align-items:center; width:var(--cell); padding:1px 2px 3px; border-left:1px solid #453b2f; }
 .barpart:first-child .bar-cell:first-child{ border-left:none; }
@@ -1824,7 +1841,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.172';
+const APP_VERSION='3.173';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -2041,6 +2058,11 @@ function mergeData(a,b){
        named here like lineTimes above, so a stale winning
        copy can never silently drop it. */
     if(!mergedSong.tab && lose.tab) mergedSong.tab=lose.tab;
+    /* v3.173: the same explicit acceptance for tabSong
+       (the full-song tab stream the YouTube sync player
+       runs on) — named here like tab above, so a stale
+       winning copy can never silently drop it. */
+    if(!mergedSong.tabSong && lose.tabSong) mergedSong.tabSong=lose.tabSong;
     out.songs[id]=mergedSong;
   });
   /* v3.112: lyrics drafts merge exactly like songs — the newer
@@ -5201,6 +5223,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.173','2026-12-02','動画と同期してタブ譜が進むプレイヤーを付けた：タブ譜のデータがある曲では、YouTubeの動画をアプリの中で再生しながら、今鳴っている音が譜面の上で光り、譜面も自動で送られる。譜面を押すと、動画もその場所へ移る'],
  ['3.172','2026-12-02','アルバムの収録曲から歌詞をリクエストできるようにした：収録曲の各行に歌詞ボタンが付き、押すと歌詞集めのリクエストが送られる。集まった歌詞はそのボタンからそのまま読めて、外国語の歌詞は各行の上に日本語の意訳が小さく付く'],
  ['3.171','2026-12-02','タブ譜の数字の重なりを直した：弦の間隔を広げ、パワーコードのように縦に積んだ数字同士が潰れずに読めるようにした'],
  ['3.170','2026-12-02','タブ譜を見やすく描き直した：文字の羅列だったタブ譜を、線の上に数字が乗る正式な譜面の形に描き直した。小節番号と、音の長さを示す棒と付点も付く'],
@@ -6804,7 +6827,7 @@ function tabPlacement(blocks, secs){
    Text inside the SVG takes inline styles for fill and
    size, like diagramSVG: the app-wide `svg text` rule
    would otherwise repaint it. */
-function tabSystemSVG(lines, startBar){
+function tabSystemSVG(lines, startBar, opts){
   const BG='#1a1611', INK='#ece5d8', LINEC='#77694f', BARC='#9a8560', GOLDC='#d8a24a', DIMC='#a68d5f', STEMC='#cdbfa5';
   const r1=v=> Math.round(v*10)/10;
   /* normalize: every row starts at its first '|' (the
@@ -6870,7 +6893,7 @@ function tabSystemSVG(lines, startBar){
     return out;
   }
   const toks=grid.map((row, si)=> tokens(row, si));
-  if(!grid.length || !W) return { svg:'', next:startBar };
+  if(!grid.length || !W) return { svg:'', next:startBar, segs:[], evCols:[] };
   /* bar lines: the '|' columns (shared by all rows once
      normalized) */
   const bars=[];
@@ -6929,6 +6952,19 @@ function tabSystemSVG(lines, startBar){
   }
   events.forEach(ev=>{ ev.stemX=stemXOf(ev); });
   let s='<svg viewBox="0 0 '+VBW+' '+VBH+'" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">';
+  /* v3.173: for the sync player (opts.hl), an unlit gold
+     wash stands behind each attack column; the player
+     lights the one whose time it is by raising its
+     fill-opacity, the staff and notes drawn over it. */
+  if(opts && opts.hl){
+    events.forEach(ev=>{
+      const rep=repOf(ev.col, false);
+      let hx, hw;
+      if(rep && rep.t.kind==='num'){ const len=rep.t.text.length; hw=len*6.7+7; hx=numCx(ev.col, len)-hw/2; }
+      else { hw=12; hx=cx(ev.col)-6; }
+      s+='<rect class="tabhl" data-col="'+ev.col+'" x="'+r1(hx)+'" y="'+r1(Y0-6.5)+'" width="'+r1(hw)+'" height="'+r1(beamBase+1.5-(Y0-6.5))+'" fill="#d8a24a" fill-opacity="0"/>';
+    });
+  }
   for(let i=0;i<6;i++) s+='<line x1="'+PADL+'" y1="'+yStr(i)+'" x2="'+r1(PADL+W*colW)+'" y2="'+yStr(i)+'" stroke="'+LINEC+'" stroke-width="0.8"/>';
   bars.forEach(c=>{ s+='<line x1="'+r1(cx(c))+'" y1="'+yStr(0)+'" x2="'+r1(cx(c))+'" y2="'+yBot+'" stroke="'+BARC+'" stroke-width="1"/>'; });
   const labelMid=(Y0+yBot)/2;
@@ -6999,15 +7035,268 @@ function tabSystemSVG(lines, startBar){
     s+='<circle cx="'+r1(dx)+'" cy="'+r1(yStr(rep.s)-3.6)+'" r="1.15" fill="'+INK+'"/>';
   });
   s+='</svg>';
-  return { svg:'<div class="tabbox">'+s+'</div>', next:startBar+segs.length };
+  const out={ svg:'<div class="tabbox">'+s+'</div>', next:startBar+segs.length };
+  /* v3.173: the sync player also takes the system's bar
+     segments and attack columns (opts.ev), so its clock
+     math runs on the engraver's own parse, never a
+     second reading of the text. */
+  if(opts && opts.ev){ out.segs=segs.map(sg=>({ st:sg.st, en:sg.en })); out.evCols=evCols.slice(); }
+  return out;
 }
-function tabBlockHtml(b){
+function tabBlockHtml(b, startBar){
   let h='<div class="tabblock">';
   if(b.title) h+='<div class="tabblock-title">'+esc(b.title)+'</div>';
-  let bar=1;
+  let bar=(typeof startBar==='number' && isFinite(startBar) && startBar>=1)? Math.floor(startBar) : 1;
   b.systems.forEach(sys=>{ const r=tabSystemSVG(sys, bar); h+=r.svg; bar=r.next; });
   h+='</div>';
   return h;
+}
+/* v3.173: the YouTube-synced tab player. A song record
+   may carry a tabSong field: {video, blocks} — the
+   whole song as tab blocks in playing order, each block
+   {title, bar, t, systems} with bar its first bar number
+   (1-based) and t the measured second in the video where
+   that block starts. The player embeds the video, and as
+   it plays the current attack column lights gold and the
+   stream scrolls to keep it under the player. Between
+   block anchors, time maps linearly over bar positions:
+   an event's bar position comes from the engraver's own
+   parse (which segment of which system it sits in, and
+   how far across that bar), so the highlight runs on the
+   same reading of the text as the drawing. */
+function songTabSong(song){
+  if(!song || !song.tabSong || typeof song.tabSong!=='object') return null;
+  const ts=song.tabSong;
+  const video=String(ts.video==null? '' : ts.video).trim();
+  if(!video || !Array.isArray(ts.blocks)) return null;
+  const blocks=[];
+  ts.blocks.forEach(b=>{
+    if(!b || typeof b!=='object' || !Array.isArray(b.systems)) return;
+    const t=+b.t, bar=+b.bar;
+    if(!isFinite(t) || !isFinite(bar)) return;
+    const systems=[];
+    b.systems.forEach(sys=>{
+      if(!Array.isArray(sys) || sys.length!==6) return;
+      const lines=sys.map(l=> String(l==null? '' : l));
+      if(lines.some(l=> l.trim())) systems.push(lines);
+    });
+    if(!systems.length) return;
+    blocks.push({ title: String(b.title==null? '' : b.title).trim(), bar: bar, t: t, systems: systems });
+  });
+  if(!blocks.length) return null;
+  blocks.sort((a,b)=> a.t-b.t);
+  return { video: video, blocks: blocks };
+}
+/* Renders the whole stream and builds the sync model in
+   the same pass: anchors (each block's bar position ->
+   its t), every attack as an event with a bar position,
+   and each system's start bar position (tap-to-seek). */
+function tabSyncRender(ts){
+  let h='';
+  const anchors=[], events=[], sysStarts={};
+  ts.blocks.forEach((b, bi)=>{
+    anchors.push({ barPos: b.bar-1, t: b.t });
+    if(b.title) h+='<div class="tsblock-title">'+esc(b.title)+'</div>';
+    let bar=b.bar;
+    b.systems.forEach((sys, si)=>{
+      const sysBarStart=bar;
+      sysStarts[bi+':'+si]=sysBarStart-1;
+      const r=tabSystemSVG(sys, bar, {hl:true, ev:true});
+      h+='<div class="tsys" id="tsys-'+bi+'-'+si+'" onclick="tabSyncTapSystem('+bi+','+si+')">'+r.svg+'</div>';
+      (r.evCols||[]).forEach(col=>{
+        const segs=r.segs||[];
+        for(let k=0; k<segs.length; k++){
+          if(col>segs[k].st && col<segs[k].en){
+            const frac=(col-segs[k].st-1)/Math.max(1, segs[k].en-segs[k].st-1);
+            events.push({ bi: bi, si: si, col: col, barPos: (sysBarStart-1)+k+frac });
+            break;
+          }
+        }
+      });
+      bar=r.next;
+    });
+  });
+  events.sort((a,b)=> a.barPos-b.barPos);
+  return { html: h, model: { anchors: anchors, events: events, sysStarts: sysStarts } };
+}
+/* seconds per bar past the last anchor, read off the
+   nearest measured span (a flat fallback for a song
+   with a single block). */
+function tabSyncTailSpb(model){
+  const a=(model&&model.anchors)||[];
+  for(let i=a.length-1; i>0; i--){
+    const span=a[i].barPos-a[i-1].barPos;
+    if(span>0) return (a[i].t-a[i-1].t)/span;
+  }
+  return 2.05;
+}
+function tabSyncTimeAtBarPos(model, bp){
+  const a=(model&&model.anchors)||[];
+  if(!a.length) return 0;
+  if(bp<=a[0].barPos) return a[0].t + (bp-a[0].barPos)*tabSyncTailSpb(model);
+  for(let i=1; i<a.length; i++){
+    if(bp<=a[i].barPos){
+      const p=a[i-1], n=a[i], span=n.barPos-p.barPos;
+      return span>0? p.t + (bp-p.barPos)/span*(n.t-p.t) : n.t;
+    }
+  }
+  const last=a[a.length-1];
+  return last.t + (bp-last.barPos)*tabSyncTailSpb(model);
+}
+function tabSyncBarPosAtTime(model, now){
+  const a=(model&&model.anchors)||[];
+  if(!a.length) return 0;
+  if(now<=a[0].t) return a[0].barPos + (now-a[0].t)/tabSyncTailSpb(model);
+  for(let i=1; i<a.length; i++){
+    if(now<=a[i].t){
+      const p=a[i-1], n=a[i], dt=n.t-p.t;
+      return dt>0? p.barPos + (now-p.t)/dt*(n.barPos-p.barPos) : n.barPos;
+    }
+  }
+  const last=a[a.length-1];
+  return last.barPos + (now-last.t)/tabSyncTailSpb(model);
+}
+/* The event sounding at a video time: the last attack
+   whose bar position the playhead has reached, or -1
+   before the first attack. */
+function tabSyncLocate(model, now){
+  if(!model || !model.events.length) return -1;
+  const bp=tabSyncBarPosAtTime(model, now);
+  let idx=-1;
+  for(let i=0; i<model.events.length; i++){
+    if(model.events[i].barPos<=bp+1e-9) idx=i; else break;
+  }
+  return idx;
+}
+let tsPlayer=null, tsTickTimer=null, tsModel=null, tsVideoId='', tsCurEv=-1, tsCurEvEl=null, tsYtState=-1, tsLastNow=-1, tsYtApiPromise=null;
+function tsLoadYtApi(){
+  if(window.YT && YT.Player) return Promise.resolve(true);
+  if(tsYtApiPromise) return tsYtApiPromise;
+  tsYtApiPromise=new Promise(res=>{
+    let done=false;
+    const finish=v=>{ if(!done){ done=true; res(v); } };
+    const prev=window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady=function(){ if(typeof prev==='function') prev(); finish(true); };
+    const s=document.createElement('script');
+    s.src='https://www.youtube.com/iframe_api';
+    s.onerror=function(){ finish(false); };
+    document.head.appendChild(s);
+    setTimeout(()=>finish(!!(window.YT && YT.Player)), 10000);
+  });
+  return tsYtApiPromise;
+}
+function openTabSync(){
+  const song=playSongById(playState.openId);
+  if(!song || !songTabSong(song)) return;
+  stopPlayFx();
+  playState.mode='tabsync';
+  renderPlay();
+}
+function closeTabSync(){
+  tsStopSync();
+  playState.mode='song';
+  renderPlay();
+}
+function tsStopSync(){
+  if(tsTickTimer){ clearInterval(tsTickTimer); tsTickTimer=null; }
+  if(tsPlayer){ try{ tsPlayer.destroy(); }catch(e){} tsPlayer=null; }
+  tsCurEv=-1; tsCurEvEl=null; tsYtState=-1; tsLastNow=-1;
+}
+function renderTabSync(){
+  const el=$('v-play'); if(!el) return;
+  const song=playSongById(playState.openId);
+  const ts=song? songTabSong(song) : null;
+  if(!song || !ts){ playState.mode='song'; renderSong(); return; }
+  tsStopSync();
+  lockSongOverlay();
+  const r=tabSyncRender(ts);
+  tsModel=r.model; tsVideoId=ts.video;
+  let h='<div class="tsroot">';
+  h+='<div class="tshead"><button class="ppill pback" onclick="closeTabSync()">← 曲に戻る</button>'
+    +'<div class="stitle-main"><span class="stitle">'+esc(song.title||'無題')+'</span>'+(song.artist? '<span class="sartist">'+esc(song.artist)+'</span>':'')+'</div></div>';
+  h+='<div class="tsplayer"><div id="tsPlayer"></div>'
+    +'<div class="tsyterr off" id="tsYtErr"><p>この動画はアプリ内で再生できませんでした</p>'
+    +'<span><a class="ppill" href="https://www.youtube.com/watch?v='+esc(ts.video)+'" target="_blank" rel="noopener">YouTubeで開く</a> '
+    +'<button class="ppill" onclick="tsRetryPlayer()">再試行</button></span></div></div>';
+  h+='<div class="tsscroll" id="tsScroll">'+r.html+'</div>';
+  h+='</div>';
+  el.innerHTML=h;
+  tsInitPlayer(ts.video);
+}
+function tsRetryPlayer(){
+  const e=$('tsYtErr'); if(e) e.classList.add('off');
+  if(tsVideoId) tsInitPlayer(tsVideoId);
+}
+function tsShowYtErr(){
+  const e=$('tsYtErr'); if(e) e.classList.remove('off');
+}
+function tsInitPlayer(videoId){
+  tsYtState=-1; tsCurEv=-1; tsLastNow=-1;
+  tsLoadYtApi().then(ok=>{
+    if(playState.mode!=='tabsync' || !$('tsPlayer')) return;
+    if(!ok || !(window.YT && YT.Player)){ tsShowYtErr(); return; }
+    try{
+      tsPlayer=new YT.Player('tsPlayer', {
+        videoId: videoId,
+        playerVars: { playsinline: 1, rel: 0 },
+        events: {
+          onReady: function(){ tsStartTick(); },
+          onStateChange: function(e){ tsYtState=e.data; tsSyncTick(); },
+          onError: function(){ tsShowYtErr(); }
+        }
+      });
+    }catch(err){ tsShowYtErr(); }
+  });
+}
+function tsStartTick(){
+  if(tsTickTimer) clearInterval(tsTickTimer);
+  tsTickTimer=setInterval(tsSyncTick, 200);
+  tsSyncTick();
+}
+/* One sync step: read the player's clock, light the
+   attack that is sounding, and (while playing, or right
+   after a seek) keep its system in view under the
+   player. The step retires itself whenever the view is
+   gone, so no path out of the view can leak the loop. */
+function tsSyncTick(){
+  if(playState.mode!=='tabsync' || !$('tsScroll')){ tsStopSync(); return; }
+  if(!tsPlayer || typeof tsPlayer.getCurrentTime!=='function' || !tsModel) return;
+  let now=0;
+  try{ now=tsPlayer.getCurrentTime()||0; }catch(e){ return; }
+  const seeked=(tsLastNow>=0 && Math.abs(now-tsLastNow)>1.5);
+  tsLastNow=now;
+  const idx=tabSyncLocate(tsModel, now);
+  if(idx===tsCurEv && !seeked) return;
+  if(tsCurEvEl){ tsCurEvEl.setAttribute('fill-opacity','0'); tsCurEvEl=null; }
+  tsCurEv=idx;
+  if(idx<0) return;
+  const ev=tsModel.events[idx];
+  const sysEl=$('tsys-'+ev.bi+'-'+ev.si);
+  if(!sysEl) return;
+  const rect=sysEl.querySelector('.tabhl[data-col="'+ev.col+'"]');
+  if(rect){ rect.setAttribute('fill-opacity','0.32'); tsCurEvEl=rect; }
+  if(tsYtState===1 || seeked) tsScrollToSystem(sysEl);
+}
+function tsScrollToSystem(sysEl){
+  const sc=$('tsScroll'); if(!sc || !sysEl) return;
+  const top=sysEl.offsetTop, hgt=sysEl.offsetHeight;
+  if(top<sc.scrollTop+4 || top+hgt>sc.scrollTop+sc.clientHeight-4){
+    const target=Math.max(0, top-sc.clientHeight*0.22);
+    if(sc.scrollTo){ try{ sc.scrollTo({ top: target, behavior: 'smooth' }); return; }catch(e){} }
+    sc.scrollTop=target;
+  }
+}
+/* Tap a system: the video jumps to that system's first
+   bar (a block's first system lands exactly on its
+   measured t). */
+function tabSyncTapSystem(bi, si){
+  if(!tsModel) return;
+  const bp=tsModel.sysStarts[bi+':'+si];
+  if(bp==null) return;
+  const t=tabSyncTimeAtBarPos(tsModel, bp);
+  if(tsPlayer && typeof tsPlayer.seekTo==='function'){ try{ tsPlayer.seekTo(t, true); }catch(e){} }
+  tsLastNow=-1;
+  tsSyncTick();
 }
 /* "1:23" -> 83, "83" -> 83, "" / junk -> null (unset). */
 function parseLineTimeInput(str){
@@ -7446,6 +7735,7 @@ function builtinAligned(song){
    fields in Drive data are left in place, unread and harmless. */
 function renderPlay(){
   const el=$('v-play'); if(!el) return;
+  if(playState.mode==='tabsync' && playState.openId){ renderTabSync(); return; }
   if(playState.mode==='song' && playState.openId){ renderSong(); return; }
   unlockSongOverlay();
   /* v3.48: edit/songreq render in flow (no fixed overlay), but the
@@ -10653,6 +10943,9 @@ function renderSong(){
     +'<div class="pstep"><span>カポ</span><button onclick="playAdjCapo(-1)">−</button><span class="pv"><b>'+playState.capo+'</b></span><button onclick="playAdjCapo(1)">＋</button></div>'
     +'<button class="ppill'+(playState.easy?' on':'')+'" onclick="playToggleEasy()">かんたん</button>'
     +'<a class="ppill ambtn" href="'+esc(playAmUrl(song))+'" aria-label="Apple Musicで開く">♫</a>'
+    /* v3.173: a song carrying a tabSong stream gets the
+       sync player's door in the same band. */
+    +(songTabSong(song)? '<button class="ppill" onclick="openTabSync()">▶ 動画と同期</button>' : '')
     +'</div>';
   if(secs.some(s=>s.name)){
     h+='<div class="secchips">'+secs.map((sec,i)=> sec.name? '<button class="secchip" onclick="playScrollToSec('+i+')">'+esc(sec.name)+'</button>':'').join('')+'</div>';
@@ -10784,6 +11077,7 @@ function renderSong(){
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">文字サイズ</span><span class="pstep"><button onclick="playStepFont(-1)" aria-label="文字を小さく">−</button><span class="pv" id="fontLbl">'+Math.round(playState.font*100)+'%</span><button onclick="playStepFont(1)" aria-label="文字を大きく">＋</button></span></div>'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">原曲キー</span><button class="ppill" onclick="playOpenKeyPicker()">'+esc(song.key||'-')+'</button></div>'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">Apple Music</span><a class="ppill ambtn" href="'+esc(playAmUrl(song))+'" aria-label="Apple Musicで開く">♫</a></div>'
+    +(songTabSong(song)? '<div class="ctlpop-row"><span class="ctlpop-lbl">動画と同期</span><button class="ppill" onclick="openTabSync()">開く</button></div>' : '')
     /* v3.111: an own song's 編集 / 削除 live here now — they
        left the list cards (see renderPlay), and the song page
        is where they belong. */
