@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.190">
+<meta name="app-version" content="3.191">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -530,7 +530,6 @@ select.textin{ appearance:none; }
    song again in the ordinary stacked engraving, small —
    a real tab score in miniature, tappable to jump. The
    vertical mode's DOM carries neither piece. */
-.tsmodes{ margin-left:auto; }
 /* v3.187: the sync heads' right-end cluster — the AM
    button and the single 設定 button the sync settings
    live behind. The title (.stitle-main, flex:1) already
@@ -1990,7 +1989,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.190';
+const APP_VERSION='3.191';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5423,6 +5422,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.191','2026-12-03','タブ譜の同期画面から「縦／流れ」の切替を外した：表示は流れに固定した\nタブ譜の記号やコード名が、流れ表示でも出るようにした'],
  ['3.190','2026-12-03','編集モードでは譜面と編集の道具だけにした：同期ボタンやカポ、弾き方メモなどは編集を抜けると戻る'],
  ['3.189','2026-12-03','タブ譜を本物の楽譜の見た目にした：小節の上にコード名、音の長さを示す符幹と休符、ハンマリングやチョーキングなどの記号まで描くようにした\n同期画面で光る行が、最初から真ん中に来るようにした\n同期画面の最初に、キーやBPMと弾き方メモを出すようにした'],
  ['3.188','2026-12-03','同期画面の設定から『曲ページ』ボタンを外した\n『曲の編集』は、押したらそのまま譜面の編集モードに入るようにした'],
@@ -7822,8 +7822,13 @@ function tabSyncRender(ts, prog, showProg){
       const r=tabSystemSVG(sys, bar, {hl:true, ev:true, note:(b.note && b.note[si])? b.note[si] : null});
       /* v3.176: the flow builder re-reads this system's
          parse (tokens, timed events, segments) out of
-         the model, so its staff is the same reading. */
-      flowSys[bi+':'+si]={ notes:r.notes||null, evs:r.evs||null, segs:r.segs||[], sysBarStart:sysBarStart };
+         the model, so its staff is the same reading.
+         v3.191: the canonical notation layer rides too
+         (note), so the flow staff — now the only staff
+         the player shows — draws the same chords,
+         rhythm and techniques the vertical engraving
+         draws, instead of quietly dropping them. */
+      flowSys[bi+':'+si]={ notes:r.notes||null, evs:r.evs||null, segs:r.segs||[], sysBarStart:sysBarStart, note:(b.note && b.note[si])? b.note[si] : null };
       h+='<div class="tsys" id="tsys-'+bi+'-'+si+'" onclick="tabSyncTapSystem('+bi+','+si+')">'+r.svg+'</div>';
       (r.evCols||[]).forEach(col=>{
         const segs=r.segs||[];
@@ -7909,7 +7914,13 @@ function tabSyncLocate(model, now){
 const LS_TS_MODE='music.tabsync.mode.v1';
 const TS_FLOW_PPS=108;
 const TS_FLOW_PH_FRAC=0.27;
-let tsMode=(storeGet(LS_TS_MODE)==='flow')? 'flow' : 'v';
+/* v3.191: the mode is FIXED to flow — his call, from the
+   device: 「流れに固定してよ」「縦なんて使わん」. The
+   head's 縦／流れ toggle is gone and the stored choice
+   is no longer read. The vertical branch in
+   renderTabSync and the centre-lock follow stay in the
+   code, unreachable, beside the flow they mirror. */
+let tsMode='flow';
 /* The playhead sits this far into the flow viewport —
    a fixed share of its width, left of centre. */
 function tsFlowPlayheadX(viewW){
@@ -7935,9 +7946,36 @@ function tabFlowSVG(ts, model){
   const TIT=11, CHY=24, Y0=44, BARN=Y0-5, DY=14, NUMFS=11.5, PHALF=5.2;
   const yStr=si=> Y0+si*DY;
   const yBot=yStr(5), beamBase=yBot+15.5;
-  const H=Math.ceil(beamBase+4.5);
   const attacks={};
   if(!ts || !model || !model.flowSys) return { svg:'', width:0, attacks:attacks };
+  /* v3.191: the notation layer on the flow staff. A
+     system carries it under the same reading the
+     vertical engraving uses (see tabSystemSVG): one
+     system, one bar — a single segment — with the
+     canonical chords + attacks on the bar's 16th grid.
+     noteOf is that reading, or null; a null system
+     keeps the plain text reading here too, untouched.
+     The P.M. / let-ring lanes need their rows under
+     the staff, counted before the height is set. */
+  function noteOf(fs){
+    if(!fs || !fs.note || !fs.segs || fs.segs.length!==1) return null;
+    const nt=fs.note;
+    if(!Array.isArray(nt.atks) || !Array.isArray(nt.chords)) return null;
+    return (nt.atks.length || nt.chords.length)? nt : null;
+  }
+  const laneIdx={};
+  let laneN=0;
+  {
+    let hasPm=false, hasLr=false;
+    Object.keys(model.flowSys).forEach(k=>{
+      const nt=noteOf(model.flowSys[k]);
+      if(!nt) return;
+      nt.atks.forEach(a=>{ (a.notes||[]).forEach(n=>{ if(n.t){ if(n.t.pm) hasPm=true; if(n.t.lr) hasLr=true; } }); });
+    });
+    if(hasPm) laneIdx.pm=laneN++;
+    if(hasLr) laneIdx.lr=laneN++;
+  }
+  const H=Math.ceil(beamBase+4.5 + laneN*11);
   const bx=bp=> tabSyncTimeAtBarPos(model, bp)*TS_FLOW_PPS;
   const totalW=Math.ceil(tabSyncTimeAtBarPos(model, model.endBarPos||0)*TS_FLOW_PPS)+30;
   /* a column's bar position, read exactly as the sync
@@ -7963,6 +8001,7 @@ function tabFlowSVG(ts, model){
      own event position, so the note's centre is on the
      playhead at the second it sounds. */
   const placed=[];
+  const tokPos={};
   ts.blocks.forEach((b, bi)=>{
     b.systems.forEach((sys, si)=>{
       const fs=model.flowSys[bi+':'+si];
@@ -7970,7 +8009,8 @@ function tabFlowSVG(ts, model){
       fs.notes.forEach((row, sIdx)=>{
         (row||[]).forEach(t=>{
           const x=bx(colBp(fs, t.col));
-          placed.push({ s:sIdx, kind:t.kind, text:t.text, sym:t.sym, x:x });
+          placed.push({ bi:bi, si:si, s:sIdx, kind:t.kind, text:t.text, sym:t.sym, x:x });
+          if(t.kind==='num') tokPos[bi+':'+si+':'+t.col+':'+sIdx]={ x:x, len:t.text.length };
           if(t.kind==='sym') return;
           const key=bi+':'+si+':'+t.col;
           if(!attacks[key]) attacks[key]={ x:x, kind:t.kind, len:(t.kind==='num'? t.text.length : 1), topSi:sIdx };
@@ -7979,6 +8019,49 @@ function tabFlowSVG(ts, model){
       });
     });
   });
+  /* v3.191: the canonical attacks in song order, each
+     with the x its grid column lands on. The technique
+     pass reads its targets (the next note on a string)
+     across system borders, the way the one long staff
+     itself reads. A note's drawn centre is its own
+     token's place (tokPos), exactly as the vertical
+     engraving seats its marks on the token. */
+  const flowNote=[];
+  ts.blocks.forEach((b, bi)=>{
+    b.systems.forEach((sys, si)=>{
+      const fs=model.flowSys[bi+':'+si];
+      const nt=noteOf(fs);
+      if(!nt) return;
+      nt.atks.forEach(atk=>{
+        const col=fs.segs[0].st+1+atk.c;
+        flowNote.push({ bi:bi, si:si, fs:fs, atk:atk, col:col, x:bx(colBp(fs, col)) });
+      });
+    });
+  });
+  function flowNotePos(fn, n){
+    return tokPos[fn.bi+':'+fn.si+':'+fn.col+':'+(n.s-1)] || { x:fn.x, len:1 };
+  }
+  /* One system's rhythm source: the canonical attacks
+     when the notation layer rides (the data's own
+     durations, at the columns the vertical engraving
+     maps them to), else null and the caller falls back
+     to the text parse's events. effEvsMap remembers
+     each system's choice for the dots pass below. */
+  const effEvsMap={};
+  function effEvs(bi, si, fs, segSlotW){
+    const nt=noteOf(fs);
+    if(!nt || !nt.atks.length) return null;
+    const out=[];
+    nt.atks.forEach(atk=>{
+      if(atk.rest || !atk.notes || !atk.notes.length) return;
+      const col=fs.segs[0].st+1+atk.c;
+      const att=attacks[bi+':'+si+':'+col];
+      if(!att) return;
+      out.push({ col:col, dur:Math.max(1, atk.d|0 || 1), segSt:fs.segs[0].st, slotW:segSlotW[fs.segs[0].st]||13,
+                 stemX: att.x + (att.kind==='num'? att.len*3.35+1.8 : 4.8), topSi: att.topSi, att:att });
+    });
+    return out.length? out : null;
+  }
   let s='';
   /* highlight washes, one per model event, behind all */
   (model.events||[]).forEach(ev=>{
@@ -8000,8 +8083,28 @@ function tabFlowSVG(ts, model){
         const x=bx((fs.sysBarStart-1)+k);
         s+='<line x1="'+r1(x)+'" y1="'+yStr(0)+'" x2="'+r1(x)+'" y2="'+yBot+'" stroke="'+BARC+'" stroke-width="1"/>';
         s+='<text x="'+r1(x+1.5)+'" y="'+BARN+'" style="fill:'+DIMC+';font-size:7.5px" font-family="sans-serif">'+(fs.sysBarStart+k)+'</text>';
-        const ch=model.barChords? model.barChords[(fs.sysBarStart-1)+k] : '';
+        /* a bar the tab data itself names keeps the
+           data's chord (drawn in the pass below); the
+           chart's label stands down for that bar. */
+        const nt0=noteOf(fs);
+        const ch=(nt0 && nt0.chords.length)? '' : (model.barChords? model.barChords[(fs.sysBarStart-1)+k] : '');
         if(ch) s+='<text class="tsfchord" x="'+r1(x+2)+'" y="'+CHY+'" style="fill:'+GOLDC+';font-size:9px;font-weight:700" font-family="sans-serif">'+esc(ch)+'</text>';
+      });
+    });
+  });
+  /* v3.191: the tab data's own chord names on the
+     chord row, at their grid columns — the same names
+     the vertical engraving prints (♭ for the data's
+     ASCII flats). */
+  ts.blocks.forEach((b, bi)=>{
+    b.systems.forEach((sys, si)=>{
+      const fs=model.flowSys[bi+':'+si];
+      const nt=noteOf(fs);
+      if(!nt || !nt.chords.length) return;
+      nt.chords.forEach(ch=>{
+        const x=bx(colBp(fs, fs.segs[0].st+1+ch.c));
+        const nm=String(ch.n).replace(/([A-G])b/g, '$1♭');
+        s+='<text class="tn-chord" x="'+r1(x-1)+'" y="'+CHY+'" style="fill:'+GOLDC+';font-size:9.5px;font-weight:700" font-family="sans-serif">'+esc(nm)+'</text>';
       });
     });
   });
@@ -8021,12 +8124,13 @@ function tabFlowSVG(ts, model){
       (fs.segs||[]).forEach((sg, k)=>{
         segSlotW[sg.st]=(bx((fs.sysBarStart-1)+k+1)-bx((fs.sysBarStart-1)+k))/Math.max(1, sg.en-sg.st-1);
       });
-      const evs=fs.evs.map(ev=>{
+      const evs=effEvs(bi, si, fs, segSlotW) || fs.evs.map(ev=>{
         const att=attacks[bi+':'+si+':'+ev.col];
         if(!att) return null;
         return { col:ev.col, dur:ev.dur, segSt:ev.segSt, slotW:segSlotW[ev.segSt]||13,
-                 stemX: att.x + (att.kind==='num'? att.len*3.35+1.8 : 4.8), topSi: att.topSi };
+                 stemX: att.x + (att.kind==='num'? att.len*3.35+1.8 : 4.8), topSi: att.topSi, att:att };
       }).filter(Boolean);
+      effEvsMap[bi+':'+si]=evs;
       evs.forEach(ev=>{
         s+='<line x1="'+r1(ev.stemX)+'" y1="'+yStr(ev.topSi)+'" x2="'+r1(ev.stemX)+'" y2="'+beamBase+'" stroke="'+STEMC+'" stroke-width="1.1"/>';
       });
@@ -8065,11 +8169,17 @@ function tabFlowSVG(ts, model){
      the line, the number sits on the line */
   placed.forEach(p=>{
     const y=yStr(p.s);
+    /* v3.191: on a notation system the data's own
+       symbols (drawn in the pass below) take the place
+       of the text's trailing marks and slide glyphs —
+       the vertical engraving's rule, kept here too. */
+    const pNote=noteOf(model.flowSys[p.bi+':'+p.si]);
+    if(pNote && p.kind==='sym') return;
     if(p.kind==='num'){
       const len=p.text.length, wdt=len*6.7+4.5;
       s+='<rect x="'+r1(p.x-wdt/2)+'" y="'+r1(y-PHALF)+'" width="'+r1(wdt)+'" height="'+r1(PHALF*2)+'" fill="'+BG+'"/>';
       s+='<text x="'+r1(p.x)+'" y="'+(y+4)+'" text-anchor="middle" style="fill:'+INK+';font-size:'+NUMFS+'px;font-weight:700" font-family="sans-serif">'+p.text+'</text>';
-      if(p.sym) s+='<text x="'+r1(p.x+len*3.35+1.4)+'" y="'+(y+3)+'" style="fill:'+INK+';font-size:8.5px" font-family="sans-serif">'+esc(p.sym)+'</text>';
+      if(p.sym && !pNote) s+='<text x="'+r1(p.x+len*3.35+1.4)+'" y="'+(y+3)+'" style="fill:'+INK+';font-size:8.5px" font-family="sans-serif">'+esc(p.sym)+'</text>';
     } else if(p.kind==='mute'){
       s+='<rect x="'+r1(p.x-4.3)+'" y="'+r1(y-PHALF)+'" width="8.6" height="'+r1(PHALF*2)+'" fill="'+BG+'"/>';
       s+='<text x="'+r1(p.x)+'" y="'+(y+3.8)+'" text-anchor="middle" style="fill:'+INK+';font-size:10.5px;font-weight:700" font-family="sans-serif">×</text>';
@@ -8083,15 +8193,142 @@ function tabFlowSVG(ts, model){
     b.systems.forEach((sys, si)=>{
       const fs=model.flowSys[bi+':'+si];
       if(!fs || !fs.evs) return;
-      fs.evs.forEach(ev=>{
+      /* the dots read the same rhythm source the stems
+         did — the canonical durations on a notation
+         system, the text parse's elsewhere. */
+      (effEvsMap[bi+':'+si] || []).forEach(ev=>{
         if(ev.dur!==3 && ev.dur!==6 && ev.dur!==12) return;
-        const att=attacks[bi+':'+si+':'+ev.col];
+        const att=ev.att || attacks[bi+':'+si+':'+ev.col];
         if(!att || !att.num) return;
         const dx=att.x + att.num.len*3.35 + (att.num.sym? att.num.sym.length*4.8+1.6 : 0) + 3.6;
         s+='<circle cx="'+r1(dx)+'" cy="'+r1(yStr(att.num.si)-3.6)+'" r="1.15" fill="'+INK+'"/>';
       });
     });
   });
+  /* v3.191: the notation layer's own marks on the flow
+     staff — rests, tie / slur arcs with their H / P
+     letters, bend arrows with the amount, slide lines,
+     vibrato waves, the note-head ornaments (ghost
+     parentheses, the harmonics diamond, staccato,
+     accent) and the P.M. / let-ring lanes under the
+     staff. The same vocabulary, read off the same
+     canonical attacks, as the vertical engraving draws
+     (see tabSystemSVG) — x is time here, so a mark
+     lands where its attack sounds, and an arc's target
+     is the next note on the string even across a
+     system border. The vibrato wave rides a touch
+     higher than the vertical's: the bar numbers own
+     the row just over the top line here. */
+  if(flowNote.length){
+    const ym=(yStr(1)+yStr(4))/2;
+    function nextFlowNote(fi, str){
+      for(let j=fi+1;j<flowNote.length;j++){
+        const a=flowNote[j].atk; if(a.rest) continue;
+        const f=(a.notes||[]).find(n=> n.s===str);
+        if(f) return { fn:flowNote[j], n:f };
+      }
+      return null;
+    }
+    function prevFlowTieOut(fi, str){
+      for(let j=fi-1;j>=0;j--){
+        const a=flowNote[j].atk; if(a.rest) continue;
+        const f=(a.notes||[]).find(n=> n.s===str);
+        if(f) return !!(f.t && f.t.tieOut);
+      }
+      return false;
+    }
+    flowNote.forEach((fn, fi)=>{
+      const atk=fn.atk;
+      if(atk.rest){
+        const x=fn.x, d=atk.d|0;
+        if(d>=8){
+          s+='<rect class="tn-rest" x="'+r1(x-4.2)+'" y="'+r1(yStr(2)+2.2)+'" width="8.4" height="2.6" fill="'+STEMC+'"/>';
+        } else if(d>=4){
+          s+='<path class="tn-rest" d="M '+r1(x-2.2)+' '+r1(ym-11)+' q 6.5 1.2 3.8 5 q -3 3.2 -0.8 5.8 q 4.8 0.8 2.2 6.8" stroke="'+INK+'" stroke-width="1.3" fill="none"/>';
+          if(d===6) s+='<circle class="tn-rest" cx="'+r1(x+6.5)+'" cy="'+r1(ym-5)+'" r="1.1" fill="'+INK+'"/>';
+        } else if(d>=2){
+          s+='<g class="tn-rest"><circle cx="'+r1(x-1.2)+'" cy="'+r1(ym-5.5)+'" r="1.8" fill="'+INK+'"/><path d="M '+r1(x+2.2)+' '+r1(ym-8.5)+' L '+r1(x-2.8)+' '+r1(ym+6)+'" stroke="'+INK+'" stroke-width="1.2" fill="none"/></g>';
+          if(d===3) s+='<circle class="tn-rest" cx="'+r1(x+6.5)+'" cy="'+r1(ym-5)+'" r="1.1" fill="'+INK+'"/>';
+        } else {
+          s+='<g class="tn-rest"><circle cx="'+r1(x-1.2)+'" cy="'+r1(ym-7.5)+'" r="1.8" fill="'+INK+'"/><circle cx="'+r1(x-2)+'" cy="'+r1(ym-0.5)+'" r="1.8" fill="'+INK+'"/><path d="M '+r1(x+2.2)+' '+r1(ym-10.5)+' L '+r1(x-2.8)+' '+r1(ym+6)+'" stroke="'+INK+'" stroke-width="1.2" fill="none"/></g>';
+        }
+        return;
+      }
+      (atk.notes||[]).forEach(n=>{
+        const tech=n.t; if(!tech) return;
+        const pos=flowNotePos(fn, n);
+        const y=yStr(n.s-1), x1=pos.x, wdt=pos.len*6.7+4.5;
+        if(tech.ghost){
+          s+='<text class="tn-ghost" x="'+r1(x1-wdt/2-3.6)+'" y="'+(y+3.6)+'" text-anchor="middle" style="fill:'+INK+';font-size:10px" font-family="sans-serif">(</text>';
+          s+='<text class="tn-ghost" x="'+r1(x1+wdt/2+3.6)+'" y="'+(y+3.6)+'" text-anchor="middle" style="fill:'+INK+';font-size:10px" font-family="sans-serif">)</text>';
+        }
+        if(tech.harm){
+          const hw=wdt/2+2.6;
+          s+='<path class="tn-harm" d="M '+r1(x1)+' '+r1(y-8.6)+' L '+r1(x1+hw)+' '+y+' L '+r1(x1)+' '+r1(y+8.6)+' L '+r1(x1-hw)+' '+y+' Z" stroke="'+INK+'" stroke-width="0.9" fill="none"/>';
+        }
+        if(tech.stacc) s+='<circle class="tn-stacc" cx="'+r1(x1)+'" cy="'+r1(y-10)+'" r="1.3" fill="'+INK+'"/>';
+        if(tech.acc) s+='<text class="tn-acc" x="'+r1(x1)+'" y="'+r1(y-8.4)+'" text-anchor="middle" style="fill:'+INK+';font-size:9px;font-weight:700" font-family="sans-serif">&gt;</text>';
+        if(tech.tieOut || tech.hammer || tech.pull || tech.slur){
+          const tgt=nextFlowNote(fi, n.s);
+          const x2=tgt? flowNotePos(tgt.fn, tgt.n).x : x1+24;
+          const y2=tgt? yStr(tgt.n.s-1) : y;
+          const peak=Math.min(y, y2)-15, mx=(x1+x2)/2;
+          s+='<path class="tn-arc" d="M '+r1(x1)+' '+r1(y-8.5)+' Q '+r1(mx)+' '+r1(peak)+' '+r1(x2)+' '+r1(y2-8.5)+'" stroke="'+STEMC+'" stroke-width="1" fill="none"/>';
+          const lbl=tech.hammer? 'H' : tech.pull? 'P' : '';
+          if(lbl) s+='<text class="tn-arc-l" x="'+r1(mx)+'" y="'+r1(peak+1)+'" text-anchor="middle" style="fill:'+DIMC+';font-size:7.5px;font-weight:700" font-family="sans-serif">'+lbl+'</text>';
+        }
+        if(tech.tieIn && !prevFlowTieOut(fi, n.s)){
+          const x0=x1-14;
+          s+='<path class="tn-arc" d="M '+r1(x0)+' '+r1(y-8.5)+' Q '+r1((x0+x1)/2)+' '+r1(y-15)+' '+r1(x1)+' '+r1(y-8.5)+'" stroke="'+STEMC+'" stroke-width="1" fill="none"/>';
+        }
+        if(tech.bend){
+          const topY=Y0-11;
+          const amt=tech.bend==='1/2'? '½' : tech.bend==='1'? 'full' : String(tech.bend);
+          s+='<path class="tn-bend" d="M '+r1(x1+1.5)+' '+r1(y-5)+' Q '+r1(x1+2)+' '+r1(topY+7)+' '+r1(x1+8)+' '+r1(topY)+'" stroke="'+GOLDC+'" stroke-width="1.1" fill="none"/>';
+          s+='<path d="M '+r1(x1+8)+' '+r1(topY)+' l -4.6 0.6 M '+r1(x1+8)+' '+r1(topY)+' l -1.2 4.4" stroke="'+GOLDC+'" stroke-width="1.1" fill="none"/>';
+          s+='<text class="tn-bend-l" x="'+r1(x1+10.5)+'" y="'+r1(topY+3)+'" style="fill:'+GOLDC+';font-size:8px;font-weight:700" font-family="sans-serif">'+esc(amt)+'</text>';
+        }
+        if(tech.slide){
+          const tgt=nextFlowNote(fi, n.s);
+          const hw1=pos.len*3.35+2.2;
+          let x2, hw2=0;
+          if(tgt){ const tp=flowNotePos(tgt.fn, tgt.n); x2=tp.x; hw2=tp.len*3.35+2.2; }
+          else x2=x1+18;
+          const dyv=tech.slide==='up'? -2.6 : 2.6;
+          s+='<line class="tn-slide" x1="'+r1(x1+hw1+0.8)+'" y1="'+r1(y-dyv)+'" x2="'+r1(x2-hw2-0.8)+'" y2="'+r1(y+dyv)+'" stroke="'+INK+'" stroke-width="1"/>';
+        }
+        if(tech.vib){
+          const x0=x1-2, xEnd=bx(colBp(fn.fs, fn.col + Math.max(1, atk.d|0 || 1)));
+          let dp='M '+r1(x0)+' '+r1(Y0-13);
+          const steps=Math.max(1, Math.round((xEnd-x0)/4.4));
+          for(let q=0;q<steps;q++) dp+=' q 2.2 -2.6 4.4 0';
+          s+='<path class="tn-vib" d="'+dp+'" stroke="'+STEMC+'" stroke-width="1" fill="none"/>';
+        }
+      });
+    });
+    /* the under-staff lanes: P.M. and let ring, each a
+       label with a dashed line over its run of attacks */
+    [['pm','P.M.',15],['lr','let ring',27]].forEach(cfg=>{
+      const flag=cfg[0];
+      if(!(flag in laneIdx)) return;
+      const ly=beamBase+10.5+laneIdx[flag]*11;
+      let run=null;
+      const flush=()=>{
+        if(!run) return;
+        const x0=run.a0.x-2;
+        const x1=bx(colBp(run.a1.fs, run.a1.col + Math.max(1, run.a1.atk.d|0 || 1)));
+        s+='<text class="tn-lane-l" x="'+r1(x0)+'" y="'+r1(ly+2.6)+'" style="fill:'+DIMC+';font-size:7.5px;font-weight:700" font-family="sans-serif">'+cfg[1]+'</text>';
+        s+='<line class="tn-lane" x1="'+r1(x0+cfg[2])+'" y1="'+r1(ly)+'" x2="'+r1(Math.max(x0+cfg[2]+4, x1))+'" y2="'+r1(ly)+'" stroke="'+DIMC+'" stroke-width="0.8" stroke-dasharray="3 2.4"/>';
+        run=null;
+      };
+      flowNote.forEach(fn=>{
+        const on=!fn.atk.rest && (fn.atk.notes||[]).some(n=> n.t && n.t[flag]);
+        if(on){ if(!run) run={ a0:fn, a1:fn }; else run.a1=fn; }
+        else flush();
+      });
+      flush();
+    });
+  }
   const svg='<svg width="'+totalW+'" height="'+H+'" viewBox="0 0 '+totalW+' '+H+'" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+s+'</svg>';
   return { svg: svg, width: totalW, attacks: attacks };
 }
@@ -8199,7 +8436,6 @@ function renderTabSync(){
   let h='<div class="tsroot">';
   h+='<div class="tshead"><button class="ppill pback" onclick="closeTabSync()">← 曲に戻る</button>'
     +'<div class="stitle-main"><span class="stitle">'+esc(song.title||'無題')+'</span>'+(song.artist? '<span class="sartist">'+esc(song.artist)+'</span>':'')+'</div>'
-    +'<span class="ctlpop-pills tsmodes"><button class="ppill'+(tsMode==='v'?' on':'')+'" onclick="tsSetMode(\'v\')">縦</button><button class="ppill'+(tsMode==='flow'?' on':'')+'" onclick="tsSetMode(\'flow\')">流れ</button></span>'
     +syncHeadBtnsHtml(song)+'</div>';
   h+='<div class="tsplayer">'+tsEmbedHtml(ts.video)
     +'<div class="tsyterr off" id="tsYtErr"><p>この動画はアプリ内で再生できませんでした</p>'
@@ -8470,7 +8706,10 @@ function tsOvMark(bi, si){
 /* v3.176: switch the sync player's view mode. The
    choice is remembered; switching mid-play hands the
    new player the old one's place (see tsInitPlayer),
-   so trying the flow costs no re-seek. */
+   so trying the flow costs no re-seek.
+   v3.191: the head toggle that called this is gone and
+   the mode is fixed to flow (see tsMode) — nothing in
+   the UI reaches this function any more. */
 function tsSetMode(m){
   const nm=(m==='flow')? 'flow' : 'v';
   if(nm===tsMode) return;
