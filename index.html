@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.164">
+<meta name="app-version" content="3.165">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -446,6 +446,10 @@ select.textin{ appearance:none; }
    loud thing on the page. */
 .histrow{ display:flex; align-items:center; gap:8px; padding:5px 2px; border-top:1px solid var(--line); cursor:pointer; font-size:.86em; }
 .histdef{ padding:2px 2px 8px; }
+/* v3.165: the result sits directly under the search box;
+   while it is empty it leaves no gap at all. */
+#dictResult{ margin-top:10px; }
+#dictResult:empty{ display:none; }
 /* v3.150: the reading beside a kanji headword — 言葉（よみ） */
 .dictreading{ color:var(--sub); font-size:.8em; font-weight:400; }
 .savedmark{ color:var(--green); font-size:.75em; margin-left:6px; }
@@ -1768,7 +1772,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.164';
+const APP_VERSION='3.165';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -3212,6 +3216,28 @@ function openAlbumAM(artist, title){
   amPrefetchAlbum(artist, title);
   const v=amAlbumCache[String(artist||'')+'|'+String(title||'')];
   amGo(typeof v==='string'? v : amSearchUrl((artist+' '+title).trim()));
+}
+/* v3.165: a feed jacket tap opens the album in Apple Music
+   ONLY when the pre-resolution landed on the album itself —
+   an exact match. resolveAlbumAmUrl's search-URL fallback
+   does not count (it is not the album), and a resolution
+   still in flight does not either: in both cases the tap is
+   left alone and rises to the card, whose own tap opens the
+   detail as before. */
+function amIsAlbumUrl(u){ return typeof u==='string' && u.indexOf('/album/')>=0 && u.indexOf('/search')<0; }
+function feedCoverTap(e, artist, title){
+  const v=amAlbumCache[String(artist||'')+'|'+String(title||'')];
+  if(typeof v==='string' && amIsAlbumUrl(v)){
+    if(e && e.stopPropagation) e.stopPropagation();
+    amGo(v);
+  }
+}
+function feedCoverImg(it, cls, big, style){
+  const album=it.album||it.title||'';
+  const can=!!(it.artist && album);
+  if(can) amPrefetchAlbum(it.artist, album);
+  const tap=can? ' onclick="feedCoverTap(event,\''+escJs(it.artist||'')+'\',\''+escJs(album)+'\')"' : '';
+  return '<img class="'+cls+'"'+(style? ' style="'+style+'"' : '')+' src="'+escA(it.img)+'" alt=""'+(big? '' : ' loading="lazy"')+tap+' onerror="this.style.display=\'none\'">';
 }
 /* v3.132: the same resolution pattern for TRACKS (the album
    detail's 収録曲 rows): the iTunes Search API's trackViewUrl
@@ -4735,7 +4761,7 @@ function feedDetailHtml(it){
   const gvbUrl=links.gorillavsbear || '';
   let h='';
   if(it.kind==='album'){
-    if(it.img) h+='<img class="feedbigimg" src="'+escA(it.img)+'" alt="" onerror="this.style.display=\'none\'">';
+    if(it.img) h+=feedCoverImg(it, 'feedbigimg', true);
     if(feedIsBothHigh(it)) h+='<div style="margin:12px 0 2px"><span class="bothbadge">両方高評価</span></div>';
     h+='<div style="font-weight:800;font-size:1.3em;line-height:1.35;margin-top:10px">'+esc(it.album||it.title||'')+'</div>';
     if(it.artist) h+='<div class="aartist" style="font-size:1.05em;margin-top:3px">'+esc(it.artist)+'</div>';
@@ -4759,7 +4785,7 @@ function feedDetailHtml(it){
     if(it.title_ja) h+='<div style="font-size:.95em;margin-top:4px;color:#d9d0bf">'+esc(it.title_ja)+'</div>';
     const meta=[it.artist, it.album, it.date].filter(Boolean).map(x=>esc(x)).join(' ・ ');
     if(meta) h+='<div class="ameta" style="margin-top:5px">'+meta+'</div>';
-    if(it.img) h+='<img class="feedbigimg wide" style="margin-top:12px" src="'+escA(it.img)+'" alt="" onerror="this.style.display=\'none\'">';
+    if(it.img) h+=feedCoverImg(it, 'feedbigimg wide', true, 'margin-top:12px');
   }
   if(it.summary_ja) h+='<div class="areason" style="margin-top:14px">'+esc(it.summary_ja)+'</div>';
   if(it.summary && it.summary!==it.summary_ja) h+='<div class="feedsumen">'+esc(it.summary)+'</div>';
@@ -4817,7 +4843,7 @@ function closeFeedPage(){
 function feedAlbumHtml(it, idx){
   let h='<div class="card feedcard" onclick="feedTap(event,'+idx+')">';
   h+='<div style="display:flex;gap:12px;align-items:flex-start">';
-  if(it.img) h+='<img class="feedimg" src="'+escA(it.img)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">';
+  if(it.img) h+=feedCoverImg(it, 'feedimg', false);
   h+='<div style="flex:1;min-width:0">';
   if(feedIsBothHigh(it)) h+='<div style="margin-bottom:5px"><span class="bothbadge">両方高評価</span></div>';
   h+='<div class="atitle">'+esc(it.album||it.title||'')+'</div>';
@@ -4851,7 +4877,7 @@ const FEED_KIND_LBL={news:'ニュース', feature:'特集', best:'ベスト'};
 function feedArticleHtml(it, idx){
   let h='<div class="card feedcard" onclick="feedTap(event,'+idx+')">';
   h+='<div style="display:flex;gap:12px;align-items:flex-start">';
-  if(it.img) h+='<img class="feedimg sm" src="'+escA(it.img)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">';
+  if(it.img) h+=feedCoverImg(it, 'feedimg sm', false);
   h+='<div style="flex:1;min-width:0">';
   h+='<div class="feedchips"><span class="fchip src">'+feedSrcIcon('pf')+'Pitchfork</span><span class="fchip">'+esc(FEED_KIND_LBL[it.kind]||it.kind||'')+'</span></div>';
   h+='<div class="atitle" style="font-size:14px">'+esc(it.title||'')+'</div>';
@@ -5000,6 +5026,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.165','2026-12-02','辞書の検索履歴をボタンにまとめた：履歴は見出しの横のボタンを押した時だけ開くようにして、普段は場所を取らないようにした。調べた言葉の意味は、検索欄のすぐ下に出る\\n作詞で何も書いていない下書きが残らないようにした：新しい下書きを空のまま閉じても、一覧に「無題」が増えないようにした\\n通知を全部開いても固まらないようにした：通知が多い時も一覧を少しずつ出すようにして、全開封もその場で済むようにした\\nおすすめのジャケットからApple Musicへ飛べるようにした：フィードのジャケットを押すと、そのアルバムのApple Musicページが開く（そのアルバムが見つかった時だけ）'],
  ['3.164','2026-12-02','辞書がひらがなでも引けるようにした：ひらがなで入れた言葉も、カタカナの見出しで引いて意味と写真を出す。検索履歴も正式な表記に寄せて、ひらがなとカタカナで二重に残らないようにした\\n辞書の検索履歴を小さくした：履歴の文字と行の余白を詰めて、調べた意味が画面に収まりやすくした'],
  ['3.163','2026-12-02','曲リストのアルバム棚の頭を詰めて固定した：戻るボタンとアーティスト名を1行にまとめ、大きさ切替の大きなパネルを細い1行にした。アルバムをスクロールしても頭が上に残る。図鑑のアーティストページのアルバム・写真の棚も、同じ細い形に揃えた\\n辞書に日本語の定義と写真が載るようにした：ウィクショナリーに無い言葉は、まず Wikipedia の日本語の説明を定義として出すようにした（英語の訳語だけが載る問題の修正）。見えるものには、その言葉の写真も一緒に載る'],
  ['3.162','2026-12-02','辞書で引ける言葉を増やし、意味がすぐ読めるようにした：ウィクショナリーに載っていない言葉は、英語版ウィクショナリーと Wikipedia も当たって意味を出すようにした。引けた時も語源や発音などの付帯情報は省き、意味を中心に表示する\\n曲リストの大きさ切替をリクエストボタンの隣に寄せた：「＋曲をリクエスト」と大きさ切替が2段を占めていたのを、1行にまとめた\\n各画面の見出しと操作ボタンを上に固定した：スクロールしても、見出しとタブと操作ボタンがタイトル行の下に残り続ける。固定される分、余白は詰めてコンパクトにした\\nおすすめの情報源を媒体ごとのアイコンに分けた：Pitchfork／RYM／Gorilla vs. Bear をそれぞれのアイコンで選んで、その媒体の記事だけに絞り込める'],
@@ -5378,6 +5405,32 @@ function hvRowHtml(x){
     +'<button class="hvchev'+(open?' open':'')+'" id="hvchev-'+key+'" onclick="bellHistToggle(\''+x[0]+'\')" aria-label="変更内容を開く">›</button></div>'
     +'<div class="hvbody" id="hvbody-'+key+'" style="display:'+(open?'block':'none')+'">'+hvBodyHtml(x[2])+'</div></div>';
 }
+/* v3.165: the 通知 list renders in stages — the first
+   BELL_NT_PAGE cards come with the page, the rest are
+   appended as the scroller nears the bottom (the same
+   staged idea as the encyclopedia's works). 300 image
+   cards in a single innerHTML was half of the freeze on
+   this page. bellNtList is the page's current sorted list
+   and bellNtShown how much of it is on screen; a full
+   rebuild restarts the staging from the top. */
+const BELL_NT_PAGE=40;
+let bellNtList=[], bellNtShown=0;
+function bellNtCardsHtml(list){
+  bellNtList=list;
+  bellNtShown=Math.min(BELL_NT_PAGE, list.length);
+  return list.slice(0, bellNtShown).map(ntCardHtml).join('');
+}
+function bellNtMore(){
+  if(bellTab!=='nt' || bellNtShown>=bellNtList.length) return;
+  const body=$('bellBody'); if(!body) return;
+  const next=bellNtList.slice(bellNtShown, bellNtShown+BELL_NT_PAGE);
+  bellNtShown+=next.length;
+  body.insertAdjacentHTML('beforeend', next.map(ntCardHtml).join(''));
+}
+function bellScrollMore(){
+  const sc=$('bellScroll'); if(!sc) return;
+  if(sc.scrollTop+sc.clientHeight>sc.scrollHeight-800) bellNtMore();
+}
 function renderBellPage(){
   const bp=$('bellpage'); if(!bp) return;
   const prevSc=$('bellScroll');
@@ -5399,11 +5452,11 @@ function renderBellPage(){
     +'<button class="ntpill'+(bellTab==='nt'?' on':'')+'" onclick="bellPillTap(\'nt\',event)">通知'+(done.length? '<span class="ntbdg">'+done.length+'</span>':'')+'</button>'
     +'<button class="ntpill'+(bellTab==='hist'?' on':'')+'" onclick="bellPillTap(\'hist\',event)">更新履歴'+(vUnread? '<span class="ntbdg" id="ntHistBdg">'+vUnread+'</span>':'')+'</button>'
     +'</div><div id="bellBody">';
-  if(bellTab==='nt') h+=allReq.length? allReq.map(ntCardHtml).join('') : '<div class="libempty">お知らせはまだありません。</div>';
+  if(bellTab==='nt') h+=allReq.length? bellNtCardsHtml(allReq) : '<div class="libempty">お知らせはまだありません。</div>';
   else h+=HISTORY.map(hvRowHtml).join('');
   h+='</div></div></div>';
   bp.innerHTML=h;
-  const sc=$('bellScroll'); if(sc && st) sc.scrollTop=st;
+  const sc=$('bellScroll'); if(sc){ if(st) sc.scrollTop=st; sc.onscroll=bellScrollMore; }
 }
 function layoutBellPage(){
   const sc=$('bellScroll'); if(!sc) return;
@@ -5522,7 +5575,15 @@ function markAllRequestsRead(){
   let ch=false;
   reqDoneList().forEach(r=>{ if(!s.has(r.id)){ s.add(r.id); ch=true; } });
   if(ch) storeSet(LS_BELL_REQACK, JSON.stringify([...s]));
-  renderBellPage();
+  /* v3.165: patch the visible cards in place (the history
+     side's way) instead of rebuilding the page — the full
+     renderBellPage() re-render of 300 image cards is what
+     froze the page on this double-tap. Cards the staged
+     list has not drawn yet compute their NEW badge from
+     the acked set when they appear, so nothing is lost by
+     leaving them undrawn. */
+  const badges=document.querySelectorAll('#bellBody .ntcard .newbdg');
+  for(let i=0;i<badges.length;i++){ const nb=badges[i]; if(nb.parentNode) nb.parentNode.removeChild(nb); }
   renderBell();
 }
 function markAllHistoryRead(){
@@ -7173,6 +7234,9 @@ function playSetTab(t){
   if(t===playTab) return;
   compStop();
   flowStop();
+  /* v3.165: leaving the lyrics tab is leaving the editor —
+     a new draft that is still empty goes away with it. */
+  if(playTab==='lyrics' && typeof lyricDiscardNewEmpty==='function' && lyricDiscardNewEmpty()) lyricEditId=null;
   playTab=t;
   renderPlay();
   viewScrollTo(0);
@@ -7181,6 +7245,10 @@ function playSetTab(t){
    the songs collection's tombstone shape. Edits save on input —
    no save button, so a tab switch mid-writing loses nothing. */
 let lyricEditId=null;
+/* v3.165: true while the open draft is one created by
+   newLyricDraft in this session — an existing draft never
+   carries it, however often it is opened. */
+let lyricDraftIsNew=false;
 function lyricDrafts(){
   return Object.keys(data.lyrics||{}).map(id=>Object.assign({id:id}, data.lyrics[id])).filter(d=>d && !d.del).sort((a,b)=>(+b.u||0)-(+a.u||0));
 }
@@ -7237,10 +7305,30 @@ function newLyricDraft(){
   data.lyrics[id]={title:'', body:'', u:Date.now(), del:false};
   saveLocal();
   lyricEditId=id;
+  lyricDraftIsNew=true;
   renderPlay();
 }
-function openLyricDraft(id){ lyricEditId=id; renderPlay(); viewScrollTo(0); }
-function closeLyricDraft(){ lyricEditId=null; renderPlay(); }
+function openLyricDraft(id){ lyricEditId=id; lyricDraftIsNew=false; renderPlay(); viewScrollTo(0); }
+/* v3.165: a brand-new draft that is still empty (title and
+   body both blank) when the editor is left was never really
+   a draft — tombstone it and clear its backup, so the list
+   gains no 無題 and nothing resurrects it. The tombstone
+   (not a hard delete) is what keeps a copy already synced
+   to Drive from merging back in. A draft that already
+   existed is untouched: it survives being emptied until
+   the delete button says otherwise. */
+function lyricDiscardNewEmpty(){
+  if(!lyricDraftIsNew || !lyricEditId) return false;
+  lyricDraftIsNew=false;
+  const d=(data.lyrics||{})[lyricEditId];
+  if(!d || d.del) return false;
+  if(String(d.title||'').trim() || String(d.body||'').trim()) return false;
+  data.lyrics[lyricEditId]=Object.assign({}, d, {u:Date.now(), del:true});
+  saveLocal();
+  lyricBakClear(lyricEditId);
+  return true;
+}
+function closeLyricDraft(){ lyricDiscardNewEmpty(); lyricEditId=null; renderPlay(); }
 function lyricDraftInput(field, v){
   const d=(data.lyrics||{})[lyricEditId]; if(!d || d.del) return;
   d[field]=v; d.u=Date.now();
@@ -7254,6 +7342,7 @@ function deleteLyricDraft(){
   saveLocal();
   lyricBakClear(lyricEditId);
   lyricEditId=null;
+  lyricDraftIsNew=false;
   renderPlay();
 }
 /* v3.141: the open draft's backup — a second, independent
@@ -7552,7 +7641,7 @@ function dictHistCanonicalize(from, to, reading){
 function dictHistClear(){
   if(!confirm('検索履歴をすべて消しますか？')) return;
   try{ storeDel(LS_DICT_HIST); }catch(e){}
-  dictState.histOpen=null; dictState.histDef=''; dictState.histSeq=(dictState.histSeq||0)+1;
+  dictState.histOpen=null; dictState.histDef=''; dictState.histSeq=(dictState.histSeq||0)+1; dictState.histPanel=false;
   dictRefreshHist();
 }
 /* v3.146: the history list is words only — one thin row per
@@ -7567,10 +7656,17 @@ function dictHistClear(){
 function dictHistHtml(){
   const h=dictHistGet();
   if(!h.length) return '';
+  /* v3.165: the list lives behind its button — the header
+     row keeps the 検索履歴 label and carries the open/close
+     button where 履歴を消す used to sit, and the rows (with
+     the clear button inside the opened list) render only
+     while the panel is open (dictState.histPanel). */
+  const panel=!!dictState.histPanel;
   let out='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">'
     +'<div style="color:var(--sub);font-size:.78em;font-weight:700">検索履歴</div>'
-    +'<button class="btn small" style="flex:none;font-size:.78em;padding:2px 9px" onclick="dictHistClear()">履歴を消す</button></div>'
-    +'<div style="margin-top:3px">';
+    +'<button class="btn small" style="flex:none;font-size:.78em;padding:2px 9px" onclick="dictHistPanelToggle()">'+(panel? '閉じる' : '開く')+'</button></div>';
+  if(!panel) return out;
+  out+='<div style="margin-top:3px">';
   h.forEach(e=>{
     const w=e.w;
     const open=(dictState.histOpen===w);
@@ -7578,10 +7674,16 @@ function dictHistHtml(){
       +'<span class="hvchev'+(open?' open':'')+'" aria-hidden="true">›</span></div>';
     if(open) out+='<div class="histdef">'+(dictState.histDef||'')+'</div>';
   });
-  return out+'</div>';
+  out+='</div>'
+    +'<div style="display:flex;justify-content:flex-end;margin-top:6px"><button class="btn small" style="flex:none;font-size:.78em;padding:2px 9px" onclick="dictHistClear()">履歴を消す</button></div>';
+  return out;
 }
 function dictRefreshHist(){
   const el=$('dictHistWrap'); if(el) el.innerHTML=dictHistHtml();
+}
+function dictHistPanelToggle(){
+  dictState.histPanel=!dictState.histPanel;
+  dictRefreshHist();
 }
 /* The definition body inside a cached result card (the card
    html dictSearch stores): the .dictbody inner html, or ''
@@ -7955,8 +8057,8 @@ function dictTabHtml(){
   return '<div class="playform"><label>言葉</label>'
     +'<div style="display:flex;gap:8px;align-items:stretch"><input class="textin" id="dict-word" style="flex:1;min-width:0" value="'+escA(dictState.word||'')+'" placeholder="調べたい言葉" oninput="dictInput(this.value)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();dictSearch();}">'
     +'<button class="btn primary" style="flex:none" onclick="dictSearch()">検索</button></div></div>'
-    +'<div id="dictHistWrap" style="margin-top:10px">'+dictHistHtml()+'</div>'
     +'<div id="dictResult">'+(dictState.html||'')+'</div>'
+    +'<div id="dictHistWrap" style="margin-top:10px">'+dictHistHtml()+'</div>'
     +'<div id="dictSaveWrap">'+dictSaveHtml()+'</div>'
     +'<div id="dictFoldersWrap" style="margin-top:16px">'+dictFoldersHtml()+'</div>';
 }
