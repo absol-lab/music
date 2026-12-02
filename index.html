@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.175">
+<meta name="app-version" content="3.176">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -522,6 +522,25 @@ select.textin{ appearance:none; }
 .tsblock-title:first-child{ margin-top:2px; }
 .tsys{ cursor:pointer; }
 .tabhl{ transition:fill-opacity .18s var(--ease); }
+/* v3.176: the sync player's experimental FLOW mode. The
+   tab song is drawn as one long horizontal staff inside
+   a clipped viewport; the strip itself is translated
+   (never scrolled) so the sounding note rides a fixed
+   playhead line. Under it, the overview: the whole tab
+   song again in the ordinary stacked engraving, small —
+   a real tab score in miniature, tappable to jump. The
+   vertical mode's DOM carries neither piece. */
+.tsmodes{ margin-left:auto; }
+.tsflow{ position:relative; height:136px; flex:none; overflow:hidden; background:#1a1611; border:1px solid #453b2f; border-radius:8px; margin-bottom:10px; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+.tsflow-in{ position:absolute; top:0; left:0; height:100%; padding-top:6px; box-sizing:border-box; will-change:transform; transition:transform .24s linear; }
+.tsflow-in svg{ display:block; }
+.tsflow-line{ position:absolute; top:0; bottom:0; width:2px; margin-left:-1px; background:var(--acc); opacity:.85; pointer-events:none; }
+.tsov{ position:relative; flex:1; min-height:0; overflow-y:auto; border-radius:14px; touch-action:pan-y; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+.tsov-cap{ font-size:.8em; font-weight:700; color:#d8a24a; letter-spacing:.05em; margin:2px 0 6px; }
+.tsov .tsys{ width:64%; }
+.tsov .tsblock-title{ font-size:.75em; margin:10px 0 4px; }
+.tsov .tabbox{ margin-bottom:5px; }
+.tsov .tsys.tsov-cur .tabbox{ border-color:var(--acc); box-shadow:0 0 0 1px var(--acc); }
 .bar-row{ display:flex; flex-wrap:wrap; align-items:flex-start; padding-bottom:8px; margin-bottom:20px; border-bottom:1px solid rgba(236,229,216,.07); }
 .bar-cell{ display:flex; flex-direction:column; align-items:center; width:var(--cell); padding:1px 2px 3px; border-left:1px solid #453b2f; }
 .barpart:first-child .bar-cell:first-child{ border-left:none; }
@@ -1862,7 +1881,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.175';
+const APP_VERSION='3.176';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5244,6 +5263,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.176','2026-12-02','同期プレイヤーに「流れ」表示を試せるようにした：タブ譜が1本の譜面になって右から左へ流れ、今鳴っている音が再生線に合う。縦表示との切り替えはプレイヤーの中\n流れ表示の下に小さい全体のタブ譜を置いた：押すと動画も譜面もその場所へ移る'],
  ['3.175','2026-12-02','同期プレイヤーで弾いている譜面が真ん中に来るようにした：再生に合わせて、今弾いている段が画面の真ん中に来続ける\nタブ譜のある曲ではコード進行をタブの上に書くようにした：小節ごとのコード表は出さず、セクションの進行を1行でタブ譜の真上に書く。歌詞の行は歌詞だけにした'],
  ['3.174','2026-12-02','タブ譜のある曲では譜面のコード図を消した：押さえ方はタブで分かるので、譜面は歌詞とコード名だけにした\n設定のスクロール切替を横並びにした：デフォルトとBPMが1行に並ぶ\n動画と同期のボタンを曲名の下に置いた：タブ譜のデータがある曲では、譜面の上に独立したボタンが出る\n同期プレイヤーの広告対策を図鑑と同じにした：埋め込みを標準ドメインにして、Premiumのログインが効くようにした'],
  ['3.173','2026-12-02','動画と同期してタブ譜が進むプレイヤーを付けた：タブ譜のデータがある曲では、YouTubeの動画をアプリの中で再生しながら、今鳴っている音が譜面の上で光り、譜面も自動で送られる。譜面を押すと、動画もその場所へ移る'],
@@ -7084,7 +7104,10 @@ function tabSystemSVG(lines, startBar, opts){
      segments and attack columns (opts.ev), so its clock
      math runs on the engraver's own parse, never a
      second reading of the text. */
-  if(opts && opts.ev){ out.segs=segs.map(sg=>({ st:sg.st, en:sg.en })); out.evCols=evCols.slice(); }
+  /* v3.176: the flow builder takes the token lists and
+     the timed events too (opts.ev), so its one long
+     staff is drawn from this same parse. */
+  if(opts && opts.ev){ out.segs=segs.map(sg=>({ st:sg.st, en:sg.en })); out.evCols=evCols.slice(); out.W=W; out.notes=toks; out.evs=events.map(ev=>({ col:ev.col, dur:ev.dur, segSt:ev.seg.st, segEn:ev.seg.en })); }
   return out;
 }
 function tabBlockHtml(b, startBar){
@@ -7137,7 +7160,8 @@ function songTabSong(song){
    and each system's start bar position (tap-to-seek). */
 function tabSyncRender(ts){
   let h='';
-  const anchors=[], events=[], sysStarts={};
+  const anchors=[], events=[], sysStarts={}, flowSys={};
+  let endBarPos=0;
   ts.blocks.forEach((b, bi)=>{
     anchors.push({ barPos: b.bar-1, t: b.t });
     if(b.title) h+='<div class="tsblock-title">'+esc(b.title)+'</div>';
@@ -7146,6 +7170,10 @@ function tabSyncRender(ts){
       const sysBarStart=bar;
       sysStarts[bi+':'+si]=sysBarStart-1;
       const r=tabSystemSVG(sys, bar, {hl:true, ev:true});
+      /* v3.176: the flow builder re-reads this system's
+         parse (tokens, timed events, segments) out of
+         the model, so its staff is the same reading. */
+      flowSys[bi+':'+si]={ notes:r.notes||null, evs:r.evs||null, segs:r.segs||[], sysBarStart:sysBarStart };
       h+='<div class="tsys" id="tsys-'+bi+'-'+si+'" onclick="tabSyncTapSystem('+bi+','+si+')">'+r.svg+'</div>';
       (r.evCols||[]).forEach(col=>{
         const segs=r.segs||[];
@@ -7158,10 +7186,11 @@ function tabSyncRender(ts){
         }
       });
       bar=r.next;
+      if(bar-1>endBarPos) endBarPos=bar-1;
     });
   });
   events.sort((a,b)=> a.barPos-b.barPos);
-  return { html: h, model: { anchors: anchors, events: events, sysStarts: sysStarts } };
+  return { html: h, model: { anchors: anchors, events: events, sysStarts: sysStarts, flowSys: flowSys, endBarPos: endBarPos } };
 }
 /* seconds per bar past the last anchor, read off the
    nearest measured span (a flat fallback for a song
@@ -7212,7 +7241,205 @@ function tabSyncLocate(model, now){
   }
   return idx;
 }
+/* v3.176: FLOW mode — an experiment, his call, taken on
+   the premise it can be dropped whole: the tab song as
+   ONE horizontal staff that flows right to left under a
+   fixed playhead, next to the vertical stream (kept
+   exactly as it was, centre lock and all). The mode is
+   a view-local choice, remembered in its own storage
+   key like the scroll mode's; the data is untouched.
+   Every x in the flow staff is a time before it is a
+   position: x = the attack's video second x TS_FLOW_PPS,
+   the second itself read off the same anchors and bar
+   positions the vertical clock runs on, so the drawing
+   and the clock can never drift apart. The notes,
+   stems and beams are the engraver's own parse, handed
+   over through the sync model (flowSys) — never a
+   second reading of the text. */
+const LS_TS_MODE='music.tabsync.mode.v1';
+const TS_FLOW_PPS=108;
+const TS_FLOW_PH_FRAC=0.27;
+let tsMode=(storeGet(LS_TS_MODE)==='flow')? 'flow' : 'v';
+/* The playhead sits this far into the flow viewport —
+   a fixed share of its width, left of centre. */
+function tsFlowPlayheadX(viewW){
+  return Math.round(Math.max(0, +viewW||0)*TS_FLOW_PH_FRAC);
+}
+/* The strip's translateX at a video time: the point of
+   the strip whose time it is lands exactly on the
+   playhead. Clamped at the tail, so the strip's end
+   stops at the playhead instead of flowing off into
+   blank. Pure, so the tests can pin the arithmetic. */
+function tsFlowTranslateX(now, playheadX, totalW){
+  const x=playheadX - Math.max(0, +now||0)*TS_FLOW_PPS;
+  return Math.max(playheadX - Math.max(0, +totalW||0), x);
+}
+function tabFlowSVG(ts, model){
+  const BG='#1a1611', INK='#ece5d8', LINEC='#77694f', BARC='#9a8560', GOLDC='#d8a24a', DIMC='#a68d5f', STEMC='#cdbfa5';
+  const r1=v=> Math.round(v*10)/10;
+  const TIT=12, BARN=25, Y0=32, DY=14, NUMFS=11.5, PHALF=5.2;
+  const yStr=si=> Y0+si*DY;
+  const yBot=yStr(5), beamBase=yBot+15.5;
+  const H=Math.ceil(beamBase+4.5);
+  const attacks={};
+  if(!ts || !model || !model.flowSys) return { svg:'', width:0, attacks:attacks };
+  const bx=bp=> tabSyncTimeAtBarPos(model, bp)*TS_FLOW_PPS;
+  const totalW=Math.ceil(tabSyncTimeAtBarPos(model, model.endBarPos||0)*TS_FLOW_PPS)+30;
+  /* a column's bar position, read exactly as the sync
+     model reads an attack: its segment, and how far
+     across that bar the column starts. A column outside
+     every segment (a trailing stub) clamps to the
+     nearest segment's reading, so no token vanishes. */
+  function colBp(fs, col){
+    const segs=fs.segs||[];
+    if(!segs.length) return fs.sysBarStart-1;
+    for(let k=0; k<segs.length; k++){
+      if(col>segs[k].st && col<segs[k].en){
+        return (fs.sysBarStart-1)+k + (col-segs[k].st-1)/Math.max(1, segs[k].en-segs[k].st-1);
+      }
+    }
+    if(col<=segs[0].st) return fs.sysBarStart-1;
+    const lk=segs.length-1;
+    return (fs.sysBarStart-1)+lk + (col-segs[lk].st-1)/Math.max(1, segs[lk].en-segs[lk].st-1);
+  }
+  /* pass 1: every token's centre x. All tokens of one
+     attack column share the attack's x — a chord stack
+     stands on one centre — and that x is the model's
+     own event position, so the note's centre is on the
+     playhead at the second it sounds. */
+  const placed=[];
+  ts.blocks.forEach((b, bi)=>{
+    b.systems.forEach((sys, si)=>{
+      const fs=model.flowSys[bi+':'+si];
+      if(!fs || !fs.notes) return;
+      fs.notes.forEach((row, sIdx)=>{
+        (row||[]).forEach(t=>{
+          const x=bx(colBp(fs, t.col));
+          placed.push({ s:sIdx, kind:t.kind, text:t.text, sym:t.sym, x:x });
+          if(t.kind==='sym') return;
+          const key=bi+':'+si+':'+t.col;
+          if(!attacks[key]) attacks[key]={ x:x, kind:t.kind, len:(t.kind==='num'? t.text.length : 1), topSi:sIdx };
+          if(t.kind==='num' && !attacks[key].num) attacks[key].num={ len:t.text.length, sym:t.sym, si:sIdx };
+        });
+      });
+    });
+  });
+  let s='';
+  /* highlight washes, one per model event, behind all */
+  (model.events||[]).forEach(ev=>{
+    const att=attacks[ev.bi+':'+ev.si+':'+ev.col];
+    if(!att) return;
+    const hw=(att.kind==='num')? att.len*6.7+7 : 12;
+    s+='<rect class="tabhl" data-evkey="'+ev.bi+':'+ev.si+':'+ev.col+'" x="'+r1(att.x-hw/2)+'" y="'+r1(Y0-6.5)+'" width="'+r1(hw)+'" height="'+r1(beamBase+1.5-(Y0-6.5))+'" fill="#d8a24a" fill-opacity="0"/>';
+  });
+  /* the six lines, unbroken the length of the song */
+  for(let i=0;i<6;i++) s+='<line x1="0" y1="'+yStr(i)+'" x2="'+totalW+'" y2="'+yStr(i)+'" stroke="'+LINEC+'" stroke-width="0.8"/>';
+  /* section titles on the top row at their block's
+     first bar; bar lines and numbers along the staff */
+  ts.blocks.forEach((b, bi)=>{
+    if(b.title) s+='<text x="'+r1(bx(b.bar-1))+'" y="'+TIT+'" style="fill:'+GOLDC+';font-size:9.5px;font-weight:700" font-family="sans-serif">'+esc(b.title)+'</text>';
+    b.systems.forEach((sys, si)=>{
+      const fs=model.flowSys[bi+':'+si];
+      if(!fs) return;
+      (fs.segs||[]).forEach((sg, k)=>{
+        const x=bx((fs.sysBarStart-1)+k);
+        s+='<line x1="'+r1(x)+'" y1="'+yStr(0)+'" x2="'+r1(x)+'" y2="'+yBot+'" stroke="'+BARC+'" stroke-width="1"/>';
+        s+='<text x="'+r1(x+1.5)+'" y="'+BARN+'" style="fill:'+DIMC+';font-size:7.5px" font-family="sans-serif">'+(fs.sysBarStart+k)+'</text>';
+      });
+    });
+  });
+  const endX=bx(model.endBarPos||0);
+  s+='<line x1="'+r1(endX)+'" y1="'+yStr(0)+'" x2="'+r1(endX)+'" y2="'+yBot+'" stroke="'+BARC+'" stroke-width="1"/>';
+  s+='<line x1="'+r1(endX+3)+'" y1="'+yStr(0)+'" x2="'+r1(endX+3)+'" y2="'+yBot+'" stroke="'+BARC+'" stroke-width="2.2"/>';
+  /* the TAB label rides the head of the strip */
+  const labelMid=(Y0+yBot)/2;
+  ['T','A','B'].forEach((ch,i)=>{ s+='<text x="10" y="'+r1(labelMid+(i-1)*DY+3.2)+'" text-anchor="middle" style="fill:'+GOLDC+';font-size:9px;font-weight:700" font-family="sans-serif">'+ch+'</text>'; });
+  /* stems and beams, system by system, on the
+     engraver's own beat groups */
+  ts.blocks.forEach((b, bi)=>{
+    b.systems.forEach((sys, si)=>{
+      const fs=model.flowSys[bi+':'+si];
+      if(!fs || !fs.evs) return;
+      const segSlotW={};
+      (fs.segs||[]).forEach((sg, k)=>{
+        segSlotW[sg.st]=(bx((fs.sysBarStart-1)+k+1)-bx((fs.sysBarStart-1)+k))/Math.max(1, sg.en-sg.st-1);
+      });
+      const evs=fs.evs.map(ev=>{
+        const att=attacks[bi+':'+si+':'+ev.col];
+        if(!att) return null;
+        return { col:ev.col, dur:ev.dur, segSt:ev.segSt, slotW:segSlotW[ev.segSt]||13,
+                 stemX: att.x + (att.kind==='num'? att.len*3.35+1.8 : 4.8), topSi: att.topSi };
+      }).filter(Boolean);
+      evs.forEach(ev=>{
+        s+='<line x1="'+r1(ev.stemX)+'" y1="'+yStr(ev.topSi)+'" x2="'+r1(ev.stemX)+'" y2="'+beamBase+'" stroke="'+STEMC+'" stroke-width="1.1"/>';
+      });
+      const groups={};
+      evs.forEach(ev=>{
+        const beat=Math.floor((ev.col-ev.segSt-1)/4);
+        const key=ev.segSt+':'+beat;
+        (groups[key]=groups[key]||[]).push(ev);
+      });
+      Object.keys(groups).forEach(key=>{
+        const g=groups[key];
+        let run=[];
+        const flush=()=>{
+          if(run.length>=2){
+            s+='<rect x="'+r1(run[0].stemX)+'" y="'+(beamBase-2.8)+'" width="'+r1(run[run.length-1].stemX-run[0].stemX)+'" height="2.8" fill="'+STEMC+'"/>';
+            run.forEach((ev,p)=>{
+              if(ev.dur!==1) return;
+              const nxEv=run[p+1], pvEv=run[p-1];
+              if(nxEv && nxEv.dur===1) s+='<rect x="'+r1(ev.stemX)+'" y="'+(beamBase-7.4)+'" width="'+r1(nxEv.stemX-ev.stemX)+'" height="2.2" fill="'+STEMC+'"/>';
+              else if(nxEv) s+='<rect x="'+r1(ev.stemX)+'" y="'+(beamBase-7.4)+'" width="'+r1(ev.slotW*0.55)+'" height="2.2" fill="'+STEMC+'"/>';
+              if(pvEv && pvEv.dur>1) s+='<rect x="'+r1(ev.stemX-ev.slotW*0.55)+'" y="'+(beamBase-7.4)+'" width="'+r1(ev.slotW*0.55)+'" height="2.2" fill="'+STEMC+'"/>';
+            });
+          } else if(run.length===1){
+            const ev=run[0];
+            s+='<path d="M '+r1(ev.stemX)+' '+beamBase+' q 1 -4.5 6 -6.5" stroke="'+STEMC+'" stroke-width="1.3" fill="none"/>';
+            if(ev.dur===1) s+='<path d="M '+r1(ev.stemX)+' '+(beamBase-4.5)+' q 1 -4.5 6 -6.5" stroke="'+STEMC+'" stroke-width="1.3" fill="none"/>';
+          }
+          run=[];
+        };
+        g.forEach(ev=>{ if(ev.dur<=3) run.push(ev); else { flush(); } });
+        flush();
+      });
+    });
+  });
+  /* the notes themselves: a ground-colour patch cuts
+     the line, the number sits on the line */
+  placed.forEach(p=>{
+    const y=yStr(p.s);
+    if(p.kind==='num'){
+      const len=p.text.length, wdt=len*6.7+4.5;
+      s+='<rect x="'+r1(p.x-wdt/2)+'" y="'+r1(y-PHALF)+'" width="'+r1(wdt)+'" height="'+r1(PHALF*2)+'" fill="'+BG+'"/>';
+      s+='<text x="'+r1(p.x)+'" y="'+(y+4)+'" text-anchor="middle" style="fill:'+INK+';font-size:'+NUMFS+'px;font-weight:700" font-family="sans-serif">'+p.text+'</text>';
+      if(p.sym) s+='<text x="'+r1(p.x+len*3.35+1.4)+'" y="'+(y+3)+'" style="fill:'+INK+';font-size:8.5px" font-family="sans-serif">'+esc(p.sym)+'</text>';
+    } else if(p.kind==='mute'){
+      s+='<rect x="'+r1(p.x-4.3)+'" y="'+r1(y-PHALF)+'" width="8.6" height="'+r1(PHALF*2)+'" fill="'+BG+'"/>';
+      s+='<text x="'+r1(p.x)+'" y="'+(y+3.8)+'" text-anchor="middle" style="fill:'+INK+';font-size:10.5px;font-weight:700" font-family="sans-serif">×</text>';
+    } else {
+      s+='<text x="'+r1(p.x)+'" y="'+(y+4)+'" text-anchor="middle" style="fill:'+INK+';font-size:11px" font-family="sans-serif">'+esc(p.text)+'</text>';
+    }
+  });
+  /* augmentation dots, beside each dotted attack's
+     topmost number */
+  ts.blocks.forEach((b, bi)=>{
+    b.systems.forEach((sys, si)=>{
+      const fs=model.flowSys[bi+':'+si];
+      if(!fs || !fs.evs) return;
+      fs.evs.forEach(ev=>{
+        if(ev.dur!==3 && ev.dur!==6 && ev.dur!==12) return;
+        const att=attacks[bi+':'+si+':'+ev.col];
+        if(!att || !att.num) return;
+        const dx=att.x + att.num.len*3.35 + (att.num.sym? att.num.sym.length*4.8+1.6 : 0) + 3.6;
+        s+='<circle cx="'+r1(dx)+'" cy="'+r1(yStr(att.num.si)-3.6)+'" r="1.15" fill="'+INK+'"/>';
+      });
+    });
+  });
+  const svg='<svg width="'+totalW+'" height="'+H+'" viewBox="0 0 '+totalW+' '+H+'" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+s+'</svg>';
+  return { svg: svg, width: totalW, attacks: attacks };
+}
 let tsPlayer=null, tsTickTimer=null, tsModel=null, tsVideoId='', tsCurEv=-1, tsCurEvEl=null, tsYtState=-1, tsLastNow=-1, tsYtApiPromise=null, tsCenterKey='';
+let tsFlowEvEl=null, tsOvKey='', tsFlowW=0, tsRestoreT=0, tsRestorePlay=false;
 function tsLoadYtApi(){
   if(window.YT && YT.Player) return Promise.resolve(true);
   if(tsYtApiPromise) return tsYtApiPromise;
@@ -7233,18 +7460,20 @@ function openTabSync(){
   const song=playSongById(playState.openId);
   if(!song || !songTabSong(song)) return;
   stopPlayFx();
+  tsRestoreT=0; tsRestorePlay=false;
   playState.mode='tabsync';
   renderPlay();
 }
 function closeTabSync(){
   tsStopSync();
+  tsRestoreT=0; tsRestorePlay=false;
   playState.mode='song';
   renderPlay();
 }
 function tsStopSync(){
   if(tsTickTimer){ clearInterval(tsTickTimer); tsTickTimer=null; }
   if(tsPlayer){ try{ tsPlayer.destroy(); }catch(e){} tsPlayer=null; }
-  tsCurEv=-1; tsCurEvEl=null; tsYtState=-1; tsLastNow=-1; tsCenterKey='';
+  tsCurEv=-1; tsCurEvEl=null; tsFlowEvEl=null; tsOvKey=''; tsFlowW=0; tsYtState=-1; tsLastNow=-1; tsCenterKey='';
 }
 function renderTabSync(){
   const el=$('v-play'); if(!el) return;
@@ -7257,14 +7486,23 @@ function renderTabSync(){
   tsModel=r.model; tsVideoId=ts.video;
   let h='<div class="tsroot">';
   h+='<div class="tshead"><button class="ppill pback" onclick="closeTabSync()">← 曲に戻る</button>'
-    +'<div class="stitle-main"><span class="stitle">'+esc(song.title||'無題')+'</span>'+(song.artist? '<span class="sartist">'+esc(song.artist)+'</span>':'')+'</div></div>';
+    +'<div class="stitle-main"><span class="stitle">'+esc(song.title||'無題')+'</span>'+(song.artist? '<span class="sartist">'+esc(song.artist)+'</span>':'')+'</div>'
+    +'<span class="ctlpop-pills tsmodes"><button class="ppill'+(tsMode==='v'?' on':'')+'" onclick="tsSetMode(\'v\')">縦</button><button class="ppill'+(tsMode==='flow'?' on':'')+'" onclick="tsSetMode(\'flow\')">流れ</button></span></div>';
   h+='<div class="tsplayer"><div id="tsPlayer"></div>'
     +'<div class="tsyterr off" id="tsYtErr"><p>この動画はアプリ内で再生できませんでした</p>'
     +'<span><a class="ppill" href="https://www.youtube.com/watch?v='+esc(ts.video)+'" target="_blank" rel="noopener">YouTubeで開く</a> '
     +'<button class="ppill" onclick="tsRetryPlayer()">再試行</button></span></div></div>';
-  h+='<div class="tsscroll" id="tsScroll">'+r.html+'</div>';
+  if(tsMode==='flow'){
+    const fl=tabFlowSVG(ts, r.model);
+    tsFlowW=fl.width;
+    h+='<div class="tsflow" id="tsFlow"><div class="tsflow-in" id="tsFlowIn">'+fl.svg+'</div><div class="tsflow-line" id="tsFlowLine"></div></div>';
+    h+='<div class="tsov" id="tsOv"><div class="tsov-cap">全体のタブ譜</div>'+r.html+'</div>';
+  } else {
+    h+='<div class="tsscroll" id="tsScroll">'+r.html+'</div>';
+  }
   h+='</div>';
   el.innerHTML=h;
+  if(tsMode==='flow') tsFlowFollow(0);
   tsInitPlayer(ts.video);
 }
 function tsRetryPlayer(){
@@ -7303,7 +7541,18 @@ function tsInitPlayer(videoId){
         videoId: videoId,
         playerVars: { playsinline: 1, rel: 0 },
         events: {
-          onReady: function(){ tsPatchYtIframe(); tsStartTick(); },
+          onReady: function(){
+            tsPatchYtIframe();
+            /* v3.176: a mode switch rebuilds the player;
+               the place (and the playing state) is handed
+               back, so trying the other view costs nothing. */
+            if(tsRestoreT>0 && tsPlayer){
+              const rt=tsRestoreT, rp=tsRestorePlay;
+              tsRestoreT=0; tsRestorePlay=false;
+              try{ tsPlayer.seekTo(rt, true); if(rp) tsPlayer.playVideo(); }catch(e){}
+            }
+            tsStartTick();
+          },
           onStateChange: function(e){ tsYtState=e.data; tsSyncTick(); },
           onError: function(){ tsShowYtErr(); }
         }
@@ -7318,12 +7567,17 @@ function tsStartTick(){
 }
 /* One sync step: read the player's clock, light the
    attack that is sounding, and (while playing, or right
-   after a seek) keep its system at the centre of the tab
-   area (v3.175). The step retires itself whenever the
-   view is gone, so no path out of the view can leak the
-   loop. */
+   after a seek) follow it — in vertical mode by keeping
+   its system at the centre of the tab area (v3.175), in
+   flow mode by gliding the strip so the sounding note
+   rides the playhead and marking its system in the
+   overview (v3.176). The step retires itself whenever
+   the view is gone, so no path out of the view can leak
+   the loop. */
 function tsSyncTick(){
-  if(playState.mode!=='tabsync' || !$('tsScroll')){ tsStopSync(); return; }
+  if(playState.mode!=='tabsync'){ tsStopSync(); return; }
+  const flow=(tsMode==='flow');
+  if(flow? !$('tsFlow') : !$('tsScroll')){ tsStopSync(); return; }
   if(!tsPlayer || typeof tsPlayer.getCurrentTime!=='function' || !tsModel) return;
   let now=0;
   try{ now=tsPlayer.getCurrentTime()||0; }catch(e){ return; }
@@ -7332,18 +7586,32 @@ function tsSyncTick(){
   const idx=tabSyncLocate(tsModel, now);
   if(idx!==tsCurEv || seeked){
     if(tsCurEvEl){ tsCurEvEl.setAttribute('fill-opacity','0'); tsCurEvEl=null; }
+    if(tsFlowEvEl){ tsFlowEvEl.setAttribute('fill-opacity','0'); tsFlowEvEl=null; }
     tsCurEv=idx;
     if(idx>=0){
       const ev0=tsModel.events[idx];
-      const sysEl0=$('tsys-'+ev0.bi+'-'+ev0.si);
-      if(sysEl0){
-        const rect=sysEl0.querySelector('.tabhl[data-col="'+ev0.col+'"]');
-        if(rect){ rect.setAttribute('fill-opacity','0.32'); tsCurEvEl=rect; }
+      if(flow){
+        const inner=$('tsFlowIn');
+        if(inner){
+          const rect=inner.querySelector('.tabhl[data-evkey="'+ev0.bi+':'+ev0.si+':'+ev0.col+'"]');
+          if(rect){ rect.setAttribute('fill-opacity','0.32'); tsFlowEvEl=rect; }
+        }
+        tsOvMark(ev0.bi, ev0.si);
+      } else {
+        const sysEl0=$('tsys-'+ev0.bi+'-'+ev0.si);
+        if(sysEl0){
+          const rect=sysEl0.querySelector('.tabhl[data-col="'+ev0.col+'"]');
+          if(rect){ rect.setAttribute('fill-opacity','0.32'); tsCurEvEl=rect; }
+        }
       }
     }
   }
   if(idx<0) return;
   const ev=tsModel.events[idx];
+  if(flow){
+    if(tsYtState===1 || seeked) tsFlowFollow(now);
+    return;
+  }
   const sysEl=$('tsys-'+ev.bi+'-'+ev.si);
   if(!sysEl) return;
   /* v3.175: the sounding system is kept at the CENTRE of
@@ -7358,6 +7626,57 @@ function tsSyncTick(){
     const outOfView=(sysEl.offsetTop+sysEl.offsetHeight<=sc.scrollTop || sysEl.offsetTop>=sc.scrollTop+sc.clientHeight);
     if(key!==tsCenterKey || outOfView){ tsScrollToSystem(sysEl); tsCenterKey=key; }
   }
+}
+/* v3.176: glide the flow strip so the strip point whose
+   time it is sits on the playhead, and keep the
+   playhead line itself at its share of the viewport. */
+function tsFlowFollow(now){
+  const view=$('tsFlow'), inner=$('tsFlowIn');
+  if(!view || !inner) return;
+  const ph=tsFlowPlayheadX(view.clientWidth);
+  const line=$('tsFlowLine');
+  if(line) line.style.left=ph+'px';
+  inner.style.transform='translateX('+tsFlowTranslateX(now, ph, tsFlowW)+'px)';
+}
+/* v3.176: mark the sounding system in the overview and
+   keep it in view there (centred, the same arithmetic
+   as the vertical stream's). Runs only when the system
+   changes, so the overview never fights a hand scroll
+   inside one system. */
+function tsOvMark(bi, si){
+  const key=bi+':'+si;
+  if(key===tsOvKey) return;
+  if(tsOvKey){
+    const pv=tsOvKey.split(':');
+    const pel=$('tsys-'+pv[0]+'-'+pv[1]);
+    if(pel && pel.classList) pel.classList.remove('tsov-cur');
+  }
+  tsOvKey=key;
+  const el=$('tsys-'+bi+'-'+si);
+  if(!el) return;
+  if(el.classList) el.classList.add('tsov-cur');
+  const ov=$('tsOv');
+  if(!ov) return;
+  const target=tsScrollCenterTarget(el.offsetTop, el.offsetHeight, ov.clientHeight, ov.scrollHeight-ov.clientHeight);
+  if(Math.abs(target-ov.scrollTop)<1) return;
+  if(ov.scrollTo){ try{ ov.scrollTo({ top: target, behavior: 'smooth' }); return; }catch(e){} }
+  ov.scrollTop=target;
+}
+/* v3.176: switch the sync player's view mode. The
+   choice is remembered; switching mid-play hands the
+   new player the old one's place (see tsInitPlayer),
+   so trying the flow costs no re-seek. */
+function tsSetMode(m){
+  const nm=(m==='flow')? 'flow' : 'v';
+  if(nm===tsMode) return;
+  tsMode=nm;
+  storeSet(LS_TS_MODE, tsMode);
+  if(playState.mode!=='tabsync') return;
+  if(tsPlayer && typeof tsPlayer.getCurrentTime==='function'){
+    try{ tsRestoreT=tsPlayer.getCurrentTime()||0; }catch(e){ tsRestoreT=0; }
+    tsRestorePlay=(tsYtState===1);
+  }
+  renderTabSync();
 }
 /* The scroll target that puts a system's centre on the
    scroll area's centre, clamped to the scrollable range
@@ -7385,6 +7704,10 @@ function tabSyncTapSystem(bi, si){
   const t=tabSyncTimeAtBarPos(tsModel, bp);
   if(tsPlayer && typeof tsPlayer.seekTo==='function'){ try{ tsPlayer.seekTo(t, true); }catch(e){} }
   tsLastNow=-1;
+  /* v3.176: in flow mode the strip jumps to the tapped
+     place at once, even while paused (the overview is
+     the flow view's map, and a tap there is a jump). */
+  if(tsMode==='flow') tsFlowFollow(t);
   tsSyncTick();
 }
 /* "1:23" -> 83, "83" -> 83, "" / junk -> null (unset). */
