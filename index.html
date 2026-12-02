@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.193">
+<meta name="app-version" content="3.194">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2002,6 +2002,24 @@ button, #nav, #nav *, .fretboard, .fretboard *,
    fixed over the flow row's top-left, clear of the
    playhead. The v3.193 rules ride at the block's tail,
    after the v3.192 seats they re-cut.
+   v3.194: his sideways screenshots showed the pill nav
+   sitting on the chart's next line, and the tab tile
+   and its title text painted over the flow strip's
+   notes. So the nav rides lower sideways (only its
+   extra float is trimmed — the safe-area term stays),
+   the sync root's bottom pad and the chord scroller's
+   bottom fade follow it, and the tab root gives up
+   the overlay: the small player moves to the top
+   centre, the strip starts below it and the overview
+   below that, all full width with nothing over
+   anything; the mini info rides small at the video's
+   left. The overview is capped small and the strip
+   takes the room it frees. And on the tab screen
+   alone the pill nav folds into a small two-by-three
+   dock at the bottom-left, clear of the playhead,
+   the overview given a left escape from it. The
+   v3.194 rules ride at the tail, after the v3.193
+   seats.
    This block sits at the END of the stylesheet
    on purpose: the .songroot and .sheetwrap base rules
    live far below the sync CSS, and at equal specificity
@@ -2047,6 +2065,53 @@ button, #nav, #nav *, .fretboard, .fretboard *,
   .tsroot:has(> .tsflow) .tsinfo{ grid-row:2; align-self:start; width:min(176px, 22vw); margin-top:calc(min(176px, 22vw) * 9 / 16 + 6px); overflow:visible; z-index:6; }
   .songroot{ padding-left:calc(14px + env(safe-area-inset-left, 0px)); padding-right:calc(14px + env(safe-area-inset-right, 0px)); }
   .sheetwrap{ left:calc(14px + env(safe-area-inset-left, 0px)); right:calc(14px + env(safe-area-inset-right, 0px)); }
+  /* v3.194: the pill nav rides lower sideways — its
+     float goes from 10px to 2px over the safe-area
+     inset (the inset itself is untouched, so the bar
+     never reaches the home indicator's ground), and
+     the sync root's bottom pad follows it down by the
+     same 8px, so the scroller gains the height and
+     keeps its 6px of air over the bar. The chord
+     scroller's bottom fade thins from 9% to 4% of the
+     frame, so the next line under the sounding one is
+     no longer dimmed at the edge it leaves by. The tab
+     root gives up the overlay: the rows are re-cut
+     head / video / strip / overview, the video small
+     at the top centre (the middle of three columns —
+     two equal side columns keep it centred whatever
+     the left one holds), the mini info small at its
+     left, the strip taking every pixel the other rows
+     leave, the overview capped at 64px (about sixty
+     percent of the room it had) so the strip gains
+     what it frees; on very short screens the overview
+     stands down entirely rather than clip the staff.
+     The strip's inner pad goes to zero sideways — the
+     staff carries its own headroom, and the lanes
+     under it need the pixels. On this one screen the
+     pill nav folds into a small two-by-three dock at
+     the bottom-left (scoped by the play view wearing
+     a flow root while it is the view on show): the
+     dock is translucent, its right edge stays left of
+     the playhead on every phone width, and the
+     overview wears a left escape the dock's width
+     wide, so its centred systems and their centre
+     mark never slide under it. The playhead still
+     rides at the same fraction of the strip. */
+  #nav{ bottom:calc(env(safe-area-inset-bottom, 0px) + 2px); }
+  .tsroot{ padding-bottom:calc(64px + env(safe-area-inset-bottom, 0px)); }
+  .csscroll{ -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 9%, #000 96%, transparent 100%); mask-image:linear-gradient(to bottom, transparent 0, #000 9%, #000 96%, transparent 100%); }
+  .tsroot:has(> .tsflow){ grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); grid-template-rows:auto auto minmax(0,1fr) 64px; }
+  .tsroot:has(> .tsflow) .tsplayer{ grid-column:2; grid-row:2; width:min(104px, 16vw); z-index:auto; }
+  .tsroot:has(> .tsflow) .tsinfo{ grid-column:1; grid-row:2; align-self:center; justify-self:start; width:auto; min-width:0; max-width:100%; overflow:hidden; margin-top:0; z-index:auto; }
+  .tsroot:has(> .tsflow) .tsflow{ grid-column:1 / -1; grid-row:3; height:auto; margin-bottom:0; }
+  .tsroot:has(> .tsflow) .tsflow-in{ padding-top:0; }
+  .tsroot:has(> .tsflow) .tsov{ grid-column:1 / -1; grid-row:4; padding-left:140px; }
+  @media (max-height: 350px){
+    .tsroot:has(> .tsflow){ grid-template-rows:auto auto minmax(0,1fr) 0px; }
+    .tsroot:has(> .tsflow) .tsov{ display:none; }
+  }
+  body:has(#v-play.on .tsroot > .tsflow) #nav{ left:calc(10px + env(safe-area-inset-left, 0px)); right:auto; margin-left:0; margin-right:0; bottom:calc(env(safe-area-inset-bottom, 0px) + 2px); width:132px; max-width:none; height:auto; display:grid; grid-template-columns:repeat(2, 1fr); gap:2px; padding:4px; border-radius:20px; background:var(--panel); background:color-mix(in srgb, var(--panel) 84%, transparent); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+  body:has(#v-play.on .tsroot > .tsflow) #nav button{ height:40px; border-radius:14px; }
 }
 </style>
 </head>
@@ -2088,7 +2153,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.193';
+const APP_VERSION='3.194';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5521,6 +5586,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.194','2026-12-03','横画面では、下のタブバーを少し下げて、譜面が見える範囲を広げた\n横画面のタブ譜では、動画を上部の中央に小さく置き、譜面を下にずらして横幅いっぱいに表示するようにした\n下の全体図を小さくした\nタブ譜の横画面では、下のタブバーを左下に小さくまとめた'],
  ['3.193','2026-12-03','横画面では、動画の下に曲名やキーなどの情報を出すようにした：ヘッダーの曲名はそちらへ移した\n横画面のタブ譜は、動画を左上に小さく固定して、譜面を横幅いっぱいに表示するようにした\n同期画面の弾き方メモを小さくした：長いメモは2行までにして、押すと全文が読める'],
  ['3.192','2026-12-03','横画面では、同期画面で動画と譜面が左右に並ぶようにした：動画が左、譜面が右で、両方見ながら弾ける\n曲ページの譜面も、横画面では幅いっぱいに広がるようにした'],
  ['3.191','2026-12-03','タブ譜の同期画面から「縦／流れ」の切替を外した：表示は流れに固定した\nタブ譜の記号やコード名が、流れ表示でも出るようにした'],
