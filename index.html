@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.182">
+<meta name="app-version" content="3.183">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -553,6 +553,20 @@ select.textin{ appearance:none; }
 .tsov .tsblock-title{ font-size:.75em; margin:10px 0 4px; }
 .tsov .tabbox{ margin-bottom:5px; }
 .tsov .tsys.tsov-cur .tabbox{ border-color:var(--acc); box-shadow:0 0 0 1px var(--acc); }
+/* v3.183: the chord-chart sync view — the tab player's
+   sibling for songs whose sheet is a chord chart, not a
+   tab stream (betcover!! and friends). Same root, head
+   and player furniture as the tab player; below them the
+   song's own chart in a scroller of its own, the sounding
+   line lit and kept at the top of the chart area. The
+   view is never editable, so the sheet builders' insert
+   tabs stay hidden here (the .sheetwrap gate does that on
+   the song page; this view is not a .sheetwrap). */
+.csscroll{ position:relative; flex:1; min-height:0; overflow-y:auto; border-radius:14px; touch-action:pan-y; }
+.csscroll .sheet{ margin-top:0; }
+.csscroll .insbtn{ display:none; }
+.csrow{ cursor:pointer; border-radius:6px; }
+.csrow.csnow{ background:rgba(216,162,74,.10); box-shadow:inset 3px 0 0 var(--acc); }
 .bar-row{ display:flex; flex-wrap:wrap; align-items:flex-start; padding-bottom:8px; margin-bottom:20px; border-bottom:1px solid rgba(236,229,216,.07); }
 .bar-cell{ display:flex; flex-direction:column; align-items:center; width:var(--cell); padding:1px 2px 3px; border-left:1px solid #453b2f; }
 .barpart:first-child .bar-cell:first-child{ border-left:none; }
@@ -1893,7 +1907,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.182';
+const APP_VERSION='3.183';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -2148,6 +2162,11 @@ function mergeData(a,b){
     if(mergedSong.tabSong && lose.tabSong && !(+mergedSong.tabSong.dur>0) && +lose.tabSong.dur>0){
       mergedSong.tabSong=Object.assign({}, mergedSong.tabSong, { dur: lose.tabSong.dur });
     }
+    /* v3.183: the same explicit acceptance for syncVideo
+       (the chord chart's sync stream {video, dur}) —
+       named here like tabSong above, so a stale winning
+       copy can never silently drop it. */
+    if(!mergedSong.syncVideo && lose.syncVideo) mergedSong.syncVideo=lose.syncVideo;
     out.songs[id]=mergedSong;
   });
   /* v3.112: lyrics drafts merge exactly like songs — the newer
@@ -2202,6 +2221,10 @@ function mergeData(a,b){
        alignedBody above so a stale winning copy can never
        silently drop it. */
     if(!merged.lineTimes && lose.lineTimes) merged.lineTimes=lose.lineTimes;
+    /* v3.183: syncVideo rides in songMeta for a built-in
+       the same way (see songSyncVideo), with the same
+       protection. */
+    if(!merged.syncVideo && lose.syncVideo) merged.syncVideo=lose.syncVideo;
     if(!merged.body && lose.body) merged.body=lose.body;
     if(!merged.lyrics && lose.lyrics) merged.lyrics=lose.lyrics;
     if(!merged.amlink && lose.amlink) merged.amlink=lose.amlink;
@@ -5308,6 +5331,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.183','2026-12-02','コード譜が動画と一緒に進むようにした：タブ譜のない曲でも、YouTubeの動画をアプリの中で再生しながら、コード譜の今の行が光って自動で送られる。行を押すと動画もその場所へ移る'],
  ['3.182','2026-12-02','サインインのボタンをその他のページへ移した：同期プレイヤーの上からは外して、その他の「YouTube」から入れるようにした'],
  ['3.181','2026-12-02','サインインのボタンがエラーになっていたのを直した：押すと Google のエラーが出ていたのを、YouTube 本体へ進む形に直した。サインインが終わったら、ホーム画面からアプリを開き直して'],
  ['3.180','2026-12-02','同期プレイヤーから YouTube にサインインできるようにした：プレイヤーの上の「YouTubeにサインイン」から入ると、このアプリの中でも Premium が効いて広告が出なくなる。サインインの後は、開いていた曲に戻る'],
@@ -7196,6 +7220,46 @@ function tabBlockHtml(b, startBar){
   h+='</div>';
   return h;
 }
+/* v3.183: the chord chart's sync stream. A song record
+   may carry a syncVideo field: {video, dur} — a YouTube
+   video the song's CHORD CHART (lyrics + chords, the
+   ordinary sheet) plays along to, the per-line seconds
+   riding in the song's lineTimes on the video's own
+   timeline (the same head-based seconds lineTimesOf
+   reads). This is the sync for songs that have no tab
+   stream — betcover!! and friends, whose charts are the
+   sheet he plays from. For a built-in the field may ride
+   in songMeta, the same home lineTimes uses there.
+   songSyncVideo validates the shape defensively, the
+   way songTabSong does: anything malformed reads as no
+   stream at all. */
+function songSyncVideo(song){
+  if(!song || typeof song!=='object') return null;
+  let sv=null;
+  if(song.builtin){
+    const m=(data.songMeta||{})[song.id];
+    if(m && m.syncVideo && typeof m.syncVideo==='object') sv=m.syncVideo;
+    if(!sv && song.syncVideo && typeof song.syncVideo==='object') sv=song.syncVideo;
+  } else if(song.syncVideo && typeof song.syncVideo==='object') sv=song.syncVideo;
+  if(!sv) return null;
+  const video=String(sv.video==null? '' : sv.video).trim();
+  if(!video) return null;
+  /* dur — the content's own length in seconds, the ad
+     handling's yardstick, exactly as on tabSong. Absent
+     or junk reads as 0 (the player learns instead). */
+  const dur=+sv.dur;
+  return { video: video, dur: (isFinite(dur) && dur>0)? dur : 0 };
+}
+/* Which sync a song's doors open. The chord chart wins
+   when a song carries both streams (his call: betcover!!
+   is played from the chart, so its sync is the chart's);
+   a tab-only song opens the tab player; a song with
+   neither gets no door at all. */
+function syncDoorKind(song){
+  if(songSyncVideo(song)) return 'chord';
+  if(songTabSong(song)) return 'tab';
+  return null;
+}
 /* v3.173: the YouTube-synced tab player. A song record
    may carry a tabSong field: {video, blocks, dur?} — the
    whole song as tab blocks in playing order, each block
@@ -7637,6 +7701,7 @@ function openTabSync(){
   const song=playSongById(playState.openId);
   if(!song || !songTabSong(song)) return;
   stopPlayFx();
+  csStopSync();
   tsRestoreT=0; tsRestorePlay=false;
   playState.mode='tabsync';
   renderPlay();
@@ -7748,8 +7813,8 @@ function tsShowYtErr(){
    events onto it, and the enablejsapi=1 in the src is
    what makes it adoptable. rel / playsinline ride in
    the src, where playerVars used to put them. */
-function tsEmbedHtml(videoId){
-  return '<iframe id="tsPlayer" src="https://www.youtube.com/embed/'+encodeURIComponent(videoId)+'?enablejsapi=1&playsinline=1&rel=0" title="動画" allow="autoplay; encrypted-media; picture-in-picture; storage-access" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+function tsEmbedHtml(videoId, elId){
+  return '<iframe id="'+(elId||'tsPlayer')+'" src="https://www.youtube.com/embed/'+encodeURIComponent(videoId)+'?enablejsapi=1&playsinline=1&rel=0" title="動画" allow="autoplay; encrypted-media; picture-in-picture; storage-access" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
 }
 function tsInitPlayer(videoId){
   tsYtState=-1; tsCurEv=-1; tsLastNow=-1;
@@ -8026,6 +8091,269 @@ function tabSyncTapSystem(bi, si){
   if(tsMode==='flow') tsFlowFollow(t);
   tsSyncTick();
 }
+/* ================= v3.183: the chord-chart sync player =================
+   The tab player's sibling, for songs whose sheet is a
+   chord chart rather than a tab stream (betcover!! —
+   his call: 「tab譜じゃなくてコード譜にやって」). The
+   song carries a syncVideo {video, dur} and its lines
+   carry their seconds in lineTimes, on the VIDEO's
+   timeline. The view is the tab player's furniture —
+   head, the 16:9 zukan-style embed fixed under it — with
+   the song's own chart scrolling below: the sounding
+   line lit, kept at the top of the chart area on the
+   lineTimes HOLD model's arithmetic (resolveLineTimes /
+   timePosAt's reading), a tap on a line seeking the
+   video to that line's second. The ad handling is the
+   tab player's own (tsAdUpdate against syncVideo.dur):
+   while an ad runs the chart freezes and the ad stays
+   muted, and the follow re-lands when the content
+   returns. The two players share the one player slot
+   (tsPlayer / tsYtState and the ad state) — only one
+   sync view is ever alive, and each opener stops the
+   other first. */
+let csTickTimer=null, csPlan=null, csPlanSig='', csNowIdx=-1, csVideoId='', csLastNow=-1, csRestoreT=0, csRestorePlay=false;
+function openChordSync(){
+  const song=playSongById(playState.openId);
+  if(!song || !songSyncVideo(song)) return;
+  stopPlayFx();
+  tsStopSync();
+  csRestoreT=0; csRestorePlay=false;
+  playState.mode='chordsync';
+  renderPlay();
+}
+function closeChordSync(){
+  csStopSync();
+  csRestoreT=0; csRestorePlay=false;
+  playState.mode='song';
+  renderPlay();
+}
+function csStopSync(){
+  if(csTickTimer){ clearInterval(csTickTimer); csTickTimer=null; }
+  if(tsPlayer){ try{ tsPlayer.destroy(); }catch(e){} tsPlayer=null; }
+  csPlan=null; csPlanSig=''; csNowIdx=-1; csVideoId=''; csLastNow=-1; tsYtState=-1;
+  tsAd=false; tsAdWeMuted=false; tsKnownDur=0; tsDurData=0;
+}
+function renderChordSync(){
+  const el=$('v-play'); if(!el) return;
+  const song=playSongById(playState.openId);
+  const sv=song? songSyncVideo(song) : null;
+  if(!song || !sv){ playState.mode='song'; renderSong(); return; }
+  /* Pocket the live player's place BEFORE the rebuild
+     destroys it — the tab player's rule (v3.178), so a
+     rebuild hands the new player the song where it was
+     instead of restarting it. */
+  if(tsPlayer && csVideoId===sv.video && typeof tsPlayer.getCurrentTime==='function'){
+    try{
+      const ct=tsPlayer.getCurrentTime()||0;
+      if(ct>0){ csRestoreT=ct; csRestorePlay=(tsYtState===1); }
+    }catch(e){}
+  }
+  csStopSync();
+  tsAdReset(sv.dur);
+  lockSongOverlay();
+  csVideoId=sv.video;
+  let h='<div class="tsroot">';
+  h+='<div class="tshead"><button class="ppill pback" onclick="closeChordSync()">← 曲に戻る</button>'
+    +'<div class="stitle-main"><span class="stitle">'+esc(song.title||'無題')+'</span>'+(song.artist? '<span class="sartist">'+esc(song.artist)+'</span>':'')+'</div></div>';
+  h+='<div class="tsplayer">'+tsEmbedHtml(sv.video, 'csPlayer')
+    +'<div class="tsyterr off" id="csYtErr"><p>この動画はアプリ内で再生できませんでした</p>'
+    +'<span><a class="ppill" href="https://www.youtube.com/watch?v='+esc(sv.video)+'" target="_blank" rel="noopener">YouTubeで開く</a> '
+    +'<button class="ppill" onclick="csRetryPlayer()">再試行</button></span></div></div>';
+  h+='<div class="csscroll" id="csScroll"><div class="sheet" id="csSheet" style="font-size:'+(playState.font*16)+'px">'
+    +csChartHTML(song)
+    +'</div></div>';
+  h+='</div>';
+  el.innerHTML=h;
+  csInitPlayer(sv.video);
+}
+/* The chart itself, read-only: the song page's own row
+   builders (lyrLineHTML for lyric lines, the bar frames
+   for bar lines) walked in flatPlayLines order, one
+   .csrow per flat line carrying its flat index — the
+   index lineTimes is parallel to. Diagrams ride (this
+   view IS the chord chart, so the tab sheet's no-diagram
+   rule is lifted while the string is built) and the
+   builders' edit wiring stays inert: chordEdit is off
+   and the view's CSS hides the insert tabs. */
+function csChartHTML(song){
+  const secs=songSections(song);
+  const prevNoDiag=sheetNoDiag;
+  sheetNoDiag=false;
+  let h='';
+  let f=0;
+  secs.forEach((sec, si)=>{
+    h+='<div class="sheet-sec">';
+    h+='<div class="sec-bar"><span class="sec-bar-left"><span class="sec-bar-name">'+(sec.name? esc(sec.name) : 'セクション '+(si+1))+'</span></span></div>';
+    (sec.lines||[]).forEach((ln, li)=>{
+      if(ln.type==='blank'){ h+='<div style="height:5px"></div>'; return; }
+      if(ln.type==='bar'){
+        h+='<div class="bar-row csrow" data-flat="'+f+'" onclick="csTapLine('+f+')">'+csBarRowInner(si, li, ln)+'</div>';
+        f++;
+        return;
+      }
+      if(ln.type==='lyric'){
+        h+='<div class="csrow" data-flat="'+f+'" onclick="csTapLine('+f+')">'+lyrLineHTML(si, li, ln.segs||[], ln, -1)+'</div>';
+        f++;
+      }
+    });
+    h+='</div>';
+  });
+  sheetNoDiag=prevNoDiag;
+  return h;
+}
+/* A bar line's frames, the song page's own grouping (a
+   run of one-chord bars frames four to a row; any
+   multi-chord bar keeps its per-bar frames) without the
+   row element itself — csChartHTML's .csrow is the row. */
+function csBarRowInner(si, li, ln){
+  let row='';
+  const bparts=barLineTokens(ln.raw);
+  if(bparts.length && bparts.every(t=>t.length===1)){
+    for(let g=0; g<bparts.length; g+=4){
+      const grp=[];
+      for(let k=g; k<Math.min(g+4, bparts.length); k++) grp.push({pi:k, ti:0, tok:bparts[k][0]});
+      row+=barFrameHTML(si, li, grp, grp[grp.length-1].pi, 1);
+      grp.forEach(c=>{ if(ln.repParts && ln.repParts[c.pi]) row+='<span class="repbadge">×'+ln.repParts[c.pi]+'</span>'; });
+    }
+  }else{
+    bparts.forEach((toks, pi)=>{
+      row+=barPartHTML(si, li, pi, toks);
+      if(ln.repParts && ln.repParts[pi]) row+='<span class="repbadge">×'+ln.repParts[pi]+'</span>';
+    });
+  }
+  if(ln.repLine) row+='<span class="bartail"><span class="repbadge">×'+ln.repLine+'</span></span>';
+  return row;
+}
+function csRetryPlayer(){
+  const e=$('csYtErr'); if(e) e.classList.add('off');
+  /* A retry rebuilds the whole view, so the fresh iframe
+     is again created inside this tap's call stack (the
+     tab player's rule). */
+  renderChordSync();
+}
+function csShowYtErr(){
+  const e=$('csYtErr'); if(e) e.classList.remove('off');
+}
+/* The tab player's init, mirrored: the API adopts the
+   iframe renderChordSync built straight into the DOM,
+   and onReady hands back a pocketed place (a rebuild
+   costs a blink, not the song). */
+function csInitPlayer(videoId){
+  tsYtState=-1; csNowIdx=-1; csLastNow=-1;
+  tsLoadYtApi().then(ok=>{
+    if(playState.mode!=='chordsync' || !$('csPlayer')) return;
+    if(!ok || !(window.YT && YT.Player)){ csShowYtErr(); return; }
+    try{
+      tsPlayer=new YT.Player('csPlayer', {
+        events: {
+          onReady: function(){
+            if(csRestoreT>0 && tsPlayer){
+              const rt=csRestoreT, rp=csRestorePlay;
+              csRestoreT=0; csRestorePlay=false;
+              try{ tsPlayer.seekTo(rt, true); if(rp) tsPlayer.playVideo(); }catch(e){}
+            }
+            csStartTick();
+          },
+          onStateChange: function(e){ tsYtState=e.data; csSyncTick(); },
+          onError: function(){ csShowYtErr(); }
+        }
+      });
+    }catch(err){ csShowYtErr(); }
+  });
+}
+function csStartTick(){
+  if(csTickTimer) clearInterval(csTickTimer);
+  csTickTimer=setInterval(csSyncTick, 200);
+  csSyncTick();
+}
+/* The (time -> line) plan over the chart's own rows:
+   resolveLineTimes on the measured tops of the .csrow
+   elements, rebuilt whenever the layout signature moves
+   (buildTimePlan's discipline, on this view's rows). */
+function csBuildPlan(){
+  const wrap=$('csScroll'); if(!wrap) return null;
+  const song=playSongById(playState.openId);
+  const lt=song? lineTimesOf(song) : null;
+  if(!lt) return null;
+  const lines=flatPlayLines(song);
+  const rows=wrap.querySelectorAll('.csrow');
+  if(!lines.length || rows.length!==lines.length) return null;
+  const tops=[];
+  for(let i=0;i<rows.length;i++) tops.push(rows[i].offsetTop);
+  return resolveLineTimes(lt, tops, Math.max(0, wrap.scrollHeight - wrap.clientHeight));
+}
+function csPlanEnsure(){
+  const wrap=$('csScroll'); if(!wrap){ csPlan=null; csPlanSig=''; return null; }
+  const song=playSongById(playState.openId);
+  const lt=song? lineTimesOf(song) : null;
+  if(!lt){ csPlan=null; csPlanSig=''; return null; }
+  let ck=0; for(let i=0;i<lt.length;i++){ if(lt[i]!=null) ck+=(lt[i]+1)*(i+1); }
+  const sig=playState.openId+'|cs|'+lt.length+'|'+ck.toFixed(2)+'|'+wrap.scrollHeight+'|'+playState.font;
+  if(sig!==csPlanSig){ csPlanSig=sig; csPlan=csBuildPlan(); }
+  return csPlan;
+}
+/* Land a line at the top of the chart area — the
+   lineTimes HOLD model's resting place (a line sits at
+   the top from its own second until the next line's),
+   eased by the scroller's own smooth scroll, the way
+   tsCenterSys lands a system. */
+function csFollowTo(idx){
+  const wrap=$('csScroll'); if(!wrap || !csPlan) return;
+  const maxTop=Math.max(0, wrap.scrollHeight - wrap.clientHeight);
+  const target=Math.max(0, Math.min(maxTop, csPlan.tops[idx]||0));
+  if(Math.abs(target-wrap.scrollTop)<1) return;
+  if(wrap.scrollTo){ try{ wrap.scrollTo({ top: target, behavior: 'smooth' }); return; }catch(e){} }
+  wrap.scrollTop=target;
+}
+/* One sync step: judge the ad first (the tab player's
+   machinery, against syncVideo.dur) and freeze while one
+   runs — no highlight, no scroll reads the ad's clock.
+   On the content's clock, the current line is the last
+   line whose second has come (timeHlApply's rule); when
+   it changes — or a seek lands, or an ad ends — the
+   follow lands it at the top of the chart area. The
+   step retires itself whenever the view is gone. */
+function csSyncTick(){
+  if(playState.mode!=='chordsync'){ csStopSync(); return; }
+  if(!$('csScroll')){ csStopSync(); return; }
+  if(!tsPlayer || typeof tsPlayer.getCurrentTime!=='function') return;
+  let now=0;
+  try{ now=tsPlayer.getCurrentTime()||0; }catch(e){ return; }
+  let dur=0;
+  try{ dur=(typeof tsPlayer.getDuration==='function')? (tsPlayer.getDuration()||0) : 0; }catch(e){ dur=0; }
+  const prevNow=csLastNow;
+  const wasAd=tsAd;
+  const inAd=tsAdUpdate(now, dur, prevNow);
+  csLastNow=now;
+  if(inAd) return;
+  const plan=csPlanEnsure();
+  if(!plan) return;
+  const wrap=$('csScroll');
+  const rows=wrap.querySelectorAll('.csrow');
+  let idx=0;
+  for(let i=0;i<plan.times.length;i++){ if(plan.times[i]<=now) idx=i; else break; }
+  const seeked=(prevNow>=0 && Math.abs(now-prevNow)>1.5);
+  if(idx!==csNowIdx){
+    if(csNowIdx>=0 && rows[csNowIdx]) rows[csNowIdx].classList.remove('csnow');
+    csNowIdx=idx;
+    if(rows[idx]) rows[idx].classList.add('csnow');
+    csFollowTo(idx);
+  } else if(seeked || (wasAd && !inAd)){
+    if(rows[idx] && !rows[idx].classList.contains('csnow')) rows[idx].classList.add('csnow');
+    csFollowTo(idx);
+  }
+}
+/* Tap a line: the video jumps to that line's second
+   (its resolved time in the plan — an untimed line seeks
+   to the second the plan allocated it). */
+function csTapLine(f){
+  const plan=csPlanEnsure(); if(!plan) return;
+  const t=plan.times[f]; if(t==null) return;
+  if(tsPlayer && typeof tsPlayer.seekTo==='function'){ try{ tsPlayer.seekTo(t, true); }catch(e){} }
+  csLastNow=-1;
+  csSyncTick();
+}
+
 /* "1:23" -> 83, "83" -> 83, "" / junk -> null (unset). */
 function parseLineTimeInput(str){
   const s=String(str==null? '' : str).trim();
@@ -8463,6 +8791,7 @@ function builtinAligned(song){
    fields in Drive data are left in place, unread and harmless. */
 function renderPlay(){
   const el=$('v-play'); if(!el) return;
+  if(playState.mode==='chordsync' && playState.openId){ renderChordSync(); return; }
   if(playState.mode==='tabsync' && playState.openId){ renderTabSync(); return; }
   if(playState.mode==='song' && playState.openId){ renderSong(); return; }
   unlockSongOverlay();
@@ -11675,6 +12004,10 @@ function renderSong(){
      sheetNoDiag is read by renderSong and lyrLineHTML. */
   const tabBlocks=songTabBlocks(song);
   const tsSong=songTabSong(song);
+  /* v3.183: which sync this song's doors open — the
+     chord chart's when the song carries a syncVideo
+     (it wins over the tab stream), else the tab's. */
+  const doorKind=syncDoorKind(song);
   const noDiag=tabBlocks.length>0 || !!tsSong;
   sheetNoDiag=noDiag;
   let h='<div class="songroot">';
@@ -11688,7 +12021,7 @@ function renderSong(){
      sheet, findable without opening the control band or
      the settings popup (the v3.173 doors in those two
      places stay). */
-  if(tsSong) h+='<div class="tabsync-door"><button class="tabsync-btn" onclick="openTabSync()">▶ 動画と同期</button></div>';
+  if(doorKind) h+='<div class="tabsync-door"><button class="tabsync-btn" onclick="'+(doorKind==='chord'? 'openChordSync()' : 'openTabSync()')+'">▶ 動画と同期</button></div>';
   h+='<div class="sheetwrap'+(playState.chordEdit?' editing':'')+'" id="sheetWrap" onclick="sheetTap(event)" onscroll="onSheetScroll()"><div class="sheet'+(noDiag?' nodg':'')+'" id="playSheet" style="font-size:'+(playState.font*16)+'px">';
   h+='<div class="prow sheetctl" id="sheetCtl">'
     +'<div class="pstep"><span>カポ</span><button onclick="playAdjCapo(-1)">−</button><span class="pv"><b>'+playState.capo+'</b></span><button onclick="playAdjCapo(1)">＋</button></div>'
@@ -11696,7 +12029,7 @@ function renderSong(){
     +'<a class="ppill ambtn" href="'+esc(playAmUrl(song))+'" aria-label="Apple Musicで開く">♫</a>'
     /* v3.173: a song carrying a tabSong stream gets the
        sync player's door in the same band. */
-    +(songTabSong(song)? '<button class="ppill" onclick="openTabSync()">▶ 動画と同期</button>' : '')
+    +(doorKind? '<button class="ppill" onclick="'+(doorKind==='chord'? 'openChordSync()' : 'openTabSync()')+'">▶ 動画と同期</button>' : '')
     +'</div>';
   if(secs.some(s=>s.name)){
     h+='<div class="secchips">'+secs.map((sec,i)=> sec.name? '<button class="secchip" onclick="playScrollToSec('+i+')">'+esc(sec.name)+'</button>':'').join('')+'</div>';
@@ -11858,7 +12191,7 @@ function renderSong(){
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">文字サイズ</span><span class="pstep"><button onclick="playStepFont(-1)" aria-label="文字を小さく">−</button><span class="pv" id="fontLbl">'+Math.round(playState.font*100)+'%</span><button onclick="playStepFont(1)" aria-label="文字を大きく">＋</button></span></div>'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">原曲キー</span><button class="ppill" onclick="playOpenKeyPicker()">'+esc(song.key||'-')+'</button></div>'
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">Apple Music</span><a class="ppill ambtn" href="'+esc(playAmUrl(song))+'" aria-label="Apple Musicで開く">♫</a></div>'
-    +(songTabSong(song)? '<div class="ctlpop-row"><span class="ctlpop-lbl">動画と同期</span><button class="ppill" onclick="openTabSync()">開く</button></div>' : '')
+    +(doorKind? '<div class="ctlpop-row"><span class="ctlpop-lbl">動画と同期</span><button class="ppill" onclick="'+(doorKind==='chord'? 'openChordSync()' : 'openTabSync()')+'">開く</button></div>' : '')
     /* v3.111: an own song's 編集 / 削除 live here now — they
        left the list cards (see renderPlay), and the song page
        is where they belong. */
@@ -15777,7 +16110,7 @@ function stashPlaceBeforeReload(target){
        song too — the YouTube sign-in jump (tsYtSignIn) uses
        this same stash to bring him back to the song he was
        playing along to. */
-    const songId=(typeof playState!=='undefined' && playState && (playState.mode==='song' || playState.mode==='tabsync'))? (playState.openId||null) : null;
+    const songId=(typeof playState!=='undefined' && playState && (playState.mode==='song' || playState.mode==='tabsync' || playState.mode==='chordsync'))? (playState.openId||null) : null;
     /* v3.57: also stash the play sub-mode (+ コード pill) so an update
        reload can land back where the user was. Stashes written by older
        versions carry no playMode; stashes naming a pre-consolidation mode
