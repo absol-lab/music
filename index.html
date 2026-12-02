@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.180">
+<meta name="app-version" content="3.181">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -1894,7 +1894,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.180';
+const APP_VERSION='3.181';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5309,6 +5309,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.181','2026-12-02','サインインのボタンがエラーになっていたのを直した：押すと Google のエラーが出ていたのを、YouTube 本体へ進む形に直した。サインインが終わったら、ホーム画面からアプリを開き直して'],
  ['3.180','2026-12-02','同期プレイヤーから YouTube にサインインできるようにした：プレイヤーの上の「YouTubeにサインイン」から入ると、このアプリの中でも Premium が効いて広告が出なくなる。サインインの後は、開いていた曲に戻る'],
  ['3.179','2026-12-02','広告の間はタブが止まり、音も消えるようにした：動画に広告が入っている間は、タブ譜の光もスクロールも止めて、音も自動で消える。本編に戻ると、その場所からまた一緒に進む'],
  ['3.178','2026-12-02','同期プレイヤーの追随を全体図の動き方に揃えた：今弾いている段が真ん中に来続け、譜面だけが勝手に流れていかないようにした\n流れ表示が再生線に合うようにした：譜面の移動の遅れをなくした。全体のタブ譜は真ん中に置いた\nプレイヤーの中でもコード進行をタブの上に書くようにした：曲ページと同じく、セクションの進行がタブ譜の真上に来る\n動画との時刻合わせを小節ごとの実測にした：今鳴っている音の表示が、測った小節の時刻で合うようになった\nプレイヤーを開き直しても動画が最初に戻らないようにした：見ていた場所から続きが再生される'],
@@ -7652,12 +7653,15 @@ function tsYtSignIn(){
      (never a popup or a new-tab link — those would land
      in Safari and sign THAT in, not the app). The place is
      stashed first with the same mechanism the update
-     reload uses, so when the sign-in's continue brings
-     him back to the app URL (or he reopens the app and
-     the stash is still fresh) he lands on this song. */
+     reload uses, so when he reopens the app (the stash
+     still fresh) he lands on this song.
+     v3.181: the continue must stay on a Google domain —
+     v3.180 passed the app URL (github.io) and Google
+     answered 400 malformed (seen on his phone). Continue
+     to youtube.com itself; after signing in he comes
+     back by reopening the app from the home screen. */
   stashPlaceBeforeReload(null);
-  const appUrl=location.href.split('#')[0];
-  location.href='https://accounts.google.com/ServiceLogin?service=youtube&continue='+encodeURIComponent(appUrl);
+  location.href='https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F';
 }
 function tsStopSync(){
   if(tsTickTimer){ clearInterval(tsTickTimer); tsTickTimer=null; }
