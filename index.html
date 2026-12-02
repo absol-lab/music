@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.166">
+<meta name="app-version" content="3.167">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -1772,7 +1772,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.166';
+const APP_VERSION='3.167';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5026,6 +5026,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.167','2026-12-02','辞書の「検索履歴」ボタンの余白を詰めた：ボタンが文字に沿う大きさになって、場所を取らなくなった'],
  ['3.166','2026-12-02','通知の全開封が2回タップでできるように直した：通知の件数は未開封の数で出すようにし、件数のところを2回続けて押しても全開封できるようにした\\n辞書の履歴ボタンの名前を「検索履歴」にした：見出しの横のボタンがそのまま「検索履歴」になり、押すと履歴が開く'],
  ['3.165','2026-12-02','辞書の検索履歴をボタンにまとめた：履歴は見出しの横のボタンを押した時だけ開くようにして、普段は場所を取らないようにした。調べた言葉の意味は、検索欄のすぐ下に出る\\n作詞で何も書いていない下書きが残らないようにした：新しい下書きを空のまま閉じても、一覧に「無題」が増えないようにした\\n通知を全部開いても固まらないようにした：通知が多い時も一覧を少しずつ出すようにして、全開封もその場で済むようにした\\nおすすめのジャケットからApple Musicへ飛べるようにした：フィードのジャケットを押すと、そのアルバムのApple Musicページが開く（そのアルバムが見つかった時だけ）'],
  ['3.164','2026-12-02','辞書がひらがなでも引けるようにした：ひらがなで入れた言葉も、カタカナの見出しで引いて意味と写真を出す。検索履歴も正式な表記に寄せて、ひらがなとカタカナで二重に残らないようにした\\n辞書の検索履歴を小さくした：履歴の文字と行の余白を詰めて、調べた意味が画面に収まりやすくした'],
@@ -7679,10 +7680,14 @@ function dictHistHtml(){
      v3.166: the button itself is named 検索履歴 (the user's
      word) — no separate label beside it, and the name does
      not change with the open state. The button sits on the
-     right, where 履歴を消す used to sit. */
+     right, where 履歴を消す used to sit.
+     v3.167: the button's frame hugs its label — the .btn.small
+     min-height (44px) is overridden inline (28px) and the
+     padding is 3px 10px, snug with a little air left, at the
+     user's word (not squeezed to zero). */
   const panel=!!dictState.histPanel;
   let out='<div style="display:flex;align-items:center;justify-content:flex-end;gap:8px">'
-    +'<button class="btn small" style="flex:none;font-size:.78em;padding:2px 9px" onclick="dictHistPanelToggle()">検索履歴</button></div>';
+    +'<button class="btn small" style="flex:none;font-size:.78em;padding:3px 10px;min-height:28px" onclick="dictHistPanelToggle()">検索履歴</button></div>';
   if(!panel) return out;
   out+='<div style="margin-top:3px">';
   h.forEach(e=>{
