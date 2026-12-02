@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.188">
+<meta name="app-version" content="3.189">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -613,6 +613,25 @@ select.textin{ appearance:none; }
 .csrow.csd1{ opacity:.55; }
 .csrow.csd2{ opacity:.42; }
 .csrow.csd3{ opacity:.32; }
+/* v3.189: the chord sync view's head room. The follow
+   now rests the sounding line at the CENTRE of the area
+   (see csFollowTo), so the first line needs half an
+   area of room above it and the last line the same
+   below — csFitPads sizes the .cspad blocks once the
+   view has its height. The room at the top is not left
+   empty: the song's basics ride there as ordinary
+   scrolling content (the .csinfo block — key / BPM /
+   sounding key / capo in the song page's own .smeta
+   terms, plus the playing memo in .strumstrip's dress),
+   gone up the screen as the song plays on. The info's
+   top padding keeps its first line mostly clear of the
+   scroller's edge fade. */
+.csinfo{ padding:24px 2px 4px; }
+.csinfo-meta{ font-size:.78em; color:var(--sub); }
+.csinfo-meta b{ color:var(--acc); }
+.csinfo-memo{ display:flex; gap:8px; align-items:flex-start; margin-top:7px; background:#2e2820; border:1px solid #453b2f; color:#d9d0bf; border-radius:9px; padding:5px 11px; font-size:.8em; line-height:1.45; box-sizing:border-box; }
+.csinfo-memo b{ color:var(--acc); flex:none; }
+.cspad{ height:120px; }
 .csrow.csnow{ opacity:1; }
 .bar-row{ display:flex; flex-wrap:wrap; align-items:flex-start; padding-bottom:8px; margin-bottom:20px; border-bottom:1px solid rgba(236,229,216,.07); }
 .bar-cell{ display:flex; flex-direction:column; align-items:center; width:var(--cell); padding:1px 2px 3px; border-left:1px solid #453b2f; }
@@ -1954,7 +1973,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.188';
+const APP_VERSION='3.189';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -2194,10 +2213,19 @@ function mergeData(a,b){
       let need=false;
       const mblocks=mergedSong.tabSong.blocks.map((blk, i)=>{
         const lb=lose.tabSong.blocks[i];
-        if(blk && lb && !blk.barT && Array.isArray(lb.barT) && lb.barT.length>=2 && (lb.bar==null || blk.bar==null || +lb.bar===+blk.bar)){
-          need=true;
-          return Object.assign({}, blk, { barT: lb.barT });
-        }
+        if(!blk || !lb || (lb.bar!=null && blk.bar!=null && +lb.bar!==+blk.bar)) return blk;
+        let add=null;
+        if(!blk.barT && Array.isArray(lb.barT) && lb.barT.length>=2) (add=add||{}).barT=lb.barT;
+        /* v3.189: the same carry for the notation layer
+           (chords / ev / events — the per-bar chord names
+           and the event streams the engraved score is
+           drawn from). A winning copy that predates the
+           notation must not silently strip it back to a
+           bare text tab. */
+        ['chords','ev','events'].forEach(k=>{
+          if(!(Array.isArray(blk[k]) && blk[k].length) && Array.isArray(lb[k]) && lb[k].length) (add=add||{})[k]=lb[k];
+        });
+        if(add){ need=true; return Object.assign({}, blk, add); }
         return blk;
       });
       if(need) mergedSong.tabSong=Object.assign({}, mergedSong.tabSong, { blocks: mblocks });
@@ -5378,6 +5406,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.189','2026-12-03','タブ譜を本物の楽譜の見た目にした：小節の上にコード名、音の長さを示す符幹と休符、ハンマリングやチョーキングなどの記号まで描くようにした\n同期画面で光る行が、最初から真ん中に来るようにした\n同期画面の最初に、キーやBPMと弾き方メモを出すようにした'],
  ['3.188','2026-12-03','同期画面の設定から『曲ページ』ボタンを外した\n『曲の編集』は、押したらそのまま譜面の編集モードに入るようにした'],
  ['3.187','2026-12-03','同期できる曲は、開いたら最初から同期画面にした：動画と譜面がすぐ出る\n同期画面の右上に設定と Apple Music のボタンを付けた：設定は1か所にまとめ、AM へもすぐ飛べる\nコード譜とタブ譜の両方がある曲は、同期画面の中で切り替えられるようにした'],
  ['3.186','2026-12-03','同期画面の歌詞の見え方を Apple Music 風にした：今の行だけが明るく、離れた行ほど暗くなる。上下の端も少し暗くし、スクロールの動きを滑らかにした'],
@@ -6955,9 +6984,134 @@ function songTabBlocks(song){
       if(lines.some(l=> l.trim())) systems.push(lines);
     });
     if(!systems.length) return;
-    out.push({ at: String(b.at==null? '' : b.at).trim(), title: String(b.title==null? '' : b.title).trim(), systems: systems });
+    const ob={ at: String(b.at==null? '' : b.at).trim(), title: String(b.title==null? '' : b.title).trim(), systems: systems };
+    /* v3.189: the notation layer rides along (see
+       tabNoteNormalize) — and any other field the block
+       carries that this reader does not know by name is
+       copied through untouched, so a future notation
+       field is never dropped on the floor here. */
+    const note=(typeof tabNoteNormalize==='function')? tabNoteNormalize(b) : null;
+    if(note) ob.note=note;
+    Object.keys(b).forEach(k=>{ if(!(k in ob) && k!=='chords' && k!=='ev' && k!=='events') ob[k]=b[k]; });
+    out.push(ob);
   });
   return out;
+}
+/* v3.189: the notation layer's reader. A tab block may
+   carry, beside its text systems, the makings of a real
+   score (~/workspace/music-labo/NOTATION.md): per system,
+   `chords` (the bar's chord names) and an event stream —
+   `ev` in the SLTS dialect (one event per note:
+   {c, d, s, f, t}, rests as {c, d, rest}) or `events` in
+   the NOBORU dialect (one event per attack: {p, d,
+   n:[[string, fret], ...], t}, rests as {p, d, r}).
+   Both dialects are normalized here into ONE canonical
+   per-system shape the engraver draws from:
+     { chords: [{c, n}], atks: [{c, d, rest?, notes:
+       [{s, f, t}]}] }
+   with c/d on the bar's 16th-note grid, s the string
+   number (1 = high e), f a fret number or 'x', and t
+   the canonical technique object tabNoteTech builds.
+   Anything malformed is skipped piece by piece; a block
+   with nothing readable gets null and the engraver
+   falls back to the plain text reading, exactly as
+   before. */
+function tabNoteTech(tags){
+  if(!Array.isArray(tags) || !tags.length) return null;
+  const out={};
+  tags.forEach(tg=>{
+    if(tg && typeof tg==='object'){
+      if(tg.b!=null && tg.b!==''){ out.bend=String(tg.b); return; }
+      (out.raw=out.raw||[]).push(JSON.stringify(tg));
+      return;
+    }
+    const t=String(tg==null? '' : tg);
+    if(t==='tie-out') out.tieOut=true;
+    else if(t==='tie-in' || t==='tie') out.tieIn=true;
+    else if(t==='ghost') out.ghost=true;
+    else if(t.indexOf('bend:')===0){ const n=t.slice(5); out.bend=(n==='1')? '1/2' : (n==='2')? '1' : n; }
+    else if(t==='slide:up' || t==='s+') out.slide='up';
+    else if(t==='slide:down' || t==='s-') out.slide='down';
+    else if(t==='hammer' || t==='h') out.hammer=true;
+    else if(t==='pull' || t==='p') out.pull=true;
+    else if(t==='slur') out.slur=true;
+    else if(t==='vibrato' || t==='vib') out.vib=true;
+    else if(t==='pm') out.pm=true;
+    else if(t==='let-ring' || t==='lr') out.lr=true;
+    else if(t==='harmonic:natural' || t==='harm') out.harm='natural';
+    else if(t==='harmonic:pinch' || t==='pharm') out.harm='pinch';
+    else if(t==='staccato' || t==='stacc') out.stacc=true;
+    else if(t==='accent' || t==='acc') out.acc=true;
+    else if(t) (out.raw=out.raw||[]).push(t);
+  });
+  return Object.keys(out).length? out : null;
+}
+function tabNoteNormalize(b){
+  if(!b || typeof b!=='object') return null;
+  const chordsSrc=Array.isArray(b.chords)? b.chords : null;
+  const evSrc=Array.isArray(b.ev)? b.ev : (Array.isArray(b.events)? b.events : null);
+  if(!chordsSrc && !evSrc) return null;
+  const nsys=Array.isArray(b.systems)? b.systems.length : 0;
+  const clampC=v=> Math.max(0, Math.min(15, Math.floor(v)));
+  const clampD=v=> (isFinite(v) && v>=1)? Math.min(16, Math.floor(v)) : 1;
+  const fretOk=f=>{ if(f==='x') return 'x'; const n=+f; return (isFinite(n) && n>=0)? n : null; };
+  const out=[];
+  let any=false;
+  for(let i=0;i<nsys;i++){
+    const chords=[];
+    const cs=chordsSrc? chordsSrc[i] : null;
+    if(typeof cs==='string'){ if(cs.trim()) chords.push({ c:0, n:cs }); }
+    else if(Array.isArray(cs)) cs.forEach(e=>{
+      if(typeof e==='string'){ if(e.trim()) chords.push({ c:0, n:e }); }
+      else if(e && typeof e==='object' && e.n!=null && String(e.n).trim()){
+        const c=+e.c;
+        chords.push({ c:(isFinite(c) && c>=0)? clampC(c) : 0, n:String(e.n) });
+      }
+    });
+    const atks=[];
+    const es=evSrc? evSrc[i] : null;
+    if(Array.isArray(es)){
+      const byC={};
+      es.forEach(e=>{
+        if(!e || typeof e!=='object') return;
+        if(e.r || e.rest){
+          const c=+(e.p!=null? e.p : e.c);
+          if(isFinite(c)) atks.push({ c:clampC(c), d:clampD(+e.d), rest:true, notes:[] });
+          return;
+        }
+        if(Array.isArray(e.n)){
+          /* the NOBORU dialect: one attack, its notes
+             sharing the attack's technique list */
+          const c=+e.p;
+          if(!isFinite(c)) return;
+          const tech=tabNoteTech(e.t);
+          const notes=[];
+          e.n.forEach(pr=>{
+            if(!Array.isArray(pr)) return;
+            const s=+pr[0], f=fretOk(pr[1]);
+            if(isFinite(s) && s>=1 && s<=6 && f!==null) notes.push({ s:s, f:f, t:tech });
+          });
+          if(notes.length) atks.push({ c:clampC(c), d:clampD(+e.d), notes:notes });
+          return;
+        }
+        /* the SLTS dialect: one event per note, grouped
+           into attacks by column; the attack's rhythm is
+           its shortest note (the next attack's onset). */
+        const c=+e.c, s=+e.s, f=fretOk(e.f);
+        if(!isFinite(c) || !isFinite(s) || s<1 || s>6 || f===null) return;
+        const key=clampC(c);
+        let atk=byC[key];
+        if(!atk){ atk={ c:key, d:clampD(+e.d), notes:[] }; byC[key]=atk; atks.push(atk); }
+        const dd=clampD(+e.d);
+        if(dd<atk.d) atk.d=dd;
+        atk.notes.push({ s:s, f:f, t:tabNoteTech(e.t) });
+      });
+    }
+    atks.sort((x,y)=> x.c-y.c);
+    if(chords.length || atks.length){ out.push({ chords:chords, atks:atks }); any=true; }
+    else out.push(null);
+  }
+  return any? out : null;
 }
 /* Where each block lands: the first section whose name
    equals the block's at takes it; the rest go to the head. */
@@ -7156,19 +7310,82 @@ function tabSystemSVG(lines, startBar, opts){
      stacked power chords. DY=14 gives the digits room
      (14 > 11.5*1.15) and the 10.4-high patches stay
      inside one string's band, never touching the next. */
-  const VBW=360, PADL=16, PADT=13, DY=14, Y0=PADT+3, NUMFS=11.5, PHALF=5.2;
+  /* v3.189: the notation layer (opts.note — one system's
+     canonical chords + attacks, see tabNoteNormalize).
+     The layer speaks in bars: one system, one bar, its
+     columns on the bar's 16th grid. A system that does
+     not read that way keeps the plain text engraving,
+     untouched. When the layer rides, the staff drops to
+     make room for the chord names above it, the rhythm
+     (stems / beams / dots) is read off the EVENTS' own
+     durations instead of the text columns' spacing, and
+     the techniques are drawn as a real score draws them:
+     tie and slur arcs, hammer / pull letters, bend
+     arrows with their amount, slide lines, ghost-note
+     parentheses, vibrato waves, rest glyphs, and the
+     P.M. / let-ring lanes under the staff. */
+  const note=(opts && opts.note && segs.length===1 && Array.isArray(opts.note.atks) && Array.isArray(opts.note.chords) && (opts.note.atks.length || opts.note.chords.length))? opts.note : null;
+  const noteCol=atk=> segs[0].st+1+atk.c;
+  function laneRuns(flag){
+    const runs=[]; let cur=null;
+    (note? note.atks : []).forEach(atk=>{
+      const on=!atk.rest && (atk.notes||[]).some(n=> n.t && n.t[flag]);
+      if(on){ if(!cur) cur={ a0:atk, a1:atk }; else cur.a1=atk; }
+      else if(cur){ runs.push(cur); cur=null; }
+    });
+    if(cur) runs.push(cur);
+    return runs;
+  }
+  const pmRuns=note? laneRuns('pm') : [];
+  const lrRuns=note? laneRuns('lr') : [];
+  const laneIdx={};
+  let laneN=0;
+  if(pmRuns.length) laneIdx.pm=laneN++;
+  if(lrRuns.length) laneIdx.lr=laneN++;
+  const VBW=360, PADL=16, PADT=13, PADTN=note? 30 : 13, DY=14, Y0=PADTN+3, NUMFS=11.5, PHALF=5.2;
   const colW=(VBW-PADL-5)/Math.max(1, W);
   const cx=col=> PADL+(col+0.5)*colW;
   const numCx=(col,len)=> PADL+(col+len/2)*colW;
   const yStr=si=> Y0+si*DY;
   const yBot=yStr(5), beamBase=yBot+15.5;
-  const VBH=Math.ceil(beamBase+4.5);
+  const VBH=Math.ceil(beamBase+4.5 + laneN*11);
   function stemXOf(ev){
     const rep=repOf(ev.col, false);
     if(rep && rep.t.kind==='num') return numCx(ev.col, rep.t.text.length)+rep.t.text.length*3.35+1.8;
     return cx(ev.col)+4.8;
   }
   events.forEach(ev=>{ ev.stemX=stemXOf(ev); });
+  /* v3.189: when the notation layer rides, the rhythm
+     is the events' own: one stemmed attack per canonical
+     attack, at the text column its grid position maps
+     to, wearing the duration the data states. The text
+     parse still drives the highlight wash and the sync
+     model (opts.ev) — only the DRAWN rhythm changes. A
+     chords-only system (no event stream) keeps the text
+     rhythm as it was. */
+  let rEvents=events;
+  const techAt={};
+  if(note && note.atks.length){
+    rEvents=[];
+    note.atks.forEach(atk=>{
+      if(atk.rest || !atk.notes || !atk.notes.length) return;
+      const ev={ col:noteCol(atk), seg:segs[0], dur:Math.max(1, atk.d|0 || 1) };
+      ev.stemX=stemXOf(ev);
+      rEvents.push(ev);
+      atk.notes.forEach(n=>{ if(n.t) techAt[ev.col+':'+n.s]=n.t; });
+    });
+    rEvents.sort((a,b)=> a.col-b.col);
+  }
+  function noteCenterX(atk, n){
+    const col=noteCol(atk);
+    const t=tokAt(n.s-1, col, true);
+    return t? numCx(col, t.text.length) : cx(col);
+  }
+  function noteHalfW(atk, n){
+    const col=noteCol(atk);
+    const t=tokAt(n.s-1, col, true);
+    return t? t.text.length*3.35+2.2 : 5.5;
+  }
   let s='<svg viewBox="0 0 '+VBW+' '+VBH+'" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">';
   /* v3.173: for the sync player (opts.hl), an unlit gold
      wash stands behind each attack column; the player
@@ -7187,16 +7404,24 @@ function tabSystemSVG(lines, startBar, opts){
   bars.forEach(c=>{ s+='<line x1="'+r1(cx(c))+'" y1="'+yStr(0)+'" x2="'+r1(cx(c))+'" y2="'+yBot+'" stroke="'+BARC+'" stroke-width="1"/>'; });
   const labelMid=(Y0+yBot)/2;
   ['T','A','B'].forEach((ch,i)=>{ s+='<text x="7" y="'+r1(labelMid+(i-1)*DY+3.2)+'" text-anchor="middle" style="fill:'+GOLDC+';font-size:9px;font-weight:700" font-family="sans-serif">'+ch+'</text>'; });
-  segs.forEach((sg,k)=>{ s+='<text x="'+r1(cx(sg.st)+1.5)+'" y="'+(PADT-3.5)+'" style="fill:'+DIMC+';font-size:7.5px" font-family="sans-serif">'+(startBar+k)+'</text>'; });
+  segs.forEach((sg,k)=>{ s+='<text x="'+r1(cx(sg.st)+1.5)+'" y="'+(PADTN-3.5)+'" style="fill:'+DIMC+';font-size:7.5px" font-family="sans-serif">'+(startBar+k)+'</text>'; });
+  /* v3.189: the bar's chord names above the staff,
+     tab-book style — the data's ASCII flats (Bb5) take
+     the real sign here. */
+  if(note) note.chords.forEach(ch=>{
+    const x=PADL+(segs[0].st+1+ch.c)*colW-1;
+    const nm=String(ch.n).replace(/([A-G])b/g, '$1♭');
+    s+='<text class="tn-chord" x="'+r1(x)+'" y="13" style="fill:'+GOLDC+';font-size:10.5px;font-weight:700" font-family="sans-serif">'+esc(nm)+'</text>';
+  });
   /* stems, from each attack's topmost note down */
-  events.forEach(ev=>{
+  rEvents.forEach(ev=>{
     const rep=repOf(ev.col, false);
     const yFrom=rep? yStr(rep.s) : yBot;
     s+='<line x1="'+r1(ev.stemX)+'" y1="'+yFrom+'" x2="'+r1(ev.stemX)+'" y2="'+beamBase+'" stroke="'+STEMC+'" stroke-width="1.1"/>';
   });
   /* beams and flags, beat by beat */
   const groups={};
-  events.forEach(ev=>{
+  rEvents.forEach(ev=>{
     const beat=Math.floor((ev.col-ev.seg.st-1)/4);
     const key=ev.seg.st+':'+beat;
     (groups[key]=groups[key]||[]).push(ev);
@@ -7231,20 +7456,37 @@ function tabSystemSVG(lines, startBar, opts){
       const y=yStr(si);
       if(t.kind==='num'){
         const len=t.text.length, ccx=numCx(t.col, len), wdt=len*6.7+4.5;
+        /* v3.189: this note's techniques, when the
+           notation layer names them. In notation mode the
+           layer is the authority, so the text's own
+           trailing marks (b h p ~) and slide glyphs are
+           NOT also drawn as letters — the real symbols
+           below take their place. */
+        const tech=note? techAt[t.col+':'+(si+1)] : null;
         s+='<rect x="'+r1(ccx-wdt/2)+'" y="'+r1(y-PHALF)+'" width="'+r1(wdt)+'" height="'+r1(PHALF*2)+'" fill="'+BG+'"/>';
         s+='<text x="'+r1(ccx)+'" y="'+(y+4)+'" text-anchor="middle" style="fill:'+INK+';font-size:'+NUMFS+'px;font-weight:700" font-family="sans-serif">'+t.text+'</text>';
-        if(t.sym) s+='<text x="'+r1(ccx+len*3.35+1.4)+'" y="'+(y+3)+'" style="fill:'+INK+';font-size:8.5px" font-family="sans-serif">'+esc(t.sym)+'</text>';
+        if(t.sym && !note) s+='<text x="'+r1(ccx+len*3.35+1.4)+'" y="'+(y+3)+'" style="fill:'+INK+';font-size:8.5px" font-family="sans-serif">'+esc(t.sym)+'</text>';
+        if(tech && tech.ghost){
+          s+='<text class="tn-ghost" x="'+r1(ccx-wdt/2-3.6)+'" y="'+(y+3.6)+'" text-anchor="middle" style="fill:'+INK+';font-size:10px" font-family="sans-serif">(</text>';
+          s+='<text class="tn-ghost" x="'+r1(ccx+wdt/2+3.6)+'" y="'+(y+3.6)+'" text-anchor="middle" style="fill:'+INK+';font-size:10px" font-family="sans-serif">)</text>';
+        }
+        if(tech && tech.harm){
+          const hw=wdt/2+2.6;
+          s+='<path class="tn-harm" d="M '+r1(ccx)+' '+r1(y-8.6)+' L '+r1(ccx+hw)+' '+y+' L '+r1(ccx)+' '+r1(y+8.6)+' L '+r1(ccx-hw)+' '+y+' Z" stroke="'+INK+'" stroke-width="0.9" fill="none"/>';
+        }
+        if(tech && tech.stacc) s+='<circle class="tn-stacc" cx="'+r1(ccx)+'" cy="'+r1(y-10)+'" r="1.3" fill="'+INK+'"/>';
+        if(tech && tech.acc) s+='<text class="tn-acc" x="'+r1(ccx)+'" y="'+r1(y-8.4)+'" text-anchor="middle" style="fill:'+INK+';font-size:9px;font-weight:700" font-family="sans-serif">&gt;</text>';
       } else if(t.kind==='mute'){
         s+='<rect x="'+r1(cx(t.col)-4.3)+'" y="'+r1(y-PHALF)+'" width="8.6" height="'+r1(PHALF*2)+'" fill="'+BG+'"/>';
         s+='<text x="'+r1(cx(t.col))+'" y="'+(y+3.8)+'" text-anchor="middle" style="fill:'+INK+';font-size:10.5px;font-weight:700" font-family="sans-serif">×</text>';
-      } else {
+      } else if(!note) {
         s+='<text x="'+r1(cx(t.col))+'" y="'+(y+4)+'" text-anchor="middle" style="fill:'+INK+';font-size:11px" font-family="sans-serif">'+esc(t.text)+'</text>';
       }
     });
   }
   /* augmentation dots, beside each dotted attack's
      topmost number */
-  events.forEach(ev=>{
+  rEvents.forEach(ev=>{
     if(ev.dur!==3 && ev.dur!==6 && ev.dur!==12) return;
     const rep=repOf(ev.col, true);
     if(!rep) return;
@@ -7252,6 +7494,101 @@ function tabSystemSVG(lines, startBar, opts){
     const dx=numCx(ev.col, len)+len*3.35+(rep.t.sym? rep.t.sym.length*4.8+1.6 : 0)+3.6;
     s+='<circle cx="'+r1(dx)+'" cy="'+r1(yStr(rep.s)-3.6)+'" r="1.15" fill="'+INK+'"/>';
   });
+  /* v3.189: the notation layer's own marks — rests,
+     arcs, bends, slides, vibrato, and the under-staff
+     lanes. All read off the canonical attacks; the text
+     grid underneath stays the note skeleton. */
+  if(note){
+    const atks=note.atks;
+    const ym=(yStr(1)+yStr(4))/2;
+    atks.forEach(atk=>{
+      if(!atk.rest) return;
+      const x=cx(noteCol(atk)), d=atk.d|0;
+      if(d>=8){
+        s+='<rect class="tn-rest" x="'+r1(x-4.2)+'" y="'+r1(yStr(2)+2.2)+'" width="8.4" height="2.6" fill="'+STEMC+'"/>';
+      } else if(d>=4){
+        s+='<path class="tn-rest" d="M '+r1(x-2.2)+' '+r1(ym-11)+' q 6.5 1.2 3.8 5 q -3 3.2 -0.8 5.8 q 4.8 0.8 2.2 6.8" stroke="'+INK+'" stroke-width="1.3" fill="none"/>';
+        if(d===6) s+='<circle class="tn-rest" cx="'+r1(x+6.5)+'" cy="'+r1(ym-5)+'" r="1.1" fill="'+INK+'"/>';
+      } else if(d>=2){
+        s+='<g class="tn-rest"><circle cx="'+r1(x-1.2)+'" cy="'+r1(ym-5.5)+'" r="1.8" fill="'+INK+'"/><path d="M '+r1(x+2.2)+' '+r1(ym-8.5)+' L '+r1(x-2.8)+' '+r1(ym+6)+'" stroke="'+INK+'" stroke-width="1.2" fill="none"/></g>';
+        if(d===3) s+='<circle class="tn-rest" cx="'+r1(x+6.5)+'" cy="'+r1(ym-5)+'" r="1.1" fill="'+INK+'"/>';
+      } else {
+        s+='<g class="tn-rest"><circle cx="'+r1(x-1.2)+'" cy="'+r1(ym-7.5)+'" r="1.8" fill="'+INK+'"/><circle cx="'+r1(x-2)+'" cy="'+r1(ym-0.5)+'" r="1.8" fill="'+INK+'"/><path d="M '+r1(x+2.2)+' '+r1(ym-10.5)+' L '+r1(x-2.8)+' '+r1(ym+6)+'" stroke="'+INK+'" stroke-width="1.2" fill="none"/></g>';
+      }
+    });
+    function nextNoteAt(ai, str){
+      for(let j=ai+1;j<atks.length;j++){
+        const a=atks[j]; if(a.rest) continue;
+        const f=(a.notes||[]).find(n=> n.s===str);
+        if(f) return { atk:a, n:f };
+      }
+      return null;
+    }
+    function prevTieOutAt(ai, str){
+      for(let j=ai-1;j>=0;j--){
+        const a=atks[j]; if(a.rest) continue;
+        const f=(a.notes||[]).find(n=> n.s===str);
+        if(f) return !!(f.t && f.t.tieOut);
+      }
+      return false;
+    }
+    atks.forEach((atk, ai)=>{
+      if(atk.rest) return;
+      (atk.notes||[]).forEach(n=>{
+        const tech=n.t; if(!tech) return;
+        const y=yStr(n.s-1), x1=noteCenterX(atk, n);
+        if(tech.tieOut || tech.hammer || tech.pull || tech.slur){
+          const tgt=nextNoteAt(ai, n.s);
+          const x2=tgt? noteCenterX(tgt.atk, tgt.n) : PADL+W*colW-3;
+          const y2=tgt? yStr(tgt.n.s-1) : y;
+          const peak=Math.min(y, y2)-15, mx=(x1+x2)/2;
+          s+='<path class="tn-arc" d="M '+r1(x1)+' '+r1(y-8.5)+' Q '+r1(mx)+' '+r1(peak)+' '+r1(x2)+' '+r1(y2-8.5)+'" stroke="'+STEMC+'" stroke-width="1" fill="none"/>';
+          const lbl=tech.hammer? 'H' : tech.pull? 'P' : '';
+          if(lbl) s+='<text class="tn-arc-l" x="'+r1(mx)+'" y="'+r1(peak+1)+'" text-anchor="middle" style="fill:'+DIMC+';font-size:7.5px;font-weight:700" font-family="sans-serif">'+lbl+'</text>';
+        }
+        if(tech.tieIn && !prevTieOutAt(ai, n.s)){
+          const x0=PADL+2;
+          s+='<path class="tn-arc" d="M '+r1(x0)+' '+r1(y-8.5)+' Q '+r1((x0+x1)/2)+' '+r1(y-15)+' '+r1(x1)+' '+r1(y-8.5)+'" stroke="'+STEMC+'" stroke-width="1" fill="none"/>';
+        }
+        if(tech.bend){
+          const topY=Y0-11;
+          const amt=tech.bend==='1/2'? '½' : tech.bend==='1'? 'full' : String(tech.bend);
+          s+='<path class="tn-bend" d="M '+r1(x1+1.5)+' '+r1(y-5)+' Q '+r1(x1+2)+' '+r1(topY+7)+' '+r1(x1+8)+' '+r1(topY)+'" stroke="'+GOLDC+'" stroke-width="1.1" fill="none"/>';
+          s+='<path d="M '+r1(x1+8)+' '+r1(topY)+' l -4.6 0.6 M '+r1(x1+8)+' '+r1(topY)+' l -1.2 4.4" stroke="'+GOLDC+'" stroke-width="1.1" fill="none"/>';
+          s+='<text class="tn-bend-l" x="'+r1(x1+10.5)+'" y="'+r1(topY+3)+'" style="fill:'+GOLDC+';font-size:8px;font-weight:700" font-family="sans-serif">'+esc(amt)+'</text>';
+        }
+        if(tech.slide){
+          const tgt=nextNoteAt(ai, n.s);
+          const hw1=noteHalfW(atk, n);
+          let x2, hw2=0;
+          if(tgt){ x2=noteCenterX(tgt.atk, tgt.n); hw2=noteHalfW(tgt.atk, tgt.n); }
+          else x2=Math.min(PADL+W*colW-3, x1+colW*1.4);
+          const dyv=tech.slide==='up'? -2.6 : 2.6;
+          s+='<line class="tn-slide" x1="'+r1(x1+hw1+0.8)+'" y1="'+r1(y-dyv)+'" x2="'+r1(x2-hw2-0.8)+'" y2="'+r1(y+dyv)+'" stroke="'+INK+'" stroke-width="1"/>';
+        }
+        if(tech.vib){
+          const x0=x1-2, xEnd=Math.min(x1+(atk.d|0 || 1)*colW*0.9, PADL+W*colW-2);
+          let dp='M '+r1(x0)+' '+r1(Y0-5.5);
+          const steps=Math.max(1, Math.round((xEnd-x0)/4.4));
+          for(let q=0;q<steps;q++) dp+=' q 2.2 -2.6 4.4 0';
+          s+='<path class="tn-vib" d="'+dp+'" stroke="'+STEMC+'" stroke-width="1" fill="none"/>';
+        }
+      });
+    });
+    /* the under-staff lanes: P.M. and let ring, each a
+       label with a dashed line over its run of attacks */
+    [['pm','P.M.',15],['lr','let ring',27]].forEach(cfg=>{
+      const flag=cfg[0];
+      if(!(flag in laneIdx)) return;
+      const ly=beamBase+10.5+laneIdx[flag]*11;
+      laneRuns(flag).forEach(run=>{
+        const x0=cx(noteCol(run.a0))-2;
+        const x1=cx(noteCol(run.a1))+(run.a1.d|0 || 1)*colW*0.55;
+        s+='<text class="tn-lane-l" x="'+r1(x0)+'" y="'+r1(ly+2.6)+'" style="fill:'+DIMC+';font-size:7.5px;font-weight:700" font-family="sans-serif">'+cfg[1]+'</text>';
+        s+='<line class="tn-lane" x1="'+r1(x0+cfg[2])+'" y1="'+r1(ly)+'" x2="'+r1(Math.max(x0+cfg[2]+4, x1))+'" y2="'+r1(ly)+'" stroke="'+DIMC+'" stroke-width="0.8" stroke-dasharray="3 2.4"/>';
+      });
+    });
+  }
   s+='</svg>';
   const out={ svg:'<div class="tabbox">'+s+'</div>', next:startBar+segs.length };
   /* v3.173: the sync player also takes the system's bar
@@ -7268,7 +7605,7 @@ function tabBlockHtml(b, startBar){
   let h='<div class="tabblock">';
   if(b.title) h+='<div class="tabblock-title">'+esc(b.title)+'</div>';
   let bar=(typeof startBar==='number' && isFinite(startBar) && startBar>=1)? Math.floor(startBar) : 1;
-  b.systems.forEach(sys=>{ const r=tabSystemSVG(sys, bar); h+=r.svg; bar=r.next; });
+  b.systems.forEach((sys, si)=>{ const nt=(b.note && b.note[si])? b.note[si] : null; const r=nt? tabSystemSVG(sys, bar, { note: nt }) : tabSystemSVG(sys, bar); h+=r.svg; bar=r.next; });
   h+='</div>';
   return h;
 }
@@ -7363,7 +7700,17 @@ function songTabSong(song){
       const nums=b.barT.map(v=>+v);
       if(nums.length>=2 && nums.every(v=>isFinite(v)) && nums.every((v,i)=> i===0 || v>=nums[i-1])) barT=nums;
     }
-    blocks.push({ title: String(b.title==null? '' : b.title).trim(), bar: bar, t: t, systems: systems, barT: barT });
+    const nb={ title: String(b.title==null? '' : b.title).trim(), bar: bar, t: t, systems: systems, barT: barT };
+    /* v3.189: the notation layer (chords / ev / events)
+       is normalized and kept (see tabNoteNormalize), and
+       any other field the block carries that this reader
+       does not know by name — part today, a future
+       notation field tomorrow — is copied through
+       untouched instead of being dropped. */
+    const note=(typeof tabNoteNormalize==='function')? tabNoteNormalize(b) : null;
+    if(note) nb.note=note;
+    Object.keys(b).forEach(k=>{ if(!(k in nb) && k!=='chords' && k!=='ev' && k!=='events') nb[k]=b[k]; });
+    blocks.push(nb);
   });
   if(!blocks.length) return null;
   blocks.sort((a,b)=> a.t-b.t);
@@ -7454,7 +7801,7 @@ function tabSyncRender(ts, prog, showProg){
     b.systems.forEach((sys, si)=>{
       const sysBarStart=bar;
       sysStarts[bi+':'+si]=sysBarStart-1;
-      const r=tabSystemSVG(sys, bar, {hl:true, ev:true});
+      const r=tabSystemSVG(sys, bar, {hl:true, ev:true, note:(b.note && b.note[si])? b.note[si] : null});
       /* v3.176: the flow builder re-reads this system's
          parse (tokens, timed events, segments) out of
          the model, so its staff is the same reading. */
@@ -8351,6 +8698,50 @@ function csStopSync(){
   csPlan=null; csPlanSig=''; csNowIdx=-1; csVideoId=''; csLastNow=-1; tsYtState=-1;
   tsAd=false; tsAdWeMuted=false; tsKnownDur=0; tsDurData=0;
 }
+/* v3.189: the head of the chord sync sheet. The follow
+   now centres the sounding line (see csFollowTo), which
+   leaves half an area of room above the first line —
+   the room is not left empty: the song's basics ride
+   there as ordinary scrolling content, in the song
+   page's own terms (原曲キー / BPM / 実音キー / カポ,
+   the live settings values), with the playing memo
+   under them in the strum strip's dress. A song with
+   no memo simply has no memo row. As the song plays,
+   the block scrolls away with everything else. */
+function csInfoHtml(song){
+  let h='<div class="csinfo" id="csInfo"><div class="csinfo-meta">原曲キー '+esc(song.key||'-')
+    +' ・ BPM '+playState.bpm
+    +' ・ 実音キー <b>'+esc(soundingKey(song))+'</b>'
+    +' ・ カポ '+playState.capo+'</div>';
+  const memo=song.strum||song.memo;
+  if(memo) h+='<div class="csinfo-memo"><b>弾き方メモ</b><span>'+esc(memo)+'</span></div>';
+  h+='</div>';
+  return h;
+}
+/* v3.189: size the centre room — the top pad makes the
+   first line's centre land on the area's centre at
+   scroll 0 (the info block's height counts toward the
+   room), the bottom pad does the same for the last
+   line at full scroll. Measured off the live view, so
+   it follows the view's real height and the rows' real
+   heights; a view with no measurable height keeps the
+   CSS default. Called at render and again whenever the
+   plan rebuilds (a font change re-heights every row
+   without a re-render). */
+function csFitPads(){
+  const wrap=$('csScroll'); if(!wrap) return;
+  const top=$('csPadTop'), bot=$('csPadBot');
+  if(!top || !bot) return;
+  const ch=wrap.clientHeight;
+  if(!(ch>0)) return;
+  const rows=wrap.querySelectorAll('.csrow');
+  const info=$('csInfo');
+  const infoH=info? (info.offsetHeight||0) : 0;
+  const firstH=(rows.length && rows[0].offsetHeight>0)? rows[0].offsetHeight : 0;
+  const lastH=(rows.length && rows[rows.length-1].offsetHeight>0)? rows[rows.length-1].offsetHeight : firstH;
+  top.style.height=Math.max(0, Math.round(ch/2 - firstH/2 - infoH))+'px';
+  bot.style.height=Math.max(0, Math.round(ch/2 - lastH/2))+'px';
+}
 function renderChordSync(){
   const el=$('v-play'); if(!el) return;
   const song=playSongById(playState.openId);
@@ -8379,11 +8770,15 @@ function renderChordSync(){
     +'<span><a class="ppill" href="https://www.youtube.com/watch?v='+esc(sv.video)+'" target="_blank" rel="noopener">YouTubeで開く</a> '
     +'<button class="ppill" onclick="csRetryPlayer()">再試行</button></span></div></div>';
   h+='<div class="csscroll" id="csScroll"><div class="sheet" id="csSheet" style="font-size:'+(playState.font*16)+'px">'
+    +csInfoHtml(song)
+    +'<div class="cspad" id="csPadTop"></div>'
     +csChartHTML(song)
+    +'<div class="cspad" id="csPadBot"></div>'
     +'</div></div>';
   h+=syncSetPopHtml(song, 'chord');
   h+='</div>';
   el.innerHTML=h;
+  csFitPads();
   csInitPlayer(sv.video);
 }
 /* The chart itself, read-only: the song page's own row
@@ -8509,18 +8904,19 @@ function csPlanEnsure(){
   if(!lt){ csPlan=null; csPlanSig=''; return null; }
   let ck=0; for(let i=0;i<lt.length;i++){ if(lt[i]!=null) ck+=(lt[i]+1)*(i+1); }
   const sig=playState.openId+'|cs|'+lt.length+'|'+ck.toFixed(2)+'|'+wrap.scrollHeight+'|'+playState.font;
-  if(sig!==csPlanSig){ csPlanSig=sig; csPlan=csBuildPlan(); }
+  if(sig!==csPlanSig){ csPlanSig=sig; if(typeof csFitPads==='function') csFitPads(); csPlan=csBuildPlan(); }
   return csPlan;
 }
-/* Land a line one row BELOW the top of the chart area
-   (v3.185, his call): the lineTimes HOLD model's resting
-   place is the current line's top minus the PREVIOUS
-   row's height, so the line above stays in view and a
-   line does not scroll out of sight the moment it lands.
-   The previous row's height is measured off its own
-   element, never a fixed number; the first line (and
-   any line whose predecessor cannot be measured) rests
-   at the top as before.
+/* Land the sounding line at the CENTRE of the chart
+   area (v3.189, his call — v3.185's one-row-down resting
+   place is retired): the target is the line's own
+   centre minus half the area's height, the tab player's
+   centre-lock idea carried to the chart. The first line
+   is no exception — the sheet's head room (csInfoHtml +
+   csFitPads' pads) gives it the space to sit centred
+   from the very first second, and the last line has
+   the same room below it. The line's height is measured
+   off its own element, never a fixed number.
    v3.186: the ride itself is the app's own easing now —
    an rAF glide on --ease over .8s (Apple Music's lyric
    scroll slides, it does not step), replacing the
@@ -8570,14 +8966,11 @@ function csScrollTo(wrap, target){
 function csFollowTo(idx){
   const wrap=$('csScroll'); if(!wrap || !csPlan) return;
   const maxTop=Math.max(0, wrap.scrollHeight - wrap.clientHeight);
-  let lead=0;
-  if(idx>0){
-    const rows=wrap.querySelectorAll('.csrow');
-    const prev=rows && rows[idx-1];
-    if(prev && prev.offsetHeight>0) lead=prev.offsetHeight;
-  }
-  const target=Math.max(0, Math.min(maxTop, (csPlan.tops[idx]||0) - lead));
-  csScrollTo(wrap, target);
+  const rows=wrap.querySelectorAll('.csrow');
+  const row=rows && rows[idx];
+  const rowH=(row && row.offsetHeight>0)? row.offsetHeight : 0;
+  const target=(csPlan.tops[idx]||0) + rowH/2 - wrap.clientHeight/2;
+  csScrollTo(wrap, Math.max(0, Math.min(maxTop, target)));
 }
 /* The dim, by distance (v3.186): the sounding line
    carries no dim class (full brightness), its
