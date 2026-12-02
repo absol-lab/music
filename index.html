@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.161">
+<meta name="app-version" content="3.162">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -95,7 +95,7 @@ main{ display:block; width:100%; padding:12px 14px 24px; max-width:640px; margin
    v3.100: the header is now a row of the app shell, outside this
    scroller, so the head sticks to the scroller's own top (top:0)
    instead of clearing the header's height. */
-.rechead{ position:sticky; top:0; z-index:15; background:var(--bg); padding:8px 0 6px; margin:-4px 0 4px; }
+.rechead{ position:sticky; top:var(--hdrh, 0px); z-index:20; background:var(--bg); padding:6px 0 6px; margin:-2px 0 2px; }
 .note{ color:var(--sub); font-size:.83em; line-height:1.65; }
 .card{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px; margin-bottom:10px; }
 .recrow{ display:flex; gap:12px; align-items:flex-start; }
@@ -419,6 +419,7 @@ body[data-lh="wide"] .note, body[data-lh="wide"] .areason, body[data-lh="wide"] 
 select.textin{ appearance:none; }
 .libempty{ color:var(--sub); font-size:.86em; padding:14px 2px; }
 .dictbody{ line-height:1.75; margin-top:6px; }
+.dictsrc{ color:var(--sub); font-size:.78em; margin-top:6px; }
 .dictbody .dicth{ font-weight:700; color:var(--acc); margin:12px 0 3px; }
 .dictbody .dictsh{ font-weight:700; margin:10px 0 3px; }
 .dictbody .dictp{ margin:3px 0; }
@@ -828,6 +829,31 @@ figure.work .yrs{ font-size:11px; color:var(--sub); letter-spacing:.03em; line-h
 .modebar button.on{ color:var(--tx); font-weight:600; box-shadow:inset 0 -3px 0 var(--acc); }
 .moderow .modebar{ flex:none; flex-shrink:0; }
 .moderow .modebar button{ flex:0 0 40px; width:40px; }
+/* v3.162: the play list's head row — the request button and
+   the size modebar share ONE row (button left, bar right,
+   vertically centred), the bar's cells tightened so the
+   pair fits a 360px screen with no wrap and no spill. The
+   bar itself keeps the segmented type: one joined bar,
+   hairline dividers, the gold underline on the chosen
+   stop. */
+.plhead{ display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+.plhead .btn{ flex:none; }
+.plhead .modebar{ margin-left:auto; flex:none; flex-shrink:0; }
+.plhead .modebar button{ flex:0 0 32px; width:32px; min-height:44px; padding:5px 0; }
+.plhead .modebar button svg{ width:17px; height:17px; }
+/* v3.162: a view's head block — its 見出し, its pill tabs
+   and its operation row — sticks under the app header
+   while the content scrolls past, on every view that
+   carries the pattern. Stuck and always on screen, the
+   block is packed tighter than the old in-flow spacing:
+   the rows ride a flex column with one shared gap, and
+   the block's own padding replaces the heading's old
+   16px top margin. */
+.viewhead{ position:sticky; top:var(--hdrh, 0px); z-index:20; background:var(--bg); display:flex; flex-direction:column; gap:6px; padding:6px 0 7px; margin-top:-6px; }
+.viewhead .secttl{ margin:0 2px; }
+.viewhead .cetabs{ margin:0; }
+.viewhead .plhead{ margin-bottom:0; }
+.toolbar .secttl{ margin:0 2px 6px; }
 .worksreq .modebar{ flex:none; flex-shrink:0; }
 .worksreq .modebar button{ flex:0 0 40px; width:40px; }
 .sortrow{ margin-top:6px; display:flex; align-items:center; justify-content:space-between; gap:6px; }
@@ -1348,6 +1374,8 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 .cetabs{ display:flex; gap:6px; margin:6px 0 0; }
 .cetab{ appearance:none; flex:1 1 0; min-width:0; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:999px; padding:5px 10px; min-height:33px; font-size:.85em; cursor:pointer; font-family:inherit; font-weight:700; white-space:nowrap; }
 .cetab.on{ background:#d8a24a; border-color:#d8a24a; color:#1c1508; }
+.cetab.srcpill{ flex:0 0 auto; padding:5px 16px; display:inline-flex; align-items:center; justify-content:center; }
+.cetab.srcpill img.srcico{ width:19px; height:19px; border-radius:50%; object-fit:cover; background:#fff; display:block; }
 .fretboard{ margin-top:4px; overflow-x:auto; overflow-y:hidden; padding-bottom:2px; scrollbar-gutter:stable; }
 /* fretboard input stability (v3.21): the areas whose contents change on every tap
    keep one declared height, so the board above them never reflows under a finger. */
@@ -1708,7 +1736,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.161';
+const APP_VERSION='3.162';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -2230,7 +2258,14 @@ let recMode='match', recGenreF='all', recAxis='sen', recSeed=1, recShowCrit=fals
    visits like the app's other place-keeping. */
 const LS_REC_TAB='music.rec.tab.v1';
 let recTab=(storeGet(LS_REC_TAB)==='feed')? 'feed' : 'mine';
-function recSetTab(t){
+/* v3.162: the combined Pitchfork × RYM × GvB pill is split into one
+   icon pill per outlet; recFeedSrc picks which outlet's items the
+   feed shows (an item listed by several outlets appears under each). */
+const LS_REC_SRC='music.rec.src.v1';
+const REC_FEED_SRCS=[['pitchfork','Pitchfork'],['rym','RYM'],['gorillavsbear','Gorilla vs. Bear']];
+let recFeedSrc=(function(){ const s=storeGet(LS_REC_SRC); return (s==='rym'||s==='gorillavsbear')? s : 'pitchfork'; })();
+function recSetTab(t, src){
+  if(t==='feed' && src){ recFeedSrc=(src==='rym'||src==='gorillavsbear')? src : 'pitchfork'; storeSet(LS_REC_SRC, recFeedSrc); }
   recTab=(t==='feed')? 'feed' : 'mine';
   storeSet(LS_REC_TAB, recTab);
   renderRec();
@@ -2240,7 +2275,9 @@ function recHeadHtml(){
   /* v3.78: title + pill tabs ride in one sticky head (.rechead) so
      the pills always sit at the same height under the app header. */
   return '<div class="rechead"><div class="secttl" style="margin:0 2px 6px">おすすめ</div>'
-    +'<div class="cetabs" style="margin:0"><button class="cetab'+(recTab==='mine'?' on':'')+'" onclick="recSetTab(\'mine\')">おすすめ</button><button class="cetab'+(recTab==='feed'?' on':'')+'" onclick="recSetTab(\'feed\')">Pitchfork × RYM × GvB</button></div></div>';
+    +'<div class="cetabs" style="margin:0"><button class="cetab'+(recTab==='mine'?' on':'')+'" onclick="recSetTab(\'mine\')">おすすめ</button>'
+    +REC_FEED_SRCS.map(function(s){ return '<button class="cetab srcpill'+((recTab==='feed'&&recFeedSrc===s[0])?' on':'')+'" onclick="recSetTab(\'feed\',\''+s[0]+'\')" aria-label="'+s[1]+'">'+feedSrcIcon(s[0]==='pitchfork'?'pf':s[0])+'</button>'; }).join('')
+    +'</div></div>';
 }
 function renderRec(){
   if(recTab==='feed'){ const el=$('v-rec'); if(el) el.innerHTML=recHeadHtml()+feedBodyHtml(); return; }
@@ -2717,8 +2754,7 @@ async function sendSearchRequest(){
   refreshArtResults(); renderReqHist();
 }
 function renderArtists(){
-  $('v-art').innerHTML='<div class="secttl">アーティスト図鑑</div>'
-   +'<div class="toolbar" id="artToolbar"><div class="searchrow"><div class="searchwrap">'
+  $('v-art').innerHTML='<div class="toolbar" id="artToolbar"><div class="secttl">アーティスト図鑑</div><div class="searchrow"><div class="searchwrap">'
    +'<input id="artq" type="search" placeholder="名前・別名・ジャンル・作品名で検索" value="'+esc(artQuery)+'" oninput="onArtQueryInput(this)">'
    +'<button id="artqx" class="searchclear'+(artQuery?'':' hidden')+'" type="button" aria-label="検索をクリア" onclick="clearArtQuery()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'
    +'</div>'
@@ -4628,8 +4664,14 @@ async function loadFeed(){
 }
 function feedIsBothHigh(it){ return !!it && it.score!=null && (+it.score)>=8.0 && it.rating!=null && (+it.rating)>=3.7; }
 function feedDateDesc(a,b){ const da=String((a&&a.date)||''), db=String((b&&b.date)||''); return da<db? 1 : (da>db? -1 : 0); }
-function feedAlbums(){ return (feedCache.items||[]).filter(it=>it && it.kind==='album').slice().sort((a,b)=> ((feedIsBothHigh(b)?1:0)-(feedIsBothHigh(a)?1:0)) || feedDateDesc(a,b)); }
-function feedArticles(){ return (feedCache.items||[]).filter(it=>it && (it.kind==='news'||it.kind==='feature'||it.kind==='best')).slice().sort(feedDateDesc); }
+/* v3.162: per-outlet filtering for the split icon pills. Articles
+   carry no sources list — they are Pitchfork pieces (their card
+   shows the Pitchfork chip), so a source-less article counts as
+   pitchfork. */
+function feedItemSources(it){ const s=(it&&it.sources)||[]; if(s.length) return s; return (it && it.kind!=='album')? ['pitchfork'] : []; }
+function feedSrcMatch(it){ return feedItemSources(it).indexOf(recFeedSrc)>=0; }
+function feedAlbums(){ return (feedCache.items||[]).filter(it=>it && it.kind==='album' && feedSrcMatch(it)).slice().sort((a,b)=> ((feedIsBothHigh(b)?1:0)-(feedIsBothHigh(a)?1:0)) || feedDateDesc(a,b)); }
+function feedArticles(){ return (feedCache.items||[]).filter(it=>it && (it.kind==='news'||it.kind==='feature'||it.kind==='best') && feedSrcMatch(it)).slice().sort(feedDateDesc); }
 function feedNum(n){ return String(Math.round(+n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 /* v3.77: the outlets' real site icons, embedded as data URIs (never
    hotlinked): Pitchfork's official apple-touch-icon (180px) and
@@ -4922,6 +4964,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.162','2026-12-02','辞書で引ける言葉を増やし、意味がすぐ読めるようにした：ウィクショナリーに載っていない言葉は、英語版ウィクショナリーと Wikipedia も当たって意味を出すようにした。引けた時も語源や発音などの付帯情報は省き、意味を中心に表示する\\n曲リストの大きさ切替をリクエストボタンの隣に寄せた：「＋曲をリクエスト」と大きさ切替が2段を占めていたのを、1行にまとめた\\n各画面の見出しと操作ボタンを上に固定した：スクロールしても、見出しとタブと操作ボタンがタイトル行の下に残り続ける。固定される分、余白は詰めてコンパクトにした\\nおすすめの情報源を媒体ごとのアイコンに分けた：Pitchfork／RYM／Gorilla vs. Bear をそれぞれのアイコンで選んで、その媒体の記事だけに絞り込める'],
  ['3.161','2026-12-02','辞書の履歴は見出しの形で残るようにした：ひらがなで調べても、履歴には辞書の見出し（漢字の言葉）が残る。同じ言葉がひらがなと漢字で二重に残ることもなくなった。いままでの履歴に残っているひらがなの項目も、漢字の見出しが分かるものは置き換えて整理する'],
  ['3.160','2026-12-02','同名の曲の取り違えを直した：別のアーティストのアルバムで、同名の曲が「登録済み」になってしまうのを直した。そのアルバムのアーティスト本人の曲だけが登録済みになり、速さとキーの表示も本人のものだけが出る。リクエスト済みの印も同じく本人の分だけに出る\n登録済みの印をチェック印に変えた：収録曲リストの「登録済み」という文字の印をやめて、緑のチェック印だけの表示にした'],
  ['3.159','2026-12-02','情報源に Gorilla vs. Bear が加わった：おすすめのフィードの情報源が、Pitchfork と RYM に Gorilla vs. Bear を加えた3つになった。Gorilla vs. Bear の年間リストなどから届いたアルバムには、その印のチップと「Gorilla vs. Bearで読む」ボタンが付き、元の記事へそのまま飛べる'],
@@ -6849,10 +6892,9 @@ function renderPlay(){
      tab part). The 作詞 drafts save on every input and the
      作曲 builder keeps its state in composeState, so switching
      tabs (or views) never loses work in progress. */
-  if(playTab==='lyrics'){ el.innerHTML=playTabsHtml()+lyricsTabHtml(); if(typeof wireArtMarqueesIn==='function') wireArtMarqueesIn(el); return; }
-  if(playTab==='compose'){ el.innerHTML=playTabsHtml()+composeTabHtml(); return; }
-  if(playTab==='dict'){ el.innerHTML=playTabsHtml()+dictTabHtml(); return; }
-  let h=playTabsHtml();
+  if(playTab==='lyrics'){ el.innerHTML=playHeadWrap('')+lyricsTabHtml(); if(typeof wireArtMarqueesIn==='function') wireArtMarqueesIn(el); return; }
+  if(playTab==='compose'){ el.innerHTML=playHeadWrap('')+composeTabHtml(); return; }
+  if(playTab==='dict'){ el.innerHTML=playHeadWrap('')+dictTabHtml(); return; }
   /* v3.111: the コード card is gone (コード is a main view now,
      the nav pill right of 弾く) — the list is songs + request. */
   const songs=allPlaySongs();
@@ -6870,8 +6912,12 @@ function renderPlay(){
      Music. The drill position rides in module state, so a
      re-render (sync, tab return, coming back from a song)
      keeps the level the user is standing on. */
-  h+=(playDrillArtist || playDrillAlbum)? playDrillHtml(songs) : playArtistListHtml(songs);
-  el.innerHTML=h;
+  /* v3.162: the head block sticks (.viewhead) — on the top
+     level the list's operation row rides inside it; in the
+     drill the pills alone stick and the tree scrolls. */
+  if(playDrillArtist || playDrillAlbum){ el.innerHTML=playHeadWrap('')+playDrillHtml(songs); return; }
+  const parts=playListParts(songs);
+  el.innerHTML=playHeadWrap(parts.head)+parts.body;
 }
 /* ---------- v3.132: the 曲リスト drill-down tree ---------- */
 let playDrillArtist=null, playDrillAlbum=null;
@@ -6968,9 +7014,17 @@ function playAlbumSongs(w, songs){
   });
   return out;
 }
-function playArtistListHtml(songs){
-  let h='<div class="btnrow" style="margin-bottom:12px"><button class="btn primary small" onclick="openSongRequest()">＋ 曲をリクエスト</button></div>';
-  if(!songs.length) return h+'<div class="libempty">まだ曲がありません。</div>';
+/* v3.162: the list splits into its head row and its body,
+   so renderPlay can seat the head inside the sticky
+   .viewhead next to the pills. The head is ONE row: the
+   request button on the left and — when the grid is on
+   screen — the size modebar on the right (v3.133: the
+   encyclopedia card list's own modebar, same part, same
+   artGridMode, same store (music.artui.v1), so the size
+   is shared with the 図鑑 tab and set from either place). */
+function playListParts(songs){
+  const reqBtn='<button class="btn primary small" onclick="openSongRequest()">＋ 曲をリクエスト</button>';
+  if(!songs.length) return {head:'<div class="plhead">'+reqBtn+'</div>', body:'<div class="libempty">まだ曲がありません。</div>'};
   const groups=[], gidx={};
   songs.forEach(s=>{
     const key=String(s.artist||'');
@@ -6983,13 +7037,15 @@ function playArtistListHtml(songs){
     if(a) cards.push(playArtistCardHtml(a));
     else g.songs.forEach(s=>loose.push(s));
   });
-  /* v3.133: the encyclopedia card list's own modebar over
-     the grid — same part, same artGridMode, same store
-     (music.artui.v1), so the size is shared with the 図鑑
-     tab and set from either place. */
-  if(cards.length) h+='<div class="moderow"><div class="modebar">'+artModeBarHtml()+'</div></div><div class="grid '+artGridMode+'">'+cards.join('')+'</div>';
-  loose.forEach(s=>{ h+=playSongCardHtml(s); });
-  return h;
+  const head='<div class="plhead">'+reqBtn+(cards.length? '<div class="modebar">'+artModeBarHtml()+'</div>' : '')+'</div>';
+  let body='';
+  if(cards.length) body+='<div class="grid '+artGridMode+'">'+cards.join('')+'</div>';
+  loose.forEach(s=>{ body+=playSongCardHtml(s); });
+  return {head:head, body:body};
+}
+function playArtistListHtml(songs){
+  const p=playListParts(songs);
+  return p.head+p.body;
 }
 function playDrillHtml(songs){
   const a=playDrillArtist? allArtists().find(x=>x[0]===playDrillArtist) : null;
@@ -7054,7 +7110,13 @@ function backToPlayList(){ stopPlayFx(); if(typeof fbStopPlayback==='function') 
 let playTab='list';
 function playTabsHtml(){
   return '<div class="secttl">弾く</div>'
-    +'<div class="cetabs" style="margin:0 0 12px"><button class="cetab'+(playTab==='list'?' on':'')+'" onclick="playSetTab(\'list\')">曲リスト</button><button class="cetab'+(playTab==='lyrics'?' on':'')+'" onclick="playSetTab(\'lyrics\')">作詞</button><button class="cetab'+(playTab==='compose'?' on':'')+'" onclick="playSetTab(\'compose\')">作曲</button><button class="cetab'+(playTab==='dict'?' on':'')+'" onclick="playSetTab(\'dict\')">辞書</button></div>';
+    +'<div class="cetabs"><button class="cetab'+(playTab==='list'?' on':'')+'" onclick="playSetTab(\'list\')">曲リスト</button><button class="cetab'+(playTab==='lyrics'?' on':'')+'" onclick="playSetTab(\'lyrics\')">作詞</button><button class="cetab'+(playTab==='compose'?' on':'')+'" onclick="playSetTab(\'compose\')">作曲</button><button class="cetab'+(playTab==='dict'?' on':'')+'" onclick="playSetTab(\'dict\')">辞書</button></div>';
+}
+/* v3.162: the play view's head block (見出し + pills + the
+   list tab's operation row) rides in one sticky .viewhead,
+   so it stays under the app header while the list scrolls. */
+function playHeadWrap(extra){
+  return '<div class="viewhead">'+playTabsHtml()+(extra||'')+'</div>';
 }
 function playSetTab(t){
   if(t===playTab) return;
@@ -7469,7 +7531,7 @@ function dictHistToggle(word){
     const keys=Object.keys(pages);
     const page=keys.length? pages[keys[0]] : null;
     if(page && !('missing' in page) && page.extract && String(page.extract).trim()){
-      const b=dictFormatExtract(page.extract);
+      const b=dictFormatExtract(page.extract, page.title||w);
       if(b){
         const rd=dictExtractReading(page.title||w, page.extract) || dictExtractReading(w, page.extract);
         const card='<div class="card" style="cursor:default"><div class="atitle">'+dictWordLabel(page.title||w, rd)+'</div><div class="dictbody">'+b+'</div></div>'+dictExtLinksHtml(w);
@@ -7478,13 +7540,25 @@ function dictHistToggle(word){
         dictState.histDef='<div class="dictbody">'+b+'</div>';
         dictHistCanonicalize(w, head, rd);
         if(head!==w) dictState.histOpen=head;
-      }else{
-        dictState.histDef='<div style="color:var(--sub);font-size:.88em">「'+esc(w)+'」の意味は取れませんでした。</div>';
+        dictRefreshHist();
+        return;
       }
-    }else{
-      dictState.histDef='<div style="color:var(--sub);font-size:.88em">「'+esc(w)+'」の見出しはありませんでした。</div>';
     }
-    dictRefreshHist();
+    /* v3.162: the same fallback chain as the search box —
+       a history row for a word the Japanese Wiktionary
+       lacks still opens its meaning in place. */
+    dictFetchFallback(w).then(fb=>{
+      if(seq!==dictState.histSeq || dictState.histOpen!==w) return;
+      if(fb){
+        dictCachePut(w, fb.html, dictGlossFromResultHtml(fb.html), fb.reading, fb.head);
+        dictState.histDef='<div class="dictbody">'+dictDefBodyFromCard(fb.html)+'</div>';
+        dictHistCanonicalize(w, fb.head, fb.reading);
+        if(fb.head!==w) dictState.histOpen=fb.head;
+      }else{
+        dictState.histDef='<div style="color:var(--sub);font-size:.88em">「'+esc(w)+'」の見出しはありませんでした。</div>';
+      }
+      dictRefreshHist();
+    });
   }).catch(()=>{
     if(seq!==dictState.histSeq || dictState.histOpen!==w) return;
     dictState.histDef='<div style="color:var(--sub);font-size:.88em">辞書を引けませんでした（通信エラー）。</div>';
@@ -7496,6 +7570,109 @@ function dictApiUrl(word){
 }
 function dictSearchApiUrl(word){
   return 'https://ja.wiktionary.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(word)+'&format=json&origin=*';
+}
+/* v3.162: the fallback chain for words the Japanese
+   Wiktionary has no entry for — everyday words it simply
+   never collected （ボロネーゼ）. (a) the ENGLISH Wiktionary's
+   Japanese section: a real dictionary entry, its definitions
+   lifted out and shown as a Japanese dictionary card (the
+   definition text itself stays in English where that is
+   what the entry prints). (b) the Japanese Wikipedia's lead,
+   shown as the meaning with its source named. Only when
+   both come up empty does the caller fall back to the
+   near-match offer. A found fallback is cached and filed
+   in the history exactly like a first-class hit. */
+function dictEnApiUrl(word){
+  return 'https://en.wiktionary.org/w/api.php?action=query&prop=extracts&explaintext=1&format=json&origin=*&redirects=1&titles='+encodeURIComponent(word);
+}
+function dictWikiApiUrl(word){
+  return 'https://ja.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&format=json&origin=*&redirects=1&titles='+encodeURIComponent(word);
+}
+const DICT_EN_POS=[['Proper noun','固有名詞'],['Noun','名詞'],['Verb','動詞'],['Adjective','形容詞'],['Adverb','副詞'],['Interjection','感動詞'],['Particle','助詞'],['Suffix','接尾辞'],['Prefix','接頭辞'],['Counter','助数詞'],['Pronoun','代名詞'],['Conjunction','接続詞'],['Determiner','限定詞'],['Preposition','前置詞'],['Kanji','漢字'],['Idiom','慣用句'],['Proverb','ことわざ'],['Expression','表現'],['Phrase','表現']];
+const DICT_EN_SKIP_LINE=/^(Antonyms?|Derived terms?|Related terms?|See also|Usage notes?|Hyponyms?|Hypernyms?|Meronyms?|Holonyms?|Translations?|Descendants?|Alternative forms?)\b/i;
+/* The English Wiktionary's Japanese section, pruned the
+   same way as the Japanese one: part-of-speech sections
+   only, their definition lines only (Synonym: lines ride
+   along, as 類義語 does at home). '' when the page has no
+   Japanese section or no definition in it. */
+function dictFormatEnJapanese(text){
+  const lines=String(text||'').split('\n');
+  let start=-1, end=lines.length;
+  for(let i=0;i<lines.length;i++){ if(/^==\s*Japanese\s*==\s*$/.test(lines[i])){ start=i; break; } }
+  if(start<0) return '';
+  for(let i=start+1;i<lines.length;i++){ if(/^==\s*[^=\s]/.test(lines[i]) && /==\s*$/.test(lines[i])){ end=i; break; } }
+  const seg=lines.slice(start+1, end);
+  let h='', len=0, inPos=false;
+  for(const raw of seg){
+    const line=raw.replace(/\s+$/,'');
+    if(!line.trim()) continue;
+    const hm=/^(={2,})\s*(.+?)\s*\1\s*$/.exec(line);
+    if(hm){
+      const t=hm[2].trim();
+      const pos=DICT_EN_POS.find(p=>t===p[0] || t.indexOf(p[0])===0);
+      inPos=!!pos;
+      if(pos) h+='<div class="dicth">'+esc(pos[1])+'</div>';
+      continue;
+    }
+    if(!inPos) continue;
+    const t=line.replace(/^[#*:]+\s*/,'').trim();
+    if(!t || DICT_EN_SKIP_LINE.test(t)) continue;
+    len+=t.length;
+    if(len>2500) break;
+    h+='<div class="dictp">'+esc(t)+'</div>';
+  }
+  return /<div class="dictp">/.test(h)? h : '';
+}
+/* The Japanese Wikipedia's lead — the paragraphs before the
+   first section heading — trimmed to a dictionary-sized
+   meaning, with the source named under it. '' when the
+   article has no lead to speak of. */
+function dictFormatWikiLead(title, text){
+  const lines=String(text||'').split('\n');
+  const paras=[];
+  for(const raw of lines){
+    const t=raw.trim();
+    if(/^==/.test(t)) break;
+    if(t) paras.push(t);
+  }
+  if(!paras.length) return '';
+  let lead=paras[0];
+  if(lead.length<80 && paras.length>1) lead+='\n'+paras[1];
+  if(lead.length>600) lead=lead.slice(0, 600)+'…';
+  return '<div class="dictp">'+esc(lead)+'</div>'
+    +'<div class="dictsrc">Wikipedia「'+esc(title||'')+'」より</div>';
+}
+/* One fallback lookup: resolves to {html, reading, head}
+   (a full result card, ext links included) or null. Never
+   rejects — a dead fallback is just a miss, and the caller
+   moves on to the near-match offer. */
+function dictFetchFallback(w){
+  const build=(page, body)=>{
+    const rd=dictExtractReading(page.title||w, page.extract) || dictExtractReading(w, page.extract);
+    const head=dictResolveHeadword(w, page.title, page.extract);
+    const html='<div class="card" style="cursor:default"><div class="atitle">'+dictWordLabel(page.title||w, rd)+'</div><div class="dictbody">'+body+'</div></div>'+dictExtLinksHtml(w);
+    return {html:html, reading:rd, head:head};
+  };
+  const firstPage=j=>{
+    const pages=(j && j.query && j.query.pages) || {};
+    const keys=Object.keys(pages);
+    const page=keys.length? pages[keys[0]] : null;
+    return (page && !('missing' in page) && page.extract && String(page.extract).trim())? page : null;
+  };
+  return fetch(dictEnApiUrl(w)).then(r=>r.json()).then(j=>{
+    const page=firstPage(j);
+    if(!page) return null;
+    const body=dictFormatEnJapanese(page.extract);
+    return body? build(page, body) : null;
+  }).catch(()=>null).then(fb=>{
+    if(fb) return fb;
+    return fetch(dictWikiApiUrl(w)).then(r=>r.json()).then(j=>{
+      const page=firstPage(j);
+      if(!page) return null;
+      const body=dictFormatWikiLead(page.title||w, page.extract);
+      return body? build(page, body) : null;
+    }).catch(()=>null);
+  });
 }
 function dictExtLinksHtml(word){
   const e=encodeURIComponent(word);
@@ -7555,21 +7732,39 @@ function dictWordLabel(word, reading){
 /* Format a Wiktionary plaintext extract for reading: prefer
    the 日本語 section when the page carries several languages,
    turn the wiki's === headings into styled headings, strip
-   the list markers, and cap the length. */
-function dictFormatExtract(text){
+   the list markers, and cap the length.
+   v3.162: the card is the MEANINGS — the apparatus sections
+   （語源・発音・翻訳・参照・上位語…) are dropped whole, heading
+   and body together, so the definitions no longer drown in
+   a wall of etymology, IPA and cross-references. 類義語
+   stays. Lines before the first heading (the lead a simple
+   entry prints its definition in) stay, and a line that is
+   just the headword repeated is skipped. */
+const DICT_DROP_SECTION=/^(語源|発音|異表記|別形|翻訳|参照|上位語|下位語|関連語|派生語|対義語|複合語|用例|活用|参考文献|外部リンク|脚注|アクセント|同音|注記|表記)/;
+function dictFormatExtract(text, word){
   const lines=String(text||'').split('\n');
   let start=-1, end=lines.length;
   for(let i=0;i<lines.length;i++){ if(/^==\s*日本語\s*==\s*$/.test(lines[i])){ start=i; break; } }
   if(start>=0){ for(let i=start+1;i<lines.length;i++){ if(/^==\s*[^=\s]/.test(lines[i]) && /==\s*$/.test(lines[i])){ end=i; break; } } }
   const seg=(start>=0)? lines.slice(start+1, end) : lines;
-  let h='', len=0, capped=false;
+  const w=String(word||'').trim();
+  let h='', len=0, capped=false, dropLv=0, skippedWord=false;
   for(const raw of seg){
     const line=raw.replace(/\s+$/,'');
     if(!line.trim()) continue;
     const hm=/^(={2,})\s*(.+?)\s*\1\s*$/.exec(line);
-    if(hm){ const t=hm[2].trim(); if(t) h+='<div class="'+(hm[1].length>=4? 'dictsh' : 'dicth')+'">'+esc(t)+'</div>'; continue; }
+    if(hm){
+      const lv=hm[1].length, t=hm[2].trim();
+      if(dropLv && lv>dropLv) continue; /* still inside a dropped section */
+      dropLv=0;
+      if(DICT_DROP_SECTION.test(t)){ dropLv=lv; continue; }
+      if(t) h+='<div class="'+(lv>=4? 'dictsh' : 'dicth')+'">'+esc(t)+'</div>';
+      continue;
+    }
+    if(dropLv) continue;
     const t=line.replace(/^[#*:]+\s*/,'').trim();
     if(!t) continue;
+    if(w && !skippedWord && t===w){ skippedWord=true; continue; }
     len+=t.length;
     if(len>6000){ capped=true; break; }
     h+='<div class="dictp">'+esc(t)+'</div>';
@@ -7647,7 +7842,7 @@ function dictSearch(){
     const keys=Object.keys(pages);
     const page=keys.length? pages[keys[0]] : null;
     if(page && !('missing' in page) && page.extract && String(page.extract).trim()){
-      const body=dictFormatExtract(page.extract);
+      const body=dictFormatExtract(page.extract, page.title||w);
       if(body){
         const rd=dictExtractReading(page.title||w, page.extract) || dictExtractReading(w, page.extract);
         const h='<div class="card" style="cursor:default"><div class="atitle">'+dictWordLabel(page.title||w, rd)+'</div><div class="dictbody">'+body+'</div></div>'+dictExtLinksHtml(w);
@@ -7664,8 +7859,21 @@ function dictSearch(){
          to the near-match offer rather than present (and
          cache) an empty card. */
     }
-    /* no headword on Wiktionary: offer near matches instead */
-    return fetch(dictSearchApiUrl(w)).then(r=>r.json()).then(sj=>{
+    /* v3.162: no headword on the Japanese Wiktionary — before
+       giving up to near matches, try the fallback chain
+       (English Wiktionary's Japanese section, then the
+       Japanese Wikipedia's lead). A hit is a real definition:
+       it is shown, cached and filed like any other. */
+    return dictFetchFallback(w).then(fb=>{
+      if(seq!==dictSeq) return;
+      if(fb){
+        dictState.defWord=w; dictState.gloss=dictGlossFromResultHtml(fb.html); dictState.reading=fb.reading;
+        dictState.loading=false; dictSetResult(fb.html); dictCachePut(w, fb.html, dictState.gloss, fb.reading, fb.head);
+        dictHistCanonicalize(w, fb.head, fb.reading);
+        return;
+      }
+      /* no headword anywhere: offer near matches instead */
+      return fetch(dictSearchApiUrl(w)).then(r=>r.json()).then(sj=>{
       if(seq!==dictSeq) return;
       const hits=((sj && sj.query && sj.query.search) || []).slice(0, 8);
       dictState.loading=false;
@@ -7681,6 +7889,7 @@ function dictSearch(){
          never cached — caching it is what let one transient
          miss replace a word's definition permanently. */
       dictSetResult(h);
+      });
     });
   }).catch(()=>{
     if(seq!==dictSeq) return;
@@ -7947,7 +8156,7 @@ let trainTab='voice';
 let trainOpen=null;
 function trainTabsHtml(){
   return '<div class="secttl">修練</div>'
-    +'<div class="cetabs" style="margin:0 0 12px"><button class="cetab'+(trainTab==='voice'?' on':'')+'" onclick="trainSetTab(\'voice\')">ボイトレ</button><button class="cetab'+(trainTab==='guitar'?' on':'')+'" onclick="trainSetTab(\'guitar\')">ギタートレ</button><button class="cetab'+(trainTab==='soul'?' on':'')+'" onclick="trainSetTab(\'soul\')">魂</button></div>';
+    +'<div class="cetabs"><button class="cetab'+(trainTab==='voice'?' on':'')+'" onclick="trainSetTab(\'voice\')">ボイトレ</button><button class="cetab'+(trainTab==='guitar'?' on':'')+'" onclick="trainSetTab(\'guitar\')">ギタートレ</button><button class="cetab'+(trainTab==='soul'?' on':'')+'" onclick="trainSetTab(\'soul\')">魂</button></div>';
 }
 function trainSetTab(t){
   if(t===trainTab) return;
@@ -8051,7 +8260,7 @@ function trainTabHtml(){
 }
 function renderTrain(){
   const el=$('v-train'); if(!el) return;
-  el.innerHTML=trainTabsHtml()+trainTabHtml();
+  el.innerHTML='<div class="viewhead">'+trainTabsHtml()+'</div>'+trainTabHtml();
   if(typeof wireArtMarqueesIn==='function') wireArtMarqueesIn(el);
 }
 /* ---------- 作曲: a progression builder. Pick a key, tap the
