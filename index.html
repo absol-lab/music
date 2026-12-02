@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.178">
+<meta name="app-version" content="3.179">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -1887,7 +1887,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.178';
+const APP_VERSION='3.179';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -2134,6 +2134,13 @@ function mergeData(a,b){
         return blk;
       });
       if(need) mergedSong.tabSong=Object.assign({}, mergedSong.tabSong, { blocks: mblocks });
+    }
+    /* v3.179: the same carry for dur (the content length
+       at tabSong's top level, the ad handling's yardstick).
+       A winning copy that predates dur must not silently
+       drop the loser's. */
+    if(mergedSong.tabSong && lose.tabSong && !(+mergedSong.tabSong.dur>0) && +lose.tabSong.dur>0){
+      mergedSong.tabSong=Object.assign({}, mergedSong.tabSong, { dur: lose.tabSong.dur });
     }
     out.songs[id]=mergedSong;
   });
@@ -5295,6 +5302,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.179','2026-12-02','広告の間はタブが止まり、音も消えるようにした：動画に広告が入っている間は、タブ譜の光もスクロールも止めて、音も自動で消える。本編に戻ると、その場所からまた一緒に進む'],
  ['3.178','2026-12-02','同期プレイヤーの追随を全体図の動き方に揃えた：今弾いている段が真ん中に来続け、譜面だけが勝手に流れていかないようにした\n流れ表示が再生線に合うようにした：譜面の移動の遅れをなくした。全体のタブ譜は真ん中に置いた\nプレイヤーの中でもコード進行をタブの上に書くようにした：曲ページと同じく、セクションの進行がタブ譜の真上に来る\n動画との時刻合わせを小節ごとの実測にした：今鳴っている音の表示が、測った小節の時刻で合うようになった\nプレイヤーを開き直しても動画が最初に戻らないようにした：見ていた場所から続きが再生される'],
  ['3.177','2026-12-02','アプリを開いたら「弾く」から始まるようにした\n同期プレイヤーの動画を図鑑と同じ埋め込み方に作り替えた：広告が出なかった図鑑の形そのままに、サインインが埋め込みにも効くようにした'],
  ['3.176','2026-12-02','同期プレイヤーに「流れ」表示を試せるようにした：タブ譜が1本の譜面になって右から左へ流れ、今鳴っている音が再生線に合う。縦表示との切り替えはプレイヤーの中\n流れ表示の下に小さい全体のタブ譜を置いた：押すと動画も譜面もその場所へ移る'],
@@ -7177,7 +7185,7 @@ function tabBlockHtml(b, startBar){
   return h;
 }
 /* v3.173: the YouTube-synced tab player. A song record
-   may carry a tabSong field: {video, blocks} — the
+   may carry a tabSong field: {video, blocks, dur?} — the
    whole song as tab blocks in playing order, each block
    {title, bar, t, systems} with bar its first bar number
    (1-based) and t the measured second in the video where
@@ -7221,7 +7229,13 @@ function songTabSong(song){
   });
   if(!blocks.length) return null;
   blocks.sort((a,b)=> a.t-b.t);
-  return { video: video, blocks: blocks };
+  /* v3.179: dur — the content's own length in seconds,
+     when the data carries it. The ad handling measures
+     the player against it (an ad reports its own, much
+     shorter duration). Absent or junk reads as 0, and
+     the player then learns the length by watching. */
+  const dur=+ts.dur;
+  return { video: video, blocks: blocks, dur: (isFinite(dur) && dur>0)? dur : 0 };
 }
 /* v3.178: the sync player's chord map, read off the
    song's own chart the way the song page reads it. A
@@ -7580,6 +7594,17 @@ function tabFlowSVG(ts, model){
 }
 let tsPlayer=null, tsTickTimer=null, tsModel=null, tsVideoId='', tsCurEv=-1, tsCurEvEl=null, tsYtState=-1, tsLastNow=-1, tsYtApiPromise=null, tsFollowKey='';
 let tsFlowEvEl=null, tsOvKey='', tsFlowW=0, tsRestoreT=0, tsRestorePlay=false, tsFlowLastTx=null;
+/* v3.179: the ad state. The device cannot sign the
+   embed into his Premium account, so ads DO run; what
+   the player owes him while one runs is that the tab
+   does not follow the ad's clock (it used to race
+   ahead and lose the song) and the ad does not blare.
+   tsDurData is tabSong's own dur when the data carries
+   it; tsKnownDur is the yardstick in force — the data's
+   dur, or the longest duration observed when the data
+   has none. tsAdWeMuted remembers that WE muted for
+   the ad, so the exit restores sound only then. */
+let tsAd=false, tsAdWeMuted=false, tsKnownDur=0, tsDurData=0;
 function tsLoadYtApi(){
   if(window.YT && YT.Player) return Promise.resolve(true);
   if(tsYtApiPromise) return tsYtApiPromise;
@@ -7614,6 +7639,7 @@ function tsStopSync(){
   if(tsTickTimer){ clearInterval(tsTickTimer); tsTickTimer=null; }
   if(tsPlayer){ try{ tsPlayer.destroy(); }catch(e){} tsPlayer=null; }
   tsCurEv=-1; tsCurEvEl=null; tsFlowEvEl=null; tsOvKey=''; tsFlowW=0; tsYtState=-1; tsLastNow=-1; tsFollowKey=''; tsFlowLastTx=null;
+  tsAd=false; tsAdWeMuted=false; tsKnownDur=0; tsDurData=0;
 }
 function renderTabSync(){
   const el=$('v-play'); if(!el) return;
@@ -7636,6 +7662,7 @@ function renderTabSync(){
     }catch(e){}
   }
   tsStopSync();
+  tsAdReset(ts.dur);
   lockSongOverlay();
   const prog=tabSyncProgMap(song, ts);
   const r=tabSyncRender(ts, prog, tsMode!=='flow');
@@ -7721,6 +7748,74 @@ function tsStartTick(){
   tsTickTimer=setInterval(tsSyncTick, 200);
   tsSyncTick();
 }
+/* v3.179: the ad yardstick, reset with every rebuild of
+   the view: the data's dur when it carries one, else 0
+   (the watcher learns the length as it goes). */
+function tsAdReset(dur){
+  tsDurData=(isFinite(+dur) && +dur>0)? +dur : 0;
+  tsKnownDur=tsDurData;
+  tsAd=false; tsAdWeMuted=false;
+}
+/* One duration reading against the yardstick: an ad
+   reports its own short length, so a reading that
+   disagrees with the content's length by more than a
+   second and a half is an ad; a matching reading is the
+   content; anything unreadable (or no yardstick yet)
+   is unknown and changes nothing. Pure — the tests pin
+   the arithmetic. */
+function tsAdClassifyDur(dur, known){
+  if(!isFinite(dur) || dur<=0 || !(known>0)) return 'unknown';
+  return Math.abs(dur-known)>1.5? 'ad' : 'content';
+}
+/* Mute for the ad — unless HE muted it himself, in
+   which case his state is his and the exit leaves it
+   exactly as it found it. */
+function tsAdMuteOn(){
+  tsAdWeMuted=false;
+  if(!tsPlayer) return;
+  try{
+    if(typeof tsPlayer.isMuted==='function' && tsPlayer.isMuted()) return;
+    if(typeof tsPlayer.mute==='function'){ tsPlayer.mute(); tsAdWeMuted=true; }
+  }catch(e){}
+}
+/* Sound back on the way out — only when we were the
+   ones who took it away, and only if it is still off. */
+function tsAdMuteOff(){
+  if(!tsAdWeMuted) return;
+  tsAdWeMuted=false;
+  if(!tsPlayer) return;
+  try{
+    if(typeof tsPlayer.unMute==='function' && (typeof tsPlayer.isMuted!=='function' || tsPlayer.isMuted())) tsPlayer.unMute();
+  }catch(e){}
+}
+/* One ad step, run by the tick before anything reads
+   the clock for the tab. Returns true while an ad is
+   on: the tick then freezes — no highlight, no scroll,
+   no flow — because the player's clock is the AD's
+   clock, not the song's. The reading is re-judged every
+   tick; an unexplained jump of the clock backwards (a
+   second or more, not one of our own seeks — those
+   reset tsLastNow) is an ad boundary too: out of an ad
+   it ends the ad (the content's clock is back), into
+   one it sends an unreadable duration to the ad side.
+   Leaving the ad forces a re-sync, so the tab lands
+   back on the sounding attack at once. */
+function tsAdUpdate(now, dur, prevNow){
+  if(!(tsDurData>0) && isFinite(dur) && dur>0 && dur>tsKnownDur) tsKnownDur=dur;
+  const cls=tsAdClassifyDur(dur, tsKnownDur);
+  const rewound=(prevNow>=0 && (prevNow-now)>1);
+  if(tsAd){
+    if(cls==='content' || rewound){
+      tsAd=false;
+      tsAdMuteOff();
+      tsCurEv=-1; tsFollowKey='';
+    }
+  } else if(cls==='ad' || (rewound && cls==='unknown')){
+    tsAd=true;
+    tsAdMuteOn();
+  }
+  return tsAd;
+}
 /* One sync step: read the player's clock, light the
    attack that is sounding, and (while playing, or right
    after a seek) follow it — in vertical mode by keeping
@@ -7737,8 +7832,20 @@ function tsSyncTick(){
   if(!tsPlayer || typeof tsPlayer.getCurrentTime!=='function' || !tsModel) return;
   let now=0;
   try{ now=tsPlayer.getCurrentTime()||0; }catch(e){ return; }
-  const seeked=(tsLastNow>=0 && Math.abs(now-tsLastNow)>1.5);
+  /* v3.179: judge the ad before the clock is read for
+     the tab. While an ad runs, the tick stops here —
+     the highlight, the scroll and the flow all hold
+     where the song left them, and the ad stays muted.
+     tsLastNow keeps tracking the player's clock either
+     way, so the return to the content reads as the
+     seek it is and the follow re-centres on it. */
+  let dur=0;
+  try{ dur=(typeof tsPlayer.getDuration==='function')? (tsPlayer.getDuration()||0) : 0; }catch(e){ dur=0; }
+  const prevNow=tsLastNow;
+  const inAd=tsAdUpdate(now, dur, prevNow);
   tsLastNow=now;
+  if(inAd) return;
+  const seeked=(prevNow>=0 && Math.abs(now-prevNow)>1.5);
   const idx=tabSyncLocate(tsModel, now);
   if(idx!==tsCurEv || seeked){
     if(tsCurEvEl){ tsCurEvEl.setAttribute('fill-opacity','0'); tsCurEvEl=null; }
