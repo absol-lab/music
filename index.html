@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.183">
+<meta name="app-version" content="3.184">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -564,7 +564,22 @@ select.textin{ appearance:none; }
    the song page; this view is not a .sheetwrap). */
 .csscroll{ position:relative; flex:1; min-height:0; overflow-y:auto; border-radius:14px; touch-action:pan-y; }
 .csscroll .sheet{ margin-top:0; }
-.csscroll .insbtn{ display:none; }
+/* v3.184: the gate above lost the cascade — .insbtn.insslot
+   sets display:inline-flex at the SAME specificity (0,2,0)
+   and sits later in the sheet, so the slot shapes (the bar
+   frame's padding tabs, a chord-less line's head slot, the
+   line-end slot) painted in this read-only view after all:
+   the dashed ＋ cells beside Em/Am6 in 忘れる女's intro
+   frame. Scoping the gate through .sheet raises it to
+   (0,3,0), above every slot shape, whatever their order. */
+.csscroll .sheet .insbtn{ display:none; }
+/* v3.184: an all-text line (.has-linehead is lyrLineHTML's
+   own marker for a line with no chord segment) reserves
+   no diagram band in this view — the song page keeps its
+   64px band, but here the empty band stacked with the
+   leaked head slot into one tall blank block over the
+   lyric. The row now stands at its content's height. */
+.csscroll .lyr-line.has-linehead .seg-top{ height:0; min-height:0; }
 .csrow{ cursor:pointer; border-radius:6px; }
 .csrow.csnow{ background:rgba(216,162,74,.10); box-shadow:inset 3px 0 0 var(--acc); }
 .bar-row{ display:flex; flex-wrap:wrap; align-items:flex-start; padding-bottom:8px; margin-bottom:20px; border-bottom:1px solid rgba(236,229,216,.07); }
@@ -1907,7 +1922,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.183';
+const APP_VERSION='3.184';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5331,6 +5346,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.184','2026-12-03','同期画面の＋と空白を消した：コード譜と動画の同期画面で、コードのない所に出ていた＋の枠と、歌詞だけの行にできていた大きな空白をなくした'],
  ['3.183','2026-12-02','コード譜が動画と一緒に進むようにした：タブ譜のない曲でも、YouTubeの動画をアプリの中で再生しながら、コード譜の今の行が光って自動で送られる。行を押すと動画もその場所へ移る'],
  ['3.182','2026-12-02','サインインのボタンをその他のページへ移した：同期プレイヤーの上からは外して、その他の「YouTube」から入れるようにした'],
  ['3.181','2026-12-02','サインインのボタンがエラーになっていたのを直した：押すと Google のエラーが出ていたのを、YouTube 本体へ進む形に直した。サインインが終わったら、ホーム画面からアプリを開き直して'],
