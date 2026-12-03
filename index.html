@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.196">
+<meta name="app-version" content="3.197">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2073,6 +2073,39 @@ button, #nav, #nav *, .fretboard, .fretboard *,
    smallest main-tier phone the player takes 240px
    and the strip keeps its full 156px. The v3.196
    rules ride at the tail, after the v3.195 seats.
+   v3.197: his word on those seats — the video
+   itself renders wrong (「動画の表示がおかしいん
+   だけど」「左半分黒く切れてる」): inside a tile
+   measured exactly right on his phone (248 x 139.5,
+   and in a browser probe the iframe is the tile's
+   content box to the pixel, before and after a
+   resize), the picture crowds the right of the
+   tile over a black left — the same crowd, to the
+   pixel, that the v3.195 tile already had, and the
+   same squeeze the 176 and 104 tiles had before it
+   (the black runs about 60px plus an eighth of the
+   width at every size, while the player's own
+   chrome spans the tile whole). The chord player —
+   the same embed, on the same phone — is whole,
+   and it is sized the other way: stretched to its
+   grid track, top-aligned, never by a width of its
+   own centred in a shared row. So the tile's size
+   moves off the player and into a track of the
+   root's own template: the two spacers either side
+   centre it, the info takes the left spacer (its
+   width is its track's, the column gap its
+   clearance — structural, not a cap), the strip
+   and the overview span the same
+   ground as before, and the player stretches to
+   its track exactly as the chord player does. And
+   because a turn still changes the tile under a
+   live player, the player is rebuilt on a fresh
+   iframe whenever the tile's size has moved from
+   the size it was built at (tsPlayerRefitCheck,
+   riding layoutSyncViews), the place pocketed and
+   handed back as a rebuild already does. The
+   v3.197 rules ride at the tail, after the v3.196
+   seats.
    This block sits at the END of the stylesheet
    on purpose: the .songroot and .sheetwrap base rules
    live far below the sync CSS, and at equal specificity
@@ -2150,7 +2183,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
      wide, so its centred systems and their centre
      mark never slide under it. The playhead still
      rides at the same fraction of the strip. */
-  #nav{ bottom:calc(env(safe-area-inset-bottom, 0px) + 2px); }
+  body.syncnav #nav{ bottom:calc(env(safe-area-inset-bottom, 0px) + 2px); }
   .tsroot{ padding-bottom:calc(64px + env(safe-area-inset-bottom, 0px)); }
   .csscroll{ -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 9%, #000 96%, transparent 100%); mask-image:linear-gradient(to bottom, transparent 0, #000 9%, #000 96%, transparent 100%); }
   .tsroot:has(> .tsflow){ grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); grid-template-rows:auto auto minmax(0,1fr) 64px; }
@@ -2163,8 +2196,24 @@ button, #nav, #nav *, .fretboard, .fretboard *,
     .tsroot:has(> .tsflow){ grid-template-rows:auto auto minmax(0,1fr) 0px; }
     .tsroot:has(> .tsflow) .tsov{ display:none; }
   }
-  body:has(#v-play.on .tsroot > .tsflow) #nav{ left:calc(10px + env(safe-area-inset-left, 0px)); right:auto; margin-left:0; margin-right:0; bottom:calc(env(safe-area-inset-bottom, 0px) + 2px); width:132px; max-width:none; height:auto; display:grid; grid-template-columns:repeat(2, 1fr); gap:2px; padding:4px; border-radius:20px; background:var(--panel); background:color-mix(in srgb, var(--panel) 84%, transparent); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
-  body:has(#v-play.on .tsroot > .tsflow) #nav button{ height:40px; border-radius:14px; }
+  /* v3.197: the dock and the bar below are gated on
+     the body's tsnav class — the app's own word that
+     the tab sync is the view on screen, set by
+     syncNavClasses — and no longer on body:has().
+     The :has() scope could only be trusted while the
+     browser re-evaluated it faithfully: on the
+     owner's phone the bar's geometry surfaced on a
+     portrait album page, a state the selector should
+     never have matched. The class is rewritten on
+     every view change and every play render, so it
+     cannot describe a view that is not up; the media
+     query still gates the orientation, so a stale
+     class in portrait seats nothing. The lowered
+     seat above is likewise gated, on syncnav (either
+     sync view), where before it rode every landscape
+     view. */
+  body.tsnav #nav{ left:calc(10px + env(safe-area-inset-left, 0px)); right:auto; margin-left:0; margin-right:0; bottom:calc(env(safe-area-inset-bottom, 0px) + 2px); width:132px; max-width:none; height:auto; display:grid; grid-template-columns:repeat(2, 1fr); gap:2px; padding:4px; border-radius:20px; background:var(--panel); background:color-mix(in srgb, var(--panel) 84%, transparent); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+  body.tsnav #nav button{ height:40px; border-radius:14px; }
   /* v3.195: the tab root's rail cut and filmstrip (see
      the block head). The rail is 140px: the dock's
      seat (10px + the side inset) plus its 132px ends
@@ -2216,8 +2265,31 @@ button, #nav, #nav *, .fretboard, .fretboard *,
   @media (min-height: 351px){
     .tsroot:has(> .tsflow) .tsplayer{ width:min(248px, 48%, calc((100vh - 240px) * 16 / 9)); }
   }
-  body:has(#v-play.on .tsroot > .tsflow) #nav{ left:calc(8px + env(safe-area-inset-left, 0px)); top:calc(env(safe-area-inset-top, 0px) + 8px); bottom:calc(env(safe-area-inset-bottom, 0px) + 8px); width:60px; display:flex; flex-direction:column; }
-  body:has(#v-play.on .tsroot > .tsflow) #nav button{ flex:1; height:auto; }
+  body.tsnav #nav{ left:calc(8px + env(safe-area-inset-left, 0px)); top:calc(env(safe-area-inset-top, 0px) + 8px); bottom:calc(env(safe-area-inset-bottom, 0px) + 8px); width:60px; display:flex; flex-direction:column; }
+  body.tsnav #nav button{ flex:1; height:auto; }
+  /* v3.197: the tile track (see the block head).
+     The fixed seat rides first — if a browser
+     cannot parse the min() track, the tile still
+     takes its 248 and nothing stretches to the
+     whole column. The 40% is of the root's content
+     width, not the old column's: at every phone
+     width the least of the three terms lands on
+     the same tile the v3.196 cap gave (248, and
+     240 at the smallest main-tier phone). */
+  .tsroot:has(> .tsflow){ grid-template-columns:72px minmax(0,1fr) 248px minmax(0,1fr); }
+  .tsroot:has(> .tsflow){ grid-template-columns:72px minmax(0,1fr) min(248px, 40%, calc((100vh - 240px) * 16 / 9)) minmax(0,1fr); }
+  .tsroot:has(> .tsflow) .tshead{ grid-column:2 / -1; }
+  .tsroot:has(> .tsflow) .tsplayer{ grid-column:3; width:auto; justify-self:stretch; align-self:start; }
+  .tsroot:has(> .tsflow) .tsinfo{ grid-column:2; max-width:100%; }
+  .tsroot:has(> .tsflow) .tsflow{ grid-column:2 / -1; }
+  .tsroot:has(> .tsflow) .tsov{ grid-column:2 / -1; }
+  @media (max-height: 350px){
+    .tsroot:has(> .tsflow){ grid-template-columns:72px minmax(0,1fr) 192px minmax(0,1fr); }
+    .tsroot:has(> .tsflow){ grid-template-columns:72px minmax(0,1fr) min(192px, 34%) minmax(0,1fr); }
+    .tsroot:has(> .tsflow) .tsplayer{ grid-column:3; width:auto; }
+    .tsroot:has(> .tsflow) .tsflow{ grid-column:2 / -1; }
+    .tsroot:has(> .tsflow) .tsov{ grid-column:2 / -1; }
+  }
 }
 </style>
 </head>
@@ -2259,7 +2331,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.196';
+const APP_VERSION='3.197';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -2769,6 +2841,7 @@ function go(v, isBack){
      it, so a song being edited there survives the round trip. */
   if(v==='code'){ const vc=$('v-code'); if(vc && !vc.innerHTML && typeof renderCodePage==='function') renderCodePage(); }
   if(v==='train') renderTrain();
+  if(typeof syncNavClasses==='function') syncNavClasses();
 }
 function backTab(){ if(!tabHist.length) return false; const v=tabHist.pop(); go(v, true); return true; }
 function amLink(c){ return c[8] || ('https://music.apple.com/jp/search?term='+encodeURIComponent(c[2]+' '+c[1])); }
@@ -5692,6 +5765,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.197','2026-12-03','横画面のタブ譜で、動画の左半分が黒くなる問題を直した：動画の大きさの決め方をコード譜と同じやり方にそろえ、画面を回したときも動画を作り直して正しく映るようにした。下のタブバーが一部の画面で大きく崩れる問題を直した。コード譜の同期が少し遅れて見えるのを直した'],
  ['3.196','2026-12-03','横画面のタブ譜では、左のタブバーを縦一列にして、譜面の幅を広げた：タブバーは細くして高さいっぱいに使い、空いた幅は譜面に回した'],
  ['3.195','2026-12-03','横画面のタブ譜で、タブバーが譜面に被らないようにした：左にタブバー専用の場所を作り、譜面は残りの右側だけに置いた\n横画面のタブ譜で、動画を大きくした：小さいと映像が正しく映らなかった\n横画面のタブ譜で、全体図が欠けないようにした：下の全体図は横に流れる形にして、譜面が途中で切れないようにした'],
  ['3.194','2026-12-03','横画面では、下のタブバーを少し下げて、譜面が見える範囲を広げた\n横画面のタブ譜では、動画を上部の中央に小さく置き、譜面を下にずらして横幅いっぱいに表示するようにした\n下の全体図を小さくした\nタブ譜の横画面では、下のタブバーを左下に小さくまとめた'],
@@ -8738,6 +8812,11 @@ function renderTabSync(){
      the song up (the pocketed place), not at 0. */
   if(tsMode==='flow') tsFlowFollow(tsRestoreT>0? tsRestoreT : 0);
   tsInitPlayer(ts.video);
+  /* v3.197: one settle pass once the opening layout
+     has landed — if the tile was still on its way to
+     its seat when the player was built, the refit
+     rebuilds it at the size it came to rest at. */
+  setTimeout(function(){ if(playState.mode==='tabsync' && typeof layoutSyncViews==='function') layoutSyncViews(); }, 700);
 }
 function tsRetryPlayer(){
   const e=$('tsYtErr'); if(e) e.classList.add('off');
@@ -8766,12 +8845,57 @@ function tsShowYtErr(){
 function tsEmbedHtml(videoId, elId){
   return '<iframe id="'+(elId||'tsPlayer')+'" src="https://www.youtube.com/embed/'+encodeURIComponent(videoId)+'?enablejsapi=1&playsinline=1&rel=0" title="動画" allow="autoplay; encrypted-media; picture-in-picture; storage-access" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
 }
+/* v3.197: the tile size the live player was built
+   at, and the refit that keeps the embed's picture
+   honest when the tile moves under it. On his phone
+   the picture inside the embed stays where the size
+   at building time put it — turn the phone and the
+   tile is its new size while the picture crowds the
+   right of it over a black left. The check rides
+   layoutSyncViews (which a turn already runs three
+   times while the layout settles) and one settle
+   pass after the view opens: when the tile's size
+   has moved from the built size, pocket the place
+   the way renderTabSync does, stop the old player,
+   and build again on a FRESH iframe at the size the
+   tile has now — onReady hands the place and the
+   playing state back. The fresh build re-marks the
+   size, so the check is a no-op until it moves
+   again; a view that never turns never rebuilds. */
+let tsBuiltW=0, tsBuiltH=0;
+function tsMarkBuilt(){
+  const f=$('tsPlayer');
+  tsBuiltW=f? f.clientWidth : 0;
+  tsBuiltH=f? f.clientHeight : 0;
+}
+function tsPlayerRefitCheck(){
+  const f=$('tsPlayer');
+  if(!f || !tsPlayer || playState.mode!=='tabsync') return;
+  const w=f.clientWidth, h=f.clientHeight;
+  if(!(w>0) || !(h>0) || !tsBuiltW) return;
+  if(Math.abs(w-tsBuiltW)<2 && Math.abs(h-tsBuiltH)<2) return;
+  if(typeof tsPlayer.getCurrentTime==='function'){
+    try{
+      const ct=tsPlayer.getCurrentTime()||0;
+      if(ct>0){ tsRestoreT=ct; tsRestorePlay=(tsYtState===1); }
+    }catch(e){}
+  }
+  tsStopSync();
+  const tile=f.parentNode;
+  if(tile){
+    const tmp=document.createElement('div');
+    tmp.innerHTML=tsEmbedHtml(tsVideoId);
+    tile.replaceChild(tmp.firstChild, f);
+  }
+  tsInitPlayer(tsVideoId);
+}
 function tsInitPlayer(videoId){
   tsYtState=-1; tsCurEv=-1; tsLastNow=-1;
   tsLoadYtApi().then(ok=>{
     if(playState.mode!=='tabsync' || !$('tsPlayer')) return;
     if(!ok || !(window.YT && YT.Player)){ tsShowYtErr(); return; }
     try{
+      tsMarkBuilt();
       tsPlayer=new YT.Player('tsPlayer', {
         events: {
           onReady: function(){
@@ -9227,6 +9351,17 @@ function syncEditSong(id){
    sync view is ever alive, and each opener stops the
    other first. */
 let csTickTimer=null, csPlan=null, csPlanSig='', csNowIdx=-1, csVideoId='', csLastNow=-1, csRestoreT=0, csRestorePlay=false;
+/* v3.197: the chord sync judges its line — and so
+   starts its follow glide — on a clock led by this
+   many seconds. Measured against waveform onsets
+   (6 songs, 15 points), the fitted data itself leans
+   only about +0.21s late at the median with no
+   uniform lag; the rest of the lag the owner feels
+   is the view's own — the poll interval and the .8s
+   easing glide — so the lead lives here in the view,
+   not in the data. One place to tune it; the tab
+   sync does not read it. */
+const CS_LEAD_SEC=0.25;
 function openChordSync(){
   const song=playSongById(playState.openId);
   if(!song || !songSyncVideo(song)) return;
@@ -9614,8 +9749,12 @@ function csSyncTick(){
   if(!plan) return;
   const wrap=$('csScroll');
   const rows=wrap.querySelectorAll('.csrow');
+  /* the lead applies to the judgement only — the ad
+     check and the seek check above keep the real
+     clock, and the follow rides the judged line. */
+  const judge=now+CS_LEAD_SEC;
   let idx=0;
-  for(let i=0;i<plan.times.length;i++){ if(plan.times[i]<=now) idx=i; else break; }
+  for(let i=0;i<plan.times.length;i++){ if(plan.times[i]<=judge) idx=i; else break; }
   const seeked=(prevNow>=0 && Math.abs(now-prevNow)>1.5);
   if(idx!==csNowIdx){
     if(csNowIdx>=0 && rows[csNowIdx]) rows[csNowIdx].classList.remove('csnow');
@@ -10076,6 +10215,7 @@ function builtinAligned(song){
    fields in Drive data are left in place, unread and harmless. */
 function renderPlay(){
   const el=$('v-play'); if(!el) return;
+  if(typeof syncNavClasses==='function') syncNavClasses();
   if(playState.mode==='chordsync' && playState.openId){ renderChordSync(); return; }
   if(playState.mode==='tabsync' && playState.openId){ renderTabSync(); return; }
   if(playState.mode==='song' && playState.openId){ renderSong(); return; }
@@ -10118,9 +10258,10 @@ function renderPlay(){
      v3.163: in the drill, the drill's own head (back +
      name + the shelf's toolbar row) rides inside it too,
      packed the same tight way, and the tree scrolls. */
-  if(playDrillArtist || playDrillAlbum){ const dp=playDrillHtml(songs); el.innerHTML=playHeadWrap(dp.head)+dp.body; return; }
+  if(playDrillArtist || playDrillAlbum){ const dp=playDrillHtml(songs); el.innerHTML=playHeadWrap(dp.head)+dp.body; if(typeof syncNavClasses==='function') syncNavClasses(); return; }
   const parts=playListParts(songs);
   el.innerHTML=playHeadWrap(parts.head)+parts.body;
+  if(typeof syncNavClasses==='function') syncNavClasses();
 }
 /* ---------- v3.132: the 曲リスト drill-down tree ---------- */
 let playDrillArtist=null, playDrillAlbum=null;
@@ -13077,8 +13218,28 @@ window.addEventListener('orientationchange', layoutSongOverlay);
    even at a standstill. Runs at once and twice more
    while the turn settles; each pass re-checks the mode,
    so a view closed mid-turn is left alone. */
+/* v3.197: the nav's landscape seats — the lowered
+   seat on the sync views, the tab sync's dock and
+   rail — are gated on these body classes, the app's
+   own word for what is on screen, and no longer on
+   body:has(): on the owner's phone the rail's
+   geometry surfaced on a portrait album page, a
+   state the :has() scope should never have matched.
+   Rewritten on every view change, every play render
+   and every sync layout pass, all from the one truth
+   (the view that is up, the play mode), so the
+   classes cannot describe a view that is not up.
+   The media query still gates the orientation, so
+   even a stale class seats nothing in portrait. */
+function syncNavClasses(){
+  const play=(typeof curView!=='undefined' && curView==='play');
+  const mode=(typeof playState!=='undefined' && playState)? playState.mode : '';
+  document.body.classList.toggle('syncnav', play && (mode==='chordsync' || mode==='tabsync'));
+  document.body.classList.toggle('tsnav', play && mode==='tabsync');
+}
 function layoutSyncViews(){
   if(typeof playState==='undefined' || !playState) return;
+  if(typeof syncNavClasses==='function') syncNavClasses();
   if(playState.mode==='chordsync'){
     if(!$('csScroll')) return;
     if(typeof csFitPads==='function') csFitPads();
@@ -13087,6 +13248,7 @@ function layoutSyncViews(){
     if(csNowIdx>=0 && typeof csFollowTo==='function') csFollowTo(csNowIdx);
   } else if(playState.mode==='tabsync'){
     tsFlowLastTx=null;
+    if(typeof tsPlayerRefitCheck==='function') tsPlayerRefitCheck();
     if(tsOvKey){
       const p=tsOvKey.split(':'); tsOvKey='';
       if(typeof tsOvMark==='function') tsOvMark(+p[0], +p[1]);
@@ -13544,6 +13706,7 @@ function renderSong(){
   if(window.requestAnimationFrame) requestAnimationFrame(()=>{ layoutSheetWrap(); restoreScroll(); timeSeekSync(); ltMarksFill(); }); else { layoutSheetWrap(); restoreScroll(); }
   scheduleOverlayLayout();
   if(insMarkCtx) showInsMark();
+  if(typeof syncNavClasses==='function') syncNavClasses();
 }
 function playScrollToSec(i){ const wrap=$('sheetWrap'), t=$('psec-'+i); if(!wrap || !t) return; const wr=wrap.getBoundingClientRect(), r=t.getBoundingClientRect(); const target=Math.max(0, wrap.scrollTop + (r.top - wr.top) - 6);
   /* v3.105 motion: a chip jump glides (programmatic scrolls are
