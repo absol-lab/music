@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.208">
+<meta name="app-version" content="3.209">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -1813,7 +1813,9 @@ button, #nav, #nav *, .fretboard, .fretboard *,
    text. The canvas owns its touches (pan / pinch) but lives
    inside the normal page flow, so the tab head and the
    bottom nav stay the page's own. The picked-phrase card
-   rides at the canvas's bottom edge. */
+   rides at the canvas's bottom edge.
+   v3.209: the world is rebuilt on octaves with endless
+   zoom (see the world section); the frame is unchanged. */
 .gworld{ position:relative; overflow:hidden; height:min(70vh, calc((100vw - 28px) * 1.3)); min-height:400px; background:#171310; border:1px solid var(--line); border-radius:14px; }
 .gworld canvas{ position:absolute; left:0; top:0; width:100%; height:100%; display:block; touch-action:none; }
 .gwpick{ position:absolute; left:10px; right:10px; bottom:10px; background:rgba(26,21,16,.97); border:1px solid var(--line); border-radius:12px; padding:10px 12px 11px; box-shadow:0 6px 24px rgba(0,0,0,.5); }
@@ -2347,7 +2349,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.208';
+const APP_VERSION='3.209';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5884,6 +5886,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.209','2026-12-04','文字の世界を作り替えた：文字がくっついて文になり、無限に拡大して潜っていけるようにした'],
  ['3.208','2026-12-03','生成タブを、潜っていける文字の世界にした：ズームすると生成された日本語の壁と大きな文字が現れる'],
  ['3.207','2026-12-03','日本語生成エンジンを独立したタブにした：弾くの中、曲リストと作詞の間に置いた'],
  ['3.206','2026-12-03','コード図を押すと音が鳴るようにした：同期画面と曲ページのコード図を押すと、そのコードの音を確認できる'],
@@ -12426,37 +12429,77 @@ function gwCellText(rng,minLen){
   }
   return s;
 }
-/* ---------- v3.208: the world — 生成タブ as a place.
-   Three layers over an endless field of 512-unit cells:
-   the micro wall (chained sentences laid dense), the mid
-   phrases (chained lines floating, loosely linked), and
-   the giant glyphs — one huge kanji per 4x4-cell block,
-   drawn BY the micro text (a glyph mask sampled into
-   characters). Content is a pure function of place: a
-   cell's hash seeds its rng, so coming back to a place
-   shows the same sentences. Only visible cells are drawn,
-   the pixel ratio is capped, and the frame loop stops the
-   moment the canvas leaves the document. The list toy
-   stays one toggle away (リスト), sharing the engine. -- */
+/* ---------- v3.209: the world, rebuilt — 生成タブ as a
+   place you can dive into forever. His correction, taken
+   as the spec: バラバラにランダムに文字が置いてあって、
+   それらがくっつく — characters lie scattered at random
+   and stick together into sentences; and あれは無限に
+   拡大できる — the zoom has no end. So the v3.208 model
+   (three fixed layers over one field, zoom clamped to
+   0.2–9, finished sentences placed on it) is replaced by
+   OCTAVES. Every octave is a field of 512-unit cells like
+   octave 0 — chained sentences for its wall, chained
+   phrases floating in it, one giant kanji per 4x4-cell
+   block drawn BY characters (the pointillism fill,
+   generalised to every scale: characters made of
+   characters). Zoom is a plain number L (log2), unbounded;
+   the octave under the camera is floor(L/4), and inside
+   an octave the zoom runs 1–16 before the next octave
+   takes over. Content is a pure function of (octave,
+   cell): the same scale at the same place deals the same
+   text forever. Neighbouring octaves crossfade at the
+   boundary (gwOctEnv), so no layer ever visibly "switches":
+   dive deep enough and this octave's wall dissolves while
+   the finer field resolves underneath it, its own glyphs
+   waiting inside. The camera lives in PLACES (below), so
+   the numbers stay small at any depth. Only visible cells
+   are drawn, the pixel ratio is capped, a per-frame
+   character budget keeps the iPhone light, and the frame
+   loop stops the moment the canvas leaves the document.
+   The list toy stays one toggle away (リスト), sharing
+   the engine. -- */
 const GW_CELL=512, GW_BLOCK=4;
 const GW_KANJI=['夢','声','海','夜','月','影','歌','骨','空','波','光','闇','花','雪','風','心','雨','星'];
 const GW_TONES=['#ece5d8','#e6d9ba','#d8a24a','#cfdee0','#e8cabd','#d3dfc2'];
 let genTabMode='world';
+/* the render camera for the CURRENT octave, in that
+   octave's own frame — rewritten by gwLoop every frame
+   from the navigation state (gwNav). Kept in this shape
+   because the transform helpers below (and the phrase
+   layer) speak it. */
 let gwCam={x:0,y:0,z:1,tx:0,ty:0,tz:1};
 let gwCv=null, gwRaf=0, gwLastTs=0, gwHit=[], gwPickText=null;
 const gwSentTexts=new Set();
 const gwCellCache=new Map(), gwBlockCache=new Map();
+/* v3.209: there is no zoom RANGE to clamp any more — the
+   dive is endless. What still needs taming is a single
+   gesture: one pinch or wheel event may not multiply
+   the zoom by more than this (a guard against garbage
+   events — a zero-length pinch, a wheel spike), nothing
+   more. */
 function gwClampZ(z){ return Math.min(9, Math.max(0.2, z)); }
 function gwCamToWorld(cam,sx,sy,w,h){ return [(sx-w/2)/cam.z+cam.x, (sy-h/2)/cam.z+cam.y]; }
 function gwScreenToWorld(sx,sy,w,h){ return gwCamToWorld(gwCam,sx,sy,w,h); }
 function gwWorldToScreen(wx,wy,w,h){ return [(wx-gwCam.x)*gwCam.z+w/2, (wy-gwCam.y)*gwCam.z+h/2]; }
-/* which layers speak at a given depth: the glyphs carry
-   the far view and dissolve as you dive through them; the
-   phrases surface in the middle depths; the wall is
-   always there underneath. */
-function gwLayerAlphas(z){
-  const kanji= z<=0.9? 1 : z>=2.4? 0 : 1-(z-0.9)/1.5;
-  const mid= z<0.7? 0 : z<1.3? (z-0.7)/0.6 : z>5.5? Math.max(0,1-(z-5.5)/1.5) : 1;
+/* gwHash with the octave mixed in: a place is (octave,
+   cell) now, and the octave is part of its identity. */
+function gwHashO(o,x,y){
+  let h=((x|0)*374761393 + (y|0)*668265263 + (o|0)*974634211)|0;
+  h=Math.imul(h^(h>>>13),1274126177);
+  return (h^(h>>>16))>>>0;
+}
+/* which layers of ONE octave speak at intra-octave zoom
+   zr (1–16, and beyond for the parent backdrop): the
+   glyphs carry the shallow end of the octave and
+   dissolve as you dive through them (their characters
+   grow huge, then let go); the phrases surface a little
+   deeper and accompany most of the dive; the wall is
+   always there underneath. At zr≥16 — an octave seen
+   from inside its child — only the wall remains, as
+   giant background shapes. */
+function gwLayerAlphas(zr){
+  const kanji= zr<=1.2? 1 : zr>=5? 0 : 1-(zr-1.2)/3.8;
+  const mid= zr<1.2? 0 : zr<2? (zr-1.2)/0.8 : zr>5.5? Math.max(0,1-(zr-5.5)/2.5) : 1;
   return {micro:1, kanji:kanji, mid:mid};
 }
 function gwShouldRun(hasCanvas,tab,mode,hidden){
@@ -12467,6 +12510,29 @@ function gwCell(cx,cy){
   let c=gwCellCache.get(key);
   if(c) return c;
   const rng=gwRng(gwHash(cx,cy));
+  const rows=[], n=Math.ceil(GW_CELL/17);
+  for(let i=0;i<n;i++) rows.push(gwCellText(rng,46));
+  const tone=GW_TONES[Math.floor(rng()*GW_TONES.length)];
+  const phrases=[], np=Math.floor(rng()*3.6);
+  for(let i=0;i<np;i++){
+    phrases.push({dx:26+rng()*(GW_CELL-230), dy:44+rng()*(GW_CELL-80), text:genChainLine(rng)});
+  }
+  c={rows:rows, tone:tone, phrases:phrases};
+  gwCellCache.set(key,c);
+  if(gwCellCache.size>240) gwCellCache.delete(gwCellCache.keys().next().value);
+  return c;
+}
+/* the same cell one or more octaves down (or up): its
+   own seed, its own sentences. Octave 0 IS gwCell — the
+   world he already knows is the surface. (The body is
+   gwCell's, re-seeded: gwCell stays self-contained
+   because it is the surface's definition.) */
+function gwCellO(o,cx,cy){
+  if(o===0) return gwCell(cx,cy);
+  const key='o'+o+':'+cx+','+cy;
+  let c=gwCellCache.get(key);
+  if(c) return c;
+  const rng=gwRng(gwHashO(o,cx,cy));
   const rows=[], n=Math.ceil(GW_CELL/17);
   for(let i=0;i<n;i++) rows.push(gwCellText(rng,46));
   const tone=GW_TONES[Math.floor(rng()*GW_TONES.length)];
@@ -12510,8 +12576,243 @@ function gwBlockGlyph(bx,by){
   }
   g={ch:ch, tone:tone, pts:pts};
   gwBlockCache.set(key,g);
-  if(gwBlockCache.size>14) gwBlockCache.delete(gwBlockCache.keys().next().value);
+  if(gwBlockCache.size>30) gwBlockCache.delete(gwBlockCache.keys().next().value);
   return g;
+}
+/* the same glyph block at another octave: its own
+   kanji, its own stream of characters to be drawn by.
+   Octave 0 IS gwBlockGlyph. */
+function gwBlockGlyphO(o,bx,by){
+  if(o===0) return gwBlockGlyph(bx,by);
+  const key='o'+o+':'+bx+','+by;
+  let g=gwBlockCache.get(key);
+  if(g) return g;
+  const rng=gwRng(gwHashO(o,bx*3+101,by*5+57));
+  const ch=GW_KANJI[Math.floor(rng()*GW_KANJI.length)];
+  const tone=GW_TONES[Math.floor(rng()*GW_TONES.length)];
+  const pts=[];
+  if(typeof document!=='undefined' && document.createElement){
+    try{
+      const S=1024, oc=document.createElement('canvas');
+      oc.width=S; oc.height=S;
+      const octx=oc.getContext('2d');
+      octx.fillStyle='#fff';
+      octx.font='700 '+Math.floor(S*0.82)+'px "Hiragino Mincho ProN","Yu Mincho",serif';
+      octx.textAlign='center'; octx.textBaseline='middle';
+      octx.fillText(ch,S/2,S/2+S*0.03);
+      const img=octx.getImageData(0,0,S,S).data;
+      const BS=GW_CELL*GW_BLOCK, step=16;
+      const stream=gwCellText(rng,2600);
+      let si=0;
+      for(let y=step/2;y<BS;y+=step){
+        for(let x=step/2;x<BS;x+=step){
+          const px=Math.floor(x/BS*S), py=Math.floor(y/BS*S);
+          if(img[(py*S+px)*4+3]>110) pts.push({x:x, y:y, c:stream[si++%stream.length]});
+        }
+      }
+    }catch(e){}
+  }
+  g={ch:ch, tone:tone, pts:pts};
+  gwBlockCache.set(key,g);
+  if(gwBlockCache.size>30) gwBlockCache.delete(gwBlockCache.keys().next().value);
+  return g;
+}
+/* ---------- places: how the camera survives endless
+   zoom. A place is an anchor cell (integers) plus an
+   offset inside it, in ONE octave's frame; the world
+   position is (ax*CELL + x, ay*CELL + y) and the offset
+   is always rebased into [0, CELL), so the anchor is the
+   cell the camera sits in and every number in play stays
+   small. Crossing an octave rewrites the place in the
+   next frame — positions scale by 16 (a power of two:
+   exact in floating point) and are re-split into anchor
+   + offset. The absolute position W / 16^octave never
+   changes across a reframe, so the view cannot jump. -- */
+function gwPlaceW(p){ return [p.ax*GW_CELL + p.x, p.ay*GW_CELL + p.y]; }
+function gwPlaceRebase(p){
+  const kx=Math.floor(p.x/GW_CELL), ky=Math.floor(p.y/GW_CELL);
+  if(kx){ p.ax+=kx; p.x-=kx*GW_CELL; }
+  if(ky){ p.ay+=ky; p.y-=ky*GW_CELL; }
+  return p;
+}
+function gwPlaceShifted(p,dir){
+  const w=gwPlaceW(p), m= dir>0? 16 : 1/16;
+  return gwPlaceRebase({ax:0, ay:0, x:w[0]*m, y:w[1]*m});
+}
+/* navigation state: where the camera is (cur, in octave
+   o) and where it is heading (tgt, in octave to), plus
+   the log2 zoom L chasing its target tL. L is a total —
+   it is NOT reset by reframes; the octave is derived
+   from it, so zooming never has to stop and restart. */
+let gwNav={ o:0, to:0, L:0, tL:0,
+  cur:{ax:0, ay:0, x:0, y:0}, tgt:{ax:0, ay:0, x:0, y:0} };
+function gwOctaveOf(L){ return Math.floor(L/4); }
+function gwNavSyncTarget(){
+  const want=gwOctaveOf(gwNav.tL);
+  while(gwNav.to<want){ gwNav.tgt=gwPlaceShifted(gwNav.tgt,1); gwNav.to++; }
+  while(gwNav.to>want){ gwNav.tgt=gwPlaceShifted(gwNav.tgt,-1); gwNav.to--; }
+}
+/* zoom around a screen point: the world point under it
+   stays under it, across any number of octave crossings
+   the gesture makes. */
+function gwNavZoomAt(sx,sy,ratio,w,h){
+  if(!(ratio>0) || !isFinite(ratio) || !(w>0) || !(h>0)) return;
+  const o0=gwNav.to;
+  const zr0=Math.pow(2, gwNav.tL-4*o0);
+  const Wt=gwPlaceW(gwNav.tgt);
+  const px=Wt[0]+(sx-w/2)/zr0, py=Wt[1]+(sy-h/2)/zr0;
+  gwNav.tL+=Math.log(ratio)/Math.LN2;
+  gwNavSyncTarget();
+  const m=Math.pow(16, gwNav.to-o0);
+  const zr1=Math.pow(2, gwNav.tL-4*gwNav.to);
+  gwNav.tgt=gwPlaceRebase({ax:0, ay:0, x:px*m-(sx-w/2)/zr1, y:py*m-(sy-h/2)/zr1});
+}
+/* the crossfade envelope of one octave, as a function
+   of ITS OWN fraction f = L - 4*octave: full through
+   most of the dive, dissolving to a ghost (0.18) as the
+   next octave takes over, gone once the child octave is
+   0.7 deep; symmetric on the way in (f<0: an octave
+   about to become current fades in from nothing). The
+   render stack at any moment is the current octave,
+   plus the parent while f<0.7 (at f+4 on this curve)
+   and the child while f>3.3 (at f-4) — and the weights
+   agree at the boundary, so reframing is invisible. */
+function gwOctEnv(f){
+  if(f<=-0.7 || f>=4.7) return 0;
+  if(f<0) return (f+0.7)/0.7;
+  if(f<=3.3) return 1;
+  if(f<4) return 1-(f-3.3)/0.7*0.82;
+  return 0.18*(1-(f-4)/0.7);
+}
+/* the current place, written in the RENDER octave's
+   frame (the octave of the animated L, which may lag
+   the target's octave while a fast pinch settles). */
+function gwRenderPlace(){
+  const ro=gwOctaveOf(gwNav.L);
+  let p=gwNav.cur, o=gwNav.o;
+  while(o<ro){ p=gwPlaceShifted(p,1); o++; }
+  while(o>ro){ p=gwPlaceShifted(p,-1); o--; }
+  return p;
+}
+let gwDrawBudget=0;
+/* one octave's field: its wall and its glyphs, drawn in
+   that octave's frame (centre W, zoom zr), weighted by
+   the crossfade envelope. The phrases are NOT here —
+   they belong to the current octave only, and ride on
+   gwCam in gwDrawPhrases. */
+function gwDrawField(ctx,o,Wx,Wy,zr,env,w,h){
+  const tlx=Wx-(w/2)/zr, tly=Wy-(h/2)/zr;
+  const brx=Wx+(w/2)/zr, bry=Wy+(h/2)/zr;
+  const cx0=Math.floor(tlx/GW_CELL), cx1=Math.floor(brx/GW_CELL);
+  const cy0=Math.floor(tly/GW_CELL), cy1=Math.floor(bry/GW_CELL);
+  /* the wall: chained sentences laid dense */
+  const fs=11*zr, lh=17*zr;
+  ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+  if(fs>=3.2){
+    ctx.font=fs+'px "Hiragino Sans","Noto Sans JP",sans-serif';
+    const step= fs<6? 2 : 1;
+    for(let cy=cy0; cy<=cy1; cy++){
+      for(let cx=cx0; cx<=cx1; cx++){
+        const cell=gwCellO(o,cx,cy);
+        const ox=(cx*GW_CELL-Wx)*zr+w/2, oy=(cy*GW_CELL-Wy)*zr+h/2;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(ox, oy, GW_CELL*zr, GW_CELL*zr); ctx.clip();
+        ctx.fillStyle=cell.tone;
+        for(let i=0;i<cell.rows.length;i+=step){
+          if(gwDrawBudget--<=0){ ctx.restore(); ctx.globalAlpha=1; return; }
+          const fr=((gwHash(cx*7+i, cy*13+i)%100)/100);
+          ctx.globalAlpha=(0.26+0.38*fr)*env;
+          ctx.fillText(cell.rows[i], ox+2, oy+(i+0.85)*lh, GW_CELL*zr);
+        }
+        ctx.restore();
+      }
+    }
+  }else{
+    for(let cy=cy0; cy<=cy1; cy++){
+      for(let cx=cx0; cx<=cx1; cx++){
+        const cell=gwCellO(o,cx,cy);
+        const ox=(cx*GW_CELL-Wx)*zr+w/2, oy=(cy*GW_CELL-Wy)*zr+h/2;
+        ctx.globalAlpha=0.05*env;
+        ctx.fillStyle=cell.tone;
+        ctx.fillRect(ox, oy, GW_CELL*zr, GW_CELL*zr);
+      }
+    }
+  }
+  ctx.globalAlpha=1;
+  /* the glyphs: one huge kanji per block, drawn BY the
+     chained text — a mask sampled into single characters */
+  const ga=gwLayerAlphas(zr).kanji*env;
+  if(ga>0.01){
+    const BS=GW_CELL*GW_BLOCK;
+    const bx0=Math.floor(tlx/BS), bx1=Math.floor(brx/BS);
+    const by0=Math.floor(tly/BS), by1=Math.floor(bry/BS);
+    const pfs=12*zr;
+    if(pfs>=2){
+      ctx.font=pfs+'px "Hiragino Sans","Noto Sans JP",sans-serif';
+      for(let by=by0; by<=by1; by++){
+        for(let bx=bx0; bx<=bx1; bx++){
+          const g=gwBlockGlyphO(o,bx,by);
+          const ox=(bx*BS-Wx)*zr+w/2, oy=(by*BS-Wy)*zr+h/2;
+          ctx.fillStyle=g.tone;
+          ctx.globalAlpha=ga*0.9;
+          for(let i=0;i<g.pts.length;i++){
+            const p=g.pts[i];
+            const sx=ox+p.x*zr, sy=oy+p.y*zr;
+            if(sx<-pfs || sy<-pfs || sx>w+pfs || sy>h+pfs) continue;
+            if(gwDrawBudget--<=0){ ctx.globalAlpha=1; return; }
+            ctx.fillText(p.c, sx, sy);
+          }
+        }
+      }
+      ctx.globalAlpha=1;
+    }
+  }
+}
+/* the current octave's phrases, loosely linked — the
+   tappable layer. Rides on gwCam, which gwDraw has just
+   set to the current octave's render transform. */
+function gwDrawPhrases(ctx,o,w,h,env){
+  const z=gwCam.z, midA=gwLayerAlphas(z).mid*env;
+  if(midA<=0.01) return;
+  const tl=gwScreenToWorld(0,0,w,h), br=gwScreenToWorld(w,h,w,h);
+  const cx0=Math.floor(tl[0]/GW_CELL), cx1=Math.floor(br[0]/GW_CELL);
+  const cy0=Math.floor(tl[1]/GW_CELL), cy1=Math.floor(br[1]/GW_CELL);
+  const anchors=[];
+  for(let cy=cy0; cy<=cy1; cy++){
+    for(let cx=cx0; cx<=cx1; cx++){
+      const cell=gwCellO(o,cx,cy);
+      for(let i=0;i<cell.phrases.length;i++){
+        const p=cell.phrases[i];
+        const s=gwWorldToScreen(cx*GW_CELL+p.dx, cy*GW_CELL+p.dy, w, h);
+        anchors.push({sx:s[0], sy:s[1], text:p.text});
+      }
+    }
+  }
+  const pfs2=23*z;
+  ctx.strokeStyle='#d8a24a';
+  ctx.lineWidth=1;
+  for(let i=1;i<anchors.length;i++){
+    const a=anchors[i-1], b=anchors[i];
+    const dx=b.sx-a.sx, dy=b.sy-a.sy;
+    if(dx*dx+dy*dy>720*720) continue;
+    ctx.globalAlpha=0.20*midA;
+    ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+  }
+  if(pfs2>=9){
+    ctx.font='600 '+pfs2+'px "Hiragino Sans","Noto Sans JP",sans-serif';
+    ctx.fillStyle='#f4ecd9';
+    for(let i=0;i<anchors.length;i++){
+      const a=anchors[i];
+      if(a.sx<-260 || a.sy<-40 || a.sx>w+40 || a.sy>h+40) continue;
+      ctx.globalAlpha=midA;
+      ctx.fillText(a.text, a.sx, a.sy);
+      if(midA>0.45 && pfs2>=13){
+        const tw=ctx.measureText(a.text).width;
+        gwHit.push({x0:a.sx, y0:a.sy-pfs2, x1:a.sx+tw, y1:a.sy+pfs2*0.4, text:a.text});
+      }
+    }
+    ctx.globalAlpha=1;
+  }
 }
 function gwDraw(){
   const cv=gwCv; if(!cv) return;
@@ -12524,107 +12825,22 @@ function gwDraw(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle='#171310';
   ctx.fillRect(0,0,w,h);
-  const z=gwCam.z, al=gwLayerAlphas(z);
-  const tl=gwScreenToWorld(0,0,w,h), br=gwScreenToWorld(w,h,w,h);
-  const cx0=Math.floor(tl[0]/GW_CELL), cx1=Math.floor(br[0]/GW_CELL);
-  const cy0=Math.floor(tl[1]/GW_CELL), cy1=Math.floor(br[1]/GW_CELL);
+  const L=gwNav.L, ro=gwOctaveOf(L), f=L-4*ro, zr=Math.pow(2,f);
+  const Wr=gwPlaceW(gwRenderPlace());
+  gwCam.x=Wr[0]; gwCam.y=Wr[1]; gwCam.z=zr;
   gwHit=[];
-  /* layer 1 — the micro wall */
-  const fs=11*z, lh=17*z;
-  ctx.textAlign='left'; ctx.textBaseline='alphabetic';
-  if(fs>=3.2){
-    ctx.font=fs+'px "Hiragino Sans","Noto Sans JP",sans-serif';
-    const step= fs<6? 2 : 1;
-    for(let cy=cy0; cy<=cy1; cy++){
-      for(let cx=cx0; cx<=cx1; cx++){
-        const cell=gwCell(cx,cy);
-        const o=gwWorldToScreen(cx*GW_CELL, cy*GW_CELL, w, h);
-        ctx.save();
-        ctx.beginPath(); ctx.rect(o[0], o[1], GW_CELL*z, GW_CELL*z); ctx.clip();
-        ctx.fillStyle=cell.tone;
-        for(let i=0;i<cell.rows.length;i+=step){
-          const fr=((gwHash(cx*7+i, cy*13+i)%100)/100);
-          ctx.globalAlpha=0.26+0.38*fr;
-          ctx.fillText(cell.rows[i], o[0]+2, o[1]+(i+0.85)*lh, GW_CELL*z);
-        }
-        ctx.restore();
-      }
-    }
-  }else{
-    for(let cy=cy0; cy<=cy1; cy++){
-      for(let cx=cx0; cx<=cx1; cx++){
-        const cell=gwCell(cx,cy);
-        const o=gwWorldToScreen(cx*GW_CELL, cy*GW_CELL, w, h);
-        ctx.globalAlpha=0.05;
-        ctx.fillStyle=cell.tone;
-        ctx.fillRect(o[0], o[1], GW_CELL*z, GW_CELL*z);
-      }
-    }
-  }
+  gwDrawBudget=9000;
+  /* the stack, far to near: the parent octave's ghost
+     (the text you just dived through, now giant), the
+     current field, the child field resolving inside it,
+     and the current phrases on top. */
+  const envP=gwOctEnv(f+4);
+  if(envP>0.01) gwDrawField(ctx, ro-1, Wr[0]/16, Wr[1]/16, zr*16, envP, w, h);
+  gwDrawField(ctx, ro, Wr[0], Wr[1], zr, gwOctEnv(f), w, h);
+  const envN=gwOctEnv(f-4);
+  if(envN>0.01) gwDrawField(ctx, ro+1, Wr[0]*16, Wr[1]*16, zr/16, envN, w, h);
+  gwDrawPhrases(ctx, ro, w, h, gwOctEnv(f));
   ctx.globalAlpha=1;
-  /* layer 3 — the giant glyphs, drawn by the micro text */
-  if(al.kanji>0.01){
-    const bx0=Math.floor(tl[0]/(GW_CELL*GW_BLOCK)), bx1=Math.floor(br[0]/(GW_CELL*GW_BLOCK));
-    const by0=Math.floor(tl[1]/(GW_CELL*GW_BLOCK)), by1=Math.floor(br[1]/(GW_CELL*GW_BLOCK));
-    const pfs=12*z;
-    if(pfs>=2){
-      ctx.font=pfs+'px "Hiragino Sans","Noto Sans JP",sans-serif';
-      for(let by=by0; by<=by1; by++){
-        for(let bx=bx0; bx<=bx1; bx++){
-          const g=gwBlockGlyph(bx,by);
-          const o=gwWorldToScreen(bx*GW_CELL*GW_BLOCK, by*GW_CELL*GW_BLOCK, w, h);
-          ctx.fillStyle=g.tone;
-          ctx.globalAlpha=al.kanji*0.9;
-          for(let i=0;i<g.pts.length;i++){
-            const p=g.pts[i];
-            const sx=o[0]+p.x*z, sy=o[1]+p.y*z;
-            if(sx<-14 || sy<-14 || sx>w+14 || sy>h+14) continue;
-            ctx.fillText(p.c, sx, sy);
-          }
-        }
-      }
-      ctx.globalAlpha=1;
-    }
-  }
-  /* layer 2 — the phrases, loosely linked */
-  if(al.mid>0.01){
-    const anchors=[];
-    for(let cy=cy0; cy<=cy1; cy++){
-      for(let cx=cx0; cx<=cx1; cx++){
-        const cell=gwCell(cx,cy);
-        for(let i=0;i<cell.phrases.length;i++){
-          const p=cell.phrases[i];
-          const s=gwWorldToScreen(cx*GW_CELL+p.dx, cy*GW_CELL+p.dy, w, h);
-          anchors.push({sx:s[0], sy:s[1], text:p.text});
-        }
-      }
-    }
-    const pfs2=23*z;
-    ctx.strokeStyle='#d8a24a';
-    ctx.lineWidth=1;
-    for(let i=1;i<anchors.length;i++){
-      const a=anchors[i-1], b=anchors[i];
-      const dx=b.sx-a.sx, dy=b.sy-a.sy;
-      if(dx*dx+dy*dy>720*720) continue;
-      ctx.globalAlpha=0.20*al.mid;
-      ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
-    }
-    if(pfs2>=9){
-      ctx.font='600 '+pfs2+'px "Hiragino Sans","Noto Sans JP",sans-serif';
-      ctx.fillStyle='#f4ecd9';
-      for(let i=0;i<anchors.length;i++){
-        const a=anchors[i];
-        if(a.sx<-260 || a.sy<-40 || a.sx>w+40 || a.sy>h+40) continue;
-        ctx.globalAlpha=al.mid;
-        ctx.fillText(a.text, a.sx, a.sy);
-        if(al.mid>0.45 && pfs2>=13){
-          const tw=ctx.measureText(a.text).width;
-          gwHit.push({x0:a.sx, y0:a.sy-pfs2, x1:a.sx+tw, y1:a.sy+pfs2*0.4, text:a.text});
-        }
-      }
-      ctx.globalAlpha=1;
-    }
-  }
 }
 function gwLoop(ts){
   gwRaf=0;
@@ -12633,12 +12849,20 @@ function gwLoop(ts){
   const dt=gwLastTs? Math.min(64, ts-gwLastTs) : 16;
   gwLastTs=ts;
   const k=1-Math.exp(-dt*0.011);
-  gwCam.x+=(gwCam.tx-gwCam.x)*k;
-  gwCam.y+=(gwCam.ty-gwCam.y)*k;
-  gwCam.z+=(gwCam.tz-gwCam.z)*k;
-  if(Math.abs(gwCam.tx-gwCam.x)<0.01) gwCam.x=gwCam.tx;
-  if(Math.abs(gwCam.ty-gwCam.y)<0.01) gwCam.y=gwCam.ty;
-  if(Math.abs(gwCam.tz-gwCam.z)<0.001) gwCam.z=gwCam.tz;
+  /* the current place is rewritten into the target's
+     frame first (exact shifts), so the chase below is a
+     plain lerp in one frame, however many octaves the
+     gesture crossed. */
+  while(gwNav.o<gwNav.to){ gwNav.cur=gwPlaceShifted(gwNav.cur,1); gwNav.o++; }
+  while(gwNav.o>gwNav.to){ gwNav.cur=gwPlaceShifted(gwNav.cur,-1); gwNav.o--; }
+  gwNav.L+=(gwNav.tL-gwNav.L)*k;
+  if(Math.abs(gwNav.tL-gwNav.L)<0.0005) gwNav.L=gwNav.tL;
+  const Wc=gwPlaceW(gwNav.cur), Wt=gwPlaceW(gwNav.tgt);
+  const nx=Wc[0]+(Wt[0]-Wc[0])*k, ny=Wc[1]+(Wt[1]-Wc[1])*k;
+  gwNav.cur=gwPlaceRebase({ax:0, ay:0, x:nx, y:ny});
+  if(Math.abs(Wt[0]-nx)<0.01 && Math.abs(Wt[1]-ny)<0.01){
+    gwNav.cur={ax:gwNav.tgt.ax, ay:gwNav.tgt.ay, x:gwNav.tgt.x, y:gwNav.tgt.y};
+  }
   gwDraw();
   gwRaf=requestAnimationFrame(gwLoop);
 }
@@ -12730,18 +12954,23 @@ function genWorldMount(){
         const dx=p[0]-downInfo.lx, dy=p[1]-downInfo.ly;
         downInfo.lx=p[0]; downInfo.ly=p[1];
         downInfo.moved+=Math.abs(dx)+Math.abs(dy);
-        gwCam.tx-=dx/gwCam.tz;
-        gwCam.ty-=dy/gwCam.tz;
+        const zrT=Math.pow(2, gwNav.tL-4*gwNav.to);
+        gwNav.tgt.x-=dx/zrT;
+        gwNav.tgt.y-=dy/zrT;
+        gwPlaceRebase(gwNav.tgt);
       }else if(ptrs.size===2 && pinch){
         const a=[...ptrs.values()];
         const d=Math.hypot(a[0][0]-a[1][0], a[0][1]-a[1][1]);
         const mx=(a[0][0]+a[1][0])/2, my=(a[0][1]+a[1][1])/2;
         if(d>0 && pinch.d>0){
-          const tgt={x:gwCam.tx, y:gwCam.ty, z:gwCam.tz};
-          const wpt=gwCamToWorld(tgt, mx, my, w, h);
-          gwCam.tz=gwClampZ(gwCam.tz*(d/pinch.d));
-          gwCam.tx=wpt[0]-(mx-w/2)/gwCam.tz-(mx-pinch.mx)/gwCam.tz;
-          gwCam.ty=wpt[1]-(my-h/2)/gwCam.tz-(my-pinch.my)/gwCam.tz;
+          gwNavZoomAt(mx, my, gwClampZ(d/pinch.d), w, h);
+          const mdx=mx-pinch.mx, mdy=my-pinch.my;
+          if(mdx || mdy){
+            const zrT=Math.pow(2, gwNav.tL-4*gwNav.to);
+            gwNav.tgt.x-=mdx/zrT;
+            gwNav.tgt.y-=mdy/zrT;
+            gwPlaceRebase(gwNav.tgt);
+          }
         }
         pinch={d:d, mx:mx, my:my};
       }
@@ -12768,11 +12997,7 @@ function genWorldMount(){
     cv.addEventListener('wheel', e=>{
       e.preventDefault();
       const p=pos(e), w=cv.clientWidth, h=cv.clientHeight;
-      const tgt={x:gwCam.tx, y:gwCam.ty, z:gwCam.tz};
-      const wpt=gwCamToWorld(tgt, p[0], p[1], w, h);
-      gwCam.tz=gwClampZ(gwCam.tz*Math.exp(-e.deltaY*0.0015));
-      gwCam.tx=wpt[0]-(p[0]-w/2)/gwCam.tz;
-      gwCam.ty=wpt[1]-(p[1]-h/2)/gwCam.tz;
+      gwNavZoomAt(p[0], p[1], gwClampZ(Math.exp(-e.deltaY*0.0015)), w, h);
     }, {passive:false});
   }
   gwLastTs=0;
