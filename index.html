@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.206">
+<meta name="app-version" content="3.207">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -1804,7 +1804,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 .lgname .nmtx{ display:inline-block; white-space:nowrap; will-change:transform; font-size:15px; font-weight:700; line-height:1.35; }
 .lgname .nmtx.mq{ animation:nmmq 10s linear infinite; }
 .lgname .nmtx.mq.mqwa{ animation:none; }
-/* v3.205: 日本語生成エンジン (作詞) — a generated line is a
+/* v3.205: 日本語生成エンジン (生成タブ) — a generated line is a
    plain card: the line itself, then its three small actions
    underneath. Nothing else on the card, no dead space. */
 .genline .gentext{ font-size:1.05em; line-height:1.7; }
@@ -2337,7 +2337,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.206';
+const APP_VERSION='3.207';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5874,6 +5874,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.207','2026-12-03','日本語生成エンジンを独立したタブにした：弾くの中、曲リストと作詞の間に置いた'],
  ['3.206','2026-12-03','コード図を押すと音が鳴るようにした：同期画面と曲ページのコード図を押すと、そのコードの音を確認できる'],
  ['3.205','2026-12-03','作詞に日本語生成エンジンを追加：日本語らしい言葉の行を生成して遊べる道具。気に入った行は下書きに送れる'],
  ['3.204','2026-12-03','コードの表記をキーの調号に合わせた：♭のキーでは Eb・Ab・Bb のように表示する'],
@@ -10634,7 +10635,11 @@ function renderPlay(){
      by the .cetabs pills under the title (the おすすめ view's
      tab part). The 作詞 drafts save on every input and the
      作曲 builder keeps its state in composeState, so switching
-     tabs (or views) never loses work in progress. */
+     tabs (or views) never loses work in progress.
+     v3.207: 生成 (the 日本語生成エンジン, v3.205) leaves the
+     作詞 list and stands as its own tab between 曲リスト
+     and 作詞 — 曲リスト / 生成 / 作詞 / 作曲 / 辞書 / 遊び. */
+  if(playTab==='gen'){ el.innerHTML=playHeadWrap('')+lyricGenHtml(); return; }
   if(playTab==='lyrics'){ el.innerHTML=playHeadWrap('')+lyricsTabHtml(); if(typeof wireArtMarqueesIn==='function') wireArtMarqueesIn(el); return; }
   if(playTab==='compose'){ el.innerHTML=playHeadWrap('')+composeTabHtml(); return; }
   if(playTab==='dict'){ el.innerHTML=playHeadWrap('')+dictTabHtml(); return; }
@@ -10927,7 +10932,7 @@ function backToPlayList(){ stopPlayFx(); if(typeof fbStopPlayback==='function') 
 let playTab='list';
 function playTabsHtml(){
   return '<div class="secttl">弾く</div>'
-    +'<div class="cetabs"><button class="cetab'+(playTab==='list'?' on':'')+'" onclick="playSetTab(\'list\')">曲リスト</button><button class="cetab'+(playTab==='lyrics'?' on':'')+'" onclick="playSetTab(\'lyrics\')">作詞</button><button class="cetab'+(playTab==='compose'?' on':'')+'" onclick="playSetTab(\'compose\')">作曲</button><button class="cetab'+(playTab==='dict'?' on':'')+'" onclick="playSetTab(\'dict\')">辞書</button><button class="cetab'+(playTab==='fun'?' on':'')+'" onclick="playSetTab(\'fun\')">遊び</button></div>';
+    +'<div class="cetabs"><button class="cetab'+(playTab==='list'?' on':'')+'" onclick="playSetTab(\'list\')">曲リスト</button><button class="cetab'+(playTab==='gen'?' on':'')+'" onclick="playSetTab(\'gen\')">生成</button><button class="cetab'+(playTab==='lyrics'?' on':'')+'" onclick="playSetTab(\'lyrics\')">作詞</button><button class="cetab'+(playTab==='compose'?' on':'')+'" onclick="playSetTab(\'compose\')">作曲</button><button class="cetab'+(playTab==='dict'?' on':'')+'" onclick="playSetTab(\'dict\')">辞書</button><button class="cetab'+(playTab==='fun'?' on':'')+'" onclick="playSetTab(\'fun\')">遊び</button></div>';
 }
 /* v3.162: the play view's head block (見出し + pills + the
    list tab's operation row) rides in one sticky .viewhead,
@@ -11048,9 +11053,6 @@ function lyricsTabHtml(){
     if(lyricGuideBySlug(lyricGuideDetail)) return lyricGuideDetailHtml();
     lyricGuideDetail=null;
   }
-  /* v3.205: the generator view rides the same branch ladder
-     — under the editor, over the list. */
-  if(lyricGenOpen) return lyricGenHtml();
   lyricEditId=null;
   const drafts=lyricDrafts();
   h+='<div class="btnrow" style="margin-bottom:12px"><button class="btn primary small" onclick="newLyricDraft()">＋ 新しい下書き</button></div>';
@@ -11061,12 +11063,8 @@ function lyricsTabHtml(){
       +(firstLine? '<div class="aartist">'+esc(firstLine)+'</div>':'')
       +'<div class="ameta">'+lyricDateLabel(d.u)+'</div></div>';
   });
-  /* v3.205: the generator's door — a card of the same rank
-     as the guide cards, between the drafts and the guides. */
-  h+='<div class="card lgcard"><div class="lghead" onclick="openLyricGen()">'
-    +'<div class="lgname"><span class="nmwrap"><span class="nmtx">日本語生成エンジン</span></span>'
-    +'<span class="hvchev" aria-hidden="true">›</span></div>'
-    +'<div class="ameta">言葉のきっかけを引く遊び道具</div></div></div>';
+  /* v3.207: the 日本語生成エンジン no longer lives here —
+     it stands as its own 生成 tab next door. */
   h+=lyricGuideHtml();
   return h;
 }
@@ -12157,8 +12155,10 @@ function lyricGuideDetailHtml(){
   });
   return h;
 }
-/* ---------- v3.205: 日本語生成エンジン — a word toy inside
-   作詞. It deals Japanese-sounding lines forever from a
+/* ---------- v3.205: 日本語生成エンジン — a word toy, born
+   inside 作詞 and moved in v3.207 to its own 生成 tab
+   (between 曲リスト and 作詞). It deals Japanese-sounding
+   lines forever from a
    hand-built bank of ordinary words (no text lifted from
    any work) slotted into lyric-shaped templates, some of
    them in a 5-7 gait. It writes nothing FOR him: a line is
@@ -12278,7 +12278,6 @@ const GEN_TEMPLATES=[
   ()=>{ return genPick(GEN_PHRASE5).t+'、'+genPick(GEN_PHRASE7).t; },
   ()=>{ return genPick(GEN_PHRASE7).t+' '+genPick(GEN_PHRASE5).t; }
 ];
-let lyricGenOpen=false;
 let lyricGenLines=[];
 let genLastText='';
 function genMakeLine(){
@@ -12328,11 +12327,11 @@ function genSendDraft(i){
   saveLocal();
   renderPlay();
 }
-function openLyricGen(){ lyricGenOpen=true; renderPlay(); viewScrollTo(0); }
-function closeLyricGen(){ lyricGenOpen=false; renderPlay(); }
+/* v3.207: the generator is a tab of its own now — renderPlay
+   routes playTab==='gen' straight here, so there is no door
+   and no back button; the pills above are the way in and out. */
 function lyricGenHtml(){
-  let h='<div class="btnrow" style="margin:0 0 12px"><button class="btn" onclick="closeLyricGen()">作詞の一覧に戻る</button></div>'
-    +'<div class="atitle" style="font-size:1.12em">日本語生成エンジン</div>'
+  let h='<div class="atitle" style="font-size:1.12em">日本語生成エンジン</div>'
     +'<div class="ameta" style="margin:4px 0 12px">言葉のきっかけを引く遊び道具</div>'
     +'<div class="btnrow" style="margin:0 0 14px"><button class="btn primary" onclick="genAddLines(3)">生成</button>'
     +(lyricGenLines.length? '<button class="btn small" onclick="genClearLines()">全部消す</button>' : '')
