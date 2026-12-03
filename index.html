@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.210">
+<meta name="app-version" content="3.211">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2354,7 +2354,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.210';
+const APP_VERSION='3.211';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5891,6 +5891,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.211','2026-12-04','文字の世界の見え方を直した：文が海の文字と同じ大きさで浮かび上がるようにした'],
  ['3.210','2026-12-04','文字の世界を本物の仕組みで作り直した：漂う文字が集まって文章になり、枝分かれしていく'],
  ['3.209','2026-12-04','文字の世界を作り替えた：文字がくっついて文になり、無限に拡大して潜っていけるようにした'],
  ['3.208','2026-12-03','生成タブを、潜っていける文字の世界にした：ズームすると生成された日本語の壁と大きな文字が現れる'],
@@ -12474,7 +12475,33 @@ function gwCellText(rng,minLen){
       — octaves, places, the endless zoom — is untouched.
    A tap on a sea character forks a branch out of it; a
    tap on a finished branch picks its sentence (speak
-   it, or file it as a draft). -- */
+   it, or file it as a draft).
+   ---------- v3.211: the LOOK, corrected against his
+   phone and the source demo. The mechanism above is
+   unchanged; what changed is how it is drawn.
+   - A branch's characters are the sea's own size, in
+     the sea's own place: the sea leaves its seat empty
+     and the sentence's character sits IN the grid.
+     Emphasis is brightness within the seat's own colour
+     family, never a foreign gold pasted over the top.
+   - The sea is a STRICT grid now — no drift, no
+     shimmer — and it covers every scale at full
+     density, inside the giant glyphs and out.
+   - The giant glyphs never leave: at every scale the
+     view is small characters riding on a giant
+     character. Diving hands the giant's role from the
+     glyph masks to the grown grid characters to the
+     next octave's masks, so one view holds ONE grid
+     size and the composition never changes its shape.
+   - Hub families are tied with thin diagonal lines,
+     parent end to child end — the constellation the
+     source world hangs in.
+   - The world opens standing ON a giant glyph: the
+     first camera sits over a mask boundary, fine grid
+     underfoot, the glyph's flipped colours on one side.
+   - The gardener keeps the view populated: branches
+     are seeded across the whole visible field, not
+     clustered at its centre. -- */
 const GW_CELL=512, GW_BLOCK=4;
 const GW_GRID=32;                 /* characters along one cell edge */
 const GW_PITCH=GW_CELL/GW_GRID;   /* 16 world units per character */
@@ -12512,16 +12539,17 @@ function gwHashO(o,x,y){
   return (h^(h>>>16))>>>0;
 }
 /* how strongly one octave's glyph masks and neighbour
-   links speak at intra-octave zoom zr: the masks carry
-   the shallow end of the octave and dissolve as you dive
-   through them; the links surface once the characters
-   are large and accompany most of the dive; the grid
-   itself is always there underneath. (In the v3.209
-   model these same curves drove the pointillism glyphs
-   and the placed phrases — the curves are unchanged,
-   what they drive is.) */
+   links speak at intra-octave zoom zr. v3.211: the
+   masks NEVER dissolve — at every depth the view is
+   small characters riding on a giant character, so the
+   glyph layer stays at full strength through the whole
+   octave and hands its role to the next octave's masks
+   at the boundary (see gwLayerWeights). The links still
+   surface once the characters are large and accompany
+   most of the dive; the grid itself is always there
+   underneath. */
 function gwLayerAlphas(zr){
-  const kanji= zr<=1.2? 1 : zr>=5? 0 : 1-(zr-1.2)/3.8;
+  const kanji=1;
   const mid= zr<1.2? 0 : zr<2? (zr-1.2)/0.8 : zr>5.5? Math.max(0,1-(zr-5.5)/2.5) : 1;
   return {micro:1, kanji:kanji, mid:mid};
 }
@@ -12613,7 +12641,9 @@ function gwCellO(o,cx,cy){
 /* one glyph block of the surface: a giant kanji whose
    shape is a COLOUR MASK over the grid (sampled here
    into a 128x128 bitmap, one bit per grid step), the
-   colour world of its region (2x2 blocks share one),
+   colour world of its region (4x4 blocks share one —
+   v3.211 widened the regions so a view sits inside a
+   single colour world instead of straddling seams),
    and the grid points that fall inside the mask, each
    carrying the grid's own character there — the grid
    continues inside; only its colours flip. (The
@@ -12632,7 +12662,7 @@ function gwBlockGlyph(bx,by){
     {bg:'#26041a', fg:'#f0a6c8', gbg:'#f2a9cd', gfg:'#26041a'},
     {bg:'#111111', fg:'#d9d9d9', gbg:'#dedede', gfg:'#111111'}
   ];
-  const pal=PALS[gwHash(Math.floor(bx/2)*3+41, Math.floor(by/2)*5+17)%PALS.length];
+  const pal=PALS[gwHash(Math.floor(bx/4)*3+41, Math.floor(by/4)*5+17)%PALS.length];
   let mask=null; const pts=[];
   if(typeof document!=='undefined' && document.createElement){
     try{
@@ -12679,7 +12709,7 @@ function gwBlockGlyphO(o,bx,by){
     {bg:'#26041a', fg:'#f0a6c8', gbg:'#f2a9cd', gfg:'#26041a'},
     {bg:'#111111', fg:'#d9d9d9', gbg:'#dedede', gfg:'#111111'}
   ];
-  const pal=PALS[gwHashO(o, Math.floor(bx/2)*3+41, Math.floor(by/2)*5+17)%PALS.length];
+  const pal=PALS[gwHashO(o, Math.floor(bx/4)*3+41, Math.floor(by/4)*5+17)%PALS.length];
   let mask=null; const pts=[];
   if(typeof document!=='undefined' && document.createElement){
     try{
@@ -12720,17 +12750,20 @@ function gwBlockGlyphO(o,bx,by){
    closing, the return to the sea — can be exercised
    without a canvas. -- */
 function gwSeaChar(o,gx,gy){ return gwGridChar(o,gx,gy); }
-/* a character of the sea, breathing: a sub-seat drift
-   (world units, never near a full pitch) and a shimmer
-   on its alpha, both pure functions of place and time. */
+/* a character of the sea, AT REST. Until v3.210 this
+   returned a breathing pose — a sub-seat drift and an
+   alpha shimmer — but the source sea is a strict grid
+   and the drift read as the grid coming apart, so
+   v3.211 abolished it: the pose is the grid point
+   itself, at every place and every time. The function
+   stays as the draw's single pose source, so "where a
+   sea character sits" has exactly one answer: on its
+   grid point, unshifted, at full presence. (The sea's
+   texture still varies seat by seat — that variation
+   is the static per-seat intensity in gwDrawField,
+   dealt by the seat's hash, not a motion.) */
 function gwSeaSway(o,gx,gy,t){
-  const ph=(gwHashO(o, gx*13+7, gy*17+3)%6283)/1000;
-  const ph2=(gwHashO(o, gx*7+29, gy*5+11)%6283)/1000;
-  return {
-    dx: Math.sin(t*0.00042+ph)*1.1,
-    dy: Math.cos(t*0.00031+ph2)*0.9,
-    a: 0.82+0.18*Math.sin(t*0.0009+ph*2.7)
-  };
+  return { dx:0, dy:0, a:1 };
 }
 const GW_BRANCH_MAX=14;      /* living branches, all told */
 const GW_SEAT_MS=85;          /* one seat launches every… */
@@ -12925,33 +12958,129 @@ function gwBranchSpawnAt(o,gx,gy,branches,rng,now){
 }
 /* the world's own gardening, run by the frame loop:
    bury the dead (and any branch whose scale the camera
-   has dived two octaves past), and when there is room,
-   grow — a fork off a living branch of the current
-   scale if there is one, else a fresh root near where
-   the eye currently is. */
+   has dived two octaves past), and keep the camera's
+   octave populated — forks off holding branches and
+   fresh roots spread across the visible field. */
 function gwBranchesTick(now){
   const ro=gwOctaveOf(gwNav.L);
   gwBranches=gwBranches.filter(b=> gwBranchState(b,now)!=='dead' && Math.abs(b.o-ro)<=1);
   if(gwPickBranch && gwBranches.indexOf(gwPickBranch)<0) gwPickBranch=null;
   if(now<gwNextSpawn) return;
   gwNextSpawn=now+2400+Math.random()*1800;
-  if(gwBranchAliveCount(gwBranches,now)>=GW_BRANCH_MAX) return;
   const rng=gwRng(((now|0)^0x9e3779b9)>>>0);
-  let nb=null;
-  const here=gwBranches.filter(b=> b.o===ro && gwBranchState(b,now)==='holding');
-  if(here.length && rng()<0.75){
-    nb=gwBranchSpawnChild(here[Math.floor(rng()*here.length)], gwBranches, rng, now);
+  const POP_TARGET=8;   /* branches kept alive in the camera's octave */
+  /* v3.211: the gardener keeps the view POPULATED. It
+     plants until the camera's octave holds a working
+     population (POP_TARGET) — forking off a holding
+     branch when it can, otherwise rooting a fresh
+     sentence at a random seat spread across the WHOLE
+     visible field, so a view always carries several
+     fragments in several places instead of one lonely
+     branch near the centre. The total cap still binds,
+     and every candidate still has to pass clearance
+     against everything planted before it in the same
+     burst. */
+  let guard=0;
+  while(gwBranchAliveCount(gwBranches,now)<GW_BRANCH_MAX && guard++<12){
+    const hereAlive=gwBranches.filter(b=> b.o===ro && gwBranchState(b,now)!=='dead').length;
+    if(hereAlive>=POP_TARGET) break;
+    let nb=null;
+    const here=gwBranches.filter(b=> b.o===ro && gwBranchState(b,now)==='holding');
+    if(here.length && rng()<0.6){
+      nb=gwBranchSpawnChild(here[Math.floor(rng()*here.length)], gwBranches, rng, now);
+    }
+    if(!nb && gwView.w>0){
+      const spPx=Math.max(GW_PITCH*gwView.zr,1);
+      const hw=Math.max(4, Math.floor((gwView.w/2)/spPx)-2);
+      const hh=Math.max(3, Math.floor((gwView.h/2)/spPx)-2);
+      const cx=Math.floor(gwView.Wx/GW_PITCH), cy=Math.floor(gwView.Wy/GW_PITCH);
+      for(let k=0;k<5 && !nb;k++){
+        const gx=cx+Math.round((rng()*2-1)*hw), gy=cy+Math.round((rng()*2-1)*hh);
+        nb=gwBranchSpawnRoot(ro, gx, gy, gwBranches, rng, now);
+      }
+    }
+    if(!nb) break;
+    gwBranches.push(nb);
   }
-  if(!nb && gwView.w>0){
-    const cols=Math.max(6, Math.floor(gwView.w/Math.max(GW_PITCH*gwView.zr,1))-30);
-    const rowsN=Math.max(4, Math.floor(gwView.h/Math.max(GW_PITCH*gwView.zr,1))-8);
-    const cx=Math.floor(gwView.Wx/GW_PITCH), cy=Math.floor(gwView.Wy/GW_PITCH);
-    for(let k=0;k<6 && !nb;k++){
-      const gx=cx+Math.round((rng()*2-1)*cols/2), gy=cy+Math.round((rng()*2-1)*rowsN/2);
-      nb=gwBranchSpawnRoot(ro, gx, gy, gwBranches, rng, now);
+}
+/* the seats an octave's branches have taken from the
+   sea, this frame: while a seat's character is away —
+   in flight, or settled into its branch — the sea
+   leaves that seat EMPTY, and the sentence's character
+   sits in the grid in its place, drawn by the branch
+   layer at the sea's own size. A seat still in flight
+   also empties its home patch, the seat its character
+   was conscripted from. Rebuilt per draw (gwDraw
+   clears the cache), memoised per octave across the
+   frame's fields. */
+const gwSeatCache=new Map();
+function gwSeatSetFor(o){
+  let set=gwSeatCache.get(o);
+  if(set) return set;
+  set=new Set();
+  for(const b of gwBranches){
+    if(b.o!==o) continue;
+    if(gwBranchState(b,gwNowMs)==='dead') continue;
+    const seats=gwBranchSeats(b);
+    for(let i=0;i<seats.length;i++){
+      const pose=gwBranchSeatPose(b,i,gwNowMs);
+      if(pose.p>0){
+        set.add(seats[i].gx+','+seats[i].gy);
+        if(pose.p<1){
+          const org=gwBranchOrigin(b,i);
+          set.add((seats[i].gx+org[0])+','+(seats[i].gy+org[1]));
+        }
+      }
     }
   }
-  if(nb) gwBranches.push(nb);
+  gwSeatCache.set(o,set);
+  return set;
+}
+/* mix two #rrggbb colours: t of the way from a to b. */
+function gwMixHex(a,b,t){
+  const pa=[1,3,5].map(i=>parseInt(a.substr(i,2),16));
+  const pb=[1,3,5].map(i=>parseInt(b.substr(i,2),16));
+  return '#'+pa.map((v,i)=>Math.round(v+(pb[i]-v)*t).toString(16).padStart(2,'0')).join('');
+}
+/* the colour a branch seat speaks in: its OWN seat's
+   colour family — the palette of the block under that
+   seat, flipped when the seat falls inside a glyph —
+   brightened WITHIN the family: toward white over the
+   dark ground, toward black over a glyph's light
+   ground. Emphasis is a step of brightness in the
+   seat's own hue, never a foreign colour laid over. */
+function gwSeatTint(o,gx,gy){
+  const N=GW_GRID*GW_BLOCK;
+  const bx=Math.floor(gx/N), by=Math.floor(gy/N);
+  const blk=gwBlockGlyphO(o,bx,by);
+  const inside= blk.mask? blk.mask[(gy-by*N)*N+(gx-bx*N)] : 0;
+  return inside? gwMixHex(blk.pal.gfg,'#000000',0.3) : gwMixHex(blk.pal.fg,'#ffffff',0.35);
+}
+/* the constellation ties of a hub family, in grid
+   coordinates: for every living child, two diagonals —
+   its first landed seat to its parent's far end, its
+   far end to its parent's first seat. The stems already
+   join neighbouring seats; these longer lines are what
+   hang a fork in the same loose net the source world's
+   fragments hang in. Only landed seats take part, and
+   a family in its closing does not tie. */
+function gwHubLinks(branches,now){
+  const byId=new Map();
+  for(const b of branches) byId.set(b.id,b);
+  const out=[];
+  for(const b of branches){
+    if(!b.hub || typeof b.hub.parentId!=='number') continue;
+    const p=byId.get(b.hub.parentId);
+    if(!p || p.o!==b.o) continue;
+    const sb=gwBranchState(b,now), sp2=gwBranchState(p,now);
+    if(sb==='dead' || sb==='closing' || sp2==='dead' || sp2==='closing') continue;
+    const cf=gwBranchFilled(b,now), pf=gwBranchFilled(p,now);
+    if(cf<2 || pf<2) continue;
+    const cs=gwBranchSeats(b), ps=gwBranchSeats(p);
+    out.push({o:b.o, x1:cs[0].gx, y1:cs[0].gy, x2:ps[pf-1].gx, y2:ps[pf-1].gy});
+    out.push({o:b.o, x1:cs[cf-1].gx, y1:cs[cf-1].gy, x2:ps[0].gx, y2:ps[0].gy});
+  }
+  return out;
 }
 /* branches, drawn in one octave's frame over its sea:
    a thin stem through the seats, the characters in
@@ -12962,17 +13091,30 @@ function gwDrawBranches(ctx,o,Wx,Wy,zr,env,w,h,now){
   const sp=GW_PITCH*zr;
   if(sp<6 || sp>260) return;
   ctx.textAlign='center'; ctx.textBaseline='middle';
+  /* the branch font is the sea's font, at the sea's own
+     size: a sentence is read out of the grid, not pasted
+     over it (the sea has left the seats empty — see
+     gwSeatSetFor). Each seat speaks in its own seat's
+     tinted colour (gwSeatTint). */
   ctx.font=Math.max(1,Math.floor(sp*0.94))+'px "Hiragino Sans","Noto Sans JP",sans-serif';
-  const N=GW_GRID*GW_BLOCK;
+  const toXY=(gx,gy)=>[ (gx*GW_PITCH+GW_PITCH/2-Wx)*zr+w/2, (gy*GW_PITCH+GW_PITCH/2-Wy)*zr+h/2 ];
+  /* the hub families' constellation ties go under the
+     branches themselves */
+  ctx.lineWidth=1;
+  for(const L of gwHubLinks(gwBranches,now)){
+    if(L.o!==o) continue;
+    const A=toXY(L.x1,L.y1), B=toXY(L.x2,L.y2);
+    if((A[0]<-sp && B[0]<-sp) || (A[0]>w+sp && B[0]>w+sp) || (A[1]<-sp && B[1]<-sp) || (A[1]>h+sp && B[1]>h+sp)) continue;
+    ctx.globalAlpha=0.22*env;
+    ctx.strokeStyle=gwSeatTint(o, L.x1, L.y1);
+    ctx.beginPath(); ctx.moveTo(A[0],A[1]); ctx.lineTo(B[0],B[1]); ctx.stroke();
+  }
+  ctx.globalAlpha=1;
   for(const b of gwBranches){
     if(b.o!==o) continue;
     const st=gwBranchState(b,now);
     if(st==='dead') continue;
     const seats=gwBranchSeats(b);
-    const bx0=Math.floor(seats[0].gx/N), by0=Math.floor(seats[0].gy/N);
-    const blk=gwBlockGlyphO(o,bx0,by0);
-    const inside0= blk.mask? blk.mask[(seats[0].gy-by0*N)*N+(seats[0].gx-bx0*N)] : 0;
-    const col= inside0? blk.pal.gfg : blk.pal.fg;
     const pts=[];
     for(let i=0;i<seats.length;i++){
       const pose=gwBranchSeatPose(b,i,now);
@@ -12980,30 +13122,30 @@ function gwDrawBranches(ctx,o,Wx,Wy,zr,env,w,h,now){
       const wx=(seats[i].gx+pose.ox)*GW_PITCH+GW_PITCH/2, wy=(seats[i].gy+pose.oy)*GW_PITCH+GW_PITCH/2;
       const sx=(wx-Wx)*zr+w/2, sy=(wy-Wy)*zr+h/2;
       if(sx<-sp*2 || sx>w+sp*2 || sy<-sp*2 || sy>h+sp*2){ pts.push(null); continue; }
-      pts.push({x:sx, y:sy, a:pose.a, i:i});
+      pts.push({x:sx, y:sy, a:pose.a, i:i, col:gwSeatTint(o, seats[i].gx, seats[i].gy)});
     }
     ctx.lineWidth=1;
-    ctx.strokeStyle=col;
     let prev=null;
     for(const p of pts){
       if(!p){ prev=null; continue; }
       if(prev){
         ctx.globalAlpha=0.28*env*Math.min(prev.a,p.a);
+        ctx.strokeStyle=p.col;
         ctx.beginPath(); ctx.moveTo(prev.x,prev.y); ctx.lineTo(p.x,p.y); ctx.stroke();
       }
       prev=p;
     }
     for(const p of pts){
       if(!p) continue;
-      ctx.globalAlpha=Math.min(1,p.a*1.15)*env;
-      ctx.fillStyle=col;
+      ctx.globalAlpha=p.a*env;
+      ctx.fillStyle=p.col;
       ctx.fillText(seats[p.i].ch, p.x, p.y);
     }
     if(b.hub && typeof b.hub.seat==='number' && st!=='closing'){
       const hp=pts[b.hub.seat];
       if(hp){
         ctx.globalAlpha=0.65*env;
-        ctx.strokeStyle=col; ctx.lineWidth=1;
+        ctx.strokeStyle=hp.col; ctx.lineWidth=1;
         ctx.beginPath(); ctx.arc(hp.x, hp.y, sp*0.52, 0, 6.284); ctx.stroke();
       }
     }
@@ -13018,6 +13160,41 @@ function gwDrawBranches(ctx,o,Wx,Wy,zr,env,w,h,now){
       gwBranchHit.push({x0:x0-2, y0:y0-2, x1:x1+2, y1:y1+2, text:b.text, branch:b, o:o});
     }
   }
+}
+/* where the world opens: standing ON a giant glyph.
+   Scans octave 0's first glyph block for a mask point
+   near the mask's edge — inside the giant character,
+   with open sea a few seats away — and returns the
+   camera place centred there, so the first view holds
+   the whole composition at once: the fine grid
+   underfoot everywhere, the glyph's flipped colours on
+   one side of the boundary, the plain sea on the
+   other; dive and the grid becomes the wall, pull back
+   and the character's whole shape resolves. Falls back
+   to the block's middle when no mask can be sampled
+   (no canvas at hand) or no edge point turns up. */
+function gwInitialPlace(){
+  const g=gwBlockGlyphO(0,0,0);
+  let Wx=GW_BS/2, Wy=GW_BS/2;
+  if(g && g.mask){
+    const N=GW_GRID*GW_BLOCK;
+    let best=null, bestD=Infinity;
+    for(let ly=4; ly<N-4; ly++){
+      for(let lx=4; lx<N-4; lx++){
+        if(!g.mask[ly*N+lx]) continue;
+        let edge=false;
+        for(const d of [-8,8]){
+          if(!g.mask[ly*N+lx+d] || !g.mask[(ly+d)*N+lx]){ edge=true; break; }
+        }
+        if(!edge) continue;
+        const px=lx*GW_PITCH+GW_PITCH/2, py=ly*GW_PITCH+GW_PITCH/2;
+        const dd=(px-GW_BS/2)*(px-GW_BS/2)+(py-GW_BS/2)*(py-GW_BS/2);
+        if(dd<bestD){ bestD=dd; best=[px,py]; }
+      }
+    }
+    if(best){ Wx=best[0]; Wy=best[1]; }
+  }
+  return gwPlaceRebase({ax:0, ay:0, x:Wx, y:Wy});
 }
 /* ---------- places: how the camera survives endless
    zoom. A place is an anchor cell (integers) plus an
@@ -13048,6 +13225,14 @@ function gwPlaceShifted(p,dir){
    from it, so zooming never has to stop and restart. */
 let gwNav={ o:0, to:0, L:0, tL:0,
   cur:{ax:0, ay:0, x:0, y:0}, tgt:{ax:0, ay:0, x:0, y:0} };
+/* the opening camera stands on a giant glyph (see
+   gwInitialPlace): cur and tgt both start at the home
+   place, each its own object — the loop mutates cur. */
+{
+  const gwHome=gwInitialPlace();
+  gwNav.cur={ax:gwHome.ax, ay:gwHome.ay, x:gwHome.x, y:gwHome.y};
+  gwNav.tgt={ax:gwHome.ax, ay:gwHome.ay, x:gwHome.x, y:gwHome.y};
+}
 function gwOctaveOf(L){ return Math.floor(L/4); }
 function gwNavSyncTarget(){
   const want=gwOctaveOf(gwNav.tL);
@@ -13086,6 +13271,38 @@ function gwOctEnv(f){
   if(f<4) return 1-(f-3.3)/0.7*0.82;
   return 0.18*(1-(f-4)/0.7);
 }
+/* v3.211: how the three fields on screen share the
+   light, as a function of the intra-octave fraction f.
+   The envelope above still carries the parent ghost,
+   but the handover at the deep end is now a RESOLUTION,
+   not a scene change: through most of the octave
+   (f<2.6) exactly ONE grid is on screen — the current
+   octave's — under its glyph masks, so every character
+   in a view is the same size. Past f=2.6 the current
+   grid's characters have grown into giants; the child
+   octave's fine grid fades in OVER them (childGrid
+   0→1) while the giants themselves sink to exactly the
+   parent ghost's weight (curGrid 1→0.18, meeting
+   gwOctEnv(4)=0.18 at the boundary), and the child's
+   own glyph layer and ground resolve last
+   (childGlyph, f>3.2). Cross the boundary and nothing
+   pops: the child grid you were reading is the new
+   current grid, same characters, same seats, same
+   size; the giants you were standing on are the new
+   parent ghost at the weight they already had. */
+function gwLayerWeights(f){
+  let curGrid=1, childGrid=0, childGlyph=0;
+  if(f>2.6){
+    const q=Math.min(1,(f-2.6)/1.4), s=q*q*(3-2*q);
+    curGrid=1-0.82*s;
+    childGrid=s;
+    if(f>3.2){
+      const q2=Math.min(1,(f-3.2)/0.8), s2=q2*q2*(3-2*q2);
+      childGlyph=s2;
+    }
+  }
+  return { parent:gwOctEnv(f+4), curGrid:curGrid, childGrid:childGrid, childGlyph:childGlyph };
+}
 /* the current place, written in the RENDER octave's
    frame (the octave of the animated L, which may lag
    the target's octave while a fast pinch settles). */
@@ -13099,23 +13316,29 @@ function gwRenderPlace(){
 let gwDrawBudget=0;
 /* one octave's SEA, drawn in that octave's frame
    (centre W, zoom zr), weighted by the crossfade
-   envelope: each block region paints its colour world's
-   ground, its giant kanji goes over it as a solid
-   silhouette of flipped ground, and the sea of single
-   characters is laid over everything on the same pitch,
-   inside a mask and outside alike — only the
-   characters' colour flips at the boundary. The sea
-   drifts and shimmers a little as it is drawn (the sway
-   is presentational; the characters themselves are the
-   sea's eternal dealing). When the characters grow
-   large, neighbours are tied together with thin lines,
-   the way the coarse text in his screenshots hangs in a
+   envelope and by the layer weights gwDraw hands down
+   (lw: bg / glyph / grid — see gwLayerWeights): each
+   block region paints its colour world's ground, its
+   giant kanji goes over it as a solid silhouette of
+   flipped ground, and the sea of single characters is
+   laid over everything on the same pitch, inside a
+   mask and outside alike — only the characters' colour
+   flips at the boundary. The sea is a strict grid:
+   every character sits exactly on its pitch point (the
+   sway that once drifted it was abolished in v3.211),
+   its only variation the static per-seat intensity.
+   Seats a branch has taken are left empty here — the
+   branch layer draws the sentence's character into the
+   grid in their place. When the characters grow large,
+   neighbours are tied together with thin lines, the
+   way the coarse text in his screenshots hangs in a
    loose net. The branches ride over this in
    gwDrawBranches. */
-function gwDrawField(ctx,o,Wx,Wy,zr,env,w,h){
+function gwDrawField(ctx,o,Wx,Wy,zr,env,w,h,lw){
   const tlx=Wx-(w/2)/zr, tly=Wy-(h/2)/zr;
   const brx=Wx+(w/2)/zr, bry=Wy+(h/2)/zr;
   const la=gwLayerAlphas(zr);
+  const wBg=lw? lw.bg : 1, wGlyph=lw? lw.glyph : 1, wGrid=lw? lw.grid : 1;
   const bx0=Math.floor(tlx/GW_BS), bx1=Math.floor(brx/GW_BS);
   const by0=Math.floor(tly/GW_BS), by1=Math.floor(bry/GW_BS);
   /* the colour worlds: grounds and glyph silhouettes */
@@ -13123,10 +13346,10 @@ function gwDrawField(ctx,o,Wx,Wy,zr,env,w,h){
     for(let bx=bx0; bx<=bx1; bx++){
       const g=gwBlockGlyphO(o,bx,by);
       const ox=(bx*GW_BS-Wx)*zr+w/2, oy=(by*GW_BS-Wy)*zr+h/2;
-      ctx.globalAlpha=env;
+      ctx.globalAlpha=env*wBg;
       ctx.fillStyle=g.pal.bg;
       ctx.fillRect(ox, oy, GW_BS*zr, GW_BS*zr);
-      const ga=la.kanji*env;
+      const ga=la.kanji*env*wGlyph;
       if(g.mask && ga>0.01 && GW_BS*zr>48){
         ctx.globalAlpha=ga;
         ctx.fillStyle=g.pal.gbg;
@@ -13149,7 +13372,7 @@ function gwDrawField(ctx,o,Wx,Wy,zr,env,w,h){
       for(let cx=cx0; cx<=cx1; cx++){
         const pal=gwBlockGlyphO(o, Math.floor(cx/GW_BLOCK), Math.floor(cy/GW_BLOCK)).pal;
         const ox=(cx*GW_CELL-Wx)*zr+w/2, oy=(cy*GW_CELL-Wy)*zr+h/2;
-        ctx.globalAlpha=0.05*env;
+        ctx.globalAlpha=0.05*env*wGrid;
         ctx.fillStyle=pal.fg;
         ctx.fillRect(ox, oy, GW_CELL*zr, GW_CELL*zr);
       }
@@ -13160,6 +13383,7 @@ function gwDrawField(ctx,o,Wx,Wy,zr,env,w,h){
   ctx.textAlign='center'; ctx.textBaseline='middle';
   ctx.font=Math.max(1,Math.floor(sp*0.94))+'px "Hiragino Sans","Noto Sans JP",sans-serif';
   const N=GW_GRID*GW_BLOCK;
+  const taken=gwSeatSetFor(o);
   let cell=null, cellCx=0, cellCy=0, blk=null, blkBx=0, blkBy=0;
   for(let gy=gy0; gy<=gy1; gy++){
     const cy=Math.floor(gy/GW_GRID), rowIn=gy-cy*GW_GRID;
@@ -13168,6 +13392,7 @@ function gwDrawField(ctx,o,Wx,Wy,zr,env,w,h){
     for(let gx=gx0; gx<=gx1; gx++){
       const sx=(gx*GW_PITCH+GW_PITCH/2-Wx)*zr+w/2;
       if(sx<-sp || sx>w+sp) continue;
+      if(taken.has(gx+','+gy)) continue;
       const cx=Math.floor(gx/GW_GRID);
       if(!cell || cx!==cellCx || cy!==cellCy){ cell=gwCellO(o,cx,cy); cellCx=cx; cellCy=cy; }
       const bx=Math.floor(gx/N), by=Math.floor(gy/N);
@@ -13176,14 +13401,14 @@ function gwDrawField(ctx,o,Wx,Wy,zr,env,w,h){
       if(gwDrawBudget--<=0){ ctx.globalAlpha=1; return; }
       const fr=(gwHashO(o, gx*3+11, gy*7+5)%100)/100;
       const sw=gwSeaSway(o, gx, gy, gwNowMs);
-      ctx.globalAlpha=(0.45+0.55*fr)*sw.a*env;
+      ctx.globalAlpha=(0.45+0.55*fr)*sw.a*env*wGrid;
       ctx.fillStyle= inside? blk.pal.gfg : blk.pal.fg;
       ctx.fillText(cell.rows[rowIn].charAt(gx-cx*GW_GRID), sx+sw.dx*zr, sy+sw.dy*zr);
     }
   }
   ctx.globalAlpha=1;
   /* large characters hang in a loose net of thin lines */
-  const linkA=la.mid*env;
+  const linkA=la.mid*env*wGrid;
   if(sp>=54 && linkA>0.01){
     ctx.lineWidth=1;
     for(let gy=gy0; gy<=gy1; gy++){
@@ -13249,17 +13474,23 @@ function gwDraw(){
   gwHitOctave=ro;
   gwView={o:ro, Wx:Wr[0], Wy:Wr[1], zr:zr, w:w, h:h};
   gwDrawBudget=9000;
-  /* the stack, far to near: the parent octave's ghost
-     (the text you just dived through, now giant), the
-     current sea, the child sea resolving inside it —
-     each with its branches riding over it — and the
-     reading layer on top. */
-  const envP=gwOctEnv(f+4);
+  gwSeatCache.clear();
+  /* the stack, far to near, weighted by gwLayerWeights:
+     the parent octave's ghost (the text you just dived
+     through, now giant), the current sea at full
+     strength, and — deep in the octave — the child sea
+     resolving over the current grid's grown giants,
+     each field with its branches riding over it, and
+     the reading layer on top. Mid-octave exactly one
+     grid is lit, so the characters in a view are one
+     size; the composition — fine characters riding on
+     giants — is the same at every depth. */
+  const lwts=gwLayerWeights(f);
+  const envP=lwts.parent;
   if(envP>0.01){ gwDrawField(ctx, ro-1, Wr[0]/16, Wr[1]/16, zr*16, envP, w, h); gwDrawBranches(ctx, ro-1, Wr[0]/16, Wr[1]/16, zr*16, envP, w, h, gwNowMs); }
-  gwDrawField(ctx, ro, Wr[0], Wr[1], zr, gwOctEnv(f), w, h);
-  gwDrawBranches(ctx, ro, Wr[0], Wr[1], zr, gwOctEnv(f), w, h, gwNowMs);
-  const envN=gwOctEnv(f-4);
-  if(envN>0.01){ gwDrawField(ctx, ro+1, Wr[0]*16, Wr[1]*16, zr/16, envN, w, h); gwDrawBranches(ctx, ro+1, Wr[0]*16, Wr[1]*16, zr/16, envN, w, h, gwNowMs); }
+  gwDrawField(ctx, ro, Wr[0], Wr[1], zr, gwOctEnv(f), w, h, {bg:1, glyph:1, grid:lwts.curGrid});
+  gwDrawBranches(ctx, ro, Wr[0], Wr[1], zr, lwts.curGrid, w, h, gwNowMs);
+  if(lwts.childGrid>0.01){ gwDrawField(ctx, ro+1, Wr[0]*16, Wr[1]*16, zr/16, 1, w, h, {bg:lwts.childGlyph, glyph:lwts.childGlyph, grid:lwts.childGrid}); gwDrawBranches(ctx, ro+1, Wr[0]*16, Wr[1]*16, zr/16, lwts.childGrid, w, h, gwNowMs); }
   gwDrawPhrases(ctx, ro, w, h, gwOctEnv(f));
   ctx.globalAlpha=1;
 }
