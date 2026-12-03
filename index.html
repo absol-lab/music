@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.198">
+<meta name="app-version" content="3.199">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2331,7 +2331,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.198';
+const APP_VERSION='3.199';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -3699,11 +3699,11 @@ async function sendSimilarRequest(btn, name){
   else if(btn){ btn.textContent=name; }
 }
 /* ============ similar chips: tap = add request, long-press = ♫ (v3.105) ============
-   Resolution follows the app's Apple Music pattern (amLink /
-   playAmUrl): a resolved link wins — here the iTunes Search API's
-   artistLinkUrl for entity=musicArtist — and the Apple Music search
-   URL for the name is the fallback when the lookup finds nothing or
-   the network is down. */
+   Resolution follows the app's Apple Music pattern (a stored
+   amlink / the verified resolvers): a resolved link wins — here
+   the iTunes Search API's artistLinkUrl for entity=musicArtist —
+   and the Apple Music search URL for the name is the fallback
+   when the lookup finds nothing or the network is down. */
 /* v3.105: AM resolution is VERIFIED and PRE-RESOLVED.
    Verified: the old resolvers trusted the iTunes search's FIRST
    hit with no name check, so "Alice in Chains" could land on a
@@ -3724,7 +3724,15 @@ async function sendSimilarRequest(btn, name){
 function amNorm(s){
   return String(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
     .replace(/＆/g,' and ').replace(/&/g,' and ')
-    .replace(/[^a-z0-9\u3040-\u30ff\u4e00-\u9faf]+/g,' ').replace(/\s+/g,' ').trim();
+    .replace(/[^a-z0-9\u3040-\u30ff\u4e00-\u9faf]+/g,' ').replace(/\s+/g,' ')
+    /* v3.199: a space next to a CJK character is not a
+       distinguishing character — the JP store writes the
+       artist 久保田早紀 as 久保田 早紀 (family / given split),
+       which the space-preserving form could never equal.
+       Only CJK-adjacent spaces go; Latin word spaces stay,
+       and matching remains equality only. */
+    .replace(/([\u3040-\u30ff\u4e00-\u9faf]) /g,'$1').replace(/ ([\u3040-\u30ff\u4e00-\u9faf])/g,'$1')
+    .trim();
 }
 function amArtistEq(hitName, wantName){
   const a=amNorm(hitName).replace(/^the /,''), b=amNorm(wantName).replace(/^the /,'');
@@ -3765,7 +3773,16 @@ function amTitleEq(hitTitle, wantTitle){
   if(!want) return false;
   if(amNorm(hitTitle)===want) return true;
   const stripped=amStripEditionSuffix(hitTitle);
-  return stripped!==String(hitTitle||'') && amNorm(stripped)===want;
+  if(stripped!==String(hitTitle||'') && amNorm(stripped)===want) return true;
+  /* v3.199: the store hangs a format suffix on EP / single
+     collections — サンダーボルトチェーンソー - EP, ゲゲゲの
+     鬼太郎 - Single — where the registered title is the bare
+     name. Like the bracketed edition suffix, the suffix is
+     store notation, not part of the title: strip a trailing
+     " - EP" / " - Single" and require the rest to equal the
+     wanted title EXACTLY, as everywhere else here. */
+  const fmt=String(hitTitle||'').replace(/\s+-\s+(?:ep|single)\s*$/i,'');
+  return fmt!==String(hitTitle||'') && amNorm(fmt)===want;
 }
 function amSearchUrl(q){ return 'https://music.apple.com/jp/search?term='+encodeURIComponent(q); }
 async function resolveArtistAmUrl(name){
@@ -3920,6 +3937,48 @@ function openTrackAM(i){
   amPrefetchTrack(albumTrackCtx.artist, albumTrackCtx.album, t);
   const v=amTrackCache[amTrackKey(albumTrackCtx.artist, albumTrackCtx.album, t)];
   amGo(typeof v==='string'? v : amSearchUrl((albumTrackCtx.artist+' '+t).trim()));
+}
+/* v3.199: the loose fallback for a song NO album claims
+   (syncAmCtx finds no album whose tracks hold it): resolve
+   by artist + track alone, under the same equality rules
+   (amArtistEq / amTitleEq), JP pass then US pass. Unlike
+   the album-context resolver, which takes the first full
+   match, a loose match must be the ONLY distinct track
+   across both passes — the same artist's same-titled song
+   on two releases (an album and a single, a reissue) is
+   genuinely ambiguous without the album to name the one,
+   and an ambiguous resolution never flies: the caller
+   checks the cached value with amIsTrackUrl and leaves
+   the tap alone, exactly as it treats the search-URL
+   fallback this resolver returns when it cannot confirm
+   a single track. */
+const amLooseCache={};
+function amLooseKey(artist, track){ return String(artist||'')+'|'+String(track||''); }
+function amPrefetchLoose(artist, track){
+  const key=amLooseKey(artist, track);
+  if(amLooseCache[key]!==undefined) return;
+  amLooseCache[key]=resolveLooseAmUrl(artist, track).then(u=>{ amLooseCache[key]=u; return u; });
+}
+async function resolveLooseAmUrl(artist, track){
+  const term=encodeURIComponent((artist+' '+track).trim());
+  const seen=new Map();
+  for(const country of ['JP','US']){
+    try{
+      const r=await fetch('https://itunes.apple.com/search?term='+term+'&entity=song&country='+country+'&limit=25');
+      const j=await r.json();
+      const hits=(j && j.results) || [];
+      for(let i=0;i<hits.length;i++){
+        const h=hits[i];
+        if(h && h.trackId && amArtistEq(h.artistName, artist) && amTitleEq(h.trackName, track)){
+          const u= country==='JP'? h.trackViewUrl : (h.collectionId? 'https://music.apple.com/jp/album/'+h.collectionId+'?i='+h.trackId : '');
+          if(u && !seen.has(h.trackId)) seen.set(h.trackId, u);
+        }
+      }
+    }catch(e){ /* this pass failed — the other still runs */ }
+    if(seen.size>1) break;
+  }
+  if(seen.size===1) return seen.values().next().value;
+  return amSearchUrl((artist+' '+track).trim());
 }
 /* v3.104: a works-card jacket tap flies to the album's Apple Music
    page (this replaces the jacket lightbox on these cards — the
@@ -5765,6 +5824,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.199','2026-12-03','♫がその曲に飛ぶようにした：Apple Musicを開くだけで曲にたどり着かなかったのを、曲そのものへ直接飛ぶようにした。曲で無理なときは、その曲のアルバムに飛ぶ'],
  ['3.198','2026-12-03','設定とボタンの重複を消した：同じ操作が何か所にも出ていたのを一か所にそろえ、効かない操作と説明文も削除'],
  ['3.197','2026-12-03','横画面のタブ譜で、動画の左半分が黒くなる問題を直した：動画の大きさの決め方をコード譜と同じやり方にそろえ、画面を回したときも動画を作り直して正しく映るようにした。下のタブバーが一部の画面で大きく崩れる問題を直した。コード譜の同期が少し遅れて見えるのを直した'],
  ['3.196','2026-12-03','横画面のタブ譜では、左のタブバーを縦一列にして、譜面の幅を広げた：タブバーは細くして高さいっぱいに使い、空いた幅は譜面に回した'],
@@ -9197,6 +9257,20 @@ function tabSyncTapSystem(bi, si){
    real track URL — a search-URL fallback or a resolution
    still in flight leaves the tap alone, exactly as
    feedCoverTap treats the feed's jackets.
+   v3.199: the song page's ♫ is this same button now (it
+   was left behind on the v3.30 playAmUrl, which fell
+   back to an Apple Music SEARCH for any song without a
+   stored link — his report: ♫ opens AM but never lands
+   on the song). The landing is a four-step ladder,
+   every step pre-resolved at render time and read from
+   cache at the tap: (1) the stored amlink, (2) the
+   exact-matched track URL (album context, or the loose
+   artist + track resolution for a song no album
+   claims), (3) the exact-matched ALBUM URL of the
+   song's album context — his word: at least land on
+   the album, where the song can be picked and played —
+   and (4) nothing: no step confirmed, no flight, and
+   never a search page.
    The 設定 popup gathers what actually takes effect in
    the view it hangs over: on the chord chart, capo /
    かんたん / 文字サイズ (the chart re-renders from the
@@ -9231,17 +9305,46 @@ function syncAmBtnHtml(song){
   const stored=playAmStoredUrl(song);
   if(stored) return '<a class="ppill ambtn" href="'+esc(stored)+'" aria-label="Apple Musicで開く">♫</a>';
   const ctx=syncAmCtx(song);
-  if(ctx) amPrefetchTrack(ctx.artist, ctx.album, song.title);
+  if(ctx){
+    amPrefetchTrack(ctx.artist, ctx.album, song.title);
+    /* v3.199: the album is pre-resolved too, as the
+       ladder's third step. (Guarded: the piecemeal test
+       harnesses load this function without the album
+       machinery; the app always has it.) */
+    if(typeof amPrefetchAlbum==='function') amPrefetchAlbum(ctx.artist, ctx.album);
+  }
+  else if(typeof amPrefetchLoose==='function') amPrefetchLoose(song.artist, song.title);
   return '<button type="button" class="ppill ambtn" onclick="openSyncAm()" aria-label="Apple Musicで開く">♫</button>';
 }
-function openSyncAm(){
-  const song=playSongById(playState.openId); if(!song) return;
+/* v3.199: the ladder walk, shared by every song ♫ —
+   the sync views' and the song page's (openSyncAm(),
+   the open song) and the play list's loose rows'
+   (openSyncAm(id)). Each step reads only what the
+   render-time prefetch left in cache: a step that is
+   unconfirmed, still in flight, or a search-URL
+   fallback never flies. (Self-contained on purpose:
+   the test harnesses load this function on its own,
+   with the album / loose machinery stubbed or absent —
+   hence the typeof guards on the v3.199 additions.) */
+function openSyncAm(id){
+  const song=playSongById(id||playState.openId); if(!song) return;
   const stored=playAmStoredUrl(song);
   if(stored){ amGo(stored); return; }
-  const ctx=syncAmCtx(song); if(!ctx) return;
-  amPrefetchTrack(ctx.artist, ctx.album, song.title);
-  const v=amTrackCache[amTrackKey(ctx.artist, ctx.album, song.title)];
-  if(amIsTrackUrl(v)) amGo(v);
+  const ctx=syncAmCtx(song);
+  if(ctx){
+    amPrefetchTrack(ctx.artist, ctx.album, song.title);
+    const v=amTrackCache[amTrackKey(ctx.artist, ctx.album, song.title)];
+    if(amIsTrackUrl(v)){ amGo(v); return; }
+    if(typeof amPrefetchAlbum==='function') amPrefetchAlbum(ctx.artist, ctx.album);
+    const a=(typeof amAlbumCache!=='undefined')? amAlbumCache[String(ctx.artist||'')+'|'+String(ctx.album||'')] : undefined;
+    if(typeof amIsAlbumUrl==='function' && amIsAlbumUrl(a)) amGo(a);
+    return;
+  }
+  if(typeof amPrefetchLoose==='function'){
+    amPrefetchLoose(song.artist, song.title);
+    const lv=amLooseCache[amLooseKey(song.artist, song.title)];
+    if(amIsTrackUrl(lv)) amGo(lv);
+  }
 }
 function syncHeadBtnsHtml(song){
   return '<span class="tshead-btns">'+syncAmBtnHtml(song)
@@ -10322,11 +10425,22 @@ function playAlbumTrkRowHtml(s, i){
     +'<button type="button" class="ppill ambtn" onclick="event.stopPropagation();openPlayTrkAM('+i+')" aria-label="Apple Musicで開く">♫</button></div>';
 }
 /* A registered song in no album's tracks: the same row,
-   directly under the artist. Its ♫ is the song's own AM
-   link (playAmUrl), the play tab's existing song ♫ form. */
+   directly under the artist. v3.199: its ♫ walks the
+   same ladder as the song page's — a stored amlink is
+   the direct anchor; anything else is the strict tap
+   (openSyncAm with the row's id), pre-resolved loose
+   (no album claims this song, so the loose artist +
+   track resolution is its ladder), and a tap with no
+   confirmed step does nothing. The v3.30 playAmUrl
+   form that sat here fell back to an AM search. */
 function playLooseTrkRowHtml(s){
+  const stored=playAmStoredUrl(s);
+  if(!stored && typeof amPrefetchLoose==='function') amPrefetchLoose(s.artist, s.title);
+  const btn= stored
+    ? '<a class="ppill ambtn" href="'+esc(stored)+'" onclick="event.stopPropagation()" aria-label="Apple Musicで開く">♫</a>'
+    : '<button type="button" class="ppill ambtn" onclick="event.stopPropagation();openSyncAm(\''+s.id+'\')" aria-label="Apple Musicで開く">♫</button>';
   return '<div class="grow2" onclick="openPlaySong(\''+s.id+'\')" style="cursor:pointer"><div style="flex:1;min-width:0"><div style="font-size:.92em">'+esc(s.title||'')+'</div>'+trkMetaHtml(s)+'</div>'
-    +'<a class="ppill ambtn" href="'+esc(playAmUrl(s))+'" onclick="event.stopPropagation()" aria-label="Apple Musicで開く">♫</a></div>';
+    +btn+'</div>';
 }
 function openPlayTrkAM(i){
   const t=playTrkList[i]; if(!t) return;
@@ -13448,16 +13562,13 @@ function playToggleStrum(){
   const st=document.querySelector('.strumstrip');
   if(st){ st.classList.toggle('collapsed', !playState.strumOpen); const t=st.querySelector('.strum-tgl'); if(t) t.textContent=playState.strumOpen?'▴':'▾'; }
 }
-/* Apple Music link for the open song (v3.30): a stored amlink on the song
-   itself or in songMeta wins; otherwise fall back to an Apple Music search
-   for title + artist (same pattern as the catalog's amLink fallback). */
-function playAmUrl(song){
-  if(!song) return '';
-  const meta=(data.songMeta||{})[song.id]||{};
-  const stored=song.amlink||meta.amlink||'';
-  if(stored) return stored;
-  return 'https://music.apple.com/jp/search?term='+encodeURIComponent(((song.title||'')+' '+(song.artist||'')).trim());
-}
+/* v3.199: playAmUrl (v3.30) is gone. It handed the song
+   page's and the loose rows' ♫ a stored amlink or — for
+   any song without one — an Apple Music SEARCH url, so
+   the tap opened AM on a search page instead of the
+   song (his report). Both surfaces now use the sync
+   views' button and ladder (syncAmBtnHtml / openSyncAm):
+   stored link, exact track, exact album, or nothing. */
 function renderSong(){
   const el=$('v-play'); if(!el) return;
   /* v3.128: any full rebuild re-syncs the sheet with the live
@@ -13520,7 +13631,14 @@ function renderSong(){
   h+='<div class="prow sheetctl" id="sheetCtl">'
     +'<div class="pstep"><span>カポ</span><button onclick="playAdjCapo(-1)">−</button><span class="pv"><b>'+playState.capo+'</b></span><button onclick="playAdjCapo(1)">＋</button></div>'
     +'<button class="ppill'+(playState.easy?' on':'')+'" onclick="playToggleEasy()">かんたん</button>'
-    +'<a class="ppill ambtn" href="'+esc(playAmUrl(song))+'" aria-label="Apple Musicで開く">♫</a>'
+    /* v3.199: the song page's ♫ is the sync views' own
+       button (syncAmBtnHtml / openSyncAm) — pre-resolved,
+       the four-step ladder, never a search page. The
+       v3.30 playAmUrl anchor that sat here fell back to
+       an Apple Music search for any song without a
+       stored link, so the tap opened AM on a search
+       instead of the song. */
+    +syncAmBtnHtml(song)
     /* v3.198: no sync door in this band — the door is the
        big button under the head alone (the v3.173 pill here
        and the settings popup's row were the same door two
