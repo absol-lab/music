@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.204">
+<meta name="app-version" content="3.206">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -1768,7 +1768,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 /* v3.62: tap-to-play diagrams (song sheet chips, reverse-lookup big
    diagram) — pointer affordance + the accent-ring flash while the
    strum sounds (playChartFingering toggles .playing). */
-#sheetWrap .dgchip{ cursor:pointer; }
+#sheetWrap .dgchip, #csSheet .dgchip{ cursor:pointer; }
 .dgchip.playing{ box-shadow:0 0 0 2px var(--acc); }
 #rcResult .drilldiag{ cursor:pointer; }
 #rcResult .drilldiag.playing{ box-shadow:0 0 0 2px var(--acc); }
@@ -1804,6 +1804,11 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 .lgname .nmtx{ display:inline-block; white-space:nowrap; will-change:transform; font-size:15px; font-weight:700; line-height:1.35; }
 .lgname .nmtx.mq{ animation:nmmq 10s linear infinite; }
 .lgname .nmtx.mq.mqwa{ animation:none; }
+/* v3.205: 日本語生成エンジン (作詞) — a generated line is a
+   plain card: the line itself, then its three small actions
+   underneath. Nothing else on the card, no dead space. */
+.genline .gentext{ font-size:1.05em; line-height:1.7; }
+.genline .genbtns{ margin-top:9px; }
 .lgbody{ margin-top:10px; border-top:1px solid var(--line); padding-top:12px; }
 .lgquote{ color:#e8dfca; font-size:.85em; line-height:1.65; margin-top:6px; padding-left:10px; border-left:2px solid var(--acc); }
 .lgsrc{ color:var(--sub); font-size:.72em; line-height:1.5; margin-top:3px; }
@@ -2332,7 +2337,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.204';
+const APP_VERSION='3.206';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5869,6 +5874,8 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.206','2026-12-03','コード図を押すと音が鳴るようにした：同期画面と曲ページのコード図を押すと、そのコードの音を確認できる'],
+ ['3.205','2026-12-03','作詞に日本語生成エンジンを追加：日本語らしい言葉の行を生成して遊べる道具。気に入った行は下書きに送れる'],
  ['3.204','2026-12-03','コードの表記をキーの調号に合わせた：♭のキーでは Eb・Ab・Bb のように表示する'],
  ['3.203','2026-12-03','遊びタブを追加：弾くの中に遊びのタブを作って、山手線の発車メロディのタブ譜を入れた'],
  ['3.202','2026-12-03','コード譜の同期が止まってしまうことがあるのを直した：動画は進んでいるのに譜面が追いつかなくなったら、自分で立て直すようにした'],
@@ -10147,6 +10154,31 @@ function csTapLine(f){
   csLastNow=-1;
   csSyncTick();
 }
+/* v3.206: in the chord-sync view, a tap on a chord diagram
+   strums the fingering it shows — the song sheet's own chip
+   path (sheetTap: playChartFingering over the chip's
+   data-frets, pitched with the capo, so transpose / capo /
+   かんたん are already in the frets) — instead of seeking.
+   The row's tap-to-seek is an onclick on a descendant of
+   the sheet, so only a capture-phase listener can take the
+   tap first: this sits on the document in the capture
+   phase and stops the event before the row ever sees it.
+   A tap anywhere else in the sheet falls through to the
+   seek untouched, and edit mode — which never coexists
+   with this view — is left entirely to the edit handlers. */
+function csDiaTap(e){
+  if(typeof playState!=='undefined' && playState.chordEdit) return;
+  const t=e && e.target;
+  if(!t || !t.closest) return;
+  if(!t.closest('#csSheet')) return;
+  const chip=t.closest('.dgchip[data-frets]');
+  if(!chip) return;
+  const fr=(chip.getAttribute('data-frets')||'').split(',').map(Number);
+  if(fr.length!==6 || typeof playChartFingering!=='function') return;
+  if(e.stopPropagation) e.stopPropagation();
+  playChartFingering(fr, chip, playState.capo);
+}
+document.addEventListener('click', csDiaTap, true);
 
 /* "1:23" -> 83, "83" -> 83, "" / junk -> null (unset). */
 function parseLineTimeInput(str){
@@ -11016,6 +11048,9 @@ function lyricsTabHtml(){
     if(lyricGuideBySlug(lyricGuideDetail)) return lyricGuideDetailHtml();
     lyricGuideDetail=null;
   }
+  /* v3.205: the generator view rides the same branch ladder
+     — under the editor, over the list. */
+  if(lyricGenOpen) return lyricGenHtml();
   lyricEditId=null;
   const drafts=lyricDrafts();
   h+='<div class="btnrow" style="margin-bottom:12px"><button class="btn primary small" onclick="newLyricDraft()">＋ 新しい下書き</button></div>';
@@ -11026,6 +11061,12 @@ function lyricsTabHtml(){
       +(firstLine? '<div class="aartist">'+esc(firstLine)+'</div>':'')
       +'<div class="ameta">'+lyricDateLabel(d.u)+'</div></div>';
   });
+  /* v3.205: the generator's door — a card of the same rank
+     as the guide cards, between the drafts and the guides. */
+  h+='<div class="card lgcard"><div class="lghead" onclick="openLyricGen()">'
+    +'<div class="lgname"><span class="nmwrap"><span class="nmtx">日本語生成エンジン</span></span>'
+    +'<span class="hvchev" aria-hidden="true">›</span></div>'
+    +'<div class="ameta">言葉のきっかけを引く遊び道具</div></div></div>';
   h+=lyricGuideHtml();
   return h;
 }
@@ -12113,6 +12154,199 @@ function lyricGuideDetailHtml(){
       +(t.quote? '<div class="lgquote">'+esc(t.quote)+'</div>' : '')
       +(t.source? '<div class="lgsrc">出典：'+esc(t.source)+'</div>' : '')
       +'</div>';
+  });
+  return h;
+}
+/* ---------- v3.205: 日本語生成エンジン — a word toy inside
+   作詞. It deals Japanese-sounding lines forever from a
+   hand-built bank of ordinary words (no text lifted from
+   any work) slotted into lyric-shaped templates, some of
+   them in a 5-7 gait. It writes nothing FOR him: a line is
+   a spark, and the only way out of the toy is 下書きに送る,
+   which files the line as a plain data.lyrics draft through
+   the same shape newLyricDraft uses — the writing after
+   that is his. Fully offline: no fetch, no model. The same
+   line never comes twice in a row, and never repeats a line
+   still on the pile. The pile itself is module state only,
+   never part of the Drive payload. ---------- */
+const GEN_NOUNS=['海','空','月','星','雨','雪','風','雲','波','砂','島','森','山','川','橋','街','駅','窓','部屋','鍵','手紙','写真','鏡','時計','電車','自転車','傘','靴','ポケット','財布','眼鏡','指','髪','肩','背中','心臓','声','影','光','闇','夢','眠り','朝','昼','夜','夕方','夏','冬','春','秋','花','木','草','鳥','猫','犬','魚','虫','蜂蜜','牛乳','パン','塩','砂糖','お茶','コーヒー','煙','火','水','土','石','ガラス','糸','針','ボタン','切符','地図','階段','路地','港','灯台','汽笛','秒針','湯気','匂い','味','音','色','言葉','約束','秘密','嘘','理由','答え','始まり','終わり','真ん中','向こう','隣','奥','底','淵','狭間'];
+/* verbs: d=辞書形 r=連用形 p=た形 t=て形, vt=他動詞 */
+const GEN_VERBS=[
+ {d:'縮む',r:'縮み',p:'縮んだ',t:'縮んで',vt:0},{d:'揺れる',r:'揺れ',p:'揺れた',t:'揺れて',vt:0},
+ {d:'光る',r:'光り',p:'光った',t:'光って',vt:0},{d:'眠る',r:'眠り',p:'眠った',t:'眠って',vt:0},
+ {d:'流れる',r:'流れ',p:'流れた',t:'流れて',vt:0},{d:'溶ける',r:'溶け',p:'溶けた',t:'溶けて',vt:0},
+ {d:'乾く',r:'乾き',p:'乾いた',t:'乾いて',vt:0},{d:'濡れる',r:'濡れ',p:'濡れた',t:'濡れて',vt:0},
+ {d:'沈む',r:'沈み',p:'沈んだ',t:'沈んで',vt:0},{d:'浮かぶ',r:'浮かび',p:'浮かんだ',t:'浮かんで',vt:0},
+ {d:'消える',r:'消え',p:'消えた',t:'消えて',vt:0},{d:'残る',r:'残り',p:'残った',t:'残って',vt:0},
+ {d:'過ぎる',r:'過ぎ',p:'過ぎた',t:'過ぎて',vt:0},{d:'届く',r:'届き',p:'届いた',t:'届いて',vt:0},
+ {d:'鳴る',r:'鳴り',p:'鳴った',t:'鳴って',vt:0},{d:'笑う',r:'笑い',p:'笑った',t:'笑って',vt:0},
+ {d:'泣く',r:'泣き',p:'泣いた',t:'泣いて',vt:0},{d:'走る',r:'走り',p:'走った',t:'走って',vt:0},
+ {d:'歩く',r:'歩き',p:'歩いた',t:'歩いて',vt:0},{d:'止まる',r:'止まり',p:'止まった',t:'止まって',vt:0},
+ {d:'回る',r:'回り',p:'回った',t:'回って',vt:0},{d:'落ちる',r:'落ち',p:'落ちた',t:'落ちて',vt:0},
+ {d:'零れる',r:'零れ',p:'零れた',t:'零れて',vt:0},{d:'溢れる',r:'溢れ',p:'溢れた',t:'溢れて',vt:0},
+ {d:'滲む',r:'滲み',p:'滲んだ',t:'滲んで',vt:0},{d:'透ける',r:'透け',p:'透けた',t:'透けて',vt:0},
+ {d:'重なる',r:'重なり',p:'重なった',t:'重なって',vt:0},{d:'ずれる',r:'ずれ',p:'ずれた',t:'ずれて',vt:0},
+ {d:'歪む',r:'歪み',p:'歪んだ',t:'歪んで',vt:0},{d:'裂ける',r:'裂け',p:'裂けた',t:'裂けて',vt:0},
+ {d:'破れる',r:'破れ',p:'破れた',t:'破れて',vt:0},{d:'錆びる',r:'錆び',p:'錆びた',t:'錆びて',vt:0},
+ {d:'枯れる',r:'枯れ',p:'枯れた',t:'枯れて',vt:0},{d:'咲く',r:'咲き',p:'咲いた',t:'咲いて',vt:0},
+ {d:'散る',r:'散り',p:'散った',t:'散って',vt:0},{d:'舞う',r:'舞い',p:'舞った',t:'舞って',vt:0},
+ {d:'漂う',r:'漂い',p:'漂った',t:'漂って',vt:0},{d:'揺らぐ',r:'揺らぎ',p:'揺らいだ',t:'揺らいで',vt:0},
+ {d:'瞬く',r:'瞬き',p:'瞬いた',t:'瞬いて',vt:0},{d:'灯る',r:'灯り',p:'灯った',t:'灯って',vt:0},
+ {d:'冷える',r:'冷え',p:'冷えた',t:'冷えて',vt:0},{d:'温まる',r:'温まり',p:'温まった',t:'温まって',vt:0},
+ {d:'広がる',r:'広がり',p:'広がった',t:'広がって',vt:0},{d:'狭まる',r:'狭まり',p:'狭まった',t:'狭まって',vt:0},
+ {d:'近づく',r:'近づき',p:'近づいた',t:'近づいて',vt:0},{d:'遠ざかる',r:'遠ざかり',p:'遠ざかった',t:'遠ざかって',vt:0},
+ {d:'始まる',r:'始まり',p:'始まった',t:'始まって',vt:0},{d:'終わる',r:'終わり',p:'終わった',t:'終わって',vt:0},
+ {d:'続く',r:'続き',p:'続いた',t:'続いて',vt:0},{d:'途切れる',r:'途切れ',p:'途切れた',t:'途切れて',vt:0},
+ {d:'混ざる',r:'混ざり',p:'混ざった',t:'混ざって',vt:0},{d:'伸びる',r:'伸び',p:'伸びた',t:'伸びて',vt:0},
+ {d:'引く',r:'引き',p:'引いた',t:'引いて',vt:0},{d:'返る',r:'返り',p:'返った',t:'返って',vt:0},
+ {d:'落とす',r:'落とし',p:'落とした',t:'落として',vt:1},{d:'運ぶ',r:'運び',p:'運んだ',t:'運んで',vt:1},
+ {d:'置く',r:'置き',p:'置いた',t:'置いて',vt:1},{d:'忘れる',r:'忘れ',p:'忘れた',t:'忘れて',vt:1},
+ {d:'捨てる',r:'捨て',p:'捨てた',t:'捨てて',vt:1},{d:'拾う',r:'拾い',p:'拾った',t:'拾って',vt:1},
+ {d:'数える',r:'数え',p:'数えた',t:'数えて',vt:1},{d:'探す',r:'探し',p:'探した',t:'探して',vt:1},
+ {d:'隠す',r:'隠し',p:'隠した',t:'隠して',vt:1},{d:'壊す',r:'壊し',p:'壊した',t:'壊して',vt:1},
+ {d:'磨く',r:'磨き',p:'磨いた',t:'磨いて',vt:1},{d:'洗う',r:'洗い',p:'洗った',t:'洗って',vt:1},
+ {d:'切る',r:'切り',p:'切った',t:'切って',vt:1},{d:'結ぶ',r:'結び',p:'結んだ',t:'結んで',vt:1},
+ {d:'解く',r:'解き',p:'解いた',t:'解いて',vt:1},{d:'開ける',r:'開け',p:'開けた',t:'開けて',vt:1},
+ {d:'閉める',r:'閉め',p:'閉めた',t:'閉めて',vt:1},{d:'渡す',r:'渡し',p:'渡した',t:'渡して',vt:1},
+ {d:'返す',r:'返し',p:'返した',t:'返して',vt:1},{d:'集める',r:'集め',p:'集めた',t:'集めて',vt:1},
+ {d:'並べる',r:'並べ',p:'並べた',t:'並べて',vt:1},{d:'重ねる',r:'重ね',p:'重ねた',t:'重ねて',vt:1},
+ {d:'ずらす',r:'ずらし',p:'ずらした',t:'ずらして',vt:1},{d:'撮る',r:'撮り',p:'撮った',t:'撮って',vt:1},
+ {d:'書く',r:'書き',p:'書いた',t:'書いて',vt:1},{d:'読む',r:'読み',p:'読んだ',t:'読んで',vt:1},
+ {d:'聞く',r:'聞き',p:'聞いた',t:'聞いて',vt:1},{d:'見る',r:'見',p:'見た',t:'見て',vt:1},
+ {d:'待つ',r:'待ち',p:'待った',t:'待って',vt:1},{d:'呼ぶ',r:'呼び',p:'呼んだ',t:'呼んで',vt:1},
+ {d:'育てる',r:'育て',p:'育てた',t:'育てて',vt:1},{d:'植える',r:'植え',p:'植えた',t:'植えて',vt:1},
+ {d:'摘む',r:'摘み',p:'摘んだ',t:'摘んで',vt:1},{d:'燃やす',r:'燃やし',p:'燃やした',t:'燃やして',vt:1},
+ {d:'冷やす',r:'冷やし',p:'冷やした',t:'冷やして',vt:1},{d:'温める',r:'温め',p:'温めた',t:'温めて',vt:1},
+ {d:'乾かす',r:'乾かし',p:'乾かした',t:'乾かして',vt:1},{d:'濡らす',r:'濡らし',p:'濡らした',t:'濡らして',vt:1},
+ {d:'汚す',r:'汚し',p:'汚した',t:'汚して',vt:1},{d:'撫でる',r:'撫で',p:'撫でた',t:'撫でて',vt:1},
+ {d:'抱える',r:'抱え',p:'抱えた',t:'抱えて',vt:1},{d:'背負う',r:'背負い',p:'背負った',t:'背負って',vt:1}
+];
+const GEN_ADJS=['静かな','小さな','大きな','遠い','近い','白い','黒い','青い','赤い','冷たい','あたたかい','暗い','明るい','重い','軽い','速い','遅い','新しい','古い','丸い','細い','深い','浅い','高い','低い','強い','弱い','優しい','寂しい','懐かしい','眩しい','苦い','甘い','眠い','淡い','鈍い','鋭い','柔らかい','硬い','忙しい','清い','儚い'];
+const GEN_ADVS=['そっと','ゆっくり','ひっそり','ぼんやり','ふわりと','しずかに','ゆるやかに','ふいに','いつのまにか','どこまでも','いつまでも','なんとなく','そろそろ','やがて','ふと','ずっと'];
+const GEN_PLACES=['底','向こう','隣','真ん中','狭間','際','そば','淵'];
+/* 5・7調の素材 — readings ride along so the mora counts
+   stay honest (the test re-counts every entry). */
+const GEN_PHRASE5=[
+ {t:'雨のあと',y:'あめのあと'},{t:'雪の街',y:'ゆきのまち'},{t:'月あかり',y:'つきあかり'},
+ {t:'春の風',y:'はるのかぜ'},{t:'夏の夢',y:'なつのゆめ'},{t:'海の風',y:'うみのかぜ'},
+ {t:'星あかり',y:'ほしあかり'},{t:'夢のなか',y:'ゆめのなか'},{t:'夜の海',y:'よるのうみ'},
+ {t:'空の色',y:'そらのいろ'},{t:'窓のそと',y:'まどのそと'},{t:'影のなか',y:'かげのなか'},
+ {t:'水の色',y:'みずのいろ'},{t:'風が吹く',y:'かぜがふく'},{t:'雨が降る',y:'あめがふる'},
+ {t:'雪が散る',y:'ゆきがちる'},{t:'月が出る',y:'つきがでる'},{t:'花が咲く',y:'はながさく'},
+ {t:'鳥が鳴く',y:'とりがなく'},{t:'波が立つ',y:'なみがたつ'},{t:'日が暮れる',y:'ひがくれる'},
+ {t:'夜が来る',y:'よるがくる'}
+];
+const GEN_PHRASE7=[
+ {t:'雨やんだあと',y:'あめやんだあと'},{t:'夢なかをゆく',y:'ゆめなかをゆく'},{t:'雪街をゆく',y:'ゆきまちをゆく'},
+ {t:'海わたる船',y:'うみわたるふね'},{t:'空を飛ぶ鳥',y:'そらをとぶとり'},{t:'風に揺れる木',y:'かぜにゆれるき'},
+ {t:'夜わたる月',y:'よるわたるつき'},{t:'遠くの汽笛',y:'とおくのきてき'},{t:'光さす窓',y:'ひかりさすまど'},
+ {t:'かすかな光',y:'かすかなひかり'},{t:'夕方の駅',y:'ゆうがたのえき'},{t:'声のない部屋',y:'こえのないへや'},
+ {t:'自転車のベル',y:'じてんしゃのべる'},{t:'路地裏の猫',y:'ろじうらのねこ'},{t:'桜まいちる',y:'さくらまいちる'},
+ {t:'降る雪の街',y:'ふるゆきのまち'},{t:'散る花の街',y:'ちるはなのまち'},{t:'鳴く鳥の声',y:'なくとりのこえ'},
+ {t:'飛ぶ鳥の影',y:'とぶとりのかげ'},{t:'信号の青',y:'しんごうのあお'},{t:'蜂蜜の味',y:'はちみつのあじ'},
+ {t:'牛乳の泡',y:'ぎゅうにゅうのあわ'},{t:'コーヒーの味',y:'こーひーのあじ'},{t:'煙草の煙',y:'たばこのけむり'},
+ {t:'街の真ん中',y:'まちのまんなか'},{t:'海の真ん中',y:'うみのまんなか'},{t:'夜の真ん中',y:'よるのまんなか'},
+ {t:'記憶の狭間',y:'きおくのはざま'},{t:'時間の狭間',y:'じかんのはざま'},{t:'足あとの雪',y:'あしあとのゆき'}
+];
+function genPick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function genPickV(vt){ const c=GEN_VERBS.filter(v=>!!v.vt===!!vt); return genPick(c); }
+function genTwoNouns(){
+  const a=genPick(GEN_NOUNS);
+  let b=genPick(GEN_NOUNS), guard=0;
+  while(b===a && guard++<10) b=genPick(GEN_NOUNS);
+  return [a,b];
+}
+/* mora counter for a kana reading: a small ゃゅょ rides the
+   kana before it and adds nothing; っ and ー each count. */
+function genMora(y){
+  let n=0; const s=String(y||'');
+  for(let i=0;i<s.length;i++){ if('ゃゅょャュョ'.indexOf(s[i])>=0) continue; n++; }
+  return n;
+}
+const GEN_TEMPLATES=[
+  ()=>{ const ab=genTwoNouns(); return ab[0]+'の奥で'+ab[1]+'が'+genPickV(0).d; },
+  ()=>{ const ab=genTwoNouns(); return ab[0]+'の'+genPick(GEN_PLACES)+'で'+ab[1]+'が'+genPickV(0).d; },
+  ()=>{ const ab=genTwoNouns(); return ab[0]+'は'+ab[1]+'を'+genPickV(1).p+'まま'; },
+  ()=>{ return genPick(GEN_NOUNS)+'は'+genPickV(0).p+'まま'; },
+  ()=>{ const ab=genTwoNouns(); return ab[0]+'、'+ab[0]+'と'+ab[1]+'のあいだ'; },
+  ()=>{ const ab=genTwoNouns(); return ab[0]+'と'+ab[1]+'のあいだで'+genPick(GEN_NOUNS)+'が'+genPickV(0).d; },
+  ()=>{ return genPick(GEN_ADVS)+'、'+genPick(GEN_NOUNS)+'が'+genPickV(0).d; },
+  ()=>{ return genPick(GEN_ADJS)+genPick(GEN_NOUNS)+'が'+genPickV(0).d; },
+  ()=>{ const ab=genTwoNouns(); return ab[0]+'が'+genPickV(0).t+'、'+ab[1]+'が'+genPickV(0).d; },
+  ()=>{ const ab=genTwoNouns(); return ab[0]+'は'+ab[1]+'を'+genPickV(1).p; },
+  ()=>{ return genPick(GEN_PHRASE5).t+' '+genPick(GEN_PHRASE7).t; },
+  ()=>{ return genPick(GEN_PHRASE5).t+'、'+genPick(GEN_PHRASE7).t; },
+  ()=>{ return genPick(GEN_PHRASE7).t+' '+genPick(GEN_PHRASE5).t; }
+];
+let lyricGenOpen=false;
+let lyricGenLines=[];
+let genLastText='';
+function genMakeLine(){
+  for(let i=0;i<24;i++){
+    const t=genPick(GEN_TEMPLATES)();
+    if(t && t!==genLastText && !lyricGenLines.some(L=>L.text===t)){ genLastText=t; return t; }
+  }
+  const t=genPick(GEN_TEMPLATES)();
+  genLastText=t; return t;
+}
+function genAddLines(n){
+  const c=(typeof n==='number' && n>0)? n : 1;
+  for(let i=0;i<c;i++) lyricGenLines.push({text:genMakeLine(), sent:false});
+  renderPlay();
+}
+function genRemoveLine(i){
+  if(i<0 || i>=lyricGenLines.length) return;
+  lyricGenLines.splice(i,1);
+  renderPlay();
+}
+function genClearLines(){
+  if(!lyricGenLines.length) return;
+  if(!confirm('生成した行を全部消しますか？')) return;
+  lyricGenLines=[];
+  renderPlay();
+}
+function genSpeak(i){
+  const L=lyricGenLines[i]; if(!L) return;
+  try{
+    const ss=window.speechSynthesis; if(!ss) return;
+    ss.cancel();
+    const u=new SpeechSynthesisUtterance(L.text);
+    u.lang='ja-JP';
+    ss.speak(u);
+  }catch(e){}
+}
+/* 下書きに送る — the draft lands in data.lyrics in exactly
+   newLyricDraft's shape (title blank, the line as the body),
+   but the toy stays on screen: sending is filing, not
+   opening. The draft is his to write in from the list. */
+function genSendDraft(i){
+  const L=lyricGenLines[i]; if(!L || L.sent) return;
+  if(!data.lyrics) data.lyrics={};
+  const id='l'+Date.now()+Math.floor(Math.random()*1e6);
+  data.lyrics[id]={title:'', body:L.text, u:Date.now(), del:false};
+  L.sent=true;
+  saveLocal();
+  renderPlay();
+}
+function openLyricGen(){ lyricGenOpen=true; renderPlay(); viewScrollTo(0); }
+function closeLyricGen(){ lyricGenOpen=false; renderPlay(); }
+function lyricGenHtml(){
+  let h='<div class="btnrow" style="margin:0 0 12px"><button class="btn" onclick="closeLyricGen()">作詞の一覧に戻る</button></div>'
+    +'<div class="atitle" style="font-size:1.12em">日本語生成エンジン</div>'
+    +'<div class="ameta" style="margin:4px 0 12px">言葉のきっかけを引く遊び道具</div>'
+    +'<div class="btnrow" style="margin:0 0 14px"><button class="btn primary" onclick="genAddLines(3)">生成</button>'
+    +(lyricGenLines.length? '<button class="btn small" onclick="genClearLines()">全部消す</button>' : '')
+    +'</div>';
+  if(!lyricGenLines.length) h+='<div class="libempty">まだ行がありません。</div>';
+  lyricGenLines.forEach((L,i)=>{
+    h+='<div class="card genline"><div class="gentext">'+esc(L.text)+'</div>'
+      +'<div class="btnrow genbtns">'
+      +'<button class="btn small" onclick="genSpeak('+i+')">読み上げ</button>'
+      +(L.sent
+        ? '<button class="btn small" disabled>下書きに送った</button>'
+        : '<button class="btn small" onclick="genSendDraft('+i+')">下書きに送る</button>')
+      +'<button class="btn small" onclick="genRemoveLine('+i+')">削除</button>'
+      +'</div></div>';
   });
   return h;
 }
