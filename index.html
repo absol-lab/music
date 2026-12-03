@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.201">
+<meta name="app-version" content="3.202">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root{ --bg:#141210; --panel:#1e1a17; --panel2:#262019; --line:#3a332a; --tx:#ece5d8; --sub:#a99e8c; --acc:#d8a24a; --acc2:#7fb0a5; --sky:#64b2d8; --red:#e5484d; --green:#46a758; --ease:cubic-bezier(.22,.9,.28,1); --mot:.2s; --cell:60px; }
 *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -2331,7 +2332,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.201';
+const APP_VERSION='3.202';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5868,6 +5869,8 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.202','2026-12-03','コード譜の同期が止まってしまうことがあるのを直した：動画は進んでいるのに譜面が追いつかなくなったら、自分で立て直すようにした'],
+ ['3.202','2026-12-03','YouTubeへのサインインを、アプリの中で完結する形に変えた：画面ごと移動して戻れなくなる形をやめ、図鑑アプリと同じ入り方にした'],
  ['3.201','2026-12-03','世界は広いよの同期が開くようにした：同じ曲が二重に登録されていて、同期の無い方を開いていたのを直した'],
  ['3.200','2026-12-03','ジャンルや年代の絞り込みが、パネルを閉じても残るようにした：選んだ絞り込みは「すべて」を押すまで効き続け、ジャンルと年代の両方を選べば両方で絞る'],
  ['3.200','2026-12-03','アルバムの収録曲の♫も、その曲に飛ぶようにした：曲で無理なときはそのアルバムに飛ぶ'],
@@ -8835,25 +8838,65 @@ function closeTabSync(){
   syncPopOpen=false;
   backToPlayList();
 }
+/* The household's Google sign-in client: the same public
+   identifier the zukan and diary apps ship in their code
+   (an OAuth client id is a public identifier, not a
+   secret), authorised for this same origin. */
+const YT_SIGNIN_CLIENT_ID='386087008053-de53ufnkvcnbjslkuhmq2l2pm9fj4c2t.apps.googleusercontent.com';
 function tsYtSignIn(){
   /* v3.180: sign in to YouTube from inside THIS app. A
      home-screen app holds its own sign-in state — the
      zukan app is signed in (no ads there), this one was
-     not, so the embed never saw his Premium. The jump is
-     a plain top-frame navigation in this same web view
-     (never a popup or a new-tab link — those would land
-     in Safari and sign THAT in, not the app). The place is
-     stashed first with the same mechanism the update
-     reload uses, so when he reopens the app (the stash
-     still fresh) he lands on this song.
-     v3.181: the continue must stay on a Google domain —
-     v3.180 passed the app URL (github.io) and Google
-     answered 400 malformed (seen on his phone). Continue
-     to youtube.com itself; after signing in he comes
-     back by reopening the app from the home screen.
-     v3.182: the button moved out of the player header
-     (in the way once he was signed in) into the その他
-     view's YouTube row — this function is unchanged. */
+     not, so the embed never saw his Premium.
+     v3.181: the continue must stay on a Google domain.
+     v3.202: the sign-in moves INTO the app, the way the
+     zukan app signs in, and the v3.180 full-page jump is
+     demoted to a fallback. On the second phone the jump
+     is where it died: Google refuses sign-in from an
+     embedded web view's own navigation as a matter of
+     policy (the disallowed_useragent rule — a home-screen
+     app has no other browser to offer it), and even a
+     completed jump strands him on youtube.com inside the
+     app's shell with no way back but killing the app. The
+     GSI token flow instead runs Google's sign-in as a
+     popup inside this app's own web view — the zukan
+     app's Drive connect is exactly this, and that app IS
+     signed in on his phone — so the session lands in THIS
+     app's store, the popup closes itself, and he never
+     leaves the app: no place to restore, nothing to
+     strand. The access token itself is neither used nor
+     kept; the session the flow leaves behind is the
+     point. One honest limit, recorded rather than worked
+     around: whether the embed then SEES that session is
+     WebKit's call (cross-origin cookies are the embed's
+     to be granted, and the embed already carries every
+     attribute the zukan viewer carries) — the app cannot
+     promise it, only put the session in its own store,
+     which is the part that was missing. If the GSI
+     library itself never loaded (offline), the old jump
+     remains as the fallback. */
+  const gsi=(typeof window!=='undefined' && window.google && window.google.accounts) ? window.google.accounts.oauth2 : null;
+  if(gsi){
+    try{
+      const tc=gsi.initTokenClient({
+        client_id: YT_SIGNIN_CLIENT_ID, scope: 'openid email', ux_mode: 'popup',
+        callback: function(resp){
+          if(resp && resp.access_token){
+            /* a player already standing was built before
+               the session existed — rebuild the open sync
+               view so its embed is born into the
+               signed-in store. */
+            if(playState && (playState.mode==='chordsync' || playState.mode==='tabsync')){
+              try{ renderPlay(); }catch(e){}
+            }
+          }
+        },
+        error_callback: function(){ /* a closed or refused popup changes nothing here */ }
+      });
+      tc.requestAccessToken();
+      return;
+    }catch(e){ /* fall through to the jump */ }
+  }
   stashPlaceBeforeReload(null);
   location.href='https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F';
 }
@@ -9084,13 +9127,33 @@ function tsAdUpdate(now, dur, prevNow){
   if(!(tsDurData>0) && isFinite(dur) && dur>0 && dur>tsKnownDur) tsKnownDur=dur;
   const cls=tsAdClassifyDur(dur, tsKnownDur);
   const rewound=(prevNow>=0 && (prevNow-now)>1);
+  /* v3.202: a reading that cannot be an ad at all. An
+     ad's own clock never runs past the ad's own length
+     (two seconds of slack for the boundary race between
+     the two API reads — at an ad-to-content cut the
+     position can be read a breath before the duration),
+     so a short reported duration whose clock has
+     already run well past it is the CONTENT being
+     misread: a stale yardstick, or a length the player
+     reports wrong for this video. The old logic trusted
+     the classification absolutely — once in the ad
+     state, only a 'content' reading or a rewind could
+     end it — so one bad yardstick froze the follow (and
+     kept the content muted) for the whole song. An
+     incoherent reading now ends the ad state on the
+     spot and re-teaches the yardstick from the player's
+     own report, and it can never START an ad state
+     either. A real ad is untouched by this: its clock
+     stays inside its own length by definition. */
+  const incoherent=isFinite(dur) && dur>0 && isFinite(now) && now>dur+2;
   if(tsAd){
-    if(cls==='content' || rewound){
+    if(cls==='content' || rewound || incoherent){
       tsAd=false;
       tsAdMuteOff();
       tsCurEv=-1; tsFollowKey='';
+      if(incoherent) tsKnownDur=dur;
     }
-  } else if(cls==='ad' || (rewound && cls==='unknown')){
+  } else if(!incoherent && (cls==='ad' || (rewound && cls==='unknown'))){
     tsAd=true;
     tsAdMuteOn();
   }
@@ -9501,6 +9564,67 @@ function syncEditSong(id){
    sync view is ever alive, and each opener stops the
    other first. */
 let csTickTimer=null, csPlan=null, csPlanSig='', csNowIdx=-1, csVideoId='', csLastNow=-1, csRestoreT=0, csRestorePlay=false;
+/* v3.202: the follow's lifeline. The tick has exactly one
+   ignition — the player's onReady — and until now nothing
+   minded the loop afterwards. If the API bridge never came
+   up, or died under a rebuilt web view (returning from the
+   old full-page sign-in relaunches this app in a fresh
+   process, where handing the app its own embed back is the
+   least reliable moment), the video went on playing inside
+   its iframe while the chart sat frozen — every line dimmed,
+   no current line — for the rest of the session: nothing
+   noticed, nothing recovered. The watchdog minds it. An
+   init fuse: if onReady has not fired within CS_READY_MS of
+   an init, the player is rebuilt once; if that build never
+   readies either, the error card takes over (it carries the
+   retry). A liveness fuse, checked once a second while the
+   view is up: the player says it is PLAYING yet its clock
+   has not advanced for CS_STALL_MS — or its clock cannot be
+   read at all, which a healthy idle player always answers —
+   the player is rebuilt at the last place the follow
+   reached. Paused, cued and buffering stillness is
+   legitimate and left alone, and the heals are capped per
+   opening so a truly broken embed cannot loop the view. */
+const CS_READY_MS=7000, CS_STALL_MS=4500, CS_HEAL_MAX=2;
+let csInitSeq=0, csReadyFlag=false, csHealCount=0, csWatchTimer=null, csWatchNow=-1, csWatchAdvanceAt=0, csWatchReadFails=0;
+function csWatchStop(){ if(csWatchTimer){ clearInterval(csWatchTimer); csWatchTimer=null; } }
+function csWatchStart(){
+  csWatchStop();
+  csWatchNow=-1; csWatchAdvanceAt=Date.now(); csWatchReadFails=0;
+  csWatchTimer=setInterval(csWatchTick, 1000);
+}
+function csHealPlayer(){
+  if(csHealCount>=CS_HEAL_MAX) return false;
+  csHealCount++;
+  /* pocket the place the follow last reached — a dead
+     bridge cannot be asked for it. renderChordSync pockets
+     from the player first; a bridge that answers with the
+     frozen clock agrees with this, and one that throws
+     leaves this standing. */
+  if(csLastNow>0){ csRestoreT=csLastNow; csRestorePlay=true; }
+  renderChordSync();
+  return true;
+}
+function csWatchTick(){
+  if(playState.mode!=='chordsync'){ csWatchStop(); return; }
+  if(!tsPlayer || typeof tsPlayer.getCurrentTime!=='function' || !$('csScroll')) return;
+  let now=null, state=-1;
+  try{ now=tsPlayer.getCurrentTime(); }catch(e){ now=null; }
+  try{ state=(typeof tsPlayer.getPlayerState==='function') ? tsPlayer.getPlayerState() : tsYtState; }catch(e){ state=tsYtState; }
+  if(typeof now!=='number' || !isFinite(now)){
+    csWatchReadFails++;
+    if(csWatchReadFails*1000>=CS_STALL_MS) csHealPlayer();
+    return;
+  }
+  csWatchReadFails=0;
+  if(csWatchNow>=0 && now>csWatchNow+0.05) csWatchAdvanceAt=Date.now();
+  csWatchNow=now;
+  /* not playing (by either witness): stillness is
+     legitimate — keep the fuse fresh so it measures from
+     the moment playing resumes. */
+  if(state!==1 && tsYtState!==1){ csWatchAdvanceAt=Date.now(); return; }
+  if(Date.now()-csWatchAdvanceAt>=CS_STALL_MS) csHealPlayer();
+}
 /* v3.197: the chord sync judges its line — and so
    starts its follow glide — on a clock led by this
    many seconds. Measured against waveform onsets
@@ -9513,6 +9637,7 @@ let csTickTimer=null, csPlan=null, csPlanSig='', csNowIdx=-1, csVideoId='', csLa
    sync does not read it. */
 const CS_LEAD_SEC=0.25;
 function openChordSync(){
+  csHealCount=0;
   const song=playSongById(playState.openId);
   if(!song || !songSyncVideo(song)) return;
   stopPlayFx();
@@ -9531,6 +9656,7 @@ function closeChordSync(){
   backToPlayList();
 }
 function csStopSync(){
+  if(typeof csWatchStop==='function') csWatchStop();
   if(csTickTimer){ clearInterval(csTickTimer); csTickTimer=null; }
   csAnim=null;
   if(tsPlayer){ try{ tsPlayer.destroy(); }catch(e){} tsPlayer=null; }
@@ -9742,6 +9868,8 @@ function csShowYtErr(){
    costs a blink, not the song). */
 function csInitPlayer(videoId){
   tsYtState=-1; csNowIdx=-1; csLastNow=-1;
+  csReadyFlag=false;
+  const myInit=++csInitSeq;
   tsLoadYtApi().then(ok=>{
     if(playState.mode!=='chordsync' || !$('csPlayer')) return;
     if(!ok || !(window.YT && YT.Player)){ csShowYtErr(); return; }
@@ -9749,6 +9877,7 @@ function csInitPlayer(videoId){
       tsPlayer=new YT.Player('csPlayer', {
         events: {
           onReady: function(){
+            csReadyFlag=true; csHealCount=0;
             if(csRestoreT>0 && tsPlayer){
               const rt=csRestoreT, rp=csRestorePlay;
               csRestoreT=0; csRestorePlay=false;
@@ -9760,6 +9889,15 @@ function csInitPlayer(videoId){
           onError: function(){ csShowYtErr(); }
         }
       });
+      /* v3.202: the init fuse (see the watchdog note at
+         csWatchStart). A player whose onReady never comes
+         is rebuilt once; if the rebuild never readies
+         either, the error card takes over. */
+      setTimeout(function(){
+        if(myInit!==csInitSeq || csReadyFlag) return;
+        if(playState.mode!=='chordsync' || !$('csPlayer')) return;
+        if(!csHealPlayer()) csShowYtErr();
+      }, CS_READY_MS);
     }catch(err){ csShowYtErr(); }
   });
 }
@@ -9767,6 +9905,7 @@ function csStartTick(){
   if(csTickTimer) clearInterval(csTickTimer);
   csTickTimer=setInterval(csSyncTick, 200);
   csSyncTick();
+  if(typeof csWatchStart==='function') csWatchStart();
 }
 /* The (time -> line) plan over the chart's own rows:
    resolveLineTimes on the measured tops of the .csrow
