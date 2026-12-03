@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.202">
+<meta name="app-version" content="3.203">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2332,7 +2332,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.202';
+const APP_VERSION='3.203';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5869,6 +5869,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.203','2026-12-03','遊びタブを追加：弾くの中に遊びのタブを作って、山手線の発車メロディのタブ譜を入れた'],
  ['3.202','2026-12-03','コード譜の同期が止まってしまうことがあるのを直した：動画は進んでいるのに譜面が追いつかなくなったら、自分で立て直すようにした'],
  ['3.202','2026-12-03','YouTubeへのサインインを、アプリの中で完結する形に変えた：画面ごと移動して戻れなくなる形をやめ、図鑑アプリと同じ入り方にした'],
  ['3.201','2026-12-03','世界は広いよの同期が開くようにした：同じ曲が二重に登録されていて、同期の無い方を開いていたのを直した'],
@@ -10525,6 +10526,7 @@ function renderPlay(){
   if(playTab==='lyrics'){ el.innerHTML=playHeadWrap('')+lyricsTabHtml(); if(typeof wireArtMarqueesIn==='function') wireArtMarqueesIn(el); return; }
   if(playTab==='compose'){ el.innerHTML=playHeadWrap('')+composeTabHtml(); return; }
   if(playTab==='dict'){ el.innerHTML=playHeadWrap('')+dictTabHtml(); return; }
+  if(playTab==='fun'){ el.innerHTML=playHeadWrap('')+playFunHtml(); return; }
   /* v3.111: the コード card is gone (コード is a main view now,
      the nav pill right of 弾く) — the list is songs + request. */
   const songs=allPlaySongs();
@@ -10813,7 +10815,7 @@ function backToPlayList(){ stopPlayFx(); if(typeof fbStopPlayback==='function') 
 let playTab='list';
 function playTabsHtml(){
   return '<div class="secttl">弾く</div>'
-    +'<div class="cetabs"><button class="cetab'+(playTab==='list'?' on':'')+'" onclick="playSetTab(\'list\')">曲リスト</button><button class="cetab'+(playTab==='lyrics'?' on':'')+'" onclick="playSetTab(\'lyrics\')">作詞</button><button class="cetab'+(playTab==='compose'?' on':'')+'" onclick="playSetTab(\'compose\')">作曲</button><button class="cetab'+(playTab==='dict'?' on':'')+'" onclick="playSetTab(\'dict\')">辞書</button></div>';
+    +'<div class="cetabs"><button class="cetab'+(playTab==='list'?' on':'')+'" onclick="playSetTab(\'list\')">曲リスト</button><button class="cetab'+(playTab==='lyrics'?' on':'')+'" onclick="playSetTab(\'lyrics\')">作詞</button><button class="cetab'+(playTab==='compose'?' on':'')+'" onclick="playSetTab(\'compose\')">作曲</button><button class="cetab'+(playTab==='dict'?' on':'')+'" onclick="playSetTab(\'dict\')">辞書</button><button class="cetab'+(playTab==='fun'?' on':'')+'" onclick="playSetTab(\'fun\')">遊び</button></div>';
 }
 /* v3.162: the play view's head block (見出し + pills + the
    list tab's operation row) rides in one sticky .viewhead,
@@ -10828,9 +10830,66 @@ function playSetTab(t){
   /* v3.165: leaving the lyrics tab is leaving the editor —
      a new draft that is still empty goes away with it. */
   if(playTab==='lyrics' && typeof lyricDiscardNewEmpty==='function' && lyricDiscardNewEmpty()) lyricEditId=null;
+  playFunId=null;
   playTab=t;
   renderPlay();
   viewScrollTo(0);
+}
+/* ---------- v3.203: 遊び — built-in play pieces, NOT songs.
+   The items live in this constant (the TRAINING_* shape),
+   never in Drive's song data: a list of pieces, a tap opens
+   the piece's tab, drawn by the same engraver the song tab
+   field uses (songTabBlocks + tabBlockHtml). No video sync —
+   the first piece's source is a social reel, which has no
+   embeddable stream to sync to. */
+const PLAY_FUN_ITEMS=[
+ { id:'yamanote', title:'山手線 発車メロディ', sub:'タブ譜',
+   tab:[
+    { at:'', title:'フレーズ1', systems:[[
+      'e|-10----------|-10----------|-13p10----------|',
+      'B|-----11------|-----11------|--------11------|',
+      'G|---------12--|---------12--|------------12--|',
+      'D|-------------|-------------|----------------|',
+      'A|-------------|-------------|----------------|',
+      'E|-------------|-------------|----------------|'
+    ]]},
+    { at:'', title:'フレーズ2', systems:[[
+      'e|-8---------|-8---------|-11p8---------|',
+      'B|----9------|----9------|-------9------|',
+      'G|-------10--|-------10--|----------10--|',
+      'D|-----------|-----------|--------------|',
+      'A|-----------|-----------|--------------|',
+      'E|-----------|-----------|--------------|'
+    ]]},
+    { at:'', title:'フレーズ3', systems:[[
+      'e|-10------10------12--13--|-----13------13--16------|',
+      'B|-------------12----------|---------13----------18--|',
+      'G|-----12------------------|-13----------------------|',
+      'D|-------------------------|-------------------------|',
+      'A|-------------------------|-------------------------|',
+      'E|-------------------------|-------------------------|'
+    ]]}
+   ]}
+];
+let playFunId=null;
+function playFunOpen(id){ playFunId=id; renderPlay(); viewScrollTo(0); }
+function playFunBack(){ playFunId=null; renderPlay(); viewScrollTo(0); }
+function playFunHtml(){
+  const item=PLAY_FUN_ITEMS.find(it=> it.id===playFunId) || null;
+  if(!item){
+    let h='';
+    PLAY_FUN_ITEMS.forEach(it=>{
+      h+='<div class="card lgcard"><div class="lghead" onclick="playFunOpen(\''+it.id+'\')">'
+        +'<div class="lgname"><span class="nmwrap"><span class="nmtx">'+esc(it.title)+'</span></span>'
+        +'<span class="hvchev" aria-hidden="true">›</span></div>'
+        +'<div class="ameta">'+esc(it.sub||'')+'</div></div></div>';
+    });
+    return h;
+  }
+  let h='<div class="songhead"><div class="stitle-row"><button class="ppill pback" onclick="playFunBack()">← 一覧</button>'
+    +'<div class="stitle">'+esc(item.title)+'</div></div></div>';
+  songTabBlocks({ tab:item.tab }).forEach(b=>{ h+=tabBlockHtml(b); });
+  return h;
 }
 /* ---------- 作詞: drafts in data.lyrics ({title, body, u, del}),
    the songs collection's tombstone shape. Edits save on input —
