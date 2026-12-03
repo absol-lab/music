@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.212">
+<meta name="app-version" content="3.213">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -1644,6 +1644,17 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 .cetab.on{ background:#d8a24a; border-color:#d8a24a; color:#1c1508; }
 .cetab.srcpill{ flex:0 0 auto; padding:5px 16px; display:inline-flex; align-items:center; justify-content:center; }
 .cetab.srcpill img.srcico{ width:19px; height:19px; border-radius:50%; object-fit:cover; background:#fff; display:block; }
+/* v3.213: the play view's six sub-tabs no longer squeeze.
+   flex:1 1 0 with min-width:0 shrank each pill below its
+   label's width, and the nowrap label spilled out and was
+   covered by the next pill — the row read as overlapping.
+   The .prow row keeps every pill at its natural width
+   (flex:0 0 auto, so a pill can never be narrower than
+   its text) and scrolls sideways when the six do not
+   fit; other .cetabs rows are untouched. */
+.cetabs.prow{ overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+.cetabs.prow::-webkit-scrollbar{ display:none; }
+.cetabs.prow .cetab{ flex:0 0 auto; }
 .fretboard{ margin-top:4px; overflow-x:auto; overflow-y:hidden; padding-bottom:2px; scrollbar-gutter:stable; }
 /* fretboard input stability (v3.21): the areas whose contents change on every tap
    keep one declared height, so the board above them never reflows under a finger. */
@@ -2360,7 +2371,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.212';
+const APP_VERSION='3.213';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5899,6 +5910,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.213','2026-12-04','文字の世界の潜り方を作り替えた：拡大すると文字がそのまま大きくなり、内側が解像していくようにした。文章は斜めにも伸びるようになり、曲リストのタブの重なりも直した'],
  ['3.212','2026-12-04','文字の世界の潜り方を直した：小さい文字を拡大すると、その文字が次の大きな文字になるようにした'],
  ['3.211','2026-12-04','文字の世界の見え方を直した：文が海の文字と同じ大きさで浮かび上がるようにした'],
  ['3.210','2026-12-04','文字の世界を本物の仕組みで作り直した：漂う文字が集まって文章になり、枝分かれしていく'],
@@ -10965,7 +10977,7 @@ function backToPlayList(){ stopPlayFx(); if(typeof fbStopPlayback==='function') 
 let playTab='list';
 function playTabsHtml(){
   return '<div class="secttl">弾く</div>'
-    +'<div class="cetabs"><button class="cetab'+(playTab==='list'?' on':'')+'" onclick="playSetTab(\'list\')">曲リスト</button><button class="cetab'+(playTab==='gen'?' on':'')+'" onclick="playSetTab(\'gen\')">生成</button><button class="cetab'+(playTab==='lyrics'?' on':'')+'" onclick="playSetTab(\'lyrics\')">作詞</button><button class="cetab'+(playTab==='compose'?' on':'')+'" onclick="playSetTab(\'compose\')">作曲</button><button class="cetab'+(playTab==='dict'?' on':'')+'" onclick="playSetTab(\'dict\')">辞書</button><button class="cetab'+(playTab==='fun'?' on':'')+'" onclick="playSetTab(\'fun\')">遊び</button></div>';
+    +'<div class="cetabs prow"><button class="cetab'+(playTab==='list'?' on':'')+'" onclick="playSetTab(\'list\')">曲リスト</button><button class="cetab'+(playTab==='gen'?' on':'')+'" onclick="playSetTab(\'gen\')">生成</button><button class="cetab'+(playTab==='lyrics'?' on':'')+'" onclick="playSetTab(\'lyrics\')">作詞</button><button class="cetab'+(playTab==='compose'?' on':'')+'" onclick="playSetTab(\'compose\')">作曲</button><button class="cetab'+(playTab==='dict'?' on':'')+'" onclick="playSetTab(\'dict\')">辞書</button><button class="cetab'+(playTab==='fun'?' on':'')+'" onclick="playSetTab(\'fun\')">遊び</button></div>';
 }
 /* v3.162: the play view's head block (見出し + pills + the
    list tab's operation row) rides in one sticky .viewhead,
@@ -12834,14 +12846,45 @@ const GW_RETURN_MS=55;        /* closing: one seat leaves every… */
 let gwBranches=[], gwBranchSeq=1, gwBranchHit=[];
 let gwPickBranch=null, gwNowMs=0, gwNextSpawn=0;
 let gwView={o:0, Wx:0, Wy:0, zr:1, w:0, h:0};
+/* v3.213: a branch may walk any of the eight grid
+   directions — the two axis walks the world began with
+   (dir 0 = +x, dir 1 = +y, unchanged) plus the other
+   axis walk and the four diagonals, one grid step per
+   character either way (the source engine's DIAG_STEP
+   walks its lattice the same way). Everything
+   downstream of the seats — clearance, the oil push,
+   the stems, the hub ties — already speaks seat
+   coordinates, so it follows the direction for free. */
+const GW_DIRV=[[1,0],[0,1],[1,1],[1,-1],[-1,0],[0,-1],[-1,-1],[-1,1]];
+function gwDirIndex(dx,dy){
+  for(let i=0;i<8;i++) if(GW_DIRV[i][0]===dx && GW_DIRV[i][1]===dy) return i;
+  return 0;
+}
+/* the order a fork tries directions in, relative to a
+   parent direction: the two right angles first (the
+   +90° one first of all, so an open-field fork off an
+   axis parent still turns the way it always did), then
+   the two 45° turns, the two 135° turns, and only as a
+   last resort straight on or straight back. A hub may
+   therefore change direction by any angle — a fork is
+   no longer bound to right angles. */
+function gwDirOrder(dir){
+  const v=GW_DIRV[dir]||GW_DIRV[0], x=v[0], y=v[1];
+  const norm=(a,b)=>{ const m=Math.max(Math.abs(a),Math.abs(b))||1; return gwDirIndex(a/m, b/m); };
+  return [ norm(-y,x), norm(y,-x),
+    norm(x-y,x+y), norm(x+y,y-x),
+    norm(-x-y,x-y), norm(y-x,-x-y),
+    norm(x,y), norm(-x,-y) ];
+}
 function gwBranchMake(o,gx,gy,dir,text,hub,gen,now){
   return { id:gwBranchSeq++, o:o, gx:gx, gy:gy, dir:dir,
     text:text, chars:Array.from(text), hub:hub||null, gen:gen||0, born:now };
 }
 function gwBranchSeats(b){
+  const st=GW_DIRV[b.dir]||GW_DIRV[0];
   const out=[];
   for(let i=0;i<b.chars.length;i++){
-    out.push({ gx: b.dir===0? b.gx+i : b.gx, gy: b.dir===0? b.gy : b.gy+i, ch: b.chars[i], i:i });
+    out.push({ gx: b.gx+i*st[0], gy: b.gy+i*st[1], ch: b.chars[i], i:i });
   }
   return out;
 }
@@ -12956,8 +12999,13 @@ function gwBranchText(rng,wantCh){
    parent's landed seats whose character can hub (kana
    hub most readily — the chain engine deals them
    often), write a sentence that carries the same
-   character, and grow out at right angles from it, the
-   two sentences sharing that one seat. */
+   character, and grow out of it — v3.213: in any of
+   the eight directions, tried in gwDirOrder's order
+   (right angles first, diagonals next), the two
+   sentences sharing that one seat wherever the fork
+   points. The shared seat is the child's seat `at`,
+   so the child's origin sits `at` steps back along
+   its own direction from the hub. */
 function gwBranchSpawnChild(parent,branches,rng,now){
   if(parent.gen>=6) return null;
   const seats=gwBranchSeats(parent);
@@ -12966,17 +13014,19 @@ function gwBranchSpawnChild(parent,branches,rng,now){
   for(let i=0;i<filled;i++){ if(/^[ぁ-んァ-ヶー]$/.test(seats[i].ch)) cands.push(i); }
   for(let i=0;i<filled;i++){ if(!/^[ぁ-んァ-ヶー]$/.test(seats[i].ch)) cands.push(i); }
   if(!cands.length) return null;
+  const order=gwDirOrder(parent.dir);
   const start=Math.floor(rng()*cands.length);
   for(let k=0;k<cands.length;k++){
     const pi=cands[(start+k)%cands.length];
     const got=gwBranchText(rng, seats[pi].ch);
     if(!got) continue;
-    const dir=1-parent.dir, H=seats[pi];
-    const cgx= dir===0? H.gx-got.at : H.gx;
-    const cgy= dir===0? H.gy : H.gy-got.at;
-    const child=gwBranchMake(parent.o, cgx, cgy, dir, got.text,
-      {parentId:parent.id, parentSeat:pi, seat:got.at}, parent.gen+1, now);
-    if(gwBranchClear(child, branches, now)) return child;
+    const H=seats[pi];
+    for(const dir of order){
+      const st=GW_DIRV[dir];
+      const child=gwBranchMake(parent.o, H.gx-got.at*st[0], H.gy-got.at*st[1], dir, got.text,
+        {parentId:parent.id, parentSeat:pi, seat:got.at}, parent.gen+1, now);
+      if(gwBranchClear(child, branches, now)) return child;
+    }
   }
   return null;
 }
@@ -12985,7 +13035,7 @@ function gwBranchSpawnChild(parent,branches,rng,now){
 function gwBranchSpawnRoot(o,gx,gy,branches,rng,now){
   const got=gwBranchText(rng,null);
   if(!got) return null;
-  const dir=rng()<0.5?0:1;
+  const dir=Math.floor(rng()*8);
   const b=gwBranchMake(o,gx,gy,dir,got.text,null,0,now);
   return gwBranchClear(b,branches,now)? b : null;
 }
@@ -13008,12 +13058,10 @@ function gwBranchSpawnAt(o,gx,gy,branches,rng,now){
     chars[at]=ch;
     got={text:chars.join(''), at:at};
   }
-  const d0= rng()<0.5? 0 : 1;
-  for(let k=0;k<2;k++){
-    const dir= k===0? d0 : 1-d0;
-    const bx= dir===0? gx-got.at : gx;
-    const by= dir===0? gy : gy-got.at;
-    const b=gwBranchMake(o,bx,by,dir,got.text,{tap:true, seat:got.at},0,now);
+  const order=gwDirOrder(Math.floor(rng()*8));
+  for(const dir of order){
+    const st=GW_DIRV[dir];
+    const b=gwBranchMake(o, gx-got.at*st[0], gy-got.at*st[1], dir, got.text, {tap:true, seat:got.at}, 0, now);
     if(gwBranchClear(b,branches,now)) return b;
   }
   return null;
@@ -13276,7 +13324,7 @@ function gwDrawBranches(ctx,o,Wx,Wy,zr,env,w,h,now){
       ctx.fillText(seats[p.i].ch, p.x, p.y);
     }
     ctx.globalAlpha=1;
-    if(o===gwHitOctave && st==='holding'){
+    if(o===gwHitOctave && gwHitLive && st==='holding'){
       let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;
       for(const s of seats){
         const sx0=(s.gx*GW_PITCH-Wx)*zr+w/2, sy0=(s.gy*GW_PITCH-Wy)*zr+h/2;
@@ -13470,6 +13518,53 @@ function gwRenderPlace(){
   return p;
 }
 let gwDrawBudget=0;
+/* ---------- v3.213: the world is drawn RECURSIVELY.
+   Until v3.212 the view was a stack of octave fields
+   crossfaded by gwLayerWeights / gwOctEnv: dive, and
+   the parent field dissolved to a ghost and vanished
+   while the child field's layers switched on one by
+   one — on his phone the character being dived into
+   DISAPPEARED mid-dive and the next layer POPPED in.
+   The stack is gone. The draw is anchored at one
+   fixed root octave (gwRootO, the opening's octave,
+   chosen once by genWorldMount) and gwDrawWorld draws
+   ONE field at full strength, then the worlds inside
+   it: inside every seat large enough on screen, the
+   next octave's field, clipped to that seat
+   character's own glyph; and over every large block,
+   the next octave's field again, riding the way the
+   child field always rode. No layer is ever faded —
+   a character's opacity never changes; what changes
+   with size is only RESOLUTION (the grain pitch, the
+   seat-density ramp in gwDrawField, the size cutoffs
+   below). A character is drawn by the same pipeline
+   from a few pixels to thousands, so the character
+   you dive into never leaves: it grows, its outline
+   becomes the frame of the view, and the world inside
+   its strokes resolves. The recursion is cut by size
+   alone (seat pitch / block size / pitch floor), and
+   the shared draw budget still bounds every frame.
+   gwLayerWeights and gwOctEnv remain below as pure
+   functions — the draw no longer calls them. -- */
+let gwRootO=null;      /* the fixed root octave of the recursive draw */
+let gwDpr=1;           /* the frame's device pixel ratio, for offscreens */
+let gwHitLive=true;    /* branch hit boxes record only on the live screen pass */
+const gwOcPool=[null,null,null];   /* one offscreen per recursion depth */
+const GW_WORLD_DEPTH=3;   /* seat/block worlds nest at most this deep */
+const GW_SEAT_MIN=96;     /* a seat holds an inner world from this size (px) */
+const GW_SEAT_MAX=8;      /* inner worlds per field per frame, nearest first */
+const GW_BLOCK_MIN=480;   /* a block carries the next field from this size (px) */
+const GW_PITCH_FLOOR=1.1; /* below this pitch a field is not even grain */
+function gwRootOctave(){ return (typeof gwRootO==='number' && isFinite(gwRootO))? gwRootO : -1; }
+function gwOffscreen(depth){
+  let oc=gwOcPool[depth];
+  if(!oc){
+    if(typeof document==='undefined' || !document.createElement) return null;
+    try{ oc=document.createElement('canvas'); }catch(e){ return null; }
+    gwOcPool[depth]=oc;
+  }
+  return oc;
+}
 /* one octave's SEA, drawn in that octave's frame
    (centre W, zoom zr), weighted by the crossfade
    envelope and by the layer weights gwDraw hands down
@@ -13585,6 +13680,17 @@ function gwDrawField(ctx,o,Wx,Wy,zr,env,w,h,lw){
       const sx=(gx*GW_PITCH+GW_PITCH/2-Wx)*zr+w/2;
       if(sx<-sp || sx>w+sp) continue;
       if(taken.has(gx+','+gy)) continue;
+      /* v3.213: resolution, not presence. Just above
+         the grain pitch the sea resolves seat by seat
+         — a fixed hash deals each seat a threshold, so
+         as the pitch grows the SAME seats stay dealt
+         in and more join them; nothing fades, the
+         detail simply gets finer. From pitch 11 up the
+         whole sea is dealt, as before. */
+      if(sp<11){
+        const dn=0.5+0.5*(sp-5.5)/5.5;
+        if((gwHashO(o, gx*7+3, gy*13+9)%1000) >= dn*1000) continue;
+      }
       const cx=Math.floor(gx/GW_GRID);
       if(!cell || cx!==cellCx || cy!==cellCy){ cell=gwCellO(o,cx,cy); cellCx=cx; cellCy=cy; }
       const bx=Math.floor(gx/N), by=Math.floor(gy/N);
@@ -13656,6 +13762,133 @@ function gwDrawPhrases(ctx,o,w,h,env){
   ctx.fillRect(0, sy, w, GW_PITCH*z);
   ctx.globalAlpha=1;
 }
+/* one world, drawn whole: its field at full strength,
+   its branches over the field, then the worlds inside
+   it (gwDrawSeatWorlds, gwDrawBlockWorlds). `over`
+   marks a field riding over its parent field (a block
+   world): it brings its glyphs and its sea but not
+   its ground — the ground under a view belongs to the
+   field that owns the view, at every depth alike. */
+function gwDrawWorld(ctx,o,Wx,Wy,zr,w,h,depth,over){
+  gwDrawField(ctx,o,Wx,Wy,zr,1,w,h, over? {bg:0,glyph:1,grid:1} : {bg:1,glyph:1,grid:1});
+  gwDrawBranches(ctx,o,Wx,Wy,zr,1,w,h,gwNowMs);
+  gwDrawSeatWorlds(ctx,o,Wx,Wy,zr,w,h,depth);
+  gwDrawBlockWorlds(ctx,o,Wx,Wy,zr,w,h,depth);
+}
+/* the worlds inside the seats: every seat of this
+   field that is large enough on screen holds the next
+   octave's field inside its own character. The inner
+   field is rendered into an offscreen covering only
+   the seat rect's visible part, masked by the seat
+   character's glyph (destination-in — the inner world
+   exists exactly where the character has ink), and
+   composited back onto the seat's own rect: the inner
+   world's geometry is anchored to the seat rect
+   exactly, so zooming moves the two as one. The seats
+   nearest the view's centre are served first; the
+   count is capped and the shared budget bounds the
+   rest. A seat a branch has taken holds no inner
+   world — its character is the branch's, in flight or
+   at rest, drawn by the branch layer. */
+function gwDrawSeatWorlds(ctx,o,Wx,Wy,zr,w,h,depth){
+  const sp=GW_PITCH*zr;
+  if(depth>=GW_WORLD_DEPTH || sp<GW_SEAT_MIN) return;
+  const tlx=Wx-(w/2)/zr, tly=Wy-(h/2)/zr;
+  const gx0=Math.floor(tlx/GW_PITCH), gx1=Math.floor((Wx+(w/2)/zr)/GW_PITCH);
+  const gy0=Math.floor(tly/GW_PITCH), gy1=Math.floor((Wy+(h/2)/zr)/GW_PITCH);
+  const taken=gwSeatSetFor(o);
+  const cands=[];
+  for(let gy=gy0; gy<=gy1; gy++){
+    for(let gx=gx0; gx<=gx1; gx++){
+      if(taken.has(gx+','+gy)) continue;
+      const sx0=(gx*GW_PITCH-Wx)*zr+w/2, sy0=(gy*GW_PITCH-Wy)*zr+h/2;
+      if(sx0+sp<0 || sx0>w || sy0+sp<0 || sy0>h) continue;
+      const dx=sx0+sp/2-w/2, dy=sy0+sp/2-h/2;
+      cands.push({gx:gx, gy:gy, sx0:sx0, sy0:sy0, d:dx*dx+dy*dy});
+    }
+  }
+  cands.sort((a,b)=>a.d-b.d);
+  const n=Math.min(cands.length, GW_SEAT_MAX);
+  for(let i=0;i<n;i++) gwDrawSeatWorld(ctx,o,cands[i],Wx,Wy,zr,w,h,depth,sp);
+}
+function gwDrawSeatWorld(ctx,o,cd,Wx,Wy,zr,w,h,depth,sp){
+  const rx0=Math.max(0,cd.sx0), ry0=Math.max(0,cd.sy0);
+  const rx1=Math.min(w,cd.sx0+sp), ry1=Math.min(h,cd.sy0+sp);
+  const sw=rx1-rx0, sh=ry1-ry0;
+  if(sw<8 || sh<8) return;
+  const oc=gwOffscreen(depth);
+  if(!oc) return;
+  const dpr=gwDpr||1;
+  const pw=Math.max(2,Math.round(sw*dpr)), ph=Math.max(2,Math.round(sh*dpr));
+  if(oc.width!==pw) oc.width=pw;
+  if(oc.height!==ph) oc.height=ph;
+  const octx=oc.getContext('2d');
+  if(!octx) return;
+  octx.setTransform(dpr,0,0,dpr,0,0);
+  octx.clearRect(0,0,sw,sh);
+  /* the sub-rect's centre, read in this field's frame
+     and written in the child's (a place in the child
+     frame is the parent's place x16 — gwPlaceShifted's
+     own rule), at the child's own zoom zr/16 */
+  const px=Wx+((rx0+rx1)/2-w/2)/zr, py=Wy+((ry0+ry1)/2-h/2)/zr;
+  const wasLive=gwHitLive;
+  gwHitLive=false;
+  gwDrawWorld(octx, o+1, px*16, py*16, zr/16, sw, sh, depth+1, false);
+  gwHitLive=wasLive;
+  /* the mask: the seat's own character, at the size
+     the sea draws it and at the place the sea draws it
+     (the oil push included) — the world inside is the
+     character's interior, no more and no less */
+  const pu=gwSeaPush(o, cd.gx, cd.gy, gwNowMs);
+  octx.globalCompositeOperation='destination-in';
+  octx.globalAlpha=1;
+  octx.fillStyle='#ffffff';
+  octx.font=Math.max(1,Math.floor(sp*0.94))+'px "Hiragino Sans","Noto Sans JP",sans-serif';
+  octx.textAlign='center'; octx.textBaseline='middle';
+  octx.fillText(gwSeaChar(o, cd.gx, cd.gy),
+    cd.sx0+sp/2+pu.dx*sp-rx0, cd.sy0+sp/2+pu.dy*sp-ry0);
+  octx.globalCompositeOperation='source-over';
+  ctx.globalAlpha=1;
+  ctx.drawImage(oc, rx0, ry0, sw, sh);
+}
+/* the worlds over the blocks: a block large enough on
+   screen carries the next octave's field over its
+   whole rect — its giant glyphs and its fine sea
+   riding over this field, the composition the world
+   opens with (one framed giant, the fine sea on it)
+   and keeps at every depth. Drawn straight onto the
+   same canvas, clipped to the block's rect, in the
+   child's own frame (place x16, zoom /16): positions
+   are the child's true screen positions, so a block
+   world and a seat world of the same octave agree
+   seat for seat. Below the pitch floor the child
+   field is not even grain and is not drawn. */
+function gwDrawBlockWorlds(ctx,o,Wx,Wy,zr,w,h,depth){
+  if(depth>=GW_WORLD_DEPTH) return;
+  const BSz=GW_BS*zr;
+  if(BSz<GW_BLOCK_MIN) return;
+  if(GW_PITCH*(zr/16)<GW_PITCH_FLOOR) return;
+  const tlx=Wx-(w/2)/zr, tly=Wy-(h/2)/zr;
+  const brx=Wx+(w/2)/zr, bry=Wy+(h/2)/zr;
+  const bx0=Math.floor(tlx/GW_BS), bx1=Math.floor(brx/GW_BS);
+  const by0=Math.floor(tly/GW_BS), by1=Math.floor(bry/GW_BS);
+  for(let by=by0; by<=by1; by++){
+    for(let bx=bx0; bx<=bx1; bx++){
+      const ox=(bx*GW_BS-Wx)*zr+w/2, oy=(by*GW_BS-Wy)*zr+h/2;
+      if(ox<=0 && oy<=0 && ox+BSz>=w && oy+BSz>=h){
+        gwDrawWorld(ctx, o+1, Wx*16, Wy*16, zr/16, w, h, depth+1, true);
+        return;
+      }
+      const cx0=Math.max(0,ox), cy0=Math.max(0,oy);
+      const cx1=Math.min(w,ox+BSz), cy1=Math.min(h,oy+BSz);
+      if(cx1-cx0<8 || cy1-cy0<8) continue;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(cx0, cy0, cx1-cx0, cy1-cy0); ctx.clip();
+      gwDrawWorld(ctx, o+1, Wx*16, Wy*16, zr/16, w, h, depth+1, true);
+      ctx.restore();
+    }
+  }
+}
 function gwDraw(){
   const cv=gwCv; if(!cv) return;
   const ctx=cv.getContext('2d'); if(!ctx) return;
@@ -13677,23 +13910,27 @@ function gwDraw(){
   gwDrawBudget=9000;
   gwSeatCache.clear();
   gwPushCache.clear();
-  /* the stack, far to near, weighted by gwLayerWeights:
-     the parent octave's ghost (the text you just dived
-     through, now giant), the current sea at full
-     strength, and the child sea — its fine grid and its
-     giant resolved early and riding over the current
-     field, its ground taking over only at the deep
-     end — each field with its branches riding over it,
-     and the reading layer on top. The composition —
-     fine characters riding on a giant character — is
-     the same at every depth. */
-  const lwts=gwLayerWeights(f);
-  const envP=lwts.parent;
-  if(envP>0.01){ gwDrawField(ctx, ro-1, Wr[0]/16, Wr[1]/16, zr*16, envP, w, h); gwDrawBranches(ctx, ro-1, Wr[0]/16, Wr[1]/16, zr*16, envP, w, h, gwNowMs); }
-  gwDrawField(ctx, ro, Wr[0], Wr[1], zr, gwOctEnv(f), w, h, {bg:1, glyph:1, grid:lwts.curGrid});
-  gwDrawBranches(ctx, ro, Wr[0], Wr[1], zr, lwts.curGrid, w, h, gwNowMs);
-  if(lwts.childGrid>0.01){ gwDrawField(ctx, ro+1, Wr[0]*16, Wr[1]*16, zr/16, 1, w, h, {bg:lwts.childBg, glyph:lwts.childGlyph, grid:lwts.childGrid}); gwDrawBranches(ctx, ro+1, Wr[0]*16, Wr[1]*16, zr/16, lwts.childGrid, w, h, gwNowMs); }
-  gwDrawPhrases(ctx, ro, w, h, gwOctEnv(f));
+  gwDpr=dpr;
+  /* v3.213: ONE recursive world from the fixed root
+     octave (see the note at gwDrawBudget). The camera
+     state above (gwCam / gwView / gwHitOctave) still
+     speaks the current octave's frame — the tap layer,
+     the gardener and the reading layer live there —
+     but the DRAW is rooted: the root place is the
+     camera place rewritten into the root frame (exact
+     x16 shifts, as ever), at the root's own zoom
+     2^(L-4*root), which grows and shrinks smoothly
+     forever and never resets at a boundary, because
+     there are no boundaries in the draw any more. The
+     reading layer rides on top, in the current frame. */
+  const rootO=gwRootOctave();
+  let rp=gwRenderPlace(), ro2=ro;
+  while(ro2<rootO){ rp=gwPlaceShifted(rp,1); ro2++; }
+  while(ro2>rootO){ rp=gwPlaceShifted(rp,-1); ro2--; }
+  const Wroot=gwPlaceW(rp), zroot=Math.pow(2, L-4*rootO);
+  gwHitLive=true;
+  gwDrawWorld(ctx, rootO, Wroot[0], Wroot[1], zroot, w, h, 0, false);
+  gwDrawPhrases(ctx, ro, w, h, 1);
   ctx.globalAlpha=1;
 }
 function gwLoop(ts){
@@ -13809,6 +14046,7 @@ function genWorldMount(){
   if(!gwHomeFramed){
     gwHomeFramed=true;
     const L0=gwInitialZoom(cv.clientHeight||500);
+    gwRootO=gwOctaveOf(L0);
     gwNav.L=L0; gwNav.tL=L0;
     while(gwNav.o>gwOctaveOf(L0)){ gwNav.cur=gwPlaceShifted(gwNav.cur,-1); gwNav.tgt=gwPlaceShifted(gwNav.tgt,-1); gwNav.o--; gwNav.to--; }
     while(gwNav.o<gwOctaveOf(L0)){ gwNav.cur=gwPlaceShifted(gwNav.cur,1); gwNav.tgt=gwPlaceShifted(gwNav.tgt,1); gwNav.o++; gwNav.to++; }
