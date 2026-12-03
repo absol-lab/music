@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.209">
+<meta name="app-version" content="3.210">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -1815,8 +1815,13 @@ button, #nav, #nav *, .fretboard, .fretboard *,
    bottom nav stay the page's own. The picked-phrase card
    rides at the canvas's bottom edge.
    v3.209: the world is rebuilt on octaves with endless
-   zoom (see the world section); the frame is unchanged. */
-.gworld{ position:relative; overflow:hidden; height:min(70vh, calc((100vw - 28px) * 1.3)); min-height:400px; background:#171310; border:1px solid var(--line); border-radius:14px; }
+   zoom (see the world section); the frame is unchanged.
+   v3.210: the world is rebuilt on the source engine's
+   real mechanism — a sea of drifting characters, and
+   branches: sentences that grow by gathering the sea's
+   characters into their seats and fork off one another.
+   The card is the picked branch's. */
+.gworld{ position:relative; overflow:hidden; height:min(70vh, calc((100vw - 28px) * 1.3)); min-height:400px; background:#0a0f1c; border:1px solid var(--line); border-radius:14px; }
 .gworld canvas{ position:absolute; left:0; top:0; width:100%; height:100%; display:block; touch-action:none; }
 .gwpick{ position:absolute; left:10px; right:10px; bottom:10px; background:rgba(26,21,16,.97); border:1px solid var(--line); border-radius:12px; padding:10px 12px 11px; box-shadow:0 6px 24px rgba(0,0,0,.5); }
 .gwpick .gentext{ font-size:1.02em; line-height:1.6; }
@@ -2349,7 +2354,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.209';
+const APP_VERSION='3.210';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5886,6 +5891,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.210','2026-12-04','文字の世界を本物の仕組みで作り直した：漂う文字が集まって文章になり、枝分かれしていく'],
  ['3.209','2026-12-04','文字の世界を作り替えた：文字がくっついて文になり、無限に拡大して潜っていけるようにした'],
  ['3.208','2026-12-03','生成タブを、潜っていける文字の世界にした：ズームすると生成された日本語の壁と大きな文字が現れる'],
  ['3.207','2026-12-03','日本語生成エンジンを独立したタブにした：弾くの中、曲リストと作詞の間に置いた'],
@@ -12419,8 +12425,11 @@ function genChainLine(rng){
   if(rng()<0.4) s+='。';
   return s;
 }
-/* a run of chained sentences long enough to fill a wall
-   cell — the texture is this, flowing without a seam. */
+/* a run of chained sentences. The v3.208/v3.209 world
+   laid this as its wall texture; the v3.210 world draws
+   its sentences from the same engine, one branch at a
+   time (see the branch layer below), and the list side
+   keeps it as the toy's second voice. */
 function gwCellText(rng,minLen){
   let s='';
   while(s.length<minLen){
@@ -12429,46 +12438,60 @@ function gwCellText(rng,minLen){
   }
   return s;
 }
-/* ---------- v3.209: the world, rebuilt — 生成タブ as a
-   place you can dive into forever. His correction, taken
-   as the spec: バラバラにランダムに文字が置いてあって、
-   それらがくっつく — characters lie scattered at random
-   and stick together into sentences; and あれは無限に
-   拡大できる — the zoom has no end. So the v3.208 model
-   (three fixed layers over one field, zoom clamped to
-   0.2–9, finished sentences placed on it) is replaced by
-   OCTAVES. Every octave is a field of 512-unit cells like
-   octave 0 — chained sentences for its wall, chained
-   phrases floating in it, one giant kanji per 4x4-cell
-   block drawn BY characters (the pointillism fill,
-   generalised to every scale: characters made of
-   characters). Zoom is a plain number L (log2), unbounded;
-   the octave under the camera is floor(L/4), and inside
-   an octave the zoom runs 1–16 before the next octave
-   takes over. Content is a pure function of (octave,
-   cell): the same scale at the same place deals the same
-   text forever. Neighbouring octaves crossfade at the
-   boundary (gwOctEnv), so no layer ever visibly "switches":
-   dive deep enough and this octave's wall dissolves while
-   the finer field resolves underneath it, its own glyphs
-   waiting inside. The camera lives in PLACES (below), so
-   the numbers stay small at any depth. Only visible cells
-   are drawn, the pixel ratio is capped, a per-frame
-   character budget keeps the iPhone light, and the frame
-   loop stops the moment the canvas leaves the document.
-   The list toy stays one toggle away (リスト), sharing
-   the engine. -- */
+/* ---------- v3.210: the world, rebuilt on the source
+   engine's real mechanism. Reading japanese-game-v2's
+   own JS/WGSL settled what it actually does (the first
+   v3.210 model — a static grid that merely LOOKS like
+   sentences — was still a guess, and he rejected it):
+   the plane is a SEA of single-character particles, and
+   sentences are BRANCHES that grow through it.
+   1. THE SEA: one character per grid seat, dealt by
+      (octave, x, y) from the kanji + kana pool — every
+      character a pure function of its place, unrelated
+      to its neighbours. Where the sea lies dense it
+      reads as an unrelated-character texture; it drifts
+      and shimmers a little, but its identity never
+      changes.
+   2. BRANCHES: a sentence is a line of seats, across or
+      down. It GROWS: seat by seat, characters are
+      conscripted out of the sea — each seat's character
+      flies in from a nearby patch of sea and settles
+      into its seat. The sentence is assembled out of
+      the sea, not written over it: organically unrelated
+      characters gather and become a sentence — his
+      description of the engine, kept as a mechanism.
+   3. HUBS: branches fork crossword-style. A child
+      branch leaves a living branch at a seat whose
+      character the child's own sentence also carries —
+      the two sentences share that one character — and
+      grows out at right angles. Generations chain. A
+      branch grows, holds, then closes: its characters
+      drift back into the sea and it is gone.
+   4. The giant kanji stay COLOUR MASKS over everything
+      (the sea and the branches run inside them too;
+      only the colours flip), regions keep their strong
+      colour worlds, and the v3.209 machinery underneath
+      — octaves, places, the endless zoom — is untouched.
+   A tap on a sea character forks a branch out of it; a
+   tap on a finished branch picks its sentence (speak
+   it, or file it as a draft). -- */
 const GW_CELL=512, GW_BLOCK=4;
+const GW_GRID=32;                 /* characters along one cell edge */
+const GW_PITCH=GW_CELL/GW_GRID;   /* 16 world units per character */
+const GW_BS=GW_CELL*GW_BLOCK;     /* one glyph block: 2048 units, 128 grid steps */
 const GW_KANJI=['夢','声','海','夜','月','影','歌','骨','空','波','光','闇','花','雪','風','心','雨','星'];
+/* GW_TONES is kept from the v3.208 wall model — nothing
+   in the sea-and-branch world reads it any more. */
 const GW_TONES=['#ece5d8','#e6d9ba','#d8a24a','#cfdee0','#e8cabd','#d3dfc2'];
 let genTabMode='world';
 /* the render camera for the CURRENT octave, in that
    octave's own frame — rewritten by gwLoop every frame
    from the navigation state (gwNav). Kept in this shape
-   because the transform helpers below (and the phrase
+   because the transform helpers below (and the reading
    layer) speak it. */
 let gwCam={x:0,y:0,z:1,tx:0,ty:0,tz:1};
 let gwCv=null, gwRaf=0, gwLastTs=0, gwHit=[], gwPickText=null;
+let gwPickRow=null, gwHitOctave=-999;
 const gwSentTexts=new Set();
 const gwCellCache=new Map(), gwBlockCache=new Map();
 /* v3.209: there is no zoom RANGE to clamp any more — the
@@ -12488,15 +12511,15 @@ function gwHashO(o,x,y){
   h=Math.imul(h^(h>>>13),1274126177);
   return (h^(h>>>16))>>>0;
 }
-/* which layers of ONE octave speak at intra-octave zoom
-   zr (1–16, and beyond for the parent backdrop): the
-   glyphs carry the shallow end of the octave and
-   dissolve as you dive through them (their characters
-   grow huge, then let go); the phrases surface a little
-   deeper and accompany most of the dive; the wall is
-   always there underneath. At zr≥16 — an octave seen
-   from inside its child — only the wall remains, as
-   giant background shapes. */
+/* how strongly one octave's glyph masks and neighbour
+   links speak at intra-octave zoom zr: the masks carry
+   the shallow end of the octave and dissolve as you dive
+   through them; the links surface once the characters
+   are large and accompany most of the dive; the grid
+   itself is always there underneath. (In the v3.209
+   model these same curves drove the pointillism glyphs
+   and the placed phrases — the curves are unchanged,
+   what they drive is.) */
 function gwLayerAlphas(zr){
   const kanji= zr<=1.2? 1 : zr>=5? 0 : 1-(zr-1.2)/3.8;
   const mid= zr<1.2? 0 : zr<2? (zr-1.2)/0.8 : zr>5.5? Math.max(0,1-(zr-5.5)/2.5) : 1;
@@ -12505,57 +12528,115 @@ function gwLayerAlphas(zr){
 function gwShouldRun(hasCanvas,tab,mode,hidden){
   return !!(hasCanvas && tab==='gen' && mode==='world' && !hidden);
 }
+/* one character of the grid, read back through its cell
+   — the single source the tap layer reads rows from, so
+   what a tap reads is exactly what the field shows. */
+function gwGridChar(o,gx,gy){
+  const cx=Math.floor(gx/GW_GRID), cy=Math.floor(gy/GW_GRID);
+  const cell=gwCellO(o,cx,cy);
+  return cell.rows[gy-cy*GW_GRID].charAt(gx-cx*GW_GRID);
+}
+/* the surface cell: a 32x32 grid of single characters.
+   The pool — a few hundred common kanji plus hiragana
+   and katakana, particles weighted in through their own
+   small set — deals about 38% kana, so a row now and
+   then reads like a sentence all by itself. Every
+   character is a pure function of its grid position.
+   (The pool literal and the dealing are mirrored in
+   gwCellO with the octave mixed into the seed; the two
+   must stay in step — at octave 0 gwHashO IS gwHash.) */
 function gwCell(cx,cy){
-  const key=cx+','+cy;
+  const key='0:'+cx+','+cy;
   let c=gwCellCache.get(key);
   if(c) return c;
-  const rng=gwRng(gwHash(cx,cy));
-  const rows=[], n=Math.ceil(GW_CELL/17);
-  for(let i=0;i<n;i++) rows.push(gwCellText(rng,46));
-  const tone=GW_TONES[Math.floor(rng()*GW_TONES.length)];
-  const phrases=[], np=Math.floor(rng()*3.6);
-  for(let i=0;i<np;i++){
-    phrases.push({dx:26+rng()*(GW_CELL-230), dy:44+rng()*(GW_CELL-80), text:genChainLine(rng)});
+  const KANJI='一二三四五六七八九十百千万円日月火水木金土年時分秒今昨明朝昼夜夕晩春夏秋冬東西南北上下左右中内外前後間山川田林森海空雨雪風雲星花草竹島波砂岸岩谷峰泉湖池晴曇雷電光影闇霧霜露氷魚鳥犬猫馬牛羊豚兎虫貝蛇蛙熊人子女男父母兄姉弟妹友体手足目耳口鼻頭顔首肩腕指背腹胸血汗涙声心学校店駅道橋車電船飛行自転本字文言話聞見読書画絵音楽映画写真仕事休働遊食飲買売作治病薬元気紙糸針釦切符地図時計傘靴鞄眼鏡鍵窓部屋階段港灯台汽笛湯塩砂糖油酒茶米麦肉大小高低長短早速新古暗強弱暑寒冷暖重軽深浅広狭近遠多少忙楽苦痛喜怒哀驚笑泣歌踊走歩泳飛跳投打勝負思知忘覚夢寝起坐立開閉入出発着帰来行止世界香線点丸角形様数式問題答理由原因結果関係意味感情愛恋達者物事方法力動静然当真仮昔彼誰何全別変化合離所呂庭玄廊天井壁床畳布団枕机椅箸皿碗鍋釜包丁勉試験宿授業先根葉枝幹実種芽茎蕾爪牙赤青白黒黄緑紫桃橙押引持取渡届探選決始終続集散増減残消燃温乾湿濡';
+  const HIRA='あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんぁぃぅぇぉゃゅょっがぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ';
+  const KATA='アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンァィゥェォャュョッガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポー';
+  const PART='はがのにをへともでやかしてたなもらりるれど';
+  const rows=[];
+  for(let r=0;r<32;r++){
+    let s='';
+    const gy=cy*32+r;
+    for(let q=0;q<32;q++){
+      const rng=gwRng(gwHash(cx*32+q,gy));
+      const v=rng();
+      if(v<0.08) s+=PART.charAt(Math.floor(rng()*PART.length));
+      else if(v<0.23) s+=HIRA.charAt(Math.floor(rng()*HIRA.length));
+      else if(v<0.38) s+=KATA.charAt(Math.floor(rng()*KATA.length));
+      else s+=KANJI.charAt(Math.floor(rng()*KANJI.length));
+    }
+    rows.push(s);
   }
-  c={rows:rows, tone:tone, phrases:phrases};
+  /* phrases stays empty: the cell is the SEA's dealing
+     table and nothing more — sentences live in the
+     branch layer, which reads the sea through
+     gwSeaChar. The field stays so the cell keeps its
+     old shape. */
+  c={rows:rows, phrases:[]};
   gwCellCache.set(key,c);
   if(gwCellCache.size>240) gwCellCache.delete(gwCellCache.keys().next().value);
   return c;
 }
 /* the same cell one or more octaves down (or up): its
-   own seed, its own sentences. Octave 0 IS gwCell — the
+   own seed, its own grid. Octave 0 IS gwCell — the
    world he already knows is the surface. (The body is
    gwCell's, re-seeded: gwCell stays self-contained
    because it is the surface's definition.) */
 function gwCellO(o,cx,cy){
   if(o===0) return gwCell(cx,cy);
-  const key='o'+o+':'+cx+','+cy;
+  const key=o+':'+cx+','+cy;
   let c=gwCellCache.get(key);
   if(c) return c;
-  const rng=gwRng(gwHashO(o,cx,cy));
-  const rows=[], n=Math.ceil(GW_CELL/17);
-  for(let i=0;i<n;i++) rows.push(gwCellText(rng,46));
-  const tone=GW_TONES[Math.floor(rng()*GW_TONES.length)];
-  const phrases=[], np=Math.floor(rng()*3.6);
-  for(let i=0;i<np;i++){
-    phrases.push({dx:26+rng()*(GW_CELL-230), dy:44+rng()*(GW_CELL-80), text:genChainLine(rng)});
+  const KANJI='一二三四五六七八九十百千万円日月火水木金土年時分秒今昨明朝昼夜夕晩春夏秋冬東西南北上下左右中内外前後間山川田林森海空雨雪風雲星花草竹島波砂岸岩谷峰泉湖池晴曇雷電光影闇霧霜露氷魚鳥犬猫馬牛羊豚兎虫貝蛇蛙熊人子女男父母兄姉弟妹友体手足目耳口鼻頭顔首肩腕指背腹胸血汗涙声心学校店駅道橋車電船飛行自転本字文言話聞見読書画絵音楽映画写真仕事休働遊食飲買売作治病薬元気紙糸針釦切符地図時計傘靴鞄眼鏡鍵窓部屋階段港灯台汽笛湯塩砂糖油酒茶米麦肉大小高低長短早速新古暗強弱暑寒冷暖重軽深浅広狭近遠多少忙楽苦痛喜怒哀驚笑泣歌踊走歩泳飛跳投打勝負思知忘覚夢寝起坐立開閉入出発着帰来行止世界香線点丸角形様数式問題答理由原因結果関係意味感情愛恋達者物事方法力動静然当真仮昔彼誰何全別変化合離所呂庭玄廊天井壁床畳布団枕机椅箸皿碗鍋釜包丁勉試験宿授業先根葉枝幹実種芽茎蕾爪牙赤青白黒黄緑紫桃橙押引持取渡届探選決始終続集散増減残消燃温乾湿濡';
+  const HIRA='あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんぁぃぅぇぉゃゅょっがぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ';
+  const KATA='アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンァィゥェォャュョッガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポー';
+  const PART='はがのにをへともでやかしてたなもらりるれど';
+  const rows=[];
+  for(let r=0;r<32;r++){
+    let s='';
+    const gy=cy*32+r;
+    for(let q=0;q<32;q++){
+      const rng=gwRng(gwHashO(o,cx*32+q,gy));
+      const v=rng();
+      if(v<0.08) s+=PART.charAt(Math.floor(rng()*PART.length));
+      else if(v<0.23) s+=HIRA.charAt(Math.floor(rng()*HIRA.length));
+      else if(v<0.38) s+=KATA.charAt(Math.floor(rng()*KATA.length));
+      else s+=KANJI.charAt(Math.floor(rng()*KANJI.length));
+    }
+    rows.push(s);
   }
-  c={rows:rows, tone:tone, phrases:phrases};
+  c={rows:rows, phrases:[]};
   gwCellCache.set(key,c);
   if(gwCellCache.size>240) gwCellCache.delete(gwCellCache.keys().next().value);
   return c;
 }
+/* one glyph block of the surface: a giant kanji whose
+   shape is a COLOUR MASK over the grid (sampled here
+   into a 128x128 bitmap, one bit per grid step), the
+   colour world of its region (2x2 blocks share one),
+   and the grid points that fall inside the mask, each
+   carrying the grid's own character there — the grid
+   continues inside; only its colours flip. (The
+   palette table and the sampling are mirrored in
+   gwBlockGlyphO — keep the two in step.) */
 function gwBlockGlyph(bx,by){
-  const key=bx+','+by;
+  const key='b0:'+bx+','+by;
   let g=gwBlockCache.get(key);
   if(g) return g;
   const rng=gwRng(gwHash(bx*3+101,by*5+57));
   const ch=GW_KANJI[Math.floor(rng()*GW_KANJI.length)];
-  const tone=GW_TONES[Math.floor(rng()*GW_TONES.length)];
-  const pts=[];
+  const PALS=[
+    {bg:'#0a1226', fg:'#8fb4ec', gbg:'#9db9e8', gfg:'#0a1226'},
+    {bg:'#06231f', fg:'#7fd4c0', gbg:'#8fd8c6', gfg:'#06231f'},
+    {bg:'#1d0b26', fg:'#c99ae0', gbg:'#cf9fe6', gfg:'#1d0b26'},
+    {bg:'#26041a', fg:'#f0a6c8', gbg:'#f2a9cd', gfg:'#26041a'},
+    {bg:'#111111', fg:'#d9d9d9', gbg:'#dedede', gfg:'#111111'}
+  ];
+  const pal=PALS[gwHash(Math.floor(bx/2)*3+41, Math.floor(by/2)*5+17)%PALS.length];
+  let mask=null; const pts=[];
   if(typeof document!=='undefined' && document.createElement){
     try{
-      const S=1024, oc=document.createElement('canvas');
+      const S=512, oc=document.createElement('canvas');
       oc.width=S; oc.height=S;
       const octx=oc.getContext('2d');
       octx.fillStyle='#fff';
@@ -12563,37 +12644,46 @@ function gwBlockGlyph(bx,by){
       octx.textAlign='center'; octx.textBaseline='middle';
       octx.fillText(ch,S/2,S/2+S*0.03);
       const img=octx.getImageData(0,0,S,S).data;
-      const BS=GW_CELL*GW_BLOCK, step=16;
-      const stream=gwCellText(rng,2600);
-      let si=0;
-      for(let y=step/2;y<BS;y+=step){
-        for(let x=step/2;x<BS;x+=step){
-          const px=Math.floor(x/BS*S), py=Math.floor(y/BS*S);
-          if(img[(py*S+px)*4+3]>110) pts.push({x:x, y:y, c:stream[si++%stream.length]});
+      const N=128;
+      mask=new Uint8Array(N*N);
+      for(let ly=0;ly<N;ly++){
+        for(let lx=0;lx<N;lx++){
+          const px=Math.floor((lx+0.5)/N*S), py=Math.floor((ly+0.5)/N*S);
+          if(img[(py*S+px)*4+3]>110){
+            mask[ly*N+lx]=1;
+            pts.push({x:lx*16+8, y:ly*16+8, c:gwCell(bx*4+Math.floor(lx/32), by*4+Math.floor(ly/32)).rows[ly%32].charAt(lx%32)});
+          }
         }
       }
-    }catch(e){}
+    }catch(e){ mask=null; }
   }
-  g={ch:ch, tone:tone, pts:pts};
+  g={ch:ch, pal:pal, mask:mask, pts:pts};
   gwBlockCache.set(key,g);
-  if(gwBlockCache.size>30) gwBlockCache.delete(gwBlockCache.keys().next().value);
+  if(gwBlockCache.size>14) gwBlockCache.delete(gwBlockCache.keys().next().value);
   return g;
 }
 /* the same glyph block at another octave: its own
-   kanji, its own stream of characters to be drawn by.
-   Octave 0 IS gwBlockGlyph. */
+   kanji, its own mask, its own region colour. Octave 0
+   IS gwBlockGlyph. */
 function gwBlockGlyphO(o,bx,by){
   if(o===0) return gwBlockGlyph(bx,by);
-  const key='o'+o+':'+bx+','+by;
+  const key='b'+o+':'+bx+','+by;
   let g=gwBlockCache.get(key);
   if(g) return g;
   const rng=gwRng(gwHashO(o,bx*3+101,by*5+57));
   const ch=GW_KANJI[Math.floor(rng()*GW_KANJI.length)];
-  const tone=GW_TONES[Math.floor(rng()*GW_TONES.length)];
-  const pts=[];
+  const PALS=[
+    {bg:'#0a1226', fg:'#8fb4ec', gbg:'#9db9e8', gfg:'#0a1226'},
+    {bg:'#06231f', fg:'#7fd4c0', gbg:'#8fd8c6', gfg:'#06231f'},
+    {bg:'#1d0b26', fg:'#c99ae0', gbg:'#cf9fe6', gfg:'#1d0b26'},
+    {bg:'#26041a', fg:'#f0a6c8', gbg:'#f2a9cd', gfg:'#26041a'},
+    {bg:'#111111', fg:'#d9d9d9', gbg:'#dedede', gfg:'#111111'}
+  ];
+  const pal=PALS[gwHashO(o, Math.floor(bx/2)*3+41, Math.floor(by/2)*5+17)%PALS.length];
+  let mask=null; const pts=[];
   if(typeof document!=='undefined' && document.createElement){
     try{
-      const S=1024, oc=document.createElement('canvas');
+      const S=512, oc=document.createElement('canvas');
       oc.width=S; oc.height=S;
       const octx=oc.getContext('2d');
       octx.fillStyle='#fff';
@@ -12601,21 +12691,333 @@ function gwBlockGlyphO(o,bx,by){
       octx.textAlign='center'; octx.textBaseline='middle';
       octx.fillText(ch,S/2,S/2+S*0.03);
       const img=octx.getImageData(0,0,S,S).data;
-      const BS=GW_CELL*GW_BLOCK, step=16;
-      const stream=gwCellText(rng,2600);
-      let si=0;
-      for(let y=step/2;y<BS;y+=step){
-        for(let x=step/2;x<BS;x+=step){
-          const px=Math.floor(x/BS*S), py=Math.floor(y/BS*S);
-          if(img[(py*S+px)*4+3]>110) pts.push({x:x, y:y, c:stream[si++%stream.length]});
+      const N=128;
+      mask=new Uint8Array(N*N);
+      for(let ly=0;ly<N;ly++){
+        for(let lx=0;lx<N;lx++){
+          const px=Math.floor((lx+0.5)/N*S), py=Math.floor((ly+0.5)/N*S);
+          if(img[(py*S+px)*4+3]>110){
+            mask[ly*N+lx]=1;
+            pts.push({x:lx*16+8, y:ly*16+8, c:gwCellO(o, bx*4+Math.floor(lx/32), by*4+Math.floor(ly/32)).rows[ly%32].charAt(lx%32)});
+          }
         }
       }
-    }catch(e){}
+    }catch(e){ mask=null; }
   }
-  g={ch:ch, tone:tone, pts:pts};
+  g={ch:ch, pal:pal, mask:mask, pts:pts};
   gwBlockCache.set(key,g);
-  if(gwBlockCache.size>30) gwBlockCache.delete(gwBlockCache.keys().next().value);
+  if(gwBlockCache.size>14) gwBlockCache.delete(gwBlockCache.keys().next().value);
   return g;
+}
+/* ---------- v3.210: the sea's life, and the branches.
+   The sea is the cell grid above, read one character at
+   a time; the sway is presentation only — a breath of
+   drift and shimmer over an identity that stays a pure
+   function of (octave, x, y). The branches are the
+   world's sentences. Their state lives in one array and
+   every rule is a function of the branch and the clock,
+   so the whole lifecycle — growth, hubs, clearance,
+   closing, the return to the sea — can be exercised
+   without a canvas. -- */
+function gwSeaChar(o,gx,gy){ return gwGridChar(o,gx,gy); }
+/* a character of the sea, breathing: a sub-seat drift
+   (world units, never near a full pitch) and a shimmer
+   on its alpha, both pure functions of place and time. */
+function gwSeaSway(o,gx,gy,t){
+  const ph=(gwHashO(o, gx*13+7, gy*17+3)%6283)/1000;
+  const ph2=(gwHashO(o, gx*7+29, gy*5+11)%6283)/1000;
+  return {
+    dx: Math.sin(t*0.00042+ph)*1.1,
+    dy: Math.cos(t*0.00031+ph2)*0.9,
+    a: 0.82+0.18*Math.sin(t*0.0009+ph*2.7)
+  };
+}
+const GW_BRANCH_MAX=14;      /* living branches, all told */
+const GW_SEAT_MS=85;          /* one seat launches every… */
+const GW_FLY_MS=420;          /* …and lands this much later */
+const GW_RETURN_MS=55;        /* closing: one seat leaves every… */
+let gwBranches=[], gwBranchSeq=1, gwBranchHit=[];
+let gwPickBranch=null, gwNowMs=0, gwNextSpawn=0;
+let gwView={o:0, Wx:0, Wy:0, zr:1, w:0, h:0};
+function gwBranchMake(o,gx,gy,dir,text,hub,gen,now){
+  return { id:gwBranchSeq++, o:o, gx:gx, gy:gy, dir:dir,
+    text:text, chars:Array.from(text), hub:hub||null, gen:gen||0, born:now };
+}
+function gwBranchSeats(b){
+  const out=[];
+  for(let i=0;i<b.chars.length;i++){
+    out.push({ gx: b.dir===0? b.gx+i : b.gx, gy: b.dir===0? b.gy : b.gy+i, ch: b.chars[i], i:i });
+  }
+  return out;
+}
+/* the branch's clock: seats launch one by one and land
+   GW_FLY_MS after launching; the branch then holds; at
+   the end of the hold the seats leave again, last seat
+   first, and the branch is dead once the last one is
+   home in the sea. */
+function gwBranchTimes(b){
+  const n=b.chars.length;
+  const growEnd=b.born+(n-1)*GW_SEAT_MS+GW_FLY_MS;
+  const holdEnd=growEnd+16000+n*650;
+  const closeEnd=holdEnd+(n-1)*GW_RETURN_MS+GW_FLY_MS;
+  return {growEnd:growEnd, holdEnd:holdEnd, closeEnd:closeEnd};
+}
+function gwBranchState(b,now){
+  const t=gwBranchTimes(b);
+  if(now<t.growEnd) return 'growing';
+  if(now<t.holdEnd) return 'holding';
+  if(now<t.closeEnd) return 'closing';
+  return 'dead';
+}
+function gwBranchFilled(b,now){
+  let n=0;
+  for(let i=0;i<b.chars.length;i++){
+    if(now>=b.born+i*GW_SEAT_MS+GW_FLY_MS) n++;
+  }
+  return n;
+}
+function gwBranchAliveCount(branches,now){
+  let n=0;
+  for(const b of branches){ if(gwBranchState(b,now)!=='dead') n++; }
+  return n;
+}
+/* where a seat's character was conscripted from: a patch
+   of sea a few seats away, fixed for the branch's life. */
+function gwBranchOrigin(b,i){
+  const rng=gwRng(gwHashO(b.o, b.id*977+i*131+7, i*57+13));
+  let dx=Math.round((rng()*2-1)*5), dy=Math.round((rng()*2-1)*5);
+  if(dx===0 && dy===0) dx=3;
+  return [dx,dy];
+}
+/* one seat at one moment: how far its character has
+   flown (p), where it currently floats (seat offsets
+   ox/oy, in seats), and how present it is (a). Before
+   launch it is still the sea's; in flight it slides
+   from its patch of sea to its seat; closing reverses
+   the journey, last seat first. */
+function gwBranchSeatPose(b,i,now){
+  const t=gwBranchTimes(b), n=b.chars.length;
+  const launch=b.born+i*GW_SEAT_MS, land=launch+GW_FLY_MS;
+  const org=gwBranchOrigin(b,i);
+  if(now<launch) return {p:0, ox:org[0], oy:org[1], a:0};
+  if(now<land){
+    const q=(now-launch)/GW_FLY_MS, e=1-Math.pow(1-q,3);
+    return {p:q, ox:org[0]*(1-e), oy:org[1]*(1-e), a:0.25+0.75*e};
+  }
+  if(now<t.holdEnd) return {p:1, ox:0, oy:0, a:1};
+  const back=t.holdEnd+(n-1-i)*GW_RETURN_MS;
+  if(now<back) return {p:1, ox:0, oy:0, a:1};
+  const q=Math.min(1,(now-back)/GW_FLY_MS), e=q*q;
+  return {p:1-q, ox:org[0]*e, oy:org[1]*e, a:1-0.92*q};
+}
+/* the crossword rule, kept honest but simple: no seat of
+   a candidate may land ON another living branch's seat
+   — the one exception is the hub seat, which is the
+   parent's seat, shared — and no seat may crowd within
+   one seat (Chebyshev) of a branch it does not fork
+   from. Against its own parent, only overlap is barred:
+   a perpendicular fork is diagonally close to the
+   parent's neighbours by construction. */
+function gwBranchClear(b,branches,now){
+  const mine=gwBranchSeats(b);
+  for(const ob of branches){
+    if(ob.id===b.id || ob.o!==b.o) continue;
+    if(gwBranchState(ob,now)==='dead') continue;
+    const isParent=!!(b.hub && b.hub.parentId===ob.id);
+    const theirs=gwBranchSeats(ob);
+    for(const s of mine){
+      for(const t of theirs){
+        const d=Math.max(Math.abs(s.gx-t.gx), Math.abs(s.gy-t.gy));
+        if(d===0){
+          if(isParent && s.i===b.hub.seat && t.i===b.hub.parentSeat) continue;
+          return false;
+        }
+        if(d<=1 && !isParent) return false;
+      }
+    }
+  }
+  return true;
+}
+/* a sentence for a branch: short, from the chain engine.
+   When a character is demanded (a hub, or a tapped sea
+   character), the sentence must carry it — the search
+   prefers it seated away from the very ends. */
+function gwBranchText(rng,wantCh){
+  let fallback=null;
+  for(let k=0;k<70;k++){
+    let t=genChainLine(rng);
+    if(t.endsWith('。')) t=t.slice(0,-1);
+    const chars=Array.from(t), n=chars.length;
+    if(n<5 || n>26) continue;
+    if(!wantCh) return {text:t, at:-1};
+    const at=chars.indexOf(wantCh);
+    if(at<0) continue;
+    if(at>=1 && at<=n-2) return {text:t, at:at};
+    if(!fallback) fallback={text:t, at:at};
+  }
+  return fallback;
+}
+/* fork a child off a living branch: choose one of the
+   parent's landed seats whose character can hub (kana
+   hub most readily — the chain engine deals them
+   often), write a sentence that carries the same
+   character, and grow out at right angles from it, the
+   two sentences sharing that one seat. */
+function gwBranchSpawnChild(parent,branches,rng,now){
+  if(parent.gen>=6) return null;
+  const seats=gwBranchSeats(parent);
+  const filled=gwBranchFilled(parent,now);
+  const cands=[];
+  for(let i=0;i<filled;i++){ if(/^[ぁ-んァ-ヶー]$/.test(seats[i].ch)) cands.push(i); }
+  for(let i=0;i<filled;i++){ if(!/^[ぁ-んァ-ヶー]$/.test(seats[i].ch)) cands.push(i); }
+  if(!cands.length) return null;
+  const start=Math.floor(rng()*cands.length);
+  for(let k=0;k<cands.length;k++){
+    const pi=cands[(start+k)%cands.length];
+    const got=gwBranchText(rng, seats[pi].ch);
+    if(!got) continue;
+    const dir=1-parent.dir, H=seats[pi];
+    const cgx= dir===0? H.gx-got.at : H.gx;
+    const cgy= dir===0? H.gy : H.gy-got.at;
+    const child=gwBranchMake(parent.o, cgx, cgy, dir, got.text,
+      {parentId:parent.id, parentSeat:pi, seat:got.at}, parent.gen+1, now);
+    if(gwBranchClear(child, branches, now)) return child;
+  }
+  return null;
+}
+/* a fresh root: a sentence grown where there was only
+   sea, seat 0 at the given grid point. */
+function gwBranchSpawnRoot(o,gx,gy,branches,rng,now){
+  const got=gwBranchText(rng,null);
+  if(!got) return null;
+  const dir=rng()<0.5?0:1;
+  const b=gwBranchMake(o,gx,gy,dir,got.text,null,0,now);
+  return gwBranchClear(b,branches,now)? b : null;
+}
+/* a tap on the sea: the character under the finger is
+   conscripted — it becomes a seat of a new branch, and
+   the branch grows out of it on the spot. If no
+   generated sentence happens to carry that character
+   (the sea's pool is wider than the sentence bank), the
+   character is grafted into a sentence's middle: the
+   sea's own character, seated in the sentence — which
+   is the source engine's conscription, literally. */
+function gwBranchSpawnAt(o,gx,gy,branches,rng,now){
+  const ch=gwSeaChar(o,gx,gy);
+  let got=gwBranchText(rng,ch);
+  if(!got){
+    const plain=gwBranchText(rng,null);
+    if(!plain) return null;
+    const chars=Array.from(plain.text);
+    const at=Math.max(1, Math.min(chars.length-2, Math.floor(chars.length/2)));
+    chars[at]=ch;
+    got={text:chars.join(''), at:at};
+  }
+  const d0= rng()<0.5? 0 : 1;
+  for(let k=0;k<2;k++){
+    const dir= k===0? d0 : 1-d0;
+    const bx= dir===0? gx-got.at : gx;
+    const by= dir===0? gy : gy-got.at;
+    const b=gwBranchMake(o,bx,by,dir,got.text,{tap:true, seat:got.at},0,now);
+    if(gwBranchClear(b,branches,now)) return b;
+  }
+  return null;
+}
+/* the world's own gardening, run by the frame loop:
+   bury the dead (and any branch whose scale the camera
+   has dived two octaves past), and when there is room,
+   grow — a fork off a living branch of the current
+   scale if there is one, else a fresh root near where
+   the eye currently is. */
+function gwBranchesTick(now){
+  const ro=gwOctaveOf(gwNav.L);
+  gwBranches=gwBranches.filter(b=> gwBranchState(b,now)!=='dead' && Math.abs(b.o-ro)<=1);
+  if(gwPickBranch && gwBranches.indexOf(gwPickBranch)<0) gwPickBranch=null;
+  if(now<gwNextSpawn) return;
+  gwNextSpawn=now+2400+Math.random()*1800;
+  if(gwBranchAliveCount(gwBranches,now)>=GW_BRANCH_MAX) return;
+  const rng=gwRng(((now|0)^0x9e3779b9)>>>0);
+  let nb=null;
+  const here=gwBranches.filter(b=> b.o===ro && gwBranchState(b,now)==='holding');
+  if(here.length && rng()<0.75){
+    nb=gwBranchSpawnChild(here[Math.floor(rng()*here.length)], gwBranches, rng, now);
+  }
+  if(!nb && gwView.w>0){
+    const cols=Math.max(6, Math.floor(gwView.w/Math.max(GW_PITCH*gwView.zr,1))-30);
+    const rowsN=Math.max(4, Math.floor(gwView.h/Math.max(GW_PITCH*gwView.zr,1))-8);
+    const cx=Math.floor(gwView.Wx/GW_PITCH), cy=Math.floor(gwView.Wy/GW_PITCH);
+    for(let k=0;k<6 && !nb;k++){
+      const gx=cx+Math.round((rng()*2-1)*cols/2), gy=cy+Math.round((rng()*2-1)*rowsN/2);
+      nb=gwBranchSpawnRoot(ro, gx, gy, gwBranches, rng, now);
+    }
+  }
+  if(nb) gwBranches.push(nb);
+}
+/* branches, drawn in one octave's frame over its sea:
+   a thin stem through the seats, the characters in
+   flight and at rest, a small ring on the hub seat where
+   a fork joins. Finished branches record their hit box
+   for the tap layer. */
+function gwDrawBranches(ctx,o,Wx,Wy,zr,env,w,h,now){
+  const sp=GW_PITCH*zr;
+  if(sp<6 || sp>260) return;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.font=Math.max(1,Math.floor(sp*0.94))+'px "Hiragino Sans","Noto Sans JP",sans-serif';
+  const N=GW_GRID*GW_BLOCK;
+  for(const b of gwBranches){
+    if(b.o!==o) continue;
+    const st=gwBranchState(b,now);
+    if(st==='dead') continue;
+    const seats=gwBranchSeats(b);
+    const bx0=Math.floor(seats[0].gx/N), by0=Math.floor(seats[0].gy/N);
+    const blk=gwBlockGlyphO(o,bx0,by0);
+    const inside0= blk.mask? blk.mask[(seats[0].gy-by0*N)*N+(seats[0].gx-bx0*N)] : 0;
+    const col= inside0? blk.pal.gfg : blk.pal.fg;
+    const pts=[];
+    for(let i=0;i<seats.length;i++){
+      const pose=gwBranchSeatPose(b,i,now);
+      if(pose.a<=0.01){ pts.push(null); continue; }
+      const wx=(seats[i].gx+pose.ox)*GW_PITCH+GW_PITCH/2, wy=(seats[i].gy+pose.oy)*GW_PITCH+GW_PITCH/2;
+      const sx=(wx-Wx)*zr+w/2, sy=(wy-Wy)*zr+h/2;
+      if(sx<-sp*2 || sx>w+sp*2 || sy<-sp*2 || sy>h+sp*2){ pts.push(null); continue; }
+      pts.push({x:sx, y:sy, a:pose.a, i:i});
+    }
+    ctx.lineWidth=1;
+    ctx.strokeStyle=col;
+    let prev=null;
+    for(const p of pts){
+      if(!p){ prev=null; continue; }
+      if(prev){
+        ctx.globalAlpha=0.28*env*Math.min(prev.a,p.a);
+        ctx.beginPath(); ctx.moveTo(prev.x,prev.y); ctx.lineTo(p.x,p.y); ctx.stroke();
+      }
+      prev=p;
+    }
+    for(const p of pts){
+      if(!p) continue;
+      ctx.globalAlpha=Math.min(1,p.a*1.15)*env;
+      ctx.fillStyle=col;
+      ctx.fillText(seats[p.i].ch, p.x, p.y);
+    }
+    if(b.hub && typeof b.hub.seat==='number' && st!=='closing'){
+      const hp=pts[b.hub.seat];
+      if(hp){
+        ctx.globalAlpha=0.65*env;
+        ctx.strokeStyle=col; ctx.lineWidth=1;
+        ctx.beginPath(); ctx.arc(hp.x, hp.y, sp*0.52, 0, 6.284); ctx.stroke();
+      }
+    }
+    ctx.globalAlpha=1;
+    if(o===gwHitOctave && st==='holding'){
+      let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;
+      for(const s of seats){
+        const sx0=(s.gx*GW_PITCH-Wx)*zr+w/2, sy0=(s.gy*GW_PITCH-Wy)*zr+h/2;
+        if(sx0<x0) x0=sx0; if(sy0<y0) y0=sy0;
+        if(sx0+sp>x1) x1=sx0+sp; if(sy0+sp>y1) y1=sy0+sp;
+      }
+      gwBranchHit.push({x0:x0-2, y0:y0-2, x1:x1+2, y1:y1+2, text:b.text, branch:b, o:o});
+    }
+  }
 }
 /* ---------- places: how the camera survives endless
    zoom. A place is an anchor cell (integers) plus an
@@ -12695,124 +13097,138 @@ function gwRenderPlace(){
   return p;
 }
 let gwDrawBudget=0;
-/* one octave's field: its wall and its glyphs, drawn in
-   that octave's frame (centre W, zoom zr), weighted by
-   the crossfade envelope. The phrases are NOT here —
-   they belong to the current octave only, and ride on
-   gwCam in gwDrawPhrases. */
+/* one octave's SEA, drawn in that octave's frame
+   (centre W, zoom zr), weighted by the crossfade
+   envelope: each block region paints its colour world's
+   ground, its giant kanji goes over it as a solid
+   silhouette of flipped ground, and the sea of single
+   characters is laid over everything on the same pitch,
+   inside a mask and outside alike — only the
+   characters' colour flips at the boundary. The sea
+   drifts and shimmers a little as it is drawn (the sway
+   is presentational; the characters themselves are the
+   sea's eternal dealing). When the characters grow
+   large, neighbours are tied together with thin lines,
+   the way the coarse text in his screenshots hangs in a
+   loose net. The branches ride over this in
+   gwDrawBranches. */
 function gwDrawField(ctx,o,Wx,Wy,zr,env,w,h){
   const tlx=Wx-(w/2)/zr, tly=Wy-(h/2)/zr;
   const brx=Wx+(w/2)/zr, bry=Wy+(h/2)/zr;
-  const cx0=Math.floor(tlx/GW_CELL), cx1=Math.floor(brx/GW_CELL);
-  const cy0=Math.floor(tly/GW_CELL), cy1=Math.floor(bry/GW_CELL);
-  /* the wall: chained sentences laid dense */
-  const fs=11*zr, lh=17*zr;
-  ctx.textAlign='left'; ctx.textBaseline='alphabetic';
-  if(fs>=3.2){
-    ctx.font=fs+'px "Hiragino Sans","Noto Sans JP",sans-serif';
-    const step= fs<6? 2 : 1;
-    for(let cy=cy0; cy<=cy1; cy++){
-      for(let cx=cx0; cx<=cx1; cx++){
-        const cell=gwCellO(o,cx,cy);
-        const ox=(cx*GW_CELL-Wx)*zr+w/2, oy=(cy*GW_CELL-Wy)*zr+h/2;
-        ctx.save();
-        ctx.beginPath(); ctx.rect(ox, oy, GW_CELL*zr, GW_CELL*zr); ctx.clip();
-        ctx.fillStyle=cell.tone;
-        for(let i=0;i<cell.rows.length;i+=step){
-          if(gwDrawBudget--<=0){ ctx.restore(); ctx.globalAlpha=1; return; }
-          const fr=((gwHash(cx*7+i, cy*13+i)%100)/100);
-          ctx.globalAlpha=(0.26+0.38*fr)*env;
-          ctx.fillText(cell.rows[i], ox+2, oy+(i+0.85)*lh, GW_CELL*zr);
-        }
-        ctx.restore();
-      }
-    }
-  }else{
-    for(let cy=cy0; cy<=cy1; cy++){
-      for(let cx=cx0; cx<=cx1; cx++){
-        const cell=gwCellO(o,cx,cy);
-        const ox=(cx*GW_CELL-Wx)*zr+w/2, oy=(cy*GW_CELL-Wy)*zr+h/2;
-        ctx.globalAlpha=0.05*env;
-        ctx.fillStyle=cell.tone;
-        ctx.fillRect(ox, oy, GW_CELL*zr, GW_CELL*zr);
+  const la=gwLayerAlphas(zr);
+  const bx0=Math.floor(tlx/GW_BS), bx1=Math.floor(brx/GW_BS);
+  const by0=Math.floor(tly/GW_BS), by1=Math.floor(bry/GW_BS);
+  /* the colour worlds: grounds and glyph silhouettes */
+  for(let by=by0; by<=by1; by++){
+    for(let bx=bx0; bx<=bx1; bx++){
+      const g=gwBlockGlyphO(o,bx,by);
+      const ox=(bx*GW_BS-Wx)*zr+w/2, oy=(by*GW_BS-Wy)*zr+h/2;
+      ctx.globalAlpha=env;
+      ctx.fillStyle=g.pal.bg;
+      ctx.fillRect(ox, oy, GW_BS*zr, GW_BS*zr);
+      const ga=la.kanji*env;
+      if(g.mask && ga>0.01 && GW_BS*zr>48){
+        ctx.globalAlpha=ga;
+        ctx.fillStyle=g.pal.gbg;
+        ctx.font='700 '+Math.floor(GW_BS*0.82*zr)+'px "Hiragino Mincho ProN","Yu Mincho",serif';
+        ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText(g.ch, ox+GW_BS*zr/2, oy+GW_BS*zr/2+GW_BS*0.03*zr);
       }
     }
   }
   ctx.globalAlpha=1;
-  /* the glyphs: one huge kanji per block, drawn BY the
-     chained text — a mask sampled into single characters */
-  const ga=gwLayerAlphas(zr).kanji*env;
-  if(ga>0.01){
-    const BS=GW_CELL*GW_BLOCK;
-    const bx0=Math.floor(tlx/BS), bx1=Math.floor(brx/BS);
-    const by0=Math.floor(tly/BS), by1=Math.floor(bry/BS);
-    const pfs=12*zr;
-    if(pfs>=2){
-      ctx.font=pfs+'px "Hiragino Sans","Noto Sans JP",sans-serif';
-      for(let by=by0; by<=by1; by++){
-        for(let bx=bx0; bx<=bx1; bx++){
-          const g=gwBlockGlyphO(o,bx,by);
-          const ox=(bx*BS-Wx)*zr+w/2, oy=(by*BS-Wy)*zr+h/2;
-          ctx.fillStyle=g.tone;
-          ctx.globalAlpha=ga*0.9;
-          for(let i=0;i<g.pts.length;i++){
-            const p=g.pts[i];
-            const sx=ox+p.x*zr, sy=oy+p.y*zr;
-            if(sx<-pfs || sy<-pfs || sx>w+pfs || sy>h+pfs) continue;
-            if(gwDrawBudget--<=0){ ctx.globalAlpha=1; return; }
-            ctx.fillText(p.c, sx, sy);
-          }
-        }
-      }
-      ctx.globalAlpha=1;
-    }
-  }
-}
-/* the current octave's phrases, loosely linked — the
-   tappable layer. Rides on gwCam, which gwDraw has just
-   set to the current octave's render transform. */
-function gwDrawPhrases(ctx,o,w,h,env){
-  const z=gwCam.z, midA=gwLayerAlphas(z).mid*env;
-  if(midA<=0.01) return;
-  const tl=gwScreenToWorld(0,0,w,h), br=gwScreenToWorld(w,h,w,h);
-  const cx0=Math.floor(tl[0]/GW_CELL), cx1=Math.floor(br[0]/GW_CELL);
-  const cy0=Math.floor(tl[1]/GW_CELL), cy1=Math.floor(br[1]/GW_CELL);
-  const anchors=[];
-  for(let cy=cy0; cy<=cy1; cy++){
-    for(let cx=cx0; cx<=cx1; cx++){
-      const cell=gwCellO(o,cx,cy);
-      for(let i=0;i<cell.phrases.length;i++){
-        const p=cell.phrases[i];
-        const s=gwWorldToScreen(cx*GW_CELL+p.dx, cy*GW_CELL+p.dy, w, h);
-        anchors.push({sx:s[0], sy:s[1], text:p.text});
+  /* the grid itself: one character per pitch */
+  const sp=GW_PITCH*zr;
+  const gx0=Math.floor(tlx/GW_PITCH), gx1=Math.floor(brx/GW_PITCH);
+  const gy0=Math.floor(tly/GW_PITCH), gy1=Math.floor(bry/GW_PITCH);
+  if(sp<2.2){
+    /* too fine to read: a breath of the field's colour */
+    const cx0=Math.floor(tlx/GW_CELL), cx1=Math.floor(brx/GW_CELL);
+    const cy0=Math.floor(tly/GW_CELL), cy1=Math.floor(bry/GW_CELL);
+    for(let cy=cy0; cy<=cy1; cy++){
+      for(let cx=cx0; cx<=cx1; cx++){
+        const pal=gwBlockGlyphO(o, Math.floor(cx/GW_BLOCK), Math.floor(cy/GW_BLOCK)).pal;
+        const ox=(cx*GW_CELL-Wx)*zr+w/2, oy=(cy*GW_CELL-Wy)*zr+h/2;
+        ctx.globalAlpha=0.05*env;
+        ctx.fillStyle=pal.fg;
+        ctx.fillRect(ox, oy, GW_CELL*zr, GW_CELL*zr);
       }
     }
+    ctx.globalAlpha=1;
+    return;
   }
-  const pfs2=23*z;
-  ctx.strokeStyle='#d8a24a';
-  ctx.lineWidth=1;
-  for(let i=1;i<anchors.length;i++){
-    const a=anchors[i-1], b=anchors[i];
-    const dx=b.sx-a.sx, dy=b.sy-a.sy;
-    if(dx*dx+dy*dy>720*720) continue;
-    ctx.globalAlpha=0.20*midA;
-    ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.font=Math.max(1,Math.floor(sp*0.94))+'px "Hiragino Sans","Noto Sans JP",sans-serif';
+  const N=GW_GRID*GW_BLOCK;
+  let cell=null, cellCx=0, cellCy=0, blk=null, blkBx=0, blkBy=0;
+  for(let gy=gy0; gy<=gy1; gy++){
+    const cy=Math.floor(gy/GW_GRID), rowIn=gy-cy*GW_GRID;
+    const sy=(gy*GW_PITCH+GW_PITCH/2-Wy)*zr+h/2;
+    if(sy<-sp || sy>h+sp) continue;
+    for(let gx=gx0; gx<=gx1; gx++){
+      const sx=(gx*GW_PITCH+GW_PITCH/2-Wx)*zr+w/2;
+      if(sx<-sp || sx>w+sp) continue;
+      const cx=Math.floor(gx/GW_GRID);
+      if(!cell || cx!==cellCx || cy!==cellCy){ cell=gwCellO(o,cx,cy); cellCx=cx; cellCy=cy; }
+      const bx=Math.floor(gx/N), by=Math.floor(gy/N);
+      if(!blk || bx!==blkBx || by!==blkBy){ blk=gwBlockGlyphO(o,bx,by); blkBx=bx; blkBy=by; }
+      const inside= blk.mask? blk.mask[(gy-by*N)*N+(gx-bx*N)] : 0;
+      if(gwDrawBudget--<=0){ ctx.globalAlpha=1; return; }
+      const fr=(gwHashO(o, gx*3+11, gy*7+5)%100)/100;
+      const sw=gwSeaSway(o, gx, gy, gwNowMs);
+      ctx.globalAlpha=(0.45+0.55*fr)*sw.a*env;
+      ctx.fillStyle= inside? blk.pal.gfg : blk.pal.fg;
+      ctx.fillText(cell.rows[rowIn].charAt(gx-cx*GW_GRID), sx+sw.dx*zr, sy+sw.dy*zr);
+    }
   }
-  if(pfs2>=9){
-    ctx.font='600 '+pfs2+'px "Hiragino Sans","Noto Sans JP",sans-serif';
-    ctx.fillStyle='#f4ecd9';
-    for(let i=0;i<anchors.length;i++){
-      const a=anchors[i];
-      if(a.sx<-260 || a.sy<-40 || a.sx>w+40 || a.sy>h+40) continue;
-      ctx.globalAlpha=midA;
-      ctx.fillText(a.text, a.sx, a.sy);
-      if(midA>0.45 && pfs2>=13){
-        const tw=ctx.measureText(a.text).width;
-        gwHit.push({x0:a.sx, y0:a.sy-pfs2, x1:a.sx+tw, y1:a.sy+pfs2*0.4, text:a.text});
+  ctx.globalAlpha=1;
+  /* large characters hang in a loose net of thin lines */
+  const linkA=la.mid*env;
+  if(sp>=54 && linkA>0.01){
+    ctx.lineWidth=1;
+    for(let gy=gy0; gy<=gy1; gy++){
+      const sy=(gy*GW_PITCH+GW_PITCH/2-Wy)*zr+h/2;
+      if(sy<-sp || sy>h+sp) continue;
+      for(let gx=gx0; gx<=gx1; gx++){
+        const sx=(gx*GW_PITCH+GW_PITCH/2-Wx)*zr+w/2;
+        if(sx<-sp || sx>w+sp) continue;
+        const pal=gwBlockGlyphO(o, Math.floor(gx/N), Math.floor(gy/N)).pal;
+        ctx.strokeStyle=pal.fg;
+        ctx.globalAlpha=0.10*linkA;
+        ctx.beginPath();
+        if(gx<gx1){ ctx.moveTo(sx, sy); ctx.lineTo(sx+sp, sy); }
+        if(gy<gy1){ ctx.moveTo(sx, sy); ctx.lineTo(sx, sy+sp); }
+        ctx.stroke();
       }
     }
     ctx.globalAlpha=1;
   }
+}
+/* the reading layer — what rides on top of the current
+   octave: the picked branch's seats, lit seat by seat
+   (and, kept from the row-reading days, a picked row's
+   highlight). Rides on gwCam, which gwDraw has just set
+   to the current octave's render transform. */
+function gwDrawPhrases(ctx,o,w,h,env){
+  if(gwPickBranch && gwPickBranch.o===o && gwBranches.indexOf(gwPickBranch)>=0){
+    const z=gwCam.z;
+    ctx.globalAlpha=0.13*env;
+    ctx.fillStyle='#ffffff';
+    for(const s of gwBranchSeats(gwPickBranch)){
+      const sx=(s.gx*GW_PITCH-gwCam.x)*z+w/2, sy=(s.gy*GW_PITCH-gwCam.y)*z+h/2;
+      if(sx+GW_PITCH*z<0 || sx>w || sy+GW_PITCH*z<0 || sy>h) continue;
+      ctx.fillRect(sx, sy, GW_PITCH*z, GW_PITCH*z);
+    }
+    ctx.globalAlpha=1;
+  }
+  if(!gwPickRow || gwPickRow.o!==o) return;
+  const z=gwCam.z;
+  const sy=(gwPickRow.gy*GW_PITCH-gwCam.y)*z+h/2;
+  if(sy+GW_PITCH*z<0 || sy>h) return;
+  ctx.globalAlpha=0.13*env;
+  ctx.fillStyle='#ffffff';
+  ctx.fillRect(0, sy, w, GW_PITCH*z);
+  ctx.globalAlpha=1;
 }
 function gwDraw(){
   const cv=gwCv; if(!cv) return;
@@ -12823,22 +13239,27 @@ function gwDraw(){
   const pw=Math.round(w*dpr), ph=Math.round(h*dpr);
   if(cv.width!==pw || cv.height!==ph){ cv.width=pw; cv.height=ph; }
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.fillStyle='#171310';
+  ctx.fillStyle='#0a0f1c';
   ctx.fillRect(0,0,w,h);
   const L=gwNav.L, ro=gwOctaveOf(L), f=L-4*ro, zr=Math.pow(2,f);
   const Wr=gwPlaceW(gwRenderPlace());
   gwCam.x=Wr[0]; gwCam.y=Wr[1]; gwCam.z=zr;
   gwHit=[];
+  gwBranchHit=[];
+  gwHitOctave=ro;
+  gwView={o:ro, Wx:Wr[0], Wy:Wr[1], zr:zr, w:w, h:h};
   gwDrawBudget=9000;
   /* the stack, far to near: the parent octave's ghost
      (the text you just dived through, now giant), the
-     current field, the child field resolving inside it,
-     and the current phrases on top. */
+     current sea, the child sea resolving inside it —
+     each with its branches riding over it — and the
+     reading layer on top. */
   const envP=gwOctEnv(f+4);
-  if(envP>0.01) gwDrawField(ctx, ro-1, Wr[0]/16, Wr[1]/16, zr*16, envP, w, h);
+  if(envP>0.01){ gwDrawField(ctx, ro-1, Wr[0]/16, Wr[1]/16, zr*16, envP, w, h); gwDrawBranches(ctx, ro-1, Wr[0]/16, Wr[1]/16, zr*16, envP, w, h, gwNowMs); }
   gwDrawField(ctx, ro, Wr[0], Wr[1], zr, gwOctEnv(f), w, h);
+  gwDrawBranches(ctx, ro, Wr[0], Wr[1], zr, gwOctEnv(f), w, h, gwNowMs);
   const envN=gwOctEnv(f-4);
-  if(envN>0.01) gwDrawField(ctx, ro+1, Wr[0]*16, Wr[1]*16, zr/16, envN, w, h);
+  if(envN>0.01){ gwDrawField(ctx, ro+1, Wr[0]*16, Wr[1]*16, zr/16, envN, w, h); gwDrawBranches(ctx, ro+1, Wr[0]*16, Wr[1]*16, zr/16, envN, w, h, gwNowMs); }
   gwDrawPhrases(ctx, ro, w, h, gwOctEnv(f));
   ctx.globalAlpha=1;
 }
@@ -12848,6 +13269,8 @@ function gwLoop(ts){
   if(!gwShouldRun(alive, (typeof playTab!=='undefined'? playTab : ''), genTabMode, (typeof document!=='undefined' && !!document.hidden))) return;
   const dt=gwLastTs? Math.min(64, ts-gwLastTs) : 16;
   gwLastTs=ts;
+  gwNowMs=ts;
+  gwBranchesTick(ts);
   const k=1-Math.exp(-dt*0.011);
   /* the current place is rewritten into the target's
      frame first (exact shifts), so the chase below is a
@@ -12866,11 +13289,16 @@ function gwLoop(ts){
   gwDraw();
   gwRaf=requestAnimationFrame(gwLoop);
 }
-/* the picked phrase — a small card at the canvas's bottom
-   edge, offering the list toy's own two ways out of a line:
-   hear it, or file it as a draft. */
-function gwShowPick(text){
+/* the picked sentence — a small card at the canvas's
+   bottom edge, offering the list toy's own two ways out
+   of a line: hear it, or file it as a draft. The text is
+   the finished branch the tap landed on; the hit also
+   names the branch, whose seats the reading layer
+   highlights. (A bare row hit still works the old way.) */
+function gwShowPick(text, hit){
   gwPickText=text;
+  if(hit && hit.branch){ gwPickBranch=hit.branch; gwPickRow=null; }
+  else if(hit && typeof hit.gy==='number'){ gwPickRow={o:hit.o, gy:hit.gy}; gwPickBranch=null; }
   const wrap=document.getElementById('gwWorld');
   if(!wrap) return;
   const old=wrap.querySelector('.gwpick');
@@ -12910,6 +13338,8 @@ function genWorldSend(){
 }
 function genWorldPickClose(){
   gwPickText=null;
+  gwPickRow=null;
+  gwPickBranch=null;
   const wrap=document.getElementById('gwWorld');
   if(wrap){ const d=wrap.querySelector('.gwpick'); if(d) d.remove(); }
 }
@@ -12918,6 +13348,7 @@ function genSetTabMode(m){
   if(genTabMode===m) return;
   genTabMode=m;
   gwPickText=null;
+  gwPickBranch=null;
   renderPlay();
 }
 function genWorldHtml(){
@@ -12983,13 +13414,24 @@ function genWorldMount(){
       if(ptrs.size<2) pinch=null;
       if(ptrs.size===0) downInfo=null;
       if(wasTap && p){
-        let hit=null;
-        for(let i=gwHit.length-1;i>=0;i--){
-          const r=gwHit[i];
-          if(p[0]>=r.x0 && p[0]<=r.x1 && p[1]>=r.y0 && p[1]<=r.y1){ hit=r; break; }
+        /* a finished branch first: its sentence is picked */
+        let bhit=null;
+        for(let i=gwBranchHit.length-1;i>=0;i--){
+          const r=gwBranchHit[i];
+          if(p[0]>=r.x0 && p[0]<=r.x1 && p[1]>=r.y0 && p[1]<=r.y1){ bhit=r; break; }
         }
-        if(hit) gwShowPick(hit.text);
-        else if(gwPickText) genWorldPickClose();
+        if(bhit){ gwShowPick(bhit.text, bhit); return; }
+        /* a tap on the sea itself: the character under
+           the finger is conscripted — a branch forks out
+           of it on the spot, the source engine's click. */
+        if(GW_PITCH*gwCam.z>=8 && gwBranchAliveCount(gwBranches, gwNowMs)<GW_BRANCH_MAX){
+          const wp=gwScreenToWorld(p[0], p[1], cv.clientWidth, cv.clientHeight);
+          const gx=Math.floor(wp[0]/GW_PITCH), gy=Math.floor(wp[1]/GW_PITCH);
+          const rng=gwRng(gwHashO(gwHitOctave, gx, gy)^((gwBranches.length+1)*7919));
+          const nb=gwBranchSpawnAt(gwHitOctave, gx, gy, gwBranches, rng, gwNowMs);
+          if(nb){ gwBranches.push(nb); return; }
+        }
+        if(gwPickText) genWorldPickClose();
       }
     };
     cv.addEventListener('pointerup', up);
