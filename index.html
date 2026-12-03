@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.197">
+<meta name="app-version" content="3.198">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2331,7 +2331,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.197';
+const APP_VERSION='3.198';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5765,6 +5765,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.198','2026-12-03','設定とボタンの重複を消した：同じ操作が何か所にも出ていたのを一か所にそろえ、効かない操作と説明文も削除'],
  ['3.197','2026-12-03','横画面のタブ譜で、動画の左半分が黒くなる問題を直した：動画の大きさの決め方をコード譜と同じやり方にそろえ、画面を回したときも動画を作り直して正しく映るようにした。下のタブバーが一部の画面で大きく崩れる問題を直した。コード譜の同期が少し遅れて見えるのを直した'],
  ['3.196','2026-12-03','横画面のタブ譜では、左のタブバーを縦一列にして、譜面の幅を広げた：タブバーは細くして高さいっぱいに使い、空いた幅は譜面に回した'],
  ['3.195','2026-12-03','横画面のタブ譜で、タブバーが譜面に被らないようにした：左にタブバー専用の場所を作り、譜面は残りの右側だけに置いた\n横画面のタブ譜で、動画を大きくした：小さいと映像が正しく映らなかった\n横画面のタブ譜で、全体図が欠けないようにした：下の全体図は横に流れる形にして、譜面が途中で切れないようにした'],
@@ -13512,17 +13513,18 @@ function renderSong(){
   /* v3.174: the sync player's standalone door — a tabSong
      song gets a wide button under the head, above the
      sheet, findable without opening the control band or
-     the settings popup (the v3.173 doors in those two
-     places stay). */
+     the settings popup. v3.198: it is the ONLY door now —
+     the v3.173 copies in the band and the popup are gone. */
   if(doorKind) h+='<div class="tabsync-door"><button class="tabsync-btn" onclick="'+(doorKind==='chord'? 'openChordSync()' : 'openTabSync()')+'">▶ 動画と同期</button></div>';
   h+='<div class="sheetwrap'+(playState.chordEdit?' editing':'')+'" id="sheetWrap" onclick="sheetTap(event)" onscroll="onSheetScroll()"><div class="sheet'+(noDiag?' nodg':'')+'" id="playSheet" style="font-size:'+(playState.font*16)+'px">';
   h+='<div class="prow sheetctl" id="sheetCtl">'
     +'<div class="pstep"><span>カポ</span><button onclick="playAdjCapo(-1)">−</button><span class="pv"><b>'+playState.capo+'</b></span><button onclick="playAdjCapo(1)">＋</button></div>'
     +'<button class="ppill'+(playState.easy?' on':'')+'" onclick="playToggleEasy()">かんたん</button>'
     +'<a class="ppill ambtn" href="'+esc(playAmUrl(song))+'" aria-label="Apple Musicで開く">♫</a>'
-    /* v3.173: a song carrying a tabSong stream gets the
-       sync player's door in the same band. */
-    +(doorKind? '<button class="ppill" onclick="'+(doorKind==='chord'? 'openChordSync()' : 'openTabSync()')+'">▶ 動画と同期</button>' : '')
+    /* v3.198: no sync door in this band — the door is the
+       big button under the head alone (the v3.173 pill here
+       and the settings popup's row were the same door two
+       more times). */
     +'</div>';
   if(secs.some(s=>s.name)){
     h+='<div class="secchips">'+secs.map((sec,i)=> sec.name? '<button class="secchip" onclick="playScrollToSec('+i+')">'+esc(sec.name)+'</button>':'').join('')+'</div>';
@@ -13654,37 +13656,36 @@ function renderSong(){
      only once #sheetCtl has scrolled out of view. */
   h+='<button class="ctlfloat off" id="ctlFloat" onclick="playShowSettings()">設定</button>';
   h+='<div class="ctlpop'+(ctlPopOpen?'':' off')+'" id="ctlPop">'
-    /* v3.155: the popup opens with what playing touches —
-       the scroll mode and its speed — and every row reads
-       and writes the same playState the sheet's top band
-       (#sheetCtl) renders from, so this floating popup is
-       that band's remote: a change on either side re-renders
-       both from the one state, never a second copy. */
+    /* v3.198: the popup keeps only what the page itself does
+       not already carry. カポ / かんたん / Apple Music live
+       in the sheet's top band (#sheetCtl) alone, the sync
+       door is the big button under the head alone, and the
+       原曲キー readout only repeated the head's meta — those
+       rows are gone from here. What stays: the scroll rows
+       below (untimed songs only), the font size, and an own
+       song's 編集 / 削除. */
     /* the mode switch (v3.129, see playSetScrollMode).
        デフォルト = the original uniform scroll with the
        5-step bar; BPM = the per-line plan. */
     /* v3.174: the two mode pills ride in a nowrap inline-flex
        (.ctlpop-pills) — as a plain inline span they wrapped
        onto two staggered lines inside the narrow popup. */
-    +'<div class="ctlpop-row"><span class="ctlpop-lbl">スクロール</span><span class="ctlpop-pills"><button class="ppill'+(scrollMode==='default'?' on':'')+'" onclick="playSetScrollMode(\'default\')">デフォルト</button><button class="ppill'+(scrollMode==='bpm'?' on':'')+'" onclick="playSetScrollMode(\'bpm\')">BPM</button></span></div>'
-    /* the speed row never disappears (v3.155): the 5-step
-       bar in default mode (v3.131); in bpm mode the pace is
-       derived from the song, and the row says so instead of
-       going missing and reading as "no speed setting". */
-    +(scrollMode==='default'? '<div class="ctlpop-row"><span class="ctlpop-lbl">速度</span><input type="range" min="0" max="4" step="1" value="'+scrollSpdStepIdx(playState.scrollSpeed)+'" oninput="playSetScrollSpeedStep(this.value)" aria-label="スクロール速度"></div>' : '<div class="ctlpop-row"><span class="ctlpop-lbl">速度</span><span class="ctlpop-note">曲のBPMから自動</span></div>')
-    /* v3.155: a song with line times scrolls on those times
-       whatever the mode pills say (v3.152) — the popup says
-       so, instead of leaving the pills looking in charge. */
-    +(ltHas? '<div class="ctlpop-note">この曲は歌詞の時刻（秒数）に合わせて流れます。方式より秒数が優先されます。</div>' : '')
-    +'<div class="ctlpop-row"><span class="ctlpop-lbl">カポ</span><span class="pstep"><button onclick="playAdjCapo(-1)">−</button><span class="pv"><b>'+playState.capo+'</b></span><button onclick="playAdjCapo(1)">＋</button></span></div>'
-    +'<div class="ctlpop-row"><span class="ctlpop-lbl">かんたん</span><button class="ppill'+(playState.easy?' on':'')+'" onclick="playToggleEasy()">かんたん</button></div>'
+    /* v3.198: on a song with line times the seconds rule the
+       scroll whatever these controls say (v3.152), so the
+       mode pills and the speed row are not shown at all —
+       dead controls are worse than missing ones, and the
+       note that used to explain them is gone with them. */
+    +(!ltHas? '<div class="ctlpop-row"><span class="ctlpop-lbl">スクロール</span><span class="ctlpop-pills"><button class="ppill'+(scrollMode==='default'?' on':'')+'" onclick="playSetScrollMode(\'default\')">デフォルト</button><button class="ppill'+(scrollMode==='bpm'?' on':'')+'" onclick="playSetScrollMode(\'bpm\')">BPM</button></span></div>' : '')
+    /* the speed row: the 5-step bar in default mode (v3.131);
+       in bpm mode the pace is derived from the song, and the
+       row says so instead of going missing and reading as
+       "no speed setting" (v3.155). Untimed songs only, like
+       the mode row above (v3.198). */
+    +(!ltHas? (scrollMode==='default'? '<div class="ctlpop-row"><span class="ctlpop-lbl">速度</span><input type="range" min="0" max="4" step="1" value="'+scrollSpdStepIdx(playState.scrollSpeed)+'" oninput="playSetScrollSpeedStep(this.value)" aria-label="スクロール速度"></div>' : '<div class="ctlpop-row"><span class="ctlpop-lbl">速度</span><span class="ctlpop-note">曲のBPMから自動</span></div>') : '')
     /* v3.155: the sheet's font size joins the popup —
        playSetFont existed but no control anywhere called
        it, so the size could never actually be changed. */
     +'<div class="ctlpop-row"><span class="ctlpop-lbl">文字サイズ</span><span class="pstep"><button onclick="playStepFont(-1)" aria-label="文字を小さく">−</button><span class="pv" id="fontLbl">'+Math.round(playState.font*100)+'%</span><button onclick="playStepFont(1)" aria-label="文字を大きく">＋</button></span></div>'
-    +'<div class="ctlpop-row"><span class="ctlpop-lbl">原曲キー</span><button class="ppill" onclick="playOpenKeyPicker()">'+esc(song.key||'-')+'</button></div>'
-    +'<div class="ctlpop-row"><span class="ctlpop-lbl">Apple Music</span><a class="ppill ambtn" href="'+esc(playAmUrl(song))+'" aria-label="Apple Musicで開く">♫</a></div>'
-    +(doorKind? '<div class="ctlpop-row"><span class="ctlpop-lbl">動画と同期</span><button class="ppill" onclick="'+(doorKind==='chord'? 'openChordSync()' : 'openTabSync()')+'">開く</button></div>' : '')
     /* v3.111: an own song's 編集 / 削除 live here now — they
        left the list cards (see renderPlay), and the song page
        is where they belong. */
