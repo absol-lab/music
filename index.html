@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.200">
+<meta name="app-version" content="3.201">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2331,7 +2331,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.200';
+const APP_VERSION='3.201';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5868,6 +5868,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.201','2026-12-03','世界は広いよの同期が開くようにした：同じ曲が二重に登録されていて、同期の無い方を開いていたのを直した'],
  ['3.200','2026-12-03','ジャンルや年代の絞り込みが、パネルを閉じても残るようにした：選んだ絞り込みは「すべて」を押すまで効き続け、ジャンルと年代の両方を選べば両方で絞る'],
  ['3.200','2026-12-03','アルバムの収録曲の♫も、その曲に飛ぶようにした：曲で無理なときはそのアルバムに飛ぶ'],
  ['3.200','2026-12-03','下のタブバーが変な位置に出ることがあるのを直した：位置が崩れていたら、自分で座り直すようにした'],
@@ -6587,17 +6588,15 @@ function importData(inp){
   f.text().then(tx=>{ try{ data=normalizeData(JSON.parse(tx)); saveLocal(); renderRec(); alert('取り込みました'); }catch(e){ alert('読み込めませんでした：'+e.message); } });
 }
 /* ================= play: chord scores (U-FRET superior) ================= */
-const BUILTIN_SONGS=[{id:'sekai-wa-hiroiyo', title:'世界は広いよ', artist:'betcover!!', bpm:136, key:'B', capo:0, amlink:'https://music.apple.com/jp/album/1469032628?i=1469032634', strum:'8ビートで前のめりに刻む。サビは開いて強く、Aメロはミュート気味に。B→Bmの切り替わりが一番効く所。', sections:[
- {name:'Aメロ', bars:['Bm | B | D#m | C#m','B | E | B | D#m','C#m | B | E | G#m','F# | B']},
- {name:'プレコーラス', bars:['C#m | D#m | G#m | F#','C#m | B | D#m | E','F#']},
- {name:'サビ（基本形）', bars:['E | F# | B | B','E | F# | B | B']},
- {name:'サビ（変形）', bars:['E | F# | E | F#','B | B | Bm | Bm']},
- {name:'Aメロ2', bars:['Bm | B | D#m | C#m7','C#m | B | E | B','D#m | C#m7 | B | E']},
- {name:'ブリッジ', bars:['B | D#m | C#m | F#','D# | G#m | F# | C#m','D#m | E | F#']},
- {name:'間奏', bars:['E | B | D#m | C#m','F# | B | D#m | Bm','B | C#m | F#']},
- {name:'ラスト', bars:['D#m | G#m | D#m | C#m','B | E']},
- {name:'アウトロ', bars:['B | E | B | E']}
-]}];
+/* v3.201: no built-in songs remain. 『世界は広いよ』 — the last
+   one — lives on as an ordinary data record (s1796207299777),
+   which is where its sync streams (syncVideo / lineTimes /
+   tabSong) always lived; the shipped copy carried none of
+   them, so opening the song landed on this unsynced built-in
+   instead. The constant stays, empty: the readers iterate it,
+   and every built-in-only path keys off song.builtin, which
+   no song carries any more. */
+const BUILTIN_SONGS=[];
 const NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const FLATMAP={Db:'C#',Eb:'D#',Gb:'F#',Ab:'G#',Bb:'A#',Cb:'B',Fb:'E'};
 function parseChord(name){
