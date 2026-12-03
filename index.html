@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.203">
+<meta name="app-version" content="3.204">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2332,7 +2332,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.203';
+const APP_VERSION='3.204';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5869,6 +5869,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.204','2026-12-03','コードの表記をキーの調号に合わせた：♭のキーでは Eb・Ab・Bb のように表示する'],
  ['3.203','2026-12-03','遊びタブを追加：弾くの中に遊びのタブを作って、山手線の発車メロディのタブ譜を入れた'],
  ['3.202','2026-12-03','コード譜の同期が止まってしまうことがあるのを直した：動画は進んでいるのに譜面が追いつかなくなったら、自分で立て直すようにした'],
  ['3.202','2026-12-03','YouTubeへのサインインを、アプリの中で完結する形に変えた：画面ごと移動して戻れなくなる形をやめ、図鑑アプリと同じ入り方にした'],
@@ -6625,6 +6626,85 @@ const SUFFIX_ALIASES={'M7':'maj7','Maj7':'maj7','mmaj7':'mMaj7','mM7':'mMaj7'};
 function normalizeChordName(name){
   const p=parseChord(name); if(!p) return null;
   return p.root+(SUFFIX_ALIASES[p.suffix]||p.suffix);
+}
+/* v3.204: display spelling. parseChord / transposeChord keep the
+   sharp-normalized canonical forms every internal path (fingering
+   lookup, matching, storage) works in; only what the player SEES
+   is spelled here. A chord label keeps the root exactly as the
+   body wrote it (Ab7 stays Ab7 — it used to come back G#7), and
+   a transposed label is respelled after the key it lands in:
+   ♭ keys (F・Bb・Eb・Ab・Db・Gb and their relative minors)
+   take ♭ roots, the rest ♯. */
+const NOTES_FLAT=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+/* Circle-of-fifths position of a major tonic pc, sharps positive.
+   pc 6 is the F#/Gb tie; keyPrefersFlat settles it by the hint. */
+const KEY_FIFTHS={0:0,7:1,2:2,9:3,4:4,11:5,6:6,1:-5,8:-4,3:-3,10:-2,5:-1};
+function keyPrefersFlat(pc, minor, hintFlat){
+  const rel=minor? (pc+3)%12 : pc;
+  let f=KEY_FIFTHS[rel];
+  if(rel===6) f=hintFlat? -6 : 6;
+  return f<0;
+}
+/* The inclination a key string carries in its own spelling: a
+   written ♭ or ♯ root decides outright; a natural root inherits
+   its key signature's side (Dm leans ♭ through F, Am stays ♯). */
+function writtenFlatHint(keyStr){
+  const m=String(keyStr||'').trim().match(/^([A-G](?:#|b)?)/);
+  if(m){ if(m[1].indexOf('b')>=0) return true; if(m[1].indexOf('#')>=0) return false; }
+  const kp=parseChord(keyStr); if(!kp) return false;
+  return keyPrefersFlat(kp.idx, kp.suffix==='m', false);
+}
+/* The seven diatonic chord names of a key, spelled by the key's
+   own signature: letters climb diatonically from the tonic
+   letter, each sharpened or flattened onto its scale degree —
+   Cm gives Eb / Ab / Bb, F# major keeps its E#, Gb its Cb.
+   Same [{name, deg}] shape diatonicNames has always returned. */
+function diatonicSpellNames(keyStr){
+  const kp=parseChord(keyStr); if(!kp) return null;
+  const minor=(kp.suffix==='m');
+  const steps=minor? [0,2,3,5,7,8,10] : [0,2,4,5,7,9,11];
+  const sufs=minor? ['m','dim','','m','m','',''] : ['','m','m','','','m','dim'];
+  const nums=minor? ['i','ii°','III','iv','v','VI','VII'] : ['I','ii','iii','IV','V','vi','vii°'];
+  const flat=keyPrefersFlat(kp.idx, minor, writtenFlatHint(keyStr));
+  const tonic=(flat? NOTES_FLAT : NOTES)[kp.idx];
+  const LETTERS='CDEFGAB';
+  const NAT={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+  const li=LETTERS.indexOf(tonic.charAt(0)); if(li<0) return null;
+  const ACC={'-2':'bb','-1':'b','0':'','1':'#','2':'##'};
+  const out=[];
+  for(let i=0;i<7;i++){
+    const letter=LETTERS[(li+i)%7];
+    const target=(kp.idx+steps[i])%12;
+    let diff=(target-NAT[letter])%12; if(diff>6) diff-=12; if(diff<-6) diff+=12;
+    const acc=ACC[String(diff)]; if(acc==null) return null;
+    out.push({name:letter+acc+sufs[i], deg:nums[i]});
+  }
+  return out;
+}
+/* Whether the open song's sheet — its chords as fingered under
+   the current transpose/capo — sits in a ♭ key: the song's own
+   key carried by the same shift the sheet applies. */
+function displayKeyFlat(shift){
+  if(typeof playState==='undefined' || !playState || playState.openId==null || typeof playSongById!=='function') return false;
+  const song=playSongById(playState.openId); if(!song || !song.key) return false;
+  const kp=parseChord(song.key); if(!kp) return false;
+  const s=((shift%12)+12)%12;
+  return keyPrefersFlat((kp.idx+s)%12, kp.suffix==='m', writtenFlatHint(song.key));
+}
+/* A chord name spelled for display after `shift` semitones. At
+   shift 0 the written root survives verbatim — the body is the
+   authority. Otherwise the new root follows the key the shift
+   lands in. Unparseable names pass through untouched, exactly
+   as transposeChord leaves them. */
+function spellDisplayChord(name, shift){
+  const p=parseChord(name); if(!p) return name;
+  const s=((shift%12)+12)%12;
+  if(!s){
+    const m=String(name).trim().match(/^([A-G](?:#|b)?)(.*)$/);
+    return m? m[1]+(m[2]||'') : name;
+  }
+  const npc=(p.idx+s)%12;
+  return (displayKeyFlat(shift)? NOTES_FLAT[npc] : NOTES[npc])+p.suffix;
 }
 function isMinorSuffix(suf){ return /^m(?!aj)/.test(suf||''); }
 const OPEN_SHAPES={
@@ -12191,14 +12271,8 @@ const COMPOSE_MKEYS=['Am','Em','Bm','F#m','C#m','G#m','Dm','Gm','Cm','Fm','Bbm',
 /* The diatonic family of a key string — the same computation
    diatonicRowHtml does for a song's sounding key. */
 function diatonicNames(keyStr){
-  const p=parseChord(keyStr); if(!p) return null;
-  const minor=(p.suffix==='m');
-  const steps=minor? [0,2,3,5,7,8,10] : [0,2,4,5,7,9,11];
-  const sufs=minor? ['m','dim','','m','m','',''] : ['','m','m','','','m','dim'];
-  const nums=minor? ['i','ii°','III','iv','v','VI','VII'] : ['I','ii','iii','IV','V','vi','vii°'];
-  const out=[];
-  for(let i=0;i<7;i++) out.push({name:NOTES[(p.idx+steps[i])%12]+sufs[i], deg:nums[i]});
-  return out;
+  /* v3.204: spelled by the key's own signature (diatonicSpellNames). */
+  return diatonicSpellNames(keyStr);
 }
 function composeTabHtml(){
   let h='';
@@ -13399,9 +13473,12 @@ function playChartFingering(frets, btn, capo){
 function dispChord(orig){
   // annotated tokens (v3.18): transpose only the name part; the annotation is physical
   // (capo-relative frets) and is resolved separately at diagram render time.
+  // v3.204: the name part is spelled for display (spellDisplayChord) —
+  // the written root survives, and a transposition follows the key
+  // it lands in. The canonical transposeChord stays for storage.
   const sp=splitChordToken(orig);
   const shift=playState.transpose - playState.capo;
-  return transposeChord(sp.name, shift);
+  return spellDisplayChord(sp.name, shift);
 }
 function chordDiagram(tok, w){
   // Resolve one stored chord token to {name (displayed), svg, annotated}.
@@ -13421,7 +13498,15 @@ function chordDiagram(tok, w){
 }
 function soundingKey(song){
   if(!song.key) return '-';
-  return transposeChord(song.key, playState.transpose);
+  /* v3.204: the displayed key is spelled as a key — untransposed
+     it is the song's key exactly as written (Eb, not D#); when
+     transposed, the new tonic follows its own signature. */
+  const t=((playState.transpose%12)+12)%12;
+  if(!t) return song.key;
+  const kp=parseChord(song.key); if(!kp) return transposeChord(song.key, playState.transpose);
+  const npc=(kp.idx+t)%12;
+  const flat=keyPrefersFlat(npc, kp.suffix==='m', writtenFlatHint(song.key));
+  return (flat? NOTES_FLAT[npc] : NOTES[npc])+kp.suffix;
 }
 /* Diatonic family of the song's SOUNDING key (v3.46), shown under
    the .smeta line in the song header. Major keys use the major-scale
@@ -13443,22 +13528,21 @@ function soundingKey(song){
    text chips carried no action; the diagrams keep the sheet's
    convention instead of going dead. */
 function diatonicRowHtml(song){
-  const p=parseChord(soundingKey(song)); if(!p) return '';
-  const minor=(p.suffix==='m');
-  const steps=minor? [0,2,3,5,7,8,10] : [0,2,4,5,7,9,11];
-  const sufs=minor? ['m','dim','','m','m','',''] : ['','m','m','','','m','dim'];
-  const nums=minor? ['i','ii°','III','iv','v','VI','VII'] : ['I','ii','iii','IV','V','vi','vii°'];
+  /* v3.204: the seven names come from diatonicSpellNames over the
+     sounding key, so the row is spelled by that key's signature
+     (Cm shows Eb / Ab / Bb, not D# / G# / A#). */
+  const dia=diatonicSpellNames(soundingKey(song)); if(!dia) return '';
   const vw=(typeof window!=='undefined' && window.innerWidth)? window.innerWidth : 390;
   const avail=Math.min(vw, 640)-28;
   const dw=Math.max(26, Math.floor((avail-6*5)/7)-4);
   let cells='';
-  for(let i=0;i<7;i++){
-    const nm=NOTES[(p.idx+steps[i])%12]+sufs[i];
+  dia.forEach(d=>{
+    const nm=d.name;
     const fr=getFingering(nm, playState.easy);
     const okF=Array.isArray(fr) && fr.length===6;
     cells+='<span class="diacell"><span class="dgchip"'+(okF? ' data-frets="'+fr.join(',')+'" onclick="diaTap(event,this)"' : '')+'>'+diagramSVG(nm, {easy:playState.easy, w:dw})+'</span>'
-      +'<span class="dianame"><b>'+esc(nm)+'</b><span class="dianum">'+nums[i]+'</span></span></span>';
-  }
+      +'<span class="dianame"><b>'+esc(nm)+'</b><span class="dianum">'+d.deg+'</span></span></span>';
+  });
   return '<div class="diatrow">'+cells+'</div>';
 }
 /* v3.110: a tap on a diatonic diagram strums the fingering it
@@ -16168,7 +16252,11 @@ function chordEditPreview(){
       let svg=null;
       if(ctx && ctx.mode==='edit' && ctx.origToken){
         const sp=splitChordToken(ctx.origToken);
-        if(sp.ann && (normalizeChordName(v)||v)===dispChord(ctx.origToken)) svg=chordDiagram(ctx.origToken, 48).svg;
+        /* v3.204: compare in canonical form — the input carries the
+           display spelling (Ab7), which need not equal the sharp-
+           normalized name for the chord to be its own. */
+        const dn=dispChord(ctx.origToken);
+        if(sp.ann && (normalizeChordName(v)||v)===(normalizeChordName(dn)||dn)) svg=chordDiagram(ctx.origToken, 48).svg;
       }
       p.innerHTML=svg||diagramSVG(normalizeChordName(v)||v,{easy:playState.easy, w:48});
     }
