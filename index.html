@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.207">
+<meta name="app-version" content="3.208">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -1809,6 +1809,16 @@ button, #nav, #nav *, .fretboard, .fretboard *,
    underneath. Nothing else on the card, no dead space. */
 .genline .gentext{ font-size:1.05em; line-height:1.7; }
 .genline .genbtns{ margin-top:9px; }
+/* v3.208: 生成ワールド — a zoomable world built of generated
+   text. The canvas owns its touches (pan / pinch) but lives
+   inside the normal page flow, so the tab head and the
+   bottom nav stay the page's own. The picked-phrase card
+   rides at the canvas's bottom edge. */
+.gworld{ position:relative; overflow:hidden; height:min(70vh, calc((100vw - 28px) * 1.3)); min-height:400px; background:#171310; border:1px solid var(--line); border-radius:14px; }
+.gworld canvas{ position:absolute; left:0; top:0; width:100%; height:100%; display:block; touch-action:none; }
+.gwpick{ position:absolute; left:10px; right:10px; bottom:10px; background:rgba(26,21,16,.97); border:1px solid var(--line); border-radius:12px; padding:10px 12px 11px; box-shadow:0 6px 24px rgba(0,0,0,.5); }
+.gwpick .gentext{ font-size:1.02em; line-height:1.6; }
+.gwpick .genbtns{ margin-top:8px; }
 .lgbody{ margin-top:10px; border-top:1px solid var(--line); padding-top:12px; }
 .lgquote{ color:#e8dfca; font-size:.85em; line-height:1.65; margin-top:6px; padding-left:10px; border-left:2px solid var(--acc); }
 .lgsrc{ color:var(--sub); font-size:.72em; line-height:1.5; margin-top:3px; }
@@ -2337,7 +2347,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.207';
+const APP_VERSION='3.208';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5874,6 +5884,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.208','2026-12-03','生成タブを、潜っていける文字の世界にした：ズームすると生成された日本語の壁と大きな文字が現れる'],
  ['3.207','2026-12-03','日本語生成エンジンを独立したタブにした：弾くの中、曲リストと作詞の間に置いた'],
  ['3.206','2026-12-03','コード図を押すと音が鳴るようにした：同期画面と曲ページのコード図を押すと、そのコードの音を確認できる'],
  ['3.205','2026-12-03','作詞に日本語生成エンジンを追加：日本語らしい言葉の行を生成して遊べる道具。気に入った行は下書きに送れる'],
@@ -10639,7 +10650,7 @@ function renderPlay(){
      v3.207: 生成 (the 日本語生成エンジン, v3.205) leaves the
      作詞 list and stands as its own tab between 曲リスト
      and 作詞 — 曲リスト / 生成 / 作詞 / 作曲 / 辞書 / 遊び. */
-  if(playTab==='gen'){ el.innerHTML=playHeadWrap('')+lyricGenHtml(); return; }
+  if(playTab==='gen'){ el.innerHTML=playHeadWrap('')+lyricGenHtml(); genWorldMount(); return; }
   if(playTab==='lyrics'){ el.innerHTML=playHeadWrap('')+lyricsTabHtml(); if(typeof wireArtMarqueesIn==='function') wireArtMarqueesIn(el); return; }
   if(playTab==='compose'){ el.innerHTML=playHeadWrap('')+composeTabHtml(); return; }
   if(playTab==='dict'){ el.innerHTML=playHeadWrap('')+dictTabHtml(); return; }
@@ -12327,13 +12338,461 @@ function genSendDraft(i){
   saveLocal();
   renderPlay();
 }
+/* ---------- v3.208: 連鎖モード — the chain engine.
+   The correction that defines the toy (his words): 文字が
+   繋がって文章になる — characters chain into sentences,
+   completely at random. Not the neat templates of the list
+   mode: morphemes from the same hand-built bank (nouns, verb
+   stems and their forms, adjectives, adverbs) plus loose
+   fragments (particles, endings, connectives) are chained
+   by a small state machine, and the short sentence that
+   falls out is allowed to be broken — much of the source
+   engine's output means nothing, and that is the point.
+   Every pick runs through the rng handed in, so the world
+   below can re-deal the exact same sentence for the exact
+   same place, forever. Nothing here is learned from any
+   work: the bank is ordinary words, assembled by hand. -- */
+const GEN_CHAIN_END=['た','て','ない','たい','ます','だった','ている','てしまう','ずに','ながら','たり','のに','ので','けど','から','ば','ても','なくて','たくて','てくる','ていく'];
+const GEN_CHAIN_CONN=['そして','でも','ただ','まだ','もう','また','ふと','やがて','いつか','どこかで'];
+/* mulberry32 — a tiny deterministic rng, seeded per place. */
+function gwRng(seed){
+  let a=seed>>>0;
+  return function(){
+    a|=0; a=(a+0x6D2B79F5)|0;
+    let t=Math.imul(a^(a>>>15),1|a);
+    t=(t+Math.imul(t^(t>>>7),61|t))^t;
+    return ((t^(t>>>14))>>>0)/4294967296;
+  };
+}
+function gwHash(x,y){
+  let h=((x|0)*374761393 + (y|0)*668265263)|0;
+  h=Math.imul(h^(h>>>13),1274126177);
+  return (h^(h>>>16))>>>0;
+}
+function gwPick(rng,a){ return a[Math.floor(rng()*a.length)]; }
+function gwVerbPick(rng,vt){
+  const c=GEN_VERBS.filter(v=>!!v.vt===!!vt);
+  return c[Math.floor(rng()*c.length)];
+}
+function genChainLine(rng){
+  rng=rng||Math.random;
+  let s='', state='noun', guard=0;
+  const r0=rng();
+  if(r0<0.50){ s+=gwPick(rng,GEN_NOUNS); }
+  else if(r0<0.68){ s+=gwPick(rng,GEN_ADJS)+gwPick(rng,GEN_NOUNS); }
+  else if(r0<0.82){ s+=gwPick(rng,GEN_ADVS)+'、'+gwPick(rng,GEN_NOUNS); }
+  else if(r0<0.92){ s+=gwPick(rng,GEN_CHAIN_CONN)+'、'+gwPick(rng,GEN_NOUNS); }
+  else { s+=gwPick(rng,GEN_PHRASE5).t; state='frag'; }
+  while(guard++<7){
+    if(s.length>=34) break;
+    if(state==='frag'){
+      if(rng()<0.6) s+='、'+gwPick(rng,GEN_PHRASE7).t;
+      break;
+    }
+    if(state==='noun'){
+      const r=rng();
+      if(r<0.30){ s+='の'+gwPick(rng,GEN_NOUNS); }
+      else if(r<0.52){ s+=(rng()<0.5?'は':'が'); state='verb'; }
+      else if(r<0.64){ s+='を'; state='verbT'; }
+      else if(r<0.76){ s+=(rng()<0.5?'に':'へ'); state='verb'; }
+      else if(r<0.84){ s+='と'+gwPick(rng,GEN_NOUNS); }
+      else break;
+    }else{
+      const v=gwVerbPick(rng, state==='verbT'?1:0);
+      const r=rng();
+      if(r<0.40){ s+=v.d; }
+      else if(r<0.62){ s+=v.r+gwPick(rng,GEN_CHAIN_END); }
+      else if(r<0.78){ s+=v.t; }
+      else { s+=v.p; }
+      if(rng()<0.30 && s.length<26){
+        s+='、'+gwPick(rng,GEN_NOUNS)+(rng()<0.5?'は':'が');
+        state='verb';
+        continue;
+      }
+      break;
+    }
+  }
+  if(s.length<4) s+='が'+gwVerbPick(rng,0).d;
+  if(rng()<0.4) s+='。';
+  return s;
+}
+/* a run of chained sentences long enough to fill a wall
+   cell — the texture is this, flowing without a seam. */
+function gwCellText(rng,minLen){
+  let s='';
+  while(s.length<minLen){
+    s+=genChainLine(rng);
+    if(rng()<0.5) s+='　';
+  }
+  return s;
+}
+/* ---------- v3.208: the world — 生成タブ as a place.
+   Three layers over an endless field of 512-unit cells:
+   the micro wall (chained sentences laid dense), the mid
+   phrases (chained lines floating, loosely linked), and
+   the giant glyphs — one huge kanji per 4x4-cell block,
+   drawn BY the micro text (a glyph mask sampled into
+   characters). Content is a pure function of place: a
+   cell's hash seeds its rng, so coming back to a place
+   shows the same sentences. Only visible cells are drawn,
+   the pixel ratio is capped, and the frame loop stops the
+   moment the canvas leaves the document. The list toy
+   stays one toggle away (リスト), sharing the engine. -- */
+const GW_CELL=512, GW_BLOCK=4;
+const GW_KANJI=['夢','声','海','夜','月','影','歌','骨','空','波','光','闇','花','雪','風','心','雨','星'];
+const GW_TONES=['#ece5d8','#e6d9ba','#d8a24a','#cfdee0','#e8cabd','#d3dfc2'];
+let genTabMode='world';
+let gwCam={x:0,y:0,z:1,tx:0,ty:0,tz:1};
+let gwCv=null, gwRaf=0, gwLastTs=0, gwHit=[], gwPickText=null;
+const gwSentTexts=new Set();
+const gwCellCache=new Map(), gwBlockCache=new Map();
+function gwClampZ(z){ return Math.min(9, Math.max(0.2, z)); }
+function gwCamToWorld(cam,sx,sy,w,h){ return [(sx-w/2)/cam.z+cam.x, (sy-h/2)/cam.z+cam.y]; }
+function gwScreenToWorld(sx,sy,w,h){ return gwCamToWorld(gwCam,sx,sy,w,h); }
+function gwWorldToScreen(wx,wy,w,h){ return [(wx-gwCam.x)*gwCam.z+w/2, (wy-gwCam.y)*gwCam.z+h/2]; }
+/* which layers speak at a given depth: the glyphs carry
+   the far view and dissolve as you dive through them; the
+   phrases surface in the middle depths; the wall is
+   always there underneath. */
+function gwLayerAlphas(z){
+  const kanji= z<=0.9? 1 : z>=2.4? 0 : 1-(z-0.9)/1.5;
+  const mid= z<0.7? 0 : z<1.3? (z-0.7)/0.6 : z>5.5? Math.max(0,1-(z-5.5)/1.5) : 1;
+  return {micro:1, kanji:kanji, mid:mid};
+}
+function gwShouldRun(hasCanvas,tab,mode,hidden){
+  return !!(hasCanvas && tab==='gen' && mode==='world' && !hidden);
+}
+function gwCell(cx,cy){
+  const key=cx+','+cy;
+  let c=gwCellCache.get(key);
+  if(c) return c;
+  const rng=gwRng(gwHash(cx,cy));
+  const rows=[], n=Math.ceil(GW_CELL/17);
+  for(let i=0;i<n;i++) rows.push(gwCellText(rng,46));
+  const tone=GW_TONES[Math.floor(rng()*GW_TONES.length)];
+  const phrases=[], np=Math.floor(rng()*3.6);
+  for(let i=0;i<np;i++){
+    phrases.push({dx:26+rng()*(GW_CELL-230), dy:44+rng()*(GW_CELL-80), text:genChainLine(rng)});
+  }
+  c={rows:rows, tone:tone, phrases:phrases};
+  gwCellCache.set(key,c);
+  if(gwCellCache.size>240) gwCellCache.delete(gwCellCache.keys().next().value);
+  return c;
+}
+function gwBlockGlyph(bx,by){
+  const key=bx+','+by;
+  let g=gwBlockCache.get(key);
+  if(g) return g;
+  const rng=gwRng(gwHash(bx*3+101,by*5+57));
+  const ch=GW_KANJI[Math.floor(rng()*GW_KANJI.length)];
+  const tone=GW_TONES[Math.floor(rng()*GW_TONES.length)];
+  const pts=[];
+  if(typeof document!=='undefined' && document.createElement){
+    try{
+      const S=1024, oc=document.createElement('canvas');
+      oc.width=S; oc.height=S;
+      const octx=oc.getContext('2d');
+      octx.fillStyle='#fff';
+      octx.font='700 '+Math.floor(S*0.82)+'px "Hiragino Mincho ProN","Yu Mincho",serif';
+      octx.textAlign='center'; octx.textBaseline='middle';
+      octx.fillText(ch,S/2,S/2+S*0.03);
+      const img=octx.getImageData(0,0,S,S).data;
+      const BS=GW_CELL*GW_BLOCK, step=16;
+      const stream=gwCellText(rng,2600);
+      let si=0;
+      for(let y=step/2;y<BS;y+=step){
+        for(let x=step/2;x<BS;x+=step){
+          const px=Math.floor(x/BS*S), py=Math.floor(y/BS*S);
+          if(img[(py*S+px)*4+3]>110) pts.push({x:x, y:y, c:stream[si++%stream.length]});
+        }
+      }
+    }catch(e){}
+  }
+  g={ch:ch, tone:tone, pts:pts};
+  gwBlockCache.set(key,g);
+  if(gwBlockCache.size>14) gwBlockCache.delete(gwBlockCache.keys().next().value);
+  return g;
+}
+function gwDraw(){
+  const cv=gwCv; if(!cv) return;
+  const ctx=cv.getContext('2d'); if(!ctx) return;
+  const w=cv.clientWidth, h=cv.clientHeight;
+  if(!w || !h) return;
+  const dpr=Math.min((typeof window!=='undefined' && window.devicePixelRatio)||1, 2);
+  const pw=Math.round(w*dpr), ph=Math.round(h*dpr);
+  if(cv.width!==pw || cv.height!==ph){ cv.width=pw; cv.height=ph; }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle='#171310';
+  ctx.fillRect(0,0,w,h);
+  const z=gwCam.z, al=gwLayerAlphas(z);
+  const tl=gwScreenToWorld(0,0,w,h), br=gwScreenToWorld(w,h,w,h);
+  const cx0=Math.floor(tl[0]/GW_CELL), cx1=Math.floor(br[0]/GW_CELL);
+  const cy0=Math.floor(tl[1]/GW_CELL), cy1=Math.floor(br[1]/GW_CELL);
+  gwHit=[];
+  /* layer 1 — the micro wall */
+  const fs=11*z, lh=17*z;
+  ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+  if(fs>=3.2){
+    ctx.font=fs+'px "Hiragino Sans","Noto Sans JP",sans-serif';
+    const step= fs<6? 2 : 1;
+    for(let cy=cy0; cy<=cy1; cy++){
+      for(let cx=cx0; cx<=cx1; cx++){
+        const cell=gwCell(cx,cy);
+        const o=gwWorldToScreen(cx*GW_CELL, cy*GW_CELL, w, h);
+        ctx.save();
+        ctx.beginPath(); ctx.rect(o[0], o[1], GW_CELL*z, GW_CELL*z); ctx.clip();
+        ctx.fillStyle=cell.tone;
+        for(let i=0;i<cell.rows.length;i+=step){
+          const fr=((gwHash(cx*7+i, cy*13+i)%100)/100);
+          ctx.globalAlpha=0.26+0.38*fr;
+          ctx.fillText(cell.rows[i], o[0]+2, o[1]+(i+0.85)*lh, GW_CELL*z);
+        }
+        ctx.restore();
+      }
+    }
+  }else{
+    for(let cy=cy0; cy<=cy1; cy++){
+      for(let cx=cx0; cx<=cx1; cx++){
+        const cell=gwCell(cx,cy);
+        const o=gwWorldToScreen(cx*GW_CELL, cy*GW_CELL, w, h);
+        ctx.globalAlpha=0.05;
+        ctx.fillStyle=cell.tone;
+        ctx.fillRect(o[0], o[1], GW_CELL*z, GW_CELL*z);
+      }
+    }
+  }
+  ctx.globalAlpha=1;
+  /* layer 3 — the giant glyphs, drawn by the micro text */
+  if(al.kanji>0.01){
+    const bx0=Math.floor(tl[0]/(GW_CELL*GW_BLOCK)), bx1=Math.floor(br[0]/(GW_CELL*GW_BLOCK));
+    const by0=Math.floor(tl[1]/(GW_CELL*GW_BLOCK)), by1=Math.floor(br[1]/(GW_CELL*GW_BLOCK));
+    const pfs=12*z;
+    if(pfs>=2){
+      ctx.font=pfs+'px "Hiragino Sans","Noto Sans JP",sans-serif';
+      for(let by=by0; by<=by1; by++){
+        for(let bx=bx0; bx<=bx1; bx++){
+          const g=gwBlockGlyph(bx,by);
+          const o=gwWorldToScreen(bx*GW_CELL*GW_BLOCK, by*GW_CELL*GW_BLOCK, w, h);
+          ctx.fillStyle=g.tone;
+          ctx.globalAlpha=al.kanji*0.9;
+          for(let i=0;i<g.pts.length;i++){
+            const p=g.pts[i];
+            const sx=o[0]+p.x*z, sy=o[1]+p.y*z;
+            if(sx<-14 || sy<-14 || sx>w+14 || sy>h+14) continue;
+            ctx.fillText(p.c, sx, sy);
+          }
+        }
+      }
+      ctx.globalAlpha=1;
+    }
+  }
+  /* layer 2 — the phrases, loosely linked */
+  if(al.mid>0.01){
+    const anchors=[];
+    for(let cy=cy0; cy<=cy1; cy++){
+      for(let cx=cx0; cx<=cx1; cx++){
+        const cell=gwCell(cx,cy);
+        for(let i=0;i<cell.phrases.length;i++){
+          const p=cell.phrases[i];
+          const s=gwWorldToScreen(cx*GW_CELL+p.dx, cy*GW_CELL+p.dy, w, h);
+          anchors.push({sx:s[0], sy:s[1], text:p.text});
+        }
+      }
+    }
+    const pfs2=23*z;
+    ctx.strokeStyle='#d8a24a';
+    ctx.lineWidth=1;
+    for(let i=1;i<anchors.length;i++){
+      const a=anchors[i-1], b=anchors[i];
+      const dx=b.sx-a.sx, dy=b.sy-a.sy;
+      if(dx*dx+dy*dy>720*720) continue;
+      ctx.globalAlpha=0.20*al.mid;
+      ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+    }
+    if(pfs2>=9){
+      ctx.font='600 '+pfs2+'px "Hiragino Sans","Noto Sans JP",sans-serif';
+      ctx.fillStyle='#f4ecd9';
+      for(let i=0;i<anchors.length;i++){
+        const a=anchors[i];
+        if(a.sx<-260 || a.sy<-40 || a.sx>w+40 || a.sy>h+40) continue;
+        ctx.globalAlpha=al.mid;
+        ctx.fillText(a.text, a.sx, a.sy);
+        if(al.mid>0.45 && pfs2>=13){
+          const tw=ctx.measureText(a.text).width;
+          gwHit.push({x0:a.sx, y0:a.sy-pfs2, x1:a.sx+tw, y1:a.sy+pfs2*0.4, text:a.text});
+        }
+      }
+      ctx.globalAlpha=1;
+    }
+  }
+}
+function gwLoop(ts){
+  gwRaf=0;
+  const alive=!!(gwCv && gwCv.isConnected && gwCv.getClientRects && gwCv.getClientRects().length>0);
+  if(!gwShouldRun(alive, (typeof playTab!=='undefined'? playTab : ''), genTabMode, (typeof document!=='undefined' && !!document.hidden))) return;
+  const dt=gwLastTs? Math.min(64, ts-gwLastTs) : 16;
+  gwLastTs=ts;
+  const k=1-Math.exp(-dt*0.011);
+  gwCam.x+=(gwCam.tx-gwCam.x)*k;
+  gwCam.y+=(gwCam.ty-gwCam.y)*k;
+  gwCam.z+=(gwCam.tz-gwCam.z)*k;
+  if(Math.abs(gwCam.tx-gwCam.x)<0.01) gwCam.x=gwCam.tx;
+  if(Math.abs(gwCam.ty-gwCam.y)<0.01) gwCam.y=gwCam.ty;
+  if(Math.abs(gwCam.tz-gwCam.z)<0.001) gwCam.z=gwCam.tz;
+  gwDraw();
+  gwRaf=requestAnimationFrame(gwLoop);
+}
+/* the picked phrase — a small card at the canvas's bottom
+   edge, offering the list toy's own two ways out of a line:
+   hear it, or file it as a draft. */
+function gwShowPick(text){
+  gwPickText=text;
+  const wrap=document.getElementById('gwWorld');
+  if(!wrap) return;
+  const old=wrap.querySelector('.gwpick');
+  if(old) old.remove();
+  const d=document.createElement('div');
+  d.className='gwpick';
+  const sent=gwSentTexts.has(text);
+  d.innerHTML='<div class="gentext">'+esc(text)+'</div>'
+    +'<div class="btnrow genbtns">'
+    +'<button class="btn small" onclick="genWorldSpeak()">読み上げ</button>'
+    +(sent
+      ? '<button class="btn small" disabled>下書きに送った</button>'
+      : '<button class="btn small" id="gwSendBtn" onclick="genWorldSend()">下書きに送る</button>')
+    +'<button class="btn small" onclick="genWorldPickClose()">閉じる</button>'
+    +'</div>';
+  wrap.appendChild(d);
+}
+function genWorldSpeak(){
+  if(!gwPickText) return;
+  try{
+    const ss=window.speechSynthesis; if(!ss) return;
+    ss.cancel();
+    const u=new SpeechSynthesisUtterance(gwPickText);
+    u.lang='ja-JP';
+    ss.speak(u);
+  }catch(e){}
+}
+function genWorldSend(){
+  if(!gwPickText || gwSentTexts.has(gwPickText)) return;
+  if(!data.lyrics) data.lyrics={};
+  const id='l'+Date.now()+Math.floor(Math.random()*1e6);
+  data.lyrics[id]={title:'', body:gwPickText, u:Date.now(), del:false};
+  gwSentTexts.add(gwPickText);
+  saveLocal();
+  const b=document.getElementById('gwSendBtn');
+  if(b){ b.disabled=true; b.textContent='下書きに送った'; }
+}
+function genWorldPickClose(){
+  gwPickText=null;
+  const wrap=document.getElementById('gwWorld');
+  if(wrap){ const d=wrap.querySelector('.gwpick'); if(d) d.remove(); }
+}
+function genSetTabMode(m){
+  if(m!=='world' && m!=='list') return;
+  if(genTabMode===m) return;
+  genTabMode=m;
+  gwPickText=null;
+  renderPlay();
+}
+function genWorldHtml(){
+  return '<div class="gworld" id="gwWorld"><canvas id="gwCanvas"></canvas></div>';
+}
+function genWorldMount(){
+  if(genTabMode!=='world') return;
+  const cv=document.getElementById('gwCanvas');
+  if(!cv) return;
+  gwCv=cv;
+  if(!cv._gwWired){
+    cv._gwWired=true;
+    const ptrs=new Map();
+    let downInfo=null, pinch=null;
+    const pos=e=>{ const r=cv.getBoundingClientRect(); return [e.clientX-r.left, e.clientY-r.top]; };
+    cv.addEventListener('pointerdown', e=>{
+      e.preventDefault();
+      try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+      const p=pos(e);
+      ptrs.set(e.pointerId, p);
+      if(ptrs.size===1){ downInfo={x:p[0], y:p[1], lx:p[0], ly:p[1], t:Date.now(), moved:0}; pinch=null; }
+      else if(ptrs.size===2){
+        const a=[...ptrs.values()];
+        pinch={d:Math.hypot(a[0][0]-a[1][0], a[0][1]-a[1][1]), mx:(a[0][0]+a[1][0])/2, my:(a[0][1]+a[1][1])/2};
+        downInfo=null;
+      }
+    });
+    cv.addEventListener('pointermove', e=>{
+      if(!ptrs.has(e.pointerId)) return;
+      const p=pos(e);
+      ptrs.set(e.pointerId, p);
+      const w=cv.clientWidth, h=cv.clientHeight;
+      if(ptrs.size===1 && downInfo){
+        const dx=p[0]-downInfo.lx, dy=p[1]-downInfo.ly;
+        downInfo.lx=p[0]; downInfo.ly=p[1];
+        downInfo.moved+=Math.abs(dx)+Math.abs(dy);
+        gwCam.tx-=dx/gwCam.tz;
+        gwCam.ty-=dy/gwCam.tz;
+      }else if(ptrs.size===2 && pinch){
+        const a=[...ptrs.values()];
+        const d=Math.hypot(a[0][0]-a[1][0], a[0][1]-a[1][1]);
+        const mx=(a[0][0]+a[1][0])/2, my=(a[0][1]+a[1][1])/2;
+        if(d>0 && pinch.d>0){
+          const tgt={x:gwCam.tx, y:gwCam.ty, z:gwCam.tz};
+          const wpt=gwCamToWorld(tgt, mx, my, w, h);
+          gwCam.tz=gwClampZ(gwCam.tz*(d/pinch.d));
+          gwCam.tx=wpt[0]-(mx-w/2)/gwCam.tz-(mx-pinch.mx)/gwCam.tz;
+          gwCam.ty=wpt[1]-(my-h/2)/gwCam.tz-(my-pinch.my)/gwCam.tz;
+        }
+        pinch={d:d, mx:mx, my:my};
+      }
+    });
+    const up=e=>{
+      const wasTap=!!(downInfo && ptrs.size===1 && ptrs.has(e.pointerId)
+        && downInfo.moved<9 && Date.now()-downInfo.t<350);
+      const p=ptrs.get(e.pointerId);
+      ptrs.delete(e.pointerId);
+      if(ptrs.size<2) pinch=null;
+      if(ptrs.size===0) downInfo=null;
+      if(wasTap && p){
+        let hit=null;
+        for(let i=gwHit.length-1;i>=0;i--){
+          const r=gwHit[i];
+          if(p[0]>=r.x0 && p[0]<=r.x1 && p[1]>=r.y0 && p[1]<=r.y1){ hit=r; break; }
+        }
+        if(hit) gwShowPick(hit.text);
+        else if(gwPickText) genWorldPickClose();
+      }
+    };
+    cv.addEventListener('pointerup', up);
+    cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', e=>{
+      e.preventDefault();
+      const p=pos(e), w=cv.clientWidth, h=cv.clientHeight;
+      const tgt={x:gwCam.tx, y:gwCam.ty, z:gwCam.tz};
+      const wpt=gwCamToWorld(tgt, p[0], p[1], w, h);
+      gwCam.tz=gwClampZ(gwCam.tz*Math.exp(-e.deltaY*0.0015));
+      gwCam.tx=wpt[0]-(p[0]-w/2)/gwCam.tz;
+      gwCam.ty=wpt[1]-(p[1]-h/2)/gwCam.tz;
+    }, {passive:false});
+  }
+  gwLastTs=0;
+  if(!gwRaf) gwRaf=requestAnimationFrame(gwLoop);
+}
 /* v3.207: the generator is a tab of its own now — renderPlay
    routes playTab==='gen' straight here, so there is no door
-   and no back button; the pills above are the way in and out. */
+   and no back button; the pills above are the way in and out.
+   v3.208: the tab opens on the world; the list is the
+   toggle on the right of the same head. */
 function lyricGenHtml(){
+  const mode=(typeof genTabMode!=='undefined')? genTabMode : 'list';
   let h='<div class="atitle" style="font-size:1.12em">日本語生成エンジン</div>'
     +'<div class="ameta" style="margin:4px 0 12px">言葉のきっかけを引く遊び道具</div>'
-    +'<div class="btnrow" style="margin:0 0 14px"><button class="btn primary" onclick="genAddLines(3)">生成</button>'
+    +'<div class="btnrow" style="margin:0 0 14px">'
+    +'<button class="btn small'+(mode==='world'?' primary':'')+'" onclick="genSetTabMode(\'world\')">世界</button>'
+    +'<button class="btn small'+(mode==='list'?' primary':'')+'" onclick="genSetTabMode(\'list\')">リスト</button>'
+    +'</div>';
+  if(mode==='world') return h+genWorldHtml();
+  h+='<div class="btnrow" style="margin:0 0 14px"><button class="btn primary" onclick="genAddLines(3)">生成</button>'
     +(lyricGenLines.length? '<button class="btn small" onclick="genClearLines()">全部消す</button>' : '')
     +'</div>';
   if(!lyricGenLines.length) h+='<div class="libempty">まだ行がありません。</div>';
