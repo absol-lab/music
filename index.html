@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.199">
+<meta name="app-version" content="3.200">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2331,7 +2331,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.199';
+const APP_VERSION='3.200';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -3229,16 +3229,25 @@ function artFacetPanelHtml(){
 }
 function artSetBrowse(k){
   /* v3.110: the facets toggle — tapping the OPEN facet
-     (ジャンル / 年代 / 関連) again closes it and returns to
-     the plain artist list, its selection cleared (the count
-     badge on the bar is driven by the selection, so it goes
-     with it). アーティスト is the base state and never
-     toggles. */
+     (ジャンル / 年代 / 関連) again closes its panel and
+     returns to the plain artist list. アーティスト is the
+     base state and never toggles.
+     v3.200: the toggle moves the PANEL only — it no longer
+     clears the selections. His report: pick a genre, then
+     close the panel because it is in the way, and the
+     filter was gone with it. A selection now stands until
+     its own panel's すべて chip clears it
+     (artSetGenreIdx(-1) / artSetEraIdx(-1)); the grid
+     filters by whatever selections stand (see
+     refreshArtResults / artFacetFiltered), and the bar's
+     count badge — driven by the selection, not the
+     panel — stays up while one stands. The query clear
+     on a switch is unrelated to selections and stays. */
   if(artBrowse===k){
     if(k==='list') return;
     k='list';
   }
-  artBrowse=k; artGenreSel=null; artEraSel=null;
+  artBrowse=k;
   if(artQuery){ artQuery=''; const inp=$('artq'); if(inp) inp.value=''; syncArtClear(); }
   refreshArtResults(); viewScrollTo(0);
 }
@@ -3306,6 +3315,21 @@ function artEraListFiltered(){
   return artEraBuckets().get(artEraSel) || [];
 }
 function artSetEraIdx(i){ artEraSel=(i==null || i<0 || !artEraList[i])? null : artEraList[i]; refreshArtResults(); }
+/* v3.200: the grid's filter is the standing selections
+   themselves, not the open panel: whatever stands
+   applies, and both standing means the intersection.
+   The era side tests each artist's own bucket key, so
+   no list identity is assumed between calls. */
+function artEraKeyOf(a){
+  const y=artStartYear(a);
+  return (y==null)? 'x' : String(Math.floor(y/10)*10);
+}
+function artFacetFiltered(){
+  let list=artPop();
+  if(artGenreSel!=null) list=list.filter(a=>(a[3]||[]).indexOf(artGenreSel)>=0);
+  if(artEraSel!=null) list=list.filter(a=>artEraKeyOf(a)===artEraSel);
+  return list;
+}
 function refreshArtResults(){
   const g=$('artgrid'), s=$('artsugg'), al=$('artalbums'), lb=$('artlbl');
   const bw=$('artbrowse'); if(bw) bw.innerHTML=artFacetBarHtml();
@@ -3314,7 +3338,7 @@ function refreshArtResults(){
   const ss=$('artsortseg'); if(ss) ss.innerHTML=artSortSegHtml();
   const rs2=$('artregseg'); if(rs2) rs2.innerHTML=artRegionSegHtml();
   const sr=$('artsortrow'), cntEl=$('artcnt');
-  if(!artQueryToks().length && artBrowse!=='list'){
+  if(!artQueryToks().length && (artBrowse!=='list' || artGenreSel!=null || artEraSel!=null)){
     if(lb) lb.innerHTML='';
     if(s) s.innerHTML='';
     if(al) al.innerHTML='';
@@ -3322,7 +3346,12 @@ function refreshArtResults(){
     if(artBrowse==='rel'){
       if(g) g.innerHTML=artRelHtml();
     }else{
-      const list=(artBrowse==='genre')? artGenreListFiltered() : artEraListFiltered();
+      /* v3.200: the filtered grid is driven by the standing
+         selections (their intersection), not by which
+         panel is open — a closed panel's selection still
+         filters, and with nothing standing this is the
+         whole roster, as an open unpicked panel showed. */
+      const list=artFacetFiltered();
       cnt=list.length;
       if(g) g.innerHTML=list.length? artistTiles(artSorted(list)) : '<div class="note">まだ登録がありません。</div>';
     }
@@ -3932,11 +3961,23 @@ async function resolveTrackAmUrl(artist, album, track){
   }catch(e){ /* no confirmed hit / offline — the search fallback below stands */ }
   return amSearchUrl((artist+' '+track).trim());
 }
+/* v3.200: the album detail's track rows walk the same
+   ladder as every other song ♫ (v3.199) — the confirmed
+   track URL, then the confirmed ALBUM URL (the row's
+   album is the page's own context, known exactly), then
+   nothing. The v3.132 form fell back to an Apple Music
+   search whenever the cache had not confirmed the track,
+   which is the same never-lands-on-the-song defect the
+   song page's ♫ was fixed for. Each step reads only
+   what the render-time prefetch left in cache. */
 function openTrackAM(i){
   const t=albumTrackList[i]; if(!t) return;
   amPrefetchTrack(albumTrackCtx.artist, albumTrackCtx.album, t);
   const v=amTrackCache[amTrackKey(albumTrackCtx.artist, albumTrackCtx.album, t)];
-  amGo(typeof v==='string'? v : amSearchUrl((albumTrackCtx.artist+' '+t).trim()));
+  if(typeof amIsTrackUrl==='function' && amIsTrackUrl(v)){ amGo(v); return; }
+  if(typeof amPrefetchAlbum==='function') amPrefetchAlbum(albumTrackCtx.artist, albumTrackCtx.album);
+  const a=(typeof amAlbumCache!=='undefined')? amAlbumCache[String(albumTrackCtx.artist||'')+'|'+String(albumTrackCtx.album||'')] : undefined;
+  if(typeof amIsAlbumUrl==='function' && amIsAlbumUrl(a)) amGo(a);
 }
 /* v3.199: the loose fallback for a song NO album claims
    (syncAmCtx finds no album whose tracks hold it): resolve
@@ -5171,6 +5212,9 @@ function albumTrackSectionHtml(artistName, albumTitle, tracks){
   albumTrackUfret=new Set(albumUfretFor(artistName, albumTitle).map(t=>normText(t)));
   if(!tracks.length) return '';
   tracks.forEach(t=>amPrefetchTrack(artistName, albumTitle, t));
+  /* v3.200: the album itself is pre-resolved too — it is
+     the track rows' ♫ ladder's second step (openTrackAM). */
+  amPrefetchAlbum(artistName, albumTitle);
   return '<h3 class="subhead">収録曲</h3><div class="trkbox">'+tracks.map((t,i)=>trackRowHtml(t, i)).join('')+'</div>';
 }
 /* The right-edge control of a track row: a song already in
@@ -5824,6 +5868,9 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.200','2026-12-03','ジャンルや年代の絞り込みが、パネルを閉じても残るようにした：選んだ絞り込みは「すべて」を押すまで効き続け、ジャンルと年代の両方を選べば両方で絞る'],
+ ['3.200','2026-12-03','アルバムの収録曲の♫も、その曲に飛ぶようにした：曲で無理なときはそのアルバムに飛ぶ'],
+ ['3.200','2026-12-03','下のタブバーが変な位置に出ることがあるのを直した：位置が崩れていたら、自分で座り直すようにした'],
  ['3.199','2026-12-03','♫がその曲に飛ぶようにした：Apple Musicを開くだけで曲にたどり着かなかったのを、曲そのものへ直接飛ぶようにした。曲で無理なときは、その曲のアルバムに飛ぶ'],
  ['3.198','2026-12-03','設定とボタンの重複を消した：同じ操作が何か所にも出ていたのを一か所にそろえ、効かない操作と説明文も削除'],
  ['3.197','2026-12-03','横画面のタブ譜で、動画の左半分が黒くなる問題を直した：動画の大きさの決め方をコード譜と同じやり方にそろえ、画面を回したときも動画を作り直して正しく映るようにした。下のタブバーが一部の画面で大きく崩れる問題を直した。コード譜の同期が少し遅れて見えるのを直した'],
@@ -10442,11 +10489,17 @@ function playLooseTrkRowHtml(s){
   return '<div class="grow2" onclick="openPlaySong(\''+s.id+'\')" style="cursor:pointer"><div style="flex:1;min-width:0"><div style="font-size:.92em">'+esc(s.title||'')+'</div>'+trkMetaHtml(s)+'</div>'
     +btn+'</div>';
 }
+/* v3.200: the same ladder as openTrackAM (which see) —
+   track, then this row's album, then nothing; the search
+   fallback this form carried is retired with it. */
 function openPlayTrkAM(i){
   const t=playTrkList[i]; if(!t) return;
   amPrefetchTrack(playTrkCtx.artist, playTrkCtx.album, t);
   const v=amTrackCache[amTrackKey(playTrkCtx.artist, playTrkCtx.album, t)];
-  amGo(typeof v==='string'? v : amSearchUrl((playTrkCtx.artist+' '+t).trim()));
+  if(typeof amIsTrackUrl==='function' && amIsTrackUrl(v)){ amGo(v); return; }
+  if(typeof amPrefetchAlbum==='function') amPrefetchAlbum(playTrkCtx.artist, playTrkCtx.album);
+  const a=(typeof amAlbumCache!=='undefined')? amAlbumCache[String(playTrkCtx.artist||'')+'|'+String(playTrkCtx.album||'')] : undefined;
+  if(typeof amIsAlbumUrl==='function' && amIsAlbumUrl(a)) amGo(a);
 }
 /* The artist's albums that hold at least one of these
    registered songs in their tracks (an album with none
@@ -10563,6 +10616,9 @@ function playDrillHtml(songs){
     playTrkSongs=inAlbum;
     playTrkCtx={artist:a[1], album:String(w.title||'')};
     inAlbum.forEach(s=>amPrefetchTrack(a[1], w.title, s.title));
+    /* v3.200: the album is pre-resolved too — the rows'
+       ♫ ladder's second step (openPlayTrkAM). */
+    amPrefetchAlbum(a[1], w.title);
     body+='<h3 class="subhead">収録曲</h3><div class="trkbox">'+inAlbum.map((s,i)=>playAlbumTrkRowHtml(s, i)).join('')+'</div>';
     return {head:head, body:body};
   }
@@ -13377,6 +13433,84 @@ function scheduleSyncLayout(){
 }
 window.addEventListener('resize', scheduleSyncLayout);
 window.addEventListener('orientationchange', scheduleSyncLayout);
+/* v3.200: the nav seat watchdog. The audit behind it:
+   every rule that can shape #nav lives in the base rule
+   or inside the landscape media query above (nothing
+   leaks out of it), the landscape seats are gated on
+   the syncnav / tsnav body classes, and those classes
+   are rewritten from the one truth (the view that is
+   up, the play mode) on every view change, play render
+   and layout pass — so on paper a portrait page can
+   only ever wear the plain pill, seated by the base
+   rule. Yet on the owner's phone the bar has twice
+   surfaced wrong in portrait — once enlarged, floating
+   mid-screen on an album page, once true-sized but
+   floating mid-screen on the artist grid — a state no
+   rule in this file describes, and not reproducible
+   off the device: the offset lives in iOS's side of
+   the fixed layout (the v3.123 incident's shape: the
+   whole fixed frame came back from a reload displaced,
+   the fault in the viewport itself). What CAN be done
+   from here is to notice and re-seat. On resize /
+   orientationchange / pageshow / return-to-visible,
+   the watchdog re-asserts the class truth, measures
+   the bar against the seat the current orientation
+   and view prescribe, and — only when the bar is
+   measurably off that seat — forces the browser to
+   re-place it. The standing rule holds throughout:
+   no JavaScript ever writes the bar's geometry (no
+   position, size or offset values); the seat stays
+   the stylesheet's, and the heal is a display toggle
+   that makes iOS lay the fixed element out again
+   from that seat. A healthy bar is only ever read. */
+let navSeatTimer=0;
+function navSeatIsBar(){
+  return !!(window.matchMedia && window.matchMedia('(orientation: landscape) and (max-height: 560px)').matches
+    && document.body.classList.contains('tsnav'));
+}
+function navSeatCheck(afterHeal){
+  const nav=document.querySelector('#nav'); if(!nav) return;
+  /* the keyboard being up is not a defect: the bar
+     sits behind it by design, and measured against a
+     keyboard-shrunken viewport its seat would read as
+     a misplacement it is not. */
+  const ae=document.activeElement;
+  if(ae && (ae.tagName==='INPUT' || ae.tagName==='TEXTAREA' || ae.tagName==='SELECT')) return;
+  if(typeof syncNavClasses==='function') syncNavClasses();
+  const r=nav.getBoundingClientRect();
+  const iw=window.innerWidth, ih=window.innerHeight;
+  let bad=false;
+  if(navSeatIsBar()){
+    /* the tab sync's rail: 60px wide at the left edge,
+       stretched over most of the height */
+    if(Math.abs(r.width-60)>3 || r.left>44 || r.top>64 || r.height<ih*0.5) bad=true;
+  }else{
+    /* the pill: 56 tall, the base rule's width, centred,
+       its bottom edge riding the safe-area offset
+       (0–34px) plus 10px — 2px on a sync view — over
+       the viewport's bottom */
+    if(Math.abs(r.height-56)>3) bad=true;
+    if(Math.abs(r.width-Math.min(iw-92, 430))>4) bad=true;
+    if(Math.abs((r.left+r.right)/2 - iw/2)>4) bad=true;
+    const gap=ih-r.bottom;
+    if(gap<-3 || gap>64) bad=true;
+  }
+  if(!bad) return;
+  if(afterHeal) return; /* one heal per disturbance; a bar still off is left for the next event, never looped on */
+  if(typeof syncNavClasses==='function') syncNavClasses();
+  nav.style.display='none';
+  void nav.offsetHeight;
+  nav.style.display='';
+  setTimeout(()=>navSeatCheck(true), 450);
+}
+function navSeatWatch(){
+  if(navSeatTimer) clearTimeout(navSeatTimer);
+  navSeatTimer=setTimeout(()=>{ navSeatTimer=0; navSeatCheck(false); }, 300);
+}
+window.addEventListener('resize', navSeatWatch);
+window.addEventListener('orientationchange', navSeatWatch);
+window.addEventListener('pageshow', navSeatWatch);
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) navSeatWatch(); });
 function onSheetScroll(){
   /* v3.131: the original (pre-v3.90) visibility rule, restored
      at the user's word: while the in-sheet control row
