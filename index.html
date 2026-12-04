@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.222">
+<meta name="app-version" content="3.223">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -56,6 +56,8 @@ h1{ font-size:1.06em; margin:0; letter-spacing:.14em; font-weight:700; }
 h1 .en{ color:var(--acc); font-size:.72em; letter-spacing:.22em; margin-left:8px; }
 /* sync dot in title line: 9px visual, ~29px hit area via padding + background-clip */
 #syncdot{ display:inline-block; width:8px; height:8px; border-radius:50%; margin-left:3px; background:#e5484d; vertical-align:2px; flex:none; cursor:pointer; }
+@keyframes syncpulse{0%,100%{opacity:1}50%{opacity:.3}}
+#syncdot.pulsing{ animation:syncpulse 2.2s ease-in-out infinite; }
 /* v3.107: main is a plain block again (zukan's main rule, with
    Musilabo's 640px measure kept — its views were built at that
    width). The DOCUMENT scrolls; view-level scroll reads/writes go
@@ -2409,7 +2411,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.222';
+const APP_VERSION='3.223';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5949,6 +5951,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.223','2026-12-05','同期ドットの表示をArcanumと統一した：同期中は赤いドットが柔らかく明滅し、同期済みは緑、未同期・エラーは赤のまま止まる（今までは接続できていれば同期前でも緑になっていた）'],
  ['3.222','2026-12-05','曲の金枠の角を丸くした'],
  ['3.221','2026-12-05','曲の金枠を枠らしく直した：線ではなく、行全体を囲む金枠にした'],
  ['3.220','2026-12-05','コード譜同期の追随を少し早めた：実機で譜面が歌より遅れて見える分を、先行量を増やして調整した'],
@@ -21158,13 +21161,16 @@ function fmtTime(ts){ const d=new Date(ts); return ('0'+d.getHours()).slice(-2)+
 function renderSyncStatus(){
   const dot=$('syncdot'); if(!dot) return;
   let ttl='タップで同期';
-  const ok=relayReady() && syncStatus!=='error';
   if(syncStatus==='error'){ ttl='同期エラー（タップで再試行）'; }
   else if(syncStatus==='synced'){ ttl='同期済み '+fmtTime(lastSyncAt)+'（タップで再同期）'; }
   else if(syncStatus==='syncing'){ ttl='同期中'; }
   else if(relayReady()){ ttl='未同期（タップで同期）'; }
   else { ttl='この端末内に保存中（タップでその他へ）'; }
-  dot.style.background=ok? '#46a758' : '#e5484d';
+  /* v3.223: dot states unified with Arcanum (his spec): green
+     only when actually synced, red held otherwise, and while
+     syncing the red breathes softly instead of sitting green. */
+  if(syncStatus==='syncing'){ dot.style.background='#e5484d'; dot.classList.add('pulsing'); }
+  else { dot.classList.remove('pulsing'); dot.style.background=(syncStatus==='synced')? '#46a758' : '#e5484d'; }
   dot.title=ttl;
   const vs=$('val-sync'); if(vs) vs.textContent=syncValText();
 }
