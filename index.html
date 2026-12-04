@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.215">
+<meta name="app-version" content="3.216">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2371,7 +2371,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.215';
+const APP_VERSION='3.216';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5910,6 +5910,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.216','2026-12-04','文字の世界の土台を直した：文字の大きさが揃い、余分な文字が重ならないようにした'],
  ['3.215','2026-12-04','文字の世界の土台を作り替えた：文字を拡大すると、その文字の上に文字の壁が広がるようにした'],
  ['3.214','2026-12-04','文字の世界をGPUで作り替えた：文字の粒が実際に集まって文章になるようにした'],
  ['3.213','2026-12-04','文字の世界の潜り方を作り替えた：拡大すると文字がそのまま大きくなり、内側が解像していくようにした。文章は斜めにも伸びるようになり、曲リストのタブの重なりも直した'],
@@ -12570,7 +12571,7 @@ function gwCellText(rng,minLen){
 const GW_CELL=512, GW_BLOCK=4;
 const GW_GRID=32;                 /* characters along one cell edge */
 const GW_PITCH=GW_CELL/GW_GRID;   /* 16 world units per character */
-const GW_BS=GW_CELL*GW_BLOCK;     /* one glyph block: 2048 units, 128 grid steps */
+const GW_BS=GW_CELL*GW_BLOCK, GW_WALL_FLOOR=2.2; /* one glyph block: 2048 units, 128 grid steps. GW_WALL_FLOOR (v3.216): below this screen pitch a wall is not drawn at all, the ground alone remains — declared beside GW_BS so every stage's extraction harness picks it up together with GW_BS. */
 const GW_KANJI=['夢','声','海','夜','月','影','歌','骨','空','波','光','闇','花','雪','風','心','雨','星'];
 /* GW_TONES is kept from the v3.208 wall model — nothing
    in the sea-and-branch world reads it any more. */
@@ -13503,35 +13504,17 @@ function gwRenderPlace(){
 }
 let gwDrawBudget=0;
 let gwSeatAllowance=0;   /* v3.215: what is left of GW_SEAT_FRAME_BUDGET in this frame */
-/* ---------- v3.213: the world is drawn RECURSIVELY.
-   Until v3.212 the view was a stack of octave fields
-   crossfaded by gwLayerWeights / gwOctEnv: dive, and
-   the parent field dissolved to a ghost and vanished
-   while the child field's layers switched on one by
-   one — on his phone the character being dived into
-   DISAPPEARED mid-dive and the next layer POPPED in.
-   The stack is gone. The draw is anchored at one
-   fixed root octave (gwRootO, the opening's octave,
-   chosen once by genWorldMount) and gwDrawWorld draws
-   ONE field at full strength, then the worlds inside
-   it: inside every seat large enough on screen, the
-   next octave's field, clipped to that seat
-   character's own glyph; and over every large block,
-   the next octave's field again, riding the way the
-   child field always rode. No layer is ever faded —
-   a character's opacity never changes; what changes
-   with size is only RESOLUTION (the grain pitch, the
-   seat-density ramp in gwDrawField, the size cutoffs
-   below). A character is drawn by the same pipeline
-   from a few pixels to thousands, so the character
-   you dive into never leaves: it grows, its outline
-   becomes the frame of the view, and the world inside
-   its strokes resolves. The recursion is cut by size
-   alone (seat pitch / block size / pitch floor), and
-   the shared draw budget still bounds every frame.
-   gwLayerWeights and gwOctEnv remain below as pure
-   functions — the draw no longer calls them. -- */
-let gwRootO=null;      /* the fixed root octave of the recursive draw */
+/* ---------- v3.216: the draw lives in the CURRENT
+   octave's frame (the frame gwCam / gwView already
+   speak). The rooted recursive draw of v3.213–v3.215
+   is retired: it was the carrier for the seat worlds
+   and block worlds, and with those gone (see the
+   foundation note below) the field alone, drawn in
+   the current frame, is the whole world. gwRootO
+   remains as state the mount still writes — the
+   dormant GPU collector's law refers to it — but
+   nothing in the canvas draw reads it any more. -- */
+let gwRootO=null;      /* v3.215 and earlier: the fixed root octave of the recursive draw (retired in v3.216) */
 let gwDpr=1;           /* the frame's device pixel ratio, for offscreens */
 let gwHitLive=true;    /* branch hit boxes record only on the live screen pass */
 const gwOcPool=[null,null,null];   /* one offscreen per recursion depth */
@@ -13551,52 +13534,53 @@ function gwOffscreen(depth){
   }
   return oc;
 }
-/* ---------- v3.215: the foundation, rebuilt from the
-   spec (music-labo/orig-analysis/original-behavior-
-   spec.md), in the build order he set: FIRST a wall
-   of characters on the character you zoom into, THEN
-   everything else. This stage is the base only — no
-   branches, no sentences (they return in a later
-   stage, on top of this), and the world draws on
-   canvas only (the GPU port follows once the
-   foundation holds).
-   - THE WALL IS ONE, AND IT IS EVERYWHERE: a field
-     is rows of characters at one pitch, wall to wall,
-     and the same wall continues inside a giant glyph
-     and out. It is never faded and never displaced;
-     only its RESOLUTION changes with size — below the
-     reading pitch it is grain (a checkerboard of the
-     same seats at the same size), just above it the
-     seats resolve by a fixed hash ramp. Detail, not
-     presence: nothing appears, nothing vanishes.
-   - A GIANT IS A MASK, NOT A PAINTING: a palette is
-     a pair of pairs (GW_PALS) — the outer pair
-     (ground bg, ink fg) and the inner pair (ground
-     gbg, ink gfg), the inner pair the outer pair
-     inverted, each ink standing clear of its own
-     ground. The field draws its wall in the outer
-     pair; then, for every lit block, the SAME wall is
-     drawn again into an offscreen in the inner pair,
-     clipped by the glyph's own shape, and composited
-     over the block. A character straddling the
-     boundary is half outer pair, half inner pair,
-     pixel by pixel, and keeps its contrast on both
-     sides. The glyph has no fill of its own — what
-     reads as its body is the inner pair's ground.
-   - ONE LEVEL IS THE STAR: a glyph's light is a
-     continuous function of its on-screen size alone
-     (gwGlyphAlpha) — dark while it is a speck, full
-     through the readable range, fading out as it
-     grows past the screen, so the character you have
-     entered is not drawn over its own interior.
-     Neighbouring levels differ 16x in size, so two
-     levels are never lit at once. Only the glyph
-     layer fades; the fades ride the zoom quantity
-     itself, never a hierarchy switch.
-   - The recursion is v3.213's: the next field inside
-     large seats (clipped to the seat character's own
-     glyph) and over large blocks, anchored to their
-     rects, cut by size and by the shared budget. -- */
+/* ---------- v3.216: the foundation, simplified to
+   what the original actually draws (spec:
+   music-labo/orig-analysis/original-behavior-spec.md).
+   v3.215 kept the old multi-scale composition — seat
+   worlds, block worlds, a grain stand-in for the
+   unresolved wall — and on his phone those layers
+   piled up: characters of many sizes overlapping,
+   unrelated mid-size characters appearing, outline
+   giants with no contrast inside. All of that is
+   gone. The draw is exactly TWO things:
+   1. THE WALL: the current octave's rows of
+      characters, one pitch within a region, present
+      in every frame and never faded. Below the wall
+      floor (GW_WALL_FLOOR) the seats cannot resolve,
+      so the wall is simply not drawn — the ground
+      alone remains. No grain, no checkerboard, no
+      substitute texture: the wall pass is the only
+      wall there is, at every pitch.
+   2. THE GIANT AS A MASK: for every block of the
+      NEXT octave in the lit window, the block's
+      interior — the inner ground, then the next
+      octave's own wall in the inner ink, drawn by
+      the very same wall pass — is clipped by the
+      glyph's shape and composited at the glyph's
+      light. The giant has no outline and no fill of
+      its own: it exists only as the region where the
+      pair is inverted. A character straddling the
+      boundary is half outer pair, half inner pair,
+      pixel by pixel, and keeps its contrast on both
+      sides.
+   - ONE LEVEL IS THE STAR (unchanged from v3.215):
+     a glyph's light is a continuous function of its
+     on-screen size alone (gwGlyphAlpha) — dark while
+     it is a speck, full through the readable range,
+     fading out as it grows past the screen. When a
+     giant covers the whole view its interior simply
+     IS the view: inner ground plus the next wall, at
+     full strength, and the mask is gone — the parent
+     has faded out inside, exactly as the rule asks.
+   - A palette is a pair of pairs (GW_PALS): the
+     outer pair (ground bg, ink fg) and the inner
+     pair (ground gbg, ink gfg), the inner pair the
+     outer pair inverted, each ink standing clear of
+     its own ground (8:1 or better, both pairs).
+   - This stage is the base only — no branches, no
+     sentences (they return in a later stage, on top
+     of this), and the world draws on canvas only. -- */
 const GW_GLYPH_IN0=56, GW_GLYPH_IN1=230; /* block px: a glyph's light ramps in over this span */
 let gwFieldDepth=0;                      /* the depth of the field being drawn (the offscreen pools key on it) */
 const gwInvPool=[];                      /* one glyph-inversion offscreen per recursion depth */
@@ -13699,7 +13683,6 @@ function gwDrawField(ctx,o,Wx,Wy,zr,env,w,h,lw){
   const bx0=Math.floor(tlx/GW_BS), bx1=Math.floor(brx/GW_BS);
   const by0=Math.floor(tly/GW_BS), by1=Math.floor(bry/GW_BS);
   const BSz=GW_BS*zr;
-  const gAlpha=gwGlyphAlpha(BSz, h);
   const blocks=[];
   for(let by=by0; by<=by1; by++){
     for(let bx=bx0; bx<=bx1; bx++){
@@ -13717,103 +13700,86 @@ function gwDrawField(ctx,o,Wx,Wy,zr,env,w,h,lw){
       ctx.fillRect(b.ox, b.oy, BSz, BSz);
     }
   }
+  /* THING ONE — the wall: this octave's rows of
+     characters at one pitch, in each region's outer
+     ink. Below the wall floor the seats cannot
+     resolve, so the wall is not drawn at all and the
+     ground alone remains — there is no grain and no
+     other stand-in layer. */
   const sp=GW_PITCH*zr;
-  if(sp<5.5){
-    /* grain: lit glyphs as silhouettes of the inner
-       ground, then the checkerboard of seats over
-       everything, inside a mask and out — only the
-       seats' colour flips, by the mask sample, mixed
-       by the glyph's light. */
-    if(gAlpha>0.01 && BSz>40){
-      ctx.textAlign='center'; ctx.textBaseline='middle';
-      ctx.font='700 '+Math.floor(BSz*0.82)+'px "Hiragino Mincho ProN","Yu Mincho",serif';
-      for(const b of blocks){
-        if(!b.g.mask) continue;
-        ctx.globalAlpha=gAlpha;
-        ctx.fillStyle=b.g.pal.gbg;
-        ctx.fillText(b.g.ch, b.ox+BSz/2, b.oy+BSz/2+BSz*0.03);
+  if(sp>=GW_WALL_FLOOR){
+    gwWallPass(ctx, o, Wx, Wy, zr, w, h, {x0:0, y0:0, x1:w, y1:h}, null);
+  }
+  /* THING TWO — the giants of the NEXT octave, as
+     masks. A next-octave block is 1/16 the screen
+     size of this field's blocks; inside it lives the
+     next octave's own wall, at screen pitch zr,
+     drawn by the same wall pass. For every such block
+     in the lit window, its interior — the inner
+     ground, then the inner wall in the inner ink —
+     is drawn into an offscreen, clipped by the
+     glyph's shape (destination-in), and composited
+     at the glyph's light. The glyph itself is never
+     stroked or filled: it exists only as the region
+     where the pair is inverted, so a character the
+     boundary cuts is half outer pair, half inner
+     pair, pixel by pixel. */
+  const czr=zr/16, cBSz=GW_BS*czr, csp=GW_PITCH*czr;
+  const CB=GW_BS/16; /* a next-octave block's span in this frame's units */
+  const cbx0=Math.floor(tlx/CB), cbx1=Math.floor(brx/CB);
+  const cby0=Math.floor(tly/CB), cby1=Math.floor(bry/CB);
+  const dpr=(typeof gwDpr!=='undefined' && gwDpr)? gwDpr : 1; /* gwDraw sets gwDpr every frame; the guard keeps the field whole in partial-extraction harnesses */
+  for(let cby=cby0; cby<=cby1; cby++){
+    for(let cbx=cbx0; cbx<=cbx1; cbx++){
+      const g=gwBlockGlyphO(o+1, cbx, cby);
+      const ox=(cbx*CB-Wx)*zr+w/2, oy=(cby*CB-Wy)*zr+h/2;
+      const a=gwGlyphAlpha(cBSz, h);
+      const covers= ox<=-0.5 && oy<=-0.5 && ox+cBSz>=w-0.5 && oy+cBSz>=h-0.5;
+      if(a<=0.01 && !covers) continue;
+      if(covers){
+        /* the entered giant: its interior is the view
+           now. The mask has let go — what remains is
+           the inner ground and the next octave's wall
+           on it, at full strength. */
+        ctx.globalAlpha=1;
+        ctx.fillStyle=g.pal.gbg;
+        ctx.fillRect(0,0,w,h);
+        if(csp>=GW_WALL_FLOOR){
+          gwWallPass(ctx, o+1, Wx*16, Wy*16, czr, w, h, {x0:0, y0:0, x1:w, y1:h}, g.pal.gfg);
+        }
+        ctx.globalAlpha=1;
+        return;
       }
+      const rx0=Math.max(0,ox), ry0=Math.max(0,oy);
+      const rx1=Math.min(w,ox+cBSz), ry1=Math.min(h,oy+cBSz);
+      const sw=rx1-rx0, sh=ry1-ry0;
+      if(sw<8 || sh<8) continue;
+      const oc=gwInvOffscreen(0);
+      if(!oc) continue;
+      const pw=Math.max(2,Math.round(sw*dpr)), ph=Math.max(2,Math.round(sh*dpr));
+      if(oc.width!==pw) oc.width=pw;
+      if(oc.height!==ph) oc.height=ph;
+      const octx=oc.getContext('2d');
+      if(!octx) continue;
+      octx.setTransform(dpr,0,0,dpr,0,0);
+      octx.clearRect(0,0,sw,sh);
+      octx.globalAlpha=1;
+      octx.fillStyle=g.pal.gbg;
+      octx.fillRect(0,0,sw,sh);
+      if(csp>=GW_WALL_FLOOR){
+        gwWallPass(octx, o+1, Wx*16, Wy*16, czr, w, h, {x0:rx0, y0:ry0, x1:rx1, y1:ry1}, g.pal.gfg);
+      }
+      octx.globalCompositeOperation='destination-in';
+      octx.globalAlpha=1;
+      octx.fillStyle='#ffffff';
+      octx.textAlign='center'; octx.textBaseline='middle';
+      octx.font='700 '+Math.floor(cBSz*0.82)+'px "Hiragino Mincho ProN","Yu Mincho",serif';
+      octx.fillText(g.ch, ox+cBSz/2-rx0, oy+cBSz/2+cBSz*0.03-ry0);
+      octx.globalCompositeOperation='source-over';
+      ctx.globalAlpha=a;
+      ctx.drawImage(oc, rx0, ry0, sw, sh);
       ctx.globalAlpha=1;
     }
-    const cx0=Math.floor(tlx/GW_CELL), cx1=Math.floor(brx/GW_CELL);
-    const cy0=Math.floor(tly/GW_CELL), cy1=Math.floor(bry/GW_CELL);
-    for(let cy=cy0; cy<=cy1; cy++){
-      for(let cx=cx0; cx<=cx1; cx++){
-        const pal=gwBlockGlyphO(o, Math.floor(cx/GW_BLOCK), Math.floor(cy/GW_BLOCK)).pal;
-        ctx.globalAlpha=0.05;
-        ctx.fillStyle=pal.fg;
-        ctx.fillRect((cx*GW_CELL-Wx)*zr+w/2, (cy*GW_CELL-Wy)*zr+h/2, GW_CELL*zr, GW_CELL*zr);
-      }
-    }
-    ctx.globalAlpha=1;
-    ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.font=Math.max(1,Math.floor(sp*0.94))+'px "Hiragino Sans","Noto Sans JP",sans-serif';
-    const NG=GW_GRID*GW_BLOCK;
-    const gx0=Math.floor(tlx/GW_PITCH), gx1=Math.floor(brx/GW_PITCH);
-    const gy0=Math.floor(tly/GW_PITCH), gy1=Math.floor(bry/GW_PITCH);
-    let cellG=null, cellGCx=0, cellGCy=0, blkG=null, blkGBx=0, blkGBy=0;
-    for(let gy=gy0; gy<=gy1; gy++){
-      const cyG=Math.floor(gy/GW_GRID), rowInG=gy-cyG*GW_GRID;
-      const syG=(gy*GW_PITCH+GW_PITCH/2-Wy)*zr+h/2;
-      if(syG<-sp || syG>h+sp) continue;
-      for(let gx=gx0; gx<=gx1; gx++){
-        if(((gx+gy)&1)!==0) continue;
-        const sxG=(gx*GW_PITCH+GW_PITCH/2-Wx)*zr+w/2;
-        if(sxG<-sp || sxG>w+sp) continue;
-        const cxG=Math.floor(gx/GW_GRID);
-        if(!cellG || cxG!==cellGCx || cyG!==cellGCy){ cellG=gwCellO(o,cxG,cyG); cellGCx=cxG; cellGCy=cyG; }
-        const bxG=Math.floor(gx/NG), byG=Math.floor(gy/NG);
-        if(!blkG || bxG!==blkGBx || byG!==blkGBy){ blkG=gwBlockGlyphO(o,bxG,byG); blkGBx=bxG; blkGBy=byG; }
-        const insideG= blkG.mask? blkG.mask[(gy-byG*NG)*NG+(gx-bxG*NG)] : 0;
-        if(gwDrawBudget--<=0){ ctx.globalAlpha=1; return; }
-        const frG=(gwHashO(o, gx*3+11, gy*7+5)%100)/100;
-        ctx.globalAlpha=0.45+0.55*frG;
-        ctx.fillStyle= insideG? gwMixHex(blkG.pal.fg, blkG.pal.gfg, gAlpha) : blkG.pal.fg;
-        ctx.fillText(cellG.rows[rowInG].charAt(gx-cxG*GW_GRID), sxG, syG);
-      }
-    }
-    ctx.globalAlpha=1;
-    return;
-  }
-  /* the wall in the outer pair, everywhere */
-  gwWallPass(ctx, o, Wx, Wy, zr, w, h, {x0:0, y0:0, x1:w, y1:h}, null);
-  if(gAlpha<=0.01) return;
-  /* the same wall in the inner pair, inside every lit
-     glyph: drawn into an offscreen (the inner ground,
-     then the wall in the inner ink), clipped by the
-     glyph's own shape, and composited at the glyph's
-     light — so the inversion is pixel-exact and the
-     fade is one continuous blend with the outer pair
-     underneath. */
-  const dpr=gwDpr||1;
-  for(const b of blocks){
-    const rx0=Math.max(0,b.ox), ry0=Math.max(0,b.oy);
-    const rx1=Math.min(w,b.ox+BSz), ry1=Math.min(h,b.oy+BSz);
-    const sw=rx1-rx0, sh=ry1-ry0;
-    if(sw<8 || sh<8) continue;
-    const oc=gwInvOffscreen(gwFieldDepth);
-    if(!oc) continue;
-    const pw=Math.max(2,Math.round(sw*dpr)), ph=Math.max(2,Math.round(sh*dpr));
-    if(oc.width!==pw) oc.width=pw;
-    if(oc.height!==ph) oc.height=ph;
-    const octx=oc.getContext('2d');
-    if(!octx) continue;
-    octx.setTransform(dpr,0,0,dpr,0,0);
-    octx.clearRect(0,0,sw,sh);
-    octx.globalAlpha=1;
-    octx.fillStyle=b.g.pal.gbg;
-    octx.fillRect(0,0,sw,sh);
-    gwWallPass(octx, o, Wx, Wy, zr, w, h, {x0:rx0, y0:ry0, x1:rx1, y1:ry1}, b.g.pal.gfg);
-    octx.globalCompositeOperation='destination-in';
-    octx.globalAlpha=1;
-    octx.fillStyle='#ffffff';
-    octx.textAlign='center'; octx.textBaseline='middle';
-    octx.font='700 '+Math.floor(BSz*0.82)+'px "Hiragino Mincho ProN","Yu Mincho",serif';
-    octx.fillText(b.g.ch, b.ox+BSz/2-rx0, b.oy+BSz/2+BSz*0.03-ry0);
-    octx.globalCompositeOperation='source-over';
-    ctx.globalAlpha=gAlpha;
-    ctx.drawImage(oc, rx0, ry0, sw, sh);
-    ctx.globalAlpha=1;
   }
 }
 /* the reading layer — what rides on top of the current
@@ -13842,139 +13808,39 @@ function gwDrawPhrases(ctx,o,w,h,env){
   ctx.fillRect(0, sy, w, GW_PITCH*z);
   ctx.globalAlpha=1;
 }
-/* one world, drawn whole: its field at full strength,
-   then the worlds inside it (gwDrawSeatWorlds,
-   gwDrawBlockWorlds). `over`
-   marks a field riding over its parent field (a block
-   world): it brings its glyphs and its sea but not
-   its ground — the ground under a view belongs to the
-   field that owns the view, at every depth alike. */
+/* one world, drawn whole — and in v3.216 a world is
+   its field alone: the wall, and the next octave's
+   wall inside the lit giants (gwDrawField). The seat
+   worlds and block worlds of v3.213–v3.215 are
+   retired (their stubs follow below): they were the
+   extra character layers that piled up on his phone.
+   `over` is kept in the signature for the dormant
+   callers; it no longer changes anything — a field
+   always brings its ground. */
 function gwDrawWorld(ctx,o,Wx,Wy,zr,w,h,depth,over){
-  gwFieldDepth=depth;
-  gwDrawField(ctx,o,Wx,Wy,zr,1,w,h, over? {bg:0} : {bg:1});
-  gwDrawSeatWorlds(ctx,o,Wx,Wy,zr,w,h,depth);
-  gwDrawBlockWorlds(ctx,o,Wx,Wy,zr,w,h,depth);
+  gwFieldDepth=depth||0;
+  gwDrawField(ctx,o,Wx,Wy,zr,1,w,h, {bg:1});
 }
-/* the worlds inside the seats: every seat of this
-   field that is large enough on screen holds the next
-   octave's field inside its own character. The inner
-   field is rendered into an offscreen covering only
-   the seat rect's visible part, masked by the seat
-   character's glyph (destination-in — the inner world
-   exists exactly where the character has ink), and
-   composited back onto the seat's own rect: the inner
-   world's geometry is anchored to the seat rect
-   exactly, so zooming moves the two as one. The seats
-   nearest the view's centre are served first; the
-   count is capped and the shared budget bounds the
-   rest. (v3.215: no seat is ever taken — branches
-   return in a later stage; every large seat holds
-   its inner world.) */
-function gwDrawSeatWorlds(ctx,o,Wx,Wy,zr,w,h,depth){
-  const sp=GW_PITCH*zr;
-  if(depth>=GW_WORLD_DEPTH || sp<GW_SEAT_MIN) return;
-  const tlx=Wx-(w/2)/zr, tly=Wy-(h/2)/zr;
-  const gx0=Math.floor(tlx/GW_PITCH), gx1=Math.floor((Wx+(w/2)/zr)/GW_PITCH);
-  const gy0=Math.floor(tly/GW_PITCH), gy1=Math.floor((Wy+(h/2)/zr)/GW_PITCH);
-  const cands=[];
-  for(let gy=gy0; gy<=gy1; gy++){
-    for(let gx=gx0; gx<=gx1; gx++){
-      const sx0=(gx*GW_PITCH-Wx)*zr+w/2, sy0=(gy*GW_PITCH-Wy)*zr+h/2;
-      if(sx0+sp<0 || sx0>w || sy0+sp<0 || sy0>h) continue;
-      const dx=sx0+sp/2-w/2, dy=sy0+sp/2-h/2;
-      cands.push({gx:gx, gy:gy, sx0:sx0, sy0:sy0, d:dx*dx+dy*dy});
-    }
-  }
-  cands.sort((a,b)=>a.d-b.d);
-  if(depth===0) gwSeatAllowance=GW_SEAT_FRAME_BUDGET;
-  const n=Math.min(cands.length, GW_SEAT_MAX);
-  for(let i=0;i<n;i++){
-    if(gwSeatAllowance<=0) break;
-    gwDrawSeatWorld(ctx,o,cands[i],Wx,Wy,zr,w,h,depth,sp);
-  }
-}
-function gwDrawSeatWorld(ctx,o,cd,Wx,Wy,zr,w,h,depth,sp){
-  const rx0=Math.max(0,cd.sx0), ry0=Math.max(0,cd.sy0);
-  const rx1=Math.min(w,cd.sx0+sp), ry1=Math.min(h,cd.sy0+sp);
-  const sw=rx1-rx0, sh=ry1-ry0;
-  if(sw<8 || sh<8) return;
-  const oc=gwOffscreen(depth);
-  if(!oc) return;
-  const dpr=gwDpr||1;
-  const pw=Math.max(2,Math.round(sw*dpr)), ph=Math.max(2,Math.round(sh*dpr));
-  if(oc.width!==pw) oc.width=pw;
-  if(oc.height!==ph) oc.height=ph;
-  const octx=oc.getContext('2d');
-  if(!octx) return;
-  octx.setTransform(dpr,0,0,dpr,0,0);
-  octx.clearRect(0,0,sw,sh);
-  /* the sub-rect's centre, read in this field's frame
-     and written in the child's (a place in the child
-     frame is the parent's place x16 — gwPlaceShifted's
-     own rule), at the child's own zoom zr/16 */
-  const px=Wx+((rx0+rx1)/2-w/2)/zr, py=Wy+((ry0+ry1)/2-h/2)/zr;
-  const wasLive=gwHitLive;
-  gwHitLive=false;
-  const budgetBefore=gwDrawBudget, cap=Math.min(budgetBefore, gwSeatAllowance);
-  gwDrawBudget=cap;
-  gwDrawWorld(octx, o+1, px*16, py*16, zr/16, sw, sh, depth+1, false);
-  const spent=cap-gwDrawBudget;
-  gwDrawBudget=budgetBefore-spent;
-  gwSeatAllowance-=spent;
-  gwHitLive=wasLive;
-  /* the mask: the seat's own character, at the size
-     the wall draws it and at the place the wall draws
-     it — its grid point, unshifted — the world inside
-     is the character's interior, no more and no less */
-  octx.globalCompositeOperation='destination-in';
-  octx.globalAlpha=1;
-  octx.fillStyle='#ffffff';
-  octx.font=Math.max(1,Math.floor(sp*0.94))+'px "Hiragino Sans","Noto Sans JP",sans-serif';
-  octx.textAlign='center'; octx.textBaseline='middle';
-  octx.fillText(gwSeaChar(o, cd.gx, cd.gy),
-    cd.sx0+sp/2-rx0, cd.sy0+sp/2-ry0);
-  octx.globalCompositeOperation='source-over';
-  ctx.globalAlpha=1;
-  ctx.drawImage(oc, rx0, ry0, sw, sh);
-}
-/* the worlds over the blocks: a block large enough on
-   screen carries the next octave's field over its
-   whole rect — its giant glyphs and its fine sea
-   riding over this field, the composition the world
-   opens with (one framed giant, the fine sea on it)
-   and keeps at every depth. Drawn straight onto the
-   same canvas, clipped to the block's rect, in the
-   child's own frame (place x16, zoom /16): positions
-   are the child's true screen positions, so a block
-   world and a seat world of the same octave agree
-   seat for seat. Below the pitch floor the child
-   field is not even grain and is not drawn. */
-function gwDrawBlockWorlds(ctx,o,Wx,Wy,zr,w,h,depth){
-  if(depth>=GW_WORLD_DEPTH) return;
-  const BSz=GW_BS*zr;
-  if(BSz<GW_BLOCK_MIN) return;
-  if(GW_PITCH*(zr/16)<GW_PITCH_FLOOR) return;
-  const tlx=Wx-(w/2)/zr, tly=Wy-(h/2)/zr;
-  const brx=Wx+(w/2)/zr, bry=Wy+(h/2)/zr;
-  const bx0=Math.floor(tlx/GW_BS), bx1=Math.floor(brx/GW_BS);
-  const by0=Math.floor(tly/GW_BS), by1=Math.floor(bry/GW_BS);
-  for(let by=by0; by<=by1; by++){
-    for(let bx=bx0; bx<=bx1; bx++){
-      const ox=(bx*GW_BS-Wx)*zr+w/2, oy=(by*GW_BS-Wy)*zr+h/2;
-      if(ox<=0 && oy<=0 && ox+BSz>=w && oy+BSz>=h){
-        gwDrawWorld(ctx, o+1, Wx*16, Wy*16, zr/16, w, h, depth+1, true);
-        return;
-      }
-      const cx0=Math.max(0,ox), cy0=Math.max(0,oy);
-      const cx1=Math.min(w,ox+BSz), cy1=Math.min(h,oy+BSz);
-      if(cx1-cx0<8 || cy1-cy0<8) continue;
-      ctx.save();
-      ctx.beginPath(); ctx.rect(cx0, cy0, cx1-cx0, cy1-cy0); ctx.clip();
-      gwDrawWorld(ctx, o+1, Wx*16, Wy*16, zr/16, w, h, depth+1, true);
-      ctx.restore();
-    }
-  }
-}
+/* RETIRED in v3.216 — the worlds inside the seats.
+   Until v3.215 every seat large enough on screen held
+   the next octave's field inside its own character:
+   an independent character layer on top of the wall,
+   one of the layers that piled up on his phone. The
+   world now draws exactly two things (the wall, and
+   the next wall inside the lit giants), so these
+   entry points remain as documented no-ops: nothing
+   in the draw calls them, and the dormant GPU
+   collector's comments may still name them. */
+function gwDrawSeatWorlds(ctx,o,Wx,Wy,zr,w,h,depth){ /* retired in v3.216 — draws nothing */ }
+function gwDrawSeatWorld(ctx,o,cd,Wx,Wy,zr,w,h,depth,sp){ /* retired in v3.216 — draws nothing */ }
+/* RETIRED in v3.216 — the worlds over the blocks.
+   Until v3.215 a block large enough on screen carried
+   the next octave's field over its whole rect: another
+   independent character layer, and the carrier of the
+   old opening composition. The next octave now enters
+   only inside the lit giants' masks (gwDrawField), so
+   this entry point remains as a documented no-op. */
+function gwDrawBlockWorlds(ctx,o,Wx,Wy,zr,w,h,depth){ /* retired in v3.216 — draws nothing */ }
 function gwDraw(){
   const cv=gwCv; if(!cv) return;
   const ctx=cv.getContext('2d'); if(!ctx) return;
@@ -13997,25 +13863,16 @@ function gwDraw(){
   gwSeatCache.clear();
   gwPushCache.clear();
   gwDpr=dpr;
-  /* v3.213: ONE recursive world from the fixed root
-     octave (see the note at gwDrawBudget). The camera
-     state above (gwCam / gwView / gwHitOctave) still
-     speaks the current octave's frame — the tap layer,
-     the gardener and the reading layer live there —
-     but the DRAW is rooted: the root place is the
-     camera place rewritten into the root frame (exact
-     x16 shifts, as ever), at the root's own zoom
-     2^(L-4*root), which grows and shrinks smoothly
-     forever and never resets at a boundary, because
-     there are no boundaries in the draw any more. The
-     reading layer rides on top, in the current frame. */
-  const rootO=gwRootOctave();
-  let rp=gwRenderPlace(), ro2=ro;
-  while(ro2<rootO){ rp=gwPlaceShifted(rp,1); ro2++; }
-  while(ro2>rootO){ rp=gwPlaceShifted(rp,-1); ro2--; }
-  const Wroot=gwPlaceW(rp), zroot=Math.pow(2, L-4*rootO);
+  /* v3.216: the draw lives in the current octave's
+     frame — the same frame the camera state above
+     (gwCam / gwView / gwHitOctave) already speaks, so
+     the tap layer, the gardener and the reading layer
+     need no translation. The rooted draw of
+     v3.213–v3.215 is retired with the layers it
+     carried. The reading layer rides on top, in the
+     current frame. */
   gwHitLive=true;
-  gwDrawWorld(ctx, rootO, Wroot[0], Wroot[1], zroot, w, h, 0, false);
+  gwDrawWorld(ctx, ro, Wr[0], Wr[1], zr, w, h, 0, false);
   gwDrawPhrases(ctx, ro, w, h, 1);
   ctx.globalAlpha=1;
 }
