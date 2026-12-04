@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.223">
+<meta name="app-version" content="3.224">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2411,7 +2411,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.223';
+const APP_VERSION='3.224';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5951,6 +5951,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.224','2026-12-05','アーティストページの曲もカードにした：アルバムに属さない曲が横長の行で出ていたのを、他の曲と同じカードに揃えた'],
  ['3.223','2026-12-05','同期ドットの表示をArcanumと統一した：同期中は赤いドットが柔らかく明滅し、同期済みは緑、未同期・エラーは赤のまま止まる（今までは接続できていれば同期前でも緑になっていた）'],
  ['3.222','2026-12-05','曲の金枠の角を丸くした'],
  ['3.221','2026-12-05','曲の金枠を枠らしく直した：線ではなく、行全体を囲む金枠にした'],
@@ -10859,9 +10860,11 @@ function playAlbumCardHtml(w, artistName){
     +(w.year? '<div class="yrs">'+esc(String(w.year))+'</div>': '')
     +'</figcaption></figure>';
 }
-/* The list's song card, unchanged — now only the fallback
+/* The list's song card, unchanged — the fallback
    for an artist who is not in the 図鑑 (no card to head
-   their group, but their songs are never dropped). */
+   their group, but their songs are never dropped),
+   and (v3.224) the artist page's form for a registered
+   song no album claims. */
 function playSongCardHtml(s){
   const meta=(data.songMeta||{})[s.id];
   const hasAligned=!!(s.builtin && meta && typeof meta.alignedBody==='string' && meta.alignedBody.trim());
@@ -10891,7 +10894,11 @@ function playAlbumTrkRowHtml(s, i){
    (no album claims this song, so the loose artist +
    track resolution is its ladder), and a tap with no
    confirmed step does nothing. The v3.30 playAmUrl
-   form that sat here fell back to an AM search. */
+   form that sat here fell back to an AM search.
+   v3.224: the artist page no longer seats its loose
+   songs with this row — they take the song card
+   (playSongCardHtml) there now. The row form itself
+   is kept untouched (its ♫ ladder is unchanged). */
 function playLooseTrkRowHtml(s){
   const stored=playAmStoredUrl(s);
   if(!stored && typeof amPrefetchLoose==='function') amPrefetchLoose(s.artist, s.title);
@@ -11059,10 +11066,21 @@ function playDrillHtml(songs){
       + '<span class="wcount">アルバム '+pack.albums.length+'枚</span></div></div>';
     body+='<div class="gallery wm-'+playDrillMode()+'">'+pack.albums.map(w=>playAlbumCardHtml(w, a[1])).join('')+'</div>';
   }
-  /* v3.135: the album-less songs gather in one box too,
-     not a frame apiece. */
+  /* v3.135: the album-less songs gathered in one box of
+     rows. v3.224: his screenshot of this page (Nirvana:
+     three album cards, then "The Man Who Sold the World"
+     as one wide row under them) — "なんかへんなやつある"
+     / "カードになってない". The loose songs now take the
+     song list's own card (playSongCardHtml), seated the
+     way the list seats them (playListParts: the cards
+     stack as they come, under the card grid), so a song
+     is a card on every surface. The card brings its own
+     tap (openPlaySong, with the sync landing) and its
+     own gold frame (.card.syncgold) for a synced song.
+     The album detail's track rows (.grow2) are a
+     different surface and keep the row form. */
   const looseSongs=mine.filter(s=>!pack.used.has(s));
-  if(looseSongs.length) body+='<div class="trkbox">'+looseSongs.map(s=>playLooseTrkRowHtml(s)).join('')+'</div>';
+  looseSongs.forEach(s=>{ body+=playSongCardHtml(s); });
   return {head:head, body:body};
 }
 function openPlaySong(id){
