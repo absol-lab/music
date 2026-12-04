@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.213">
+<meta name="app-version" content="3.214">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2371,7 +2371,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.213';
+const APP_VERSION='3.214';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5910,6 +5910,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.214','2026-12-04','文字の世界をGPUで作り替えた：文字の粒が実際に集まって文章になるようにした'],
  ['3.213','2026-12-04','文字の世界の潜り方を作り替えた：拡大すると文字がそのまま大きくなり、内側が解像していくようにした。文章は斜めにも伸びるようになり、曲リストのタブの重なりも直した'],
  ['3.212','2026-12-04','文字の世界の潜り方を直した：小さい文字を拡大すると、その文字が次の大きな文字になるようにした'],
  ['3.211','2026-12-04','文字の世界の見え方を直した：文が海の文字と同じ大きさで浮かび上がるようにした'],
@@ -12214,7 +12215,16 @@ function lyricGuideDetailHtml(){
    line never comes twice in a row, and never repeats a line
    still on the pile. The pile itself is module state only,
    never part of the Drive payload. ---------- */
-const GEN_NOUNS=['海','空','月','星','雨','雪','風','雲','波','砂','島','森','山','川','橋','街','駅','窓','部屋','鍵','手紙','写真','鏡','時計','電車','自転車','傘','靴','ポケット','財布','眼鏡','指','髪','肩','背中','心臓','声','影','光','闇','夢','眠り','朝','昼','夜','夕方','夏','冬','春','秋','花','木','草','鳥','猫','犬','魚','虫','蜂蜜','牛乳','パン','塩','砂糖','お茶','コーヒー','煙','火','水','土','石','ガラス','糸','針','ボタン','切符','地図','階段','路地','港','灯台','汽笛','秒針','湯気','匂い','味','音','色','言葉','約束','秘密','嘘','理由','答え','始まり','終わり','真ん中','向こう','隣','奥','底','淵','狭間'];
+/* v3.214: the banks are cut to HIS measure, not a
+   dictionary's. The source site's lexicon is everyday
+   words (お中元・バス停・ご主人…) and he said plainly
+   that its words are not to his taste. What stays and
+   what enters here is concrete and sensory — body,
+   night, sea, bone, honey, needle, rust, moss, scale,
+   feather, shadow, moon, glass, ash — material words
+   with a slight unease in them. Utilitarian daily
+   words （駅・電車・財布・切符・牛乳・パン…) are out. */
+const GEN_NOUNS=['海','空','月','星','雨','雪','風','雲','波','砂','島','森','山','川','橋','街','窓','鏡','指','髪','肩','背中','心臓','血','汗','涙','爪','牙','骨','瞳','唇','頬','声','影','光','闇','夢','眠り','朝','昼','夜','夕方','夏','冬','春','秋','花','木','草','鳥','猫','犬','魚','虫','蜜','塩','煙','火','水','土','石','硝子','糸','針','鍵','手紙','時計','地図','階段','路地','港','灯台','汽笛','匂い','味','音','色','言葉','約束','秘密','嘘','理由','答え','始まり','終わり','真ん中','向こう','隣','奥','底','淵','狭間','苔','錆','灰','棘','雫','露','霧','氷','油','蝋','絹','鉄','鈴','鐘','塔','墓','殻','膜','根','茎','蕾','種','鱗','羽'];
 /* verbs: d=辞書形 r=連用形 p=た形 t=て形, vt=他動詞 */
 const GEN_VERBS=[
  {d:'縮む',r:'縮み',p:'縮んだ',t:'縮んで',vt:0},{d:'揺れる',r:'揺れ',p:'揺れた',t:'揺れて',vt:0},
@@ -12266,7 +12276,7 @@ const GEN_VERBS=[
  {d:'汚す',r:'汚し',p:'汚した',t:'汚して',vt:1},{d:'撫でる',r:'撫で',p:'撫でた',t:'撫でて',vt:1},
  {d:'抱える',r:'抱え',p:'抱えた',t:'抱えて',vt:1},{d:'背負う',r:'背負い',p:'背負った',t:'背負って',vt:1}
 ];
-const GEN_ADJS=['静かな','小さな','大きな','遠い','近い','白い','黒い','青い','赤い','冷たい','あたたかい','暗い','明るい','重い','軽い','速い','遅い','新しい','古い','丸い','細い','深い','浅い','高い','低い','強い','弱い','優しい','寂しい','懐かしい','眩しい','苦い','甘い','眠い','淡い','鈍い','鋭い','柔らかい','硬い','忙しい','清い','儚い'];
+const GEN_ADJS=['静かな','小さな','大きな','遠い','近い','白い','黒い','青い','赤い','冷たい','あたたかい','暗い','明るい','重い','軽い','速い','遅い','仄暗い','古い','丸い','細い','深い','浅い','高い','低い','強い','弱い','優しい','寂しい','懐かしい','眩しい','苦い','甘い','眠い','淡い','鈍い','鋭い','柔らかい','硬い','生温い','清い','儚い'];
 const GEN_ADVS=['そっと','ゆっくり','ひっそり','ぼんやり','ふわりと','しずかに','ゆるやかに','ふいに','いつのまにか','どこまでも','いつまでも','なんとなく','そろそろ','やがて','ふと','ずっと'];
 const GEN_PLACES=['底','向こう','隣','真ん中','狭間','際','そば','淵'];
 /* 5・7調の素材 — readings ride along so the mora counts
@@ -12285,11 +12295,11 @@ const GEN_PHRASE7=[
  {t:'雨やんだあと',y:'あめやんだあと'},{t:'夢なかをゆく',y:'ゆめなかをゆく'},{t:'雪街をゆく',y:'ゆきまちをゆく'},
  {t:'海わたる船',y:'うみわたるふね'},{t:'空を飛ぶ鳥',y:'そらをとぶとり'},{t:'風に揺れる木',y:'かぜにゆれるき'},
  {t:'夜わたる月',y:'よるわたるつき'},{t:'遠くの汽笛',y:'とおくのきてき'},{t:'光さす窓',y:'ひかりさすまど'},
- {t:'かすかな光',y:'かすかなひかり'},{t:'夕方の駅',y:'ゆうがたのえき'},{t:'声のない部屋',y:'こえのないへや'},
- {t:'自転車のベル',y:'じてんしゃのべる'},{t:'路地裏の猫',y:'ろじうらのねこ'},{t:'桜まいちる',y:'さくらまいちる'},
+ {t:'かすかな光',y:'かすかなひかり'},{t:'灰のなかの火',y:'はいのなかのひ'},{t:'声のない部屋',y:'こえのないへや'},
+ {t:'錆の浮く水',y:'さびのうくみず'},{t:'路地裏の猫',y:'ろじうらのねこ'},{t:'桜まいちる',y:'さくらまいちる'},
  {t:'降る雪の街',y:'ふるゆきのまち'},{t:'散る花の街',y:'ちるはなのまち'},{t:'鳴く鳥の声',y:'なくとりのこえ'},
- {t:'飛ぶ鳥の影',y:'とぶとりのかげ'},{t:'信号の青',y:'しんごうのあお'},{t:'蜂蜜の味',y:'はちみつのあじ'},
- {t:'牛乳の泡',y:'ぎゅうにゅうのあわ'},{t:'コーヒーの味',y:'こーひーのあじ'},{t:'煙草の煙',y:'たばこのけむり'},
+ {t:'飛ぶ鳥の影',y:'とぶとりのかげ'},{t:'硝子の破片',y:'がらすのはへん'},{t:'蜂蜜の味',y:'はちみつのあじ'},
+ {t:'血のなかの泡',y:'ちのなかのあわ'},{t:'鱗のひかり',y:'うろこのひかり'},{t:'煙草の煙',y:'たばこのけむり'},
  {t:'街の真ん中',y:'まちのまんなか'},{t:'海の真ん中',y:'うみのまんなか'},{t:'夜の真ん中',y:'よるのまんなか'},
  {t:'記憶の狭間',y:'きおくのはざま'},{t:'時間の狭間',y:'じかんのはざま'},{t:'足あとの雪',y:'あしあとのゆき'}
 ];
@@ -13956,8 +13966,1040 @@ function gwLoop(ts){
   if(Math.abs(Wt[0]-nx)<0.01 && Math.abs(Wt[1]-ny)<0.01){
     gwNav.cur={ax:gwNav.tgt.ax, ay:gwNav.tgt.ay, x:gwNav.tgt.x, y:gwNav.tgt.y};
   }
-  gwDraw();
+  /* v3.214: the frame is drawn by the GPU world when
+     it is live, by the canvas world otherwise — the
+     typeof guards keep partial embeddings (the older
+     test harnesses) on the canvas road. */
+  if(typeof gwGpuFrame==='function' && typeof gwGpuActive==='function' && gwGpuActive()) gwGpuFrame(dt);
+  else gwDraw();
   gwRaf=requestAnimationFrame(gwLoop);
+}
+/* ---------- v3.214: the world on WebGPU.
+   Six canvas rebuilds (v3.208–v3.213) never caught the
+   source's feel, and the reason is structural: the
+   source computes its characters as physical particles
+   on the GPU — a conserved sea that is recruited into
+   sentences — while the canvas world only DREW that
+   story. His call: "then make it use the GPU." So the
+   world is rebuilt the same way, on WebGPU:
+   - A fixed pool of particles lives in GPU buffers.
+     A compute shader integrates them every frame:
+     sea particles spring home, are pushed aside by
+     living branches (the oil-on-water clearance, the
+     source's own 4.2 seats), and drift a breath.
+     Particles are never created or destroyed — the
+     conservation the source's WGSL comments insist on.
+   - Sentences conscript particles for real: when a
+     branch grows, the particles seated along it are
+     assigned targets at the branch's seats and fly
+     there under the same spring; when it closes they
+     are released and spring home. "Unrelated characters
+     gather and become a sentence" is now the mechanism,
+     not a description of the drawing.
+   - Glyphs come from an SDF atlas built at startup
+     from OUR OWN character pool (the sea's pool, the
+     sentence banks) — the source's code, lexicon,
+     atlas and binaries are not used; only the
+     architecture is learned from. Words are cut to
+     his taste (see GEN_NOUNS).
+   - Camera, octaves, identity (the character you dive
+     into is the next giant), palettes, giant masks,
+     branch law — all the CPU machinery of v3.213 is
+     kept; only the drawing moved to the GPU.
+   - FALLBACK IS PART OF THE DESIGN: detection runs
+     once, at the first mount. If navigator.gpu, an
+     adapter, a device or a canvas context is missing
+     — or anything in setup throws — the world stays
+     exactly the v3.213 canvas world. Nothing else in
+     the app knows or cares which road the world took.
+   The pure pieces (choice, pool sizing, assignment,
+   the conscription plan, the physics step) are written
+   as plain functions so the tests can drive them
+   without a GPU; the WGSL below mirrors the physics
+   step's math constant for constant. -- */
+const GW_GPU_MAXSEG=32;        /* branch segments the compute pass can feel */
+const GW_GPU_SPRING_K=0.0016;  /* the spring, per ms^2 — mirrored in the WGSL */
+const GW_GPU_DAMP=0.014;       /* velocity decay, per ms — mirrored in the WGSL */
+const GW_GPU_DT_MAX=33;        /* physics dt clamp (ms) — mirrored in the WGSL */
+const GW_GPU_DRIFT=0.045;      /* the sea's breath, in seats — mirrored in the WGSL */
+const GW_GPU_ATLAS_COLS=32;
+const GW_GPU_ATLAS_CELL=80;
+const GW_GPU_GLYPH_SCALE=1.11; /* atlas ink vs the canvas font's ink (0.94/0.85) */
+/* the sea's character pool, mirrored from gwCell /
+   gwCellO (the same literals, kept in step the same
+   way those two keep step with each other): the GPU
+   atlas is built from these plus the sentence banks,
+   so every character the sea can deal and every
+   character a sentence can carry has a glyph. */
+const GW_GPU_SEA_KANJI='一二三四五六七八九十百千万円日月火水木金土年時分秒今昨明朝昼夜夕晩春夏秋冬東西南北上下左右中内外前後間山川田林森海空雨雪風雲星花草竹島波砂岸岩谷峰泉湖池晴曇雷電光影闇霧霜露氷魚鳥犬猫馬牛羊豚兎虫貝蛇蛙熊人子女男父母兄姉弟妹友体手足目耳口鼻頭顔首肩腕指背腹胸血汗涙声心学校店駅道橋車電船飛行自転本字文言話聞見読書画絵音楽映画写真仕事休働遊食飲買売作治病薬元気紙糸針釦切符地図時計傘靴鞄眼鏡鍵窓部屋階段港灯台汽笛湯塩砂糖油酒茶米麦肉大小高低長短早速新古暗強弱暑寒冷暖重軽深浅広狭近遠多少忙楽苦痛喜怒哀驚笑泣歌踊走歩泳飛跳投打勝負思知忘覚夢寝起坐立開閉入出発着帰来行止世界香線点丸角形様数式問題答理由原因結果関係意味感情愛恋達者物事方法力動静然当真仮昔彼誰何全別変化合離所呂庭玄廊天井壁床畳布団枕机椅箸皿碗鍋釜包丁勉試験宿授業先根葉枝幹実種芽茎蕾爪牙赤青白黒黄緑紫桃橙押引持取渡届探選決始終続集散増減残消燃温乾湿濡';
+const GW_GPU_SEA_HIRA='あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんぁぃぅぇぉゃゅょっがぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ';
+const GW_GPU_SEA_KATA='アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンァィゥェォャュョッガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポー';
+const GW_GPU_SEA_PART='はがのにをへともでやかしてたなもらりるれど';
+let gwGpuPoolCache=null;
+function gwGpuPool(){
+  if(gwGpuPoolCache) return gwGpuPoolCache;
+  const seen=new Set();
+  const chars=[];
+  const add=s=>{ for(const ch of Array.from(String(s))){ if(!seen.has(ch)){ seen.add(ch); chars.push(ch); } } };
+  add(GW_GPU_SEA_KANJI); add(GW_GPU_SEA_HIRA); add(GW_GPU_SEA_KATA); add(GW_GPU_SEA_PART);
+  for(const n of GEN_NOUNS) add(n);
+  for(const v of GEN_VERBS){ add(v.d); add(v.r); add(v.p); add(v.t); }
+  for(const a of GEN_ADJS) add(a);
+  for(const a of GEN_ADVS) add(a);
+  for(const p of GEN_PHRASE5) add(p.t);
+  for(const p of GEN_PHRASE7) add(p.t);
+  for(const e of GEN_CHAIN_END) add(e);
+  for(const c of GEN_CHAIN_CONN) add(c);
+  add('、。，');
+  const index=new Map();
+  chars.forEach((ch,i)=>index.set(ch,i));
+  gwGpuPoolCache={chars:chars, index:index, count:chars.length};
+  return gwGpuPoolCache;
+}
+/* the one-time fork in the road, as a pure function:
+   the GPU world needs all three — the API, an adapter,
+   a device. Anything missing and the world stays the
+   canvas world, untouched. */
+function gwGpuChoose(env){
+  return (env && env.hasGpu && env.hasAdapter && env.hasDevice)? 'gpu' : 'canvas';
+}
+/* the pool is fixed at startup; smaller hardware gets a
+   smaller sea, never a broken one. */
+function gwGpuPoolSize(env){
+  let n=8192;
+  if(env && env.hardwareConcurrency && env.hardwareConcurrency<=4) n=6144;
+  if(env && env.deviceMemory && env.deviceMemory<=4) n=Math.min(n,6144);
+  if(env && env.deviceMemory && env.deviceMemory<=2) n=Math.min(n,4096);
+  return n;
+}
+/* ---------- the assignment ledger.
+   Particles are conserved: the pool is a fixed row of
+   slots, and a slot serves one seat at a time. The
+   ledger maps seat keys to slots across frames — a
+   seat that stays visible keeps its slot (and with it
+   its physics state: no popping), a seat that leaves
+   frees its slot, a seat that arrives takes a freed
+   slot or the next fresh one. Desired keys arrive in
+   priority order; when the pool runs out, the rest
+   simply go unserved this frame. ---------- */
+function gwGpuAssignCreate(){ return {map:new Map(), free:[], next:0, version:0}; }
+function gwGpuAssignUpdate(st, keys, poolSize){
+  const seen=new Set(keys);
+  const snapped=[], freed=[];
+  let changed=false;
+  for(const [k,slot] of st.map){
+    if(!seen.has(k)){ st.map.delete(k); st.free.push(slot); freed.push(slot); changed=true; }
+  }
+  for(const k of keys){
+    if(st.map.has(k)) continue;
+    let slot;
+    if(st.free.length) slot=st.free.pop();
+    else if(st.next<poolSize) slot=st.next++;
+    else break;
+    st.map.set(k, slot); snapped.push(slot); changed=true;
+  }
+  if(changed) st.version++;
+  return {snapped:snapped, freed:freed};
+}
+/* ---------- the conscription plan.
+   For every living branch, the seats it has taken so
+   far (pose.p > 0) each claim one particle. The claim
+   is keyed by the SEAT, not the branch: a hub seat
+   shared by parent and child is one seat with one
+   character, so it is claimed once — by whichever
+   branch shows it more strongly. Pure: branches and
+   the clock in, claims out. ---------- */
+function gwGpuConscriptPlan(branches, now){
+  const bySeat=new Map();
+  for(const b of branches){
+    if(gwBranchState(b,now)==='dead') continue;
+    const seats=gwBranchSeats(b);
+    for(let i=0;i<seats.length;i++){
+      const pose=gwBranchSeatPose(b,i,now);
+      if(pose.p<=0) continue;
+      const key=b.o+':'+seats[i].gx+','+seats[i].gy;
+      const prev=bySeat.get(key);
+      if(!prev || pose.a>prev.pose.a){
+        bySeat.set(key, {key:'c'+key, o:b.o, gx:seats[i].gx, gy:seats[i].gy,
+          ch:seats[i].ch, branch:b, i:i, pose:pose});
+      }
+    }
+  }
+  return [...bySeat.values()];
+}
+/* ---------- the physics, in plain JS.
+   This is the exact step the compute shader runs
+   (same constants, same order of operations), kept as
+   a pure function so the behaviour — spring home, the
+   push, the flight to a seat, the return — can be
+   tested without a GPU. Positions are screen pixels;
+   segments are screen-space lines with a radius and a
+   strength; a particle's goal is its home plus the
+   push plus a breath of drift, or — when conscripted —
+   the target the CPU deals it each frame from
+   gwBranchSeatPose. ---------- */
+function gwGpuPushAt(px, py, seatPx, segs){
+  let dx=0, dy=0;
+  for(const s of segs){
+    const ex=s.x1-s.x0, ey=s.y1-s.y0;
+    const L2=ex*ex+ey*ey;
+    let t= L2>0? ((px-s.x0)*ex+(py-s.y0)*ey)/L2 : 0;
+    t=Math.max(0, Math.min(1, t));
+    const qx=s.x0+ex*t, qy=s.y0+ey*t;
+    const vx=px-qx, vy=py-qy;
+    const d=Math.sqrt(vx*vx+vy*vy);
+    if(d<0.01 || d>=s.r) continue;
+    const fall=1-d/s.r;
+    const mag=GW_PUSH_MAX*seatPx*s.amp*fall*fall;
+    dx+=vx/d*mag; dy+=vy/d*mag;
+  }
+  return {dx:dx, dy:dy};
+}
+function gwGpuPhysicsStep(p, dyn, segs, timeMs, dtMs){
+  const dt=Math.min(dtMs, GW_GPU_DT_MAX);
+  let gx, gy;
+  if(dyn.mode===1){ gx=dyn.tx; gy=dyn.ty; }
+  else{
+    const pu=gwGpuPushAt(dyn.hx, dyn.hy, dyn.seatPx, segs);
+    const sd=dyn.seed*0.6180339887;
+    gx=dyn.hx+pu.dx + dyn.seatPx*GW_GPU_DRIFT*Math.sin(timeMs*0.00061 + sd*12.9);
+    gy=dyn.hy+pu.dy + dyn.seatPx*GW_GPU_DRIFT*Math.cos(timeMs*0.00083 + sd*78.2);
+  }
+  let vx=p.vx+(gx-p.x)*GW_GPU_SPRING_K*dt;
+  let vy=p.vy+(gy-p.y)*GW_GPU_SPRING_K*dt;
+  const damp=Math.exp(-GW_GPU_DAMP*dt);
+  vx*=damp; vy*=damp;
+  return {x:p.x+vx*dt, y:p.y+vy*dt, vx:vx, vy:vy};
+}
+/* a character's glyph sampled at 16x16 — which of a
+   seat's 256 inner seats fall inside the character's
+   ink. The seat worlds are clipped by this, the same
+   shape of sampling gwBlockGlyph does at 128x128. */
+const gwGpuMaskCache=new Map();
+function gwGpuSeatMask(ch){
+  if(gwGpuMaskCache.has(ch)) return gwGpuMaskCache.get(ch);
+  let m=null;
+  if(typeof document!=='undefined' && document.createElement){
+    try{
+      const S=64, oc=document.createElement('canvas');
+      oc.width=S; oc.height=S;
+      const c=oc.getContext('2d');
+      if(c){
+        c.fillStyle='#fff';
+        c.font='700 '+Math.floor(S*0.82)+'px "Hiragino Mincho ProN","Yu Mincho",serif';
+        c.textAlign='center'; c.textBaseline='middle';
+        c.fillText(ch, S/2, S/2+S*0.03);
+        const img=c.getImageData(0,0,S,S).data;
+        m=new Uint8Array(256);
+        for(let j=0;j<16;j++){
+          for(let i=0;i<16;i++){
+            const px=Math.floor((i+0.5)/16*S), py=Math.floor((j+0.5)/16*S);
+            m[j*16+i]= img[(py*S+px)*4+3]>110? 1:0;
+          }
+        }
+      }
+    }catch(e){ m=null; }
+  }
+  if(gwGpuMaskCache.size>400) gwGpuMaskCache.clear();
+  gwGpuMaskCache.set(ch, m);
+  return m;
+}
+/* ---------- the frame collector.
+   The GPU draws nothing the CPU has not first laid
+   out: this translates one frame of the canvas
+   world's drawing law (gwDrawWorld, gwDrawField,
+   gwDrawSeatWorlds) into screen-space data — the sea
+   seats and conscripts the particle pool must serve
+   (with home, size, glyph and colour), and the
+   statics (block grounds, giant silhouettes, the loose
+   net, hub links, branch stems, the pick highlight)
+   that ride the second pipeline. The field law is
+   the canvas's own: depth 0 always; a deeper field
+   exists while its parent's blocks are at least
+   GW_BLOCK_MIN px and its own pitch clears
+   GW_PITCH_FLOOR; the sea's density ramp is the same;
+   seats taken by branches are skipped because their
+   characters are the conscripts. Seat worlds: the
+   canvas world composited a whole child field inside
+   a large seat, clipped to the glyph. The GPU world
+   serves the child's INNER seats as particles
+   (clipped by the parent's 16x16 glyph mask) — one
+   difference, named here: the child field's block
+   grounds are not painted inside the seat, so a seat
+   world reads as a denser pocket of sea rather than
+   a framed picture. ---------- */
+function gwGpuPt(Wroot, zroot, w, h, scale, wx, wy){
+  return [ (wx/scale - Wroot[0])*zroot + w/2, (wy/scale - Wroot[1])*zroot + h/2 ];
+}
+function gwGpuCollect(rootO, Wroot, zroot, w, h, now){
+  const pool=gwGpuPool();
+  const statics=[], hits=[], cons=[], seatWorldSeats=[];
+  const fields=[];
+  for(let d=0; d<=GW_WORLD_DEPTH; d++){
+    const scale=Math.pow(16,d), sp=GW_PITCH*zroot/scale;
+    if(d>0){
+      const pbs=GW_BS*zroot/Math.pow(16,d-1);
+      if(pbs<GW_BLOCK_MIN || sp<GW_PITCH_FLOOR) break;
+    }
+    fields.push({o:rootO+d, d:d, scale:scale, sp:sp, zr:zroot/scale});
+  }
+  const fieldByO={};
+  for(const f of fields) fieldByO[f.o]=f;
+  const pt=(f,wx,wy)=>gwGpuPt(Wroot, zroot, w, h, f.scale, wx, wy);
+  const seatC=(f,gx,gy)=>pt(f, gx*GW_PITCH+GW_PITCH/2, gy*GW_PITCH+GW_PITCH/2);
+  const rgbCache=new Map();
+  const rgb=hex=>{
+    let c=rgbCache.get(hex);
+    if(!c){
+      c=[parseInt(hex.substr(1,2),16)/255, parseInt(hex.substr(3,2),16)/255, parseInt(hex.substr(5,2),16)/255];
+      rgbCache.set(hex,c);
+    }
+    return c;
+  };
+  const N=GW_GRID*GW_BLOCK;
+  const seatCol=(o,gx,gy)=>{
+    const bx=Math.floor(gx/N), by=Math.floor(gy/N);
+    const blk=gwBlockGlyphO(o,bx,by);
+    const inside= blk.mask? blk.mask[(gy-by*N)*N+(gx-bx*N)] : 0;
+    return rgb(inside? blk.pal.gfg : blk.pal.fg);
+  };
+  const seatAlpha=(o,gx,gy)=> 0.45+0.55*((gwHashO(o, gx*3+11, gy*7+5)%100)/100);
+  const rtl={x:Wroot[0]-(w/2)/zroot, y:Wroot[1]-(h/2)/zroot};
+  const rbr={x:Wroot[0]+(w/2)/zroot, y:Wroot[1]+(h/2)/zroot};
+  const range=f=>{
+    return {gx0:Math.floor(rtl.x*f.scale/GW_PITCH), gx1:Math.floor(rbr.x*f.scale/GW_PITCH),
+            gy0:Math.floor(rtl.y*f.scale/GW_PITCH), gy1:Math.floor(rbr.y*f.scale/GW_PITCH)};
+  };
+  const seen=new Set();
+  const addSeat=(f,gx,gy)=>{
+    const key='s'+f.o+':'+gx+','+gy;
+    if(seen.has(key)) return null;
+    seen.add(key);
+    const ch=gwSeaChar(f.o,gx,gy);
+    const ci=pool.index.get(ch);
+    if(ci===undefined) return null;
+    const c=seatC(f,gx,gy);
+    return {key:key, o:f.o, gx:gx, gy:gy, hx:c[0], hy:c[1], size:f.sp,
+      seatPx:f.sp, ch:ci, col:seatCol(f.o,gx,gy), a:seatAlpha(f.o,gx,gy)};
+  };
+  /* block grounds and giant silhouettes */
+  for(const f of fields){
+    const BSz=GW_BS*zroot/f.scale;
+    const bx0=Math.floor(rtl.x*f.scale/GW_BS), bx1=Math.floor(rbr.x*f.scale/GW_BS);
+    const by0=Math.floor(rtl.y*f.scale/GW_BS), by1=Math.floor(rbr.y*f.scale/GW_BS);
+    for(let by=by0; by<=by1; by++){
+      for(let bx=bx0; bx<=bx1; bx++){
+        const g=gwBlockGlyphO(f.o,bx,by);
+        const c=pt(f, bx*GW_BS+GW_BS/2, by*GW_BS+GW_BS/2);
+        if(f.d===0){
+          statics.push({cx:c[0], cy:c[1], sx:BSz, sy:BSz, ch:-1, ang:0, a:1, mode:1, col:rgb(g.pal.bg)});
+        }
+        if(g.mask && BSz>48){
+          const ci=pool.index.get(g.ch);
+          if(ci!==undefined){
+            statics.push({cx:c[0], cy:c[1], sx:BSz*0.97, sy:BSz*0.97, ch:ci, ang:0, a:1, mode:0, col:rgb(g.pal.gbg)});
+          }
+        }
+      }
+    }
+  }
+  /* the sea, field by field — with each field's seat
+     worlds dealt into the NEXT field before its own
+     sea, so inner seats win their slots */
+  const seaByField=[];
+  for(const f of fields){
+    const sink=[];
+    seaByField.push(sink);
+    const taken=gwSeatSetFor(f.o);
+    const innerParents=new Set();
+    if(f.d<GW_WORLD_DEPTH && f.sp>=GW_SEAT_MIN){
+      const rg=range(f);
+      const cands=[];
+      for(let gy=rg.gy0; gy<=rg.gy1; gy++){
+        for(let gx=rg.gx0; gx<=rg.gx1; gx++){
+          if(taken.has(gx+','+gy)) continue;
+          const c=seatC(f,gx,gy);
+          if(c[0]+f.sp<0 || c[0]-f.sp>w || c[1]+f.sp<0 || c[1]-f.sp>h) continue;
+          const dx=c[0]-w/2, dy=c[1]-h/2;
+          cands.push({gx:gx, gy:gy, d:dx*dx+dy*dy});
+        }
+      }
+      cands.sort((a,b)=>a.d-b.d);
+      const cf={o:f.o+1, d:f.d+1, scale:f.scale*16, sp:f.sp/16, zr:f.zr/16};
+      let served=0;
+      for(const cd of cands){
+        if(served>=GW_SEAT_MAX) break;
+        const mask=gwGpuSeatMask(gwSeaChar(f.o, cd.gx, cd.gy));
+        if(!mask) continue;
+        let any=false;
+        for(let j=0;j<16;j++){
+          for(let i=0;i<16;i++){
+            if(!mask[j*16+i]) continue;
+            const e=addSeat(cf, cd.gx*16+i, cd.gy*16+j);
+            if(e){ seatWorldSeats.push(e); any=true; }
+          }
+        }
+        if(any){ innerParents.add(cd.gx+','+cd.gy); served++; }
+      }
+    }
+    const rg=range(f);
+    for(let gy=rg.gy0; gy<=rg.gy1; gy++){
+      for(let gx=rg.gx0; gx<=rg.gx1; gx++){
+        if(taken.has(gx+','+gy)) continue;
+        if(innerParents.has(gx+','+gy)) continue;
+        if(f.sp<5.5){ if(((gx+gy)&1)!==0) continue; }
+        else if(f.sp<11){
+          const dn=0.5+0.5*(f.sp-5.5)/5.5;
+          if((gwHashO(f.o, gx*7+3, gy*13+9)%1000) >= dn*1000) continue;
+        }
+        const c=seatC(f,gx,gy);
+        if(c[0]<-f.sp || c[0]>w+f.sp || c[1]<-f.sp || c[1]>h+f.sp) continue;
+        const e=addSeat(f,gx,gy);
+        if(e) sink.push(e);
+      }
+    }
+  }
+  const line=(x0,y0,x1,y1,col,a)=>{
+    const dx=x1-x0, dy=y1-y0;
+    const len=Math.sqrt(dx*dx+dy*dy);
+    if(len<0.5) return;
+    statics.push({cx:(x0+x1)/2, cy:(y0+y1)/2, sx:len, sy:1, ch:-1,
+      ang:Math.atan2(dy,dx), a:a, mode:2, col:col});
+  };
+  /* the loose net over large characters */
+  for(const f of fields){
+    const la=gwLayerAlphas(f.zr);
+    if(f.sp<54 || la.mid<=0.01) continue;
+    const rg=range(f);
+    let budget=700;
+    for(let gy=rg.gy0; gy<=rg.gy1 && budget>0; gy++){
+      for(let gx=rg.gx0; gx<=rg.gx1 && budget>0; gx++){
+        budget--;
+        const pu=gwSeaPush(f.o, gx, gy, now);
+        const c=seatC(f,gx,gy);
+        const x=c[0]+pu.dx*f.sp, y=c[1]+pu.dy*f.sp;
+        const col=seatCol(f.o,gx,gy);
+        if(gx<rg.gx1){
+          const pn=gwSeaPush(f.o, gx+1, gy, now);
+          const c2=seatC(f,gx+1,gy);
+          line(x, y, c2[0]+pn.dx*f.sp, c2[1]+pn.dy*f.sp, col, 0.10*la.mid);
+        }
+        if(gy<rg.gy1){
+          const pn=gwSeaPush(f.o, gx, gy+1, now);
+          const c2=seatC(f,gx,gy+1);
+          line(x, y, c2[0]+pn.dx*f.sp, c2[1]+pn.dy*f.sp, col, 0.10*la.mid);
+        }
+      }
+    }
+  }
+  /* branches: stems, hits, and the conscription itself */
+  const plan=gwGpuConscriptPlan(gwBranches, now);
+  const planByOctave={};
+  for(const cp of plan) (planByOctave[cp.o]=planByOctave[cp.o]||[]).push(cp);
+  for(const f of fields){
+    for(const b of gwBranches){
+      if(b.o!==f.o) continue;
+      const st=gwBranchState(b,now);
+      if(st==='dead') continue;
+      const seats=gwBranchSeats(b);
+      if(f.sp>=6 && f.sp<=260){
+        let prev=null;
+        for(let i=0;i<seats.length;i++){
+          const pose=gwBranchSeatPose(b,i,now);
+          if(pose.a<=0.01){ prev=null; continue; }
+          const p=pt(f, (seats[i].gx+pose.ox)*GW_PITCH+GW_PITCH/2, (seats[i].gy+pose.oy)*GW_PITCH+GW_PITCH/2);
+          const cur={x:p[0], y:p[1], a:pose.a, col:rgb(gwSeatTint(f.o, seats[i].gx, seats[i].gy))};
+          if(prev) line(prev.x, prev.y, cur.x, cur.y, cur.col, 0.28*Math.min(prev.a, cur.a));
+          prev=cur;
+        }
+      }
+      if(st==='holding'){
+        let x0=Infinity, y0=Infinity, x1=-Infinity, y1=-Infinity;
+        for(const s of seats){
+          const c=seatC(f, s.gx, s.gy);
+          const lx=c[0]-f.sp/2, ty=c[1]-f.sp/2;
+          if(lx<x0) x0=lx; if(ty<y0) y0=ty;
+          if(lx+f.sp>x1) x1=lx+f.sp; if(ty+f.sp>y1) y1=ty+f.sp;
+        }
+        if(x1>x0) hits.push({x0:x0-2, y0:y0-2, x1:x1+2, y1:y1+2, text:b.text, branch:b, o:f.o});
+      }
+    }
+    for(const L of gwHubLinks(gwBranches, now)){
+      if(L.o!==f.o) continue;
+      const A=seatC(f, L.x1, L.y1), B=seatC(f, L.x2, L.y2);
+      line(A[0], A[1], B[0], B[1], rgb(gwSeatTint(f.o, L.x1, L.y1)), 0.22);
+    }
+    for(const cp of (planByOctave[f.o]||[])){
+      const ci=pool.index.get(cp.ch);
+      if(ci===undefined) continue;
+      const org=gwBranchOrigin(cp.branch, cp.i);
+      const home=seatC(f, cp.gx+org[0], cp.gy+org[1]);
+      cons.push({key:cp.key, o:f.o, gx:cp.gx, gy:cp.gy, branch:cp.branch, i:cp.i,
+        hx:home[0], hy:home[1], size:f.sp, seatPx:f.sp, ch:ci,
+        col:rgb(gwSeatTint(f.o, cp.gx, cp.gy)), f:f});
+    }
+  }
+  /* the pick highlight, as the canvas draws it */
+  if(gwPickBranch && gwBranches.indexOf(gwPickBranch)>=0){
+    const f=fieldByO[gwPickBranch.o];
+    if(f && gwBranchState(gwPickBranch, now)!=='dead'){
+      for(const s of gwBranchSeats(gwPickBranch)){
+        const c=seatC(f, s.gx, s.gy);
+        statics.push({cx:c[0], cy:c[1], sx:f.sp, sy:f.sp, ch:-1, ang:0, a:0.13, mode:1, col:[1,1,1]});
+      }
+    }
+  }
+  if(gwPickRow && fieldByO[gwPickRow.o]){
+    const f=fieldByO[gwPickRow.o];
+    const c=seatC(f, 0, gwPickRow.gy);
+    statics.push({cx:w/2, cy:c[1], sx:w, sy:f.sp, ch:-1, ang:0, a:0.13, mode:1, col:[1,1,1]});
+  }
+  /* service order: the conscripts first (a sentence is
+     never the thing the pool runs out on), then the sea
+     near-to-far in the canvas's own order — the root
+     field, the next, the seat worlds, then the deep */
+  const seats=[];
+  seats.push(...seaByField[0]);
+  if(seaByField[1]) seats.push(...seaByField[1]);
+  seats.push(...seatWorldSeats);
+  for(let d=2; d<seaByField.length; d++) seats.push(...seaByField[d]);
+  return {statics:statics, seats:seats, cons:cons, hits:hits, fields:fields, fieldByO:fieldByO};
+}
+/* the branches' clearance as screen-space segments —
+   the compute shader pushes sea particles off these,
+   the same segments gwSeaPush sums on the CPU */
+function gwGpuSegments(Wroot, zroot, w, h, fields, now){
+  const out=[];
+  const byO={};
+  for(const f of fields) byO[f.o]=f;
+  const octaves=new Set(gwBranches.map(b=>b.o));
+  for(const o of octaves){
+    const f=byO[o];
+    if(!f) continue;
+    for(const s of gwPushSegs(gwBranches, now, o)){
+      const A=gwGpuPt(Wroot, zroot, w, h, f.scale, s.x0*GW_PITCH+GW_PITCH/2, s.y0*GW_PITCH+GW_PITCH/2);
+      const B=gwGpuPt(Wroot, zroot, w, h, f.scale, s.x1*GW_PITCH+GW_PITCH/2, s.y1*GW_PITCH+GW_PITCH/2);
+      out.push({x0:A[0], y0:A[1], x1:B[0], y1:B[1], r:GW_PUSH_R*f.sp, amp:s.amp});
+      if(out.length>=GW_GPU_MAXSEG) return out;
+    }
+  }
+  return out;
+}
+/* a signed-distance field from a rasterized alpha
+   plane (RGBA, row-major): two chamfer distance
+   transforms — distance to ink and distance to
+   non-ink — combined into a field centred on 0.5 at
+   the glyph's edge. Pure, so the tests can drive it
+   with a synthetic plane. */
+function gwGpuSdfFromAlpha(alpha, W, H, range){
+  const INF=1e9, SQ2=1.41421356;
+  const dt=ink=>{
+    const d=new Float32Array(W*H);
+    for(let i=0;i<W*H;i++) d[i]= ink[i]? 0 : INF;
+    for(let y=0;y<H;y++){
+      for(let x=0;x<W;x++){
+        const i=y*W+x;
+        if(d[i]===0) continue;
+        let m=d[i];
+        if(x>0) m=Math.min(m, d[i-1]+1);
+        if(y>0){
+          m=Math.min(m, d[i-W]+1);
+          if(x>0) m=Math.min(m, d[i-W-1]+SQ2);
+          if(x<W-1) m=Math.min(m, d[i-W+1]+SQ2);
+        }
+        d[i]=m;
+      }
+    }
+    for(let y=H-1;y>=0;y--){
+      for(let x=W-1;x>=0;x--){
+        const i=y*W+x;
+        let m=d[i];
+        if(x<W-1) m=Math.min(m, d[i+1]+1);
+        if(y<H-1){
+          m=Math.min(m, d[i+W]+1);
+          if(x<W-1) m=Math.min(m, d[i+W+1]+SQ2);
+          if(x>0) m=Math.min(m, d[i+W-1]+SQ2);
+        }
+        d[i]=m;
+      }
+    }
+    return d;
+  };
+  const ink=new Uint8Array(W*H), notInk=new Uint8Array(W*H);
+  for(let i=0;i<W*H;i++){
+    const a=alpha[i*4+3];
+    ink[i]= a>110? 1:0;
+    notInk[i]= ink[i]? 0:1;
+  }
+  const dOut=dt(ink), dIn=dt(notInk);
+  const out=new Uint8Array(W*H);
+  for(let i=0;i<W*H;i++){
+    let v=0.5+(dIn[i]-dOut[i])/(2*range);
+    if(v<0) v=0; else if(v>1) v=1;
+    out[i]=Math.round(v*255);
+  }
+  return out;
+}
+/* ---------- the shaders.
+   Three modules, three programs. The compute step is
+   gwGpuPhysicsStep transcribed constant for constant
+   (0.0016 / 0.014 / 33.0 / 0.85 / 0.045 — the tests
+   hold the two side by side). Buffers:
+     state  : per particle [x, y, vx, vy], read-write
+     dyn0   : per particle [homeX, homeY, 0, mode]
+              mode 0 = sea, 1 = conscripted, 2 = parked
+     dyn1   : per particle [goalX, goalY, alpha, mode]
+              (the goal is the seat while conscripted)
+     attr0  : per particle [atlasCol, atlasRow, r, -]
+     attr1  : per particle [seatPx, g, b, sizePx]
+     segs   : GW_GPU_MAXSEG segment pairs
+              [x0, y0, radius, -] [strength, -, -, -]
+   The particle vertex reads the same buffers and
+   draws an instanced quad per pool slot from the SDF
+   atlas; parked particles collapse off-screen. The
+   statics program draws plain instanced quads
+   (charIdx -1 = a solid quad — grounds, lines, the
+   pick highlight — otherwise an atlas glyph: the
+   giant silhouettes). ---------- */
+/* three modules, one per program — a module may not
+   declare two different types at one binding, so the
+   compute pass (read-write state) and the render
+   passes (read-only state) get separate modules with
+   their own declarations. */
+const GW_GPU_WGSL_COMPUTE=`
+struct U { size: vec2<f32>, time: f32, dt: f32, segCount: u32, pool: u32, cols: u32, rows: u32 };
+@group(0) @binding(0) var<uniform> U: U;
+@group(0) @binding(1) var<storage, read_write> bufState: array<vec4<f32>>;
+@group(0) @binding(2) var<storage, read> bufDyn0: array<vec4<f32>>;
+@group(0) @binding(3) var<storage, read> bufDyn1: array<vec4<f32>>;
+@group(0) @binding(4) var<storage, read> bufAttr1: array<vec4<f32>>;
+@group(0) @binding(5) var<storage, read> bufSegs: array<vec4<f32>>;
+
+@compute @workgroup_size(256)
+fn cs(@builtin(global_invocation_id) gid: vec3<u32>) {
+  let i = gid.x;
+  if (i >= U.pool) { return; }
+  let d0 = bufDyn0[i];
+  let mode = d0.w;
+  if (mode > 1.5) {
+    bufState[i] = vec4<f32>(d0.x, d0.y, 0.0, 0.0);
+    return;
+  }
+  let dt = min(U.dt, 33.0);
+  let p = bufState[i];
+  var goal: vec2<f32>;
+  if (mode > 0.5) {
+    goal = bufDyn1[i].xy;
+  } else {
+    let seatPx = bufAttr1[i].x;
+    let home = d0.xy;
+    var push = vec2<f32>(0.0, 0.0);
+    for (var s = 0u; s < U.segCount; s = s + 1u) {
+      let a = bufSegs[s * 2u];
+      let b = bufSegs[s * 2u + 1u];
+      let e = b.xy - a.xy;
+      let L2 = dot(e, e);
+      var t = 0.0;
+      if (L2 > 0.0) { t = clamp(dot(home - a.xy, e) / L2, 0.0, 1.0); }
+      let q = a.xy + e * t;
+      let v = home - q;
+      let d = length(v);
+      if (d < 0.01 || d >= a.z) { continue; }
+      let fall = 1.0 - d / a.z;
+      let mag = 0.85 * seatPx * b.x * fall * fall;
+      push = push + (v / d) * mag;
+    }
+    let sd = f32(i) * 0.6180339887;
+    goal = home + push + seatPx * 0.045 * vec2<f32>(
+      sin(U.time * 0.00061 + sd * 12.9),
+      cos(U.time * 0.00083 + sd * 78.2));
+  }
+  var vel = p.zw + (goal - p.xy) * (0.0016 * dt);
+  vel = vel * exp(-0.014 * dt);
+  let pos = p.xy + vel * dt;
+  bufState[i] = vec4<f32>(pos, vel);
+}
+`;
+const GW_GPU_WGSL_PARTICLES=`
+struct U { size: vec2<f32>, time: f32, dt: f32, segCount: u32, pool: u32, cols: u32, rows: u32 };
+@group(0) @binding(0) var<uniform> U: U;
+@group(0) @binding(1) var<storage, read> bufState: array<vec4<f32>>;
+@group(0) @binding(2) var<storage, read> bufDyn1: array<vec4<f32>>;
+@group(0) @binding(3) var<storage, read> bufAttr0: array<vec4<f32>>;
+@group(0) @binding(4) var<storage, read> bufAttr1: array<vec4<f32>>;
+@group(0) @binding(5) var atlas: texture_2d<f32>;
+@group(0) @binding(6) var samp: sampler;
+
+struct VOut {
+  @builtin(position) pos: vec4<f32>,
+  @location(0) uv: vec2<f32>,
+  @location(1) col: vec4<f32>,
+};
+const CORN = array<vec2<f32>, 6>(
+  vec2<f32>(-1.0, -1.0), vec2<f32>(1.0, -1.0), vec2<f32>(-1.0, 1.0),
+  vec2<f32>(-1.0, 1.0), vec2<f32>(1.0, -1.0), vec2<f32>(1.0, 1.0));
+
+@vertex
+fn vsP(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut {
+  var out: VOut;
+  let st = bufState[ii];
+  let d1 = bufDyn1[ii];
+  let a0 = bufAttr0[ii];
+  let a1 = bufAttr1[ii];
+  let c = CORN[vi];
+  let size = a1.w * 1.11;
+  let px = st.xy + c * (size * 0.5);
+  out.pos = vec4<f32>(px.x / U.size.x * 2.0 - 1.0, 1.0 - px.y / U.size.y * 2.0, 0.0, 1.0);
+  out.uv = vec2<f32>((a0.x + (c.x * 0.5 + 0.5)) / f32(U.cols), (a0.y + (0.5 - c.y * 0.5)) / f32(U.rows));
+  out.col = vec4<f32>(a0.z, a1.y, a1.z, d1.z);
+  if (d1.w > 1.5) {
+    out.pos = vec4<f32>(2.0, 2.0, 2.0, 1.0);
+    out.col = vec4<f32>(0.0);
+  }
+  return out;
+}
+
+@fragment
+fn fsP(in: VOut) -> @location(0) vec4<f32> {
+  let sd = textureSample(atlas, samp, in.uv).r;
+  let aa = fwidth(sd) + 0.0001;
+  let alpha = smoothstep(0.5 - aa, 0.5 + aa, sd) * in.col.a;
+  if (alpha < 0.004) { discard; }
+  return vec4<f32>(in.col.rgb, alpha);
+}
+`;
+const GW_GPU_WGSL_STATICS=`
+struct U { size: vec2<f32>, time: f32, dt: f32, segCount: u32, pool: u32, cols: u32, rows: u32 };
+@group(0) @binding(0) var<uniform> U: U;
+@group(0) @binding(1) var<storage, read> bufInst: array<vec4<f32>>;
+@group(0) @binding(2) var atlas: texture_2d<f32>;
+@group(0) @binding(3) var samp: sampler;
+
+struct VOut {
+  @builtin(position) pos: vec4<f32>,
+  @location(0) uv: vec2<f32>,
+  @location(1) col: vec4<f32>,
+  @location(2) ch: f32,
+};
+const CORN = array<vec2<f32>, 6>(
+  vec2<f32>(-1.0, -1.0), vec2<f32>(1.0, -1.0), vec2<f32>(-1.0, 1.0),
+  vec2<f32>(-1.0, 1.0), vec2<f32>(1.0, -1.0), vec2<f32>(1.0, 1.0));
+
+@vertex
+fn vsS(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut {
+  var out: VOut;
+  let i0 = bufInst[ii * 3u];
+  let i1 = bufInst[ii * 3u + 1u];
+  let i2 = bufInst[ii * 3u + 2u];
+  let c = CORN[vi];
+  var local = c * i0.zw * 0.5;
+  let ca = cos(i1.y);
+  let sa = sin(i1.y);
+  local = vec2<f32>(local.x * ca - local.y * sa, local.x * sa + local.y * ca);
+  let px = i0.xy + local;
+  out.pos = vec4<f32>(px.x / U.size.x * 2.0 - 1.0, 1.0 - px.y / U.size.y * 2.0, 0.0, 1.0);
+  let col = i1.x;
+  if (col >= 0.0) {
+    let ci = u32(col);
+    let cc = f32(ci % U.cols);
+    let rr = f32(ci / U.cols);
+    out.uv = vec2<f32>((cc + (c.x * 0.5 + 0.5)) / f32(U.cols), (rr + (0.5 - c.y * 0.5)) / f32(U.rows));
+  } else {
+    out.uv = vec2<f32>(0.0);
+  }
+  out.col = vec4<f32>(i2.x, i2.y, i2.z, i1.z);
+  out.ch = col;
+  return out;
+}
+
+@fragment
+fn fsS(in: VOut) -> @location(0) vec4<f32> {
+  if (in.ch < -0.5) {
+    return vec4<f32>(in.col.rgb, in.col.a);
+  }
+  let sd = textureSample(atlas, samp, in.uv).r;
+  let aa = fwidth(sd) + 0.0001;
+  let alpha = smoothstep(0.5 - aa, 0.5 + aa, sd) * in.col.a;
+  if (alpha < 0.004) { discard; }
+  return vec4<f32>(in.col.rgb, alpha);
+}
+`;
+/* ---------- the GPU runtime.
+   Detection runs once, at the first mount, and every
+   failure along the way — no API, no adapter, no
+   device, a setup error, a lost device, a frame that
+   throws — lands in the same place: mode 'canvas',
+   and the world the user sees is the v3.213 canvas
+   world, exactly as if this section did not exist. -- */
+let gwGpu=null;
+function gwGpuActive(){
+  return !!(gwGpu && gwGpu.mode==='gpu' && gwGpu.ready && gwGpu.ctx);
+}
+function gwGpuApplyMode(){
+  if(typeof document==='undefined' || !document.getElementById) return;
+  const gc=document.getElementById('gwCanvas');
+  const gg=document.getElementById('gwGpuCanvas');
+  const live=gwGpuActive();
+  if(gg) gg.style.display= live? 'block' : 'none';
+  if(gc) gc.style.visibility= live? 'hidden' : 'visible';
+}
+async function gwGpuInit(){
+  if(gwGpu) return;
+  gwGpu={mode:'pending', ready:false};
+  const nav=(typeof navigator!=='undefined')? navigator : {};
+  const env={hasGpu:!!nav.gpu, hasAdapter:false, hasDevice:false,
+    hardwareConcurrency:nav.hardwareConcurrency||0, deviceMemory:nav.deviceMemory||0};
+  try{
+    if(env.hasGpu){
+      const adapter=await nav.gpu.requestAdapter();
+      env.hasAdapter=!!adapter;
+      if(adapter){
+        const device=await adapter.requestDevice();
+        env.hasDevice=!!device;
+        if(device) gwGpu.device=device;
+      }
+    }
+  }catch(e){ /* detection failed — the canvas world it is */ }
+  gwGpu.mode=gwGpuChoose(env);
+  if(gwGpu.mode!=='gpu'){ gwGpuApplyMode(); return; }
+  try{
+    await gwGpuSetup(gwGpu.device, env);
+  }catch(e){
+    gwGpu.mode='canvas'; gwGpu.ready=false; gwGpu.device=null; gwGpu.ctx=null;
+  }
+  gwGpuApplyMode();
+}
+/* called from genWorldMount: starts detection on the
+   first mount, and re-homes the context whenever the
+   DOM was rebuilt (a new canvas element) under a live
+   GPU world */
+function gwGpuAttach(){
+  if(!gwGpu){ gwGpuInit(); return; }
+  if(gwGpu.mode==='gpu' && gwGpu.ready){
+    const el=(typeof document!=='undefined' && document.getElementById)? document.getElementById('gwGpuCanvas') : null;
+    if(el && el!==gwGpu.canvas){
+      try{
+        const ctx=el.getContext('webgpu');
+        if(!ctx) throw new Error('no webgpu context');
+        ctx.configure({device:gwGpu.device, format:gwGpu.format, alphaMode:'opaque'});
+        gwGpu.ctx=ctx; gwGpu.canvas=el;
+      }catch(e){ gwGpu.mode='canvas'; gwGpu.ready=false; }
+    }
+  }
+  gwGpuApplyMode();
+}
+async function gwGpuSetup(device, env){
+  const st=gwGpu;
+  const pool=gwGpuPool();
+  const poolSize=gwGpuPoolSize(env);
+  const cell=GW_GPU_ATLAS_CELL, cols=GW_GPU_ATLAS_COLS;
+  const rows=Math.ceil(pool.count/cols);
+  const W=cols*cell, H=rows*cell;
+  /* our own glyphs, rasterized once and distance-
+     transformed — the atlas carries every character
+     the sea can deal and every character a sentence
+     can carry, at SDF resolution, so glyphs stay
+     crisp at any zoom */
+  const oc=document.createElement('canvas');
+  oc.width=W; oc.height=H;
+  const c2=oc.getContext('2d');
+  if(!c2) throw new Error('no 2d context for the atlas');
+  c2.fillStyle='#fff';
+  c2.font='700 '+Math.floor(cell*0.85)+'px "Hiragino Mincho ProN","Yu Mincho",serif';
+  c2.textAlign='center'; c2.textBaseline='middle';
+  pool.chars.forEach((ch,i)=>{
+    c2.fillText(ch, (i%cols)*cell+cell/2, Math.floor(i/cols)*cell+cell/2+cell*0.03);
+  });
+  const img=c2.getImageData(0,0,W,H).data;
+  const sdf=gwGpuSdfFromAlpha(img, W, H, 5);
+  const format=navigator.gpu.getPreferredCanvasFormat();
+  const tex=device.createTexture({size:[W,H], format:'r8unorm',
+    usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST});
+  device.queue.writeTexture({texture:tex}, sdf, {bytesPerRow:W}, [W,H]);
+  const sampler=device.createSampler({magFilter:'linear', minFilter:'linear'});
+  const mk=(bytes,usage)=>device.createBuffer({size:bytes, usage:usage|GPUBufferUsage.COPY_DST});
+  st.device=device; st.format=format; st.poolSize=poolSize; st.cols=cols; st.rows=rows;
+  st.stateBuf=mk(poolSize*16, GPUBufferUsage.STORAGE);
+  st.dyn0Buf=mk(poolSize*16, GPUBufferUsage.STORAGE);
+  st.dyn1Buf=mk(poolSize*16, GPUBufferUsage.STORAGE);
+  st.attr0Buf=mk(poolSize*16, GPUBufferUsage.STORAGE);
+  st.attr1Buf=mk(poolSize*16, GPUBufferUsage.STORAGE);
+  st.segBuf=mk(GW_GPU_MAXSEG*32, GPUBufferUsage.STORAGE);
+  st.uniBuf=device.createBuffer({size:32, usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+  st.staticCap=4096;
+  st.staticBuf=mk(st.staticCap*48, GPUBufferUsage.STORAGE);
+  st.dyn0Arr=new Float32Array(poolSize*4);
+  st.dyn1Arr=new Float32Array(poolSize*4);
+  st.attr0Arr=new Float32Array(poolSize*4);
+  st.attr1Arr=new Float32Array(poolSize*4);
+  st.segArr=new Float32Array(GW_GPU_MAXSEG*8);
+  st.staticArr=new Float32Array(st.staticCap*12);
+  st.snapArr=new Float32Array(4);
+  st.uniBufArr=new ArrayBuffer(32);
+  st.uniArr=new Float32Array(st.uniBufArr);
+  st.uniU32=new Uint32Array(st.uniBufArr);
+  st.assign=gwGpuAssignCreate();
+  st.attrVersion=-1;
+  const modC=device.createShaderModule({code:GW_GPU_WGSL_COMPUTE});
+  const modP=device.createShaderModule({code:GW_GPU_WGSL_PARTICLES});
+  const modS=device.createShaderModule({code:GW_GPU_WGSL_STATICS});
+  const blend={color:{srcFactor:'src-alpha', dstFactor:'one-minus-src-alpha', operation:'add'},
+               alpha:{srcFactor:'one', dstFactor:'one-minus-src-alpha', operation:'add'}};
+  st.computePipe=await device.createComputePipeline({layout:'auto', compute:{module:modC, entryPoint:'cs'}});
+  st.particlePipe=await device.createRenderPipeline({layout:'auto',
+    vertex:{module:modP, entryPoint:'vsP'},
+    fragment:{module:modP, entryPoint:'fsP', targets:[{format:format, blend:blend}]},
+    primitive:{topology:'triangle-list'}});
+  st.staticPipe=await device.createRenderPipeline({layout:'auto',
+    vertex:{module:modS, entryPoint:'vsS'},
+    fragment:{module:modS, entryPoint:'fsS', targets:[{format:format, blend:blend}]},
+    primitive:{topology:'triangle-list'}});
+  st.computeBind=device.createBindGroup({layout:st.computePipe.getBindGroupLayout(0), entries:[
+    {binding:0, resource:{buffer:st.uniBuf}},
+    {binding:1, resource:{buffer:st.stateBuf}},
+    {binding:2, resource:{buffer:st.dyn0Buf}},
+    {binding:3, resource:{buffer:st.dyn1Buf}},
+    {binding:4, resource:{buffer:st.attr1Buf}},
+    {binding:5, resource:{buffer:st.segBuf}}]});
+  st.particleBind=device.createBindGroup({layout:st.particlePipe.getBindGroupLayout(0), entries:[
+    {binding:0, resource:{buffer:st.uniBuf}},
+    {binding:1, resource:{buffer:st.stateBuf}},
+    {binding:2, resource:{buffer:st.dyn1Buf}},
+    {binding:3, resource:{buffer:st.attr0Buf}},
+    {binding:4, resource:{buffer:st.attr1Buf}},
+    {binding:5, resource:tex.createView()},
+    {binding:6, resource:sampler}]});
+  st.staticBind=device.createBindGroup({layout:st.staticPipe.getBindGroupLayout(0), entries:[
+    {binding:0, resource:{buffer:st.uniBuf}},
+    {binding:1, resource:{buffer:st.staticBuf}},
+    {binding:2, resource:tex.createView()},
+    {binding:3, resource:sampler}]});
+  const el=document.getElementById('gwGpuCanvas');
+  if(!el) throw new Error('no gpu canvas');
+  const ctx=el.getContext('webgpu');
+  if(!ctx) throw new Error('no webgpu context');
+  ctx.configure({device:device, format:format, alphaMode:'opaque'});
+  st.ctx=ctx; st.canvas=el;
+  st.ready=true;
+  device.lost.then(()=>{ if(gwGpu && gwGpu.device===device){ gwGpu.mode='canvas'; gwGpu.ready=false; gwGpuApplyMode(); } });
+}
+/* one frame of the GPU world. The preamble mirrors
+   gwDraw's own (branches ticked, camera published, hit
+   boxes recorded, caches dropped) so everything the
+   CPU side owns — taps, picks, the branch gardener —
+   behaves exactly as it does under the canvas world.
+   Any failure mid-frame falls back to the canvas
+   world for good: a broken GPU must never cost him
+   the world itself. */
+function gwGpuFrame(dt){
+  const st=gwGpu;
+  if(!st || !st.ctx || !st.canvas) return;
+  try{
+    const cv=st.canvas;
+    gwBranchesTick(gwNow);
+    const w=cv.clientWidth || (cv.parentElement? cv.parentElement.clientWidth : 0);
+    const h=cv.clientHeight || (cv.parentElement? cv.parentElement.clientHeight : 0);
+    if(!w || !h) return;
+    const dpr=Math.min((typeof window!=='undefined' && window.devicePixelRatio) || 1, 2);
+    const Wpx=Math.max(2, Math.round(w*dpr)), Hpx=Math.max(2, Math.round(h*dpr));
+    if(cv.width!==Wpx) cv.width=Wpx;
+    if(cv.height!==Hpx) cv.height=Hpx;
+    const rootO=gwRootO;
+    const Wroot=gwPlaceW(gwNav.place, rootO);
+    const zroot=gwPlaceZoom(rootO)*dpr;
+    const pw=w*dpr, ph=h*dpr;
+    gwCam={W:Wroot, z:zroot, w:pw, h:ph, rootO:rootO};
+    gwView={w:pw, h:ph};
+    gwHitOctave=rootO;
+    gwSeatCache.clear();
+    gwPushCache.clear();
+    const col=gwGpuCollect(rootO, Wroot, zroot, pw, ph, gwNow);
+    gwBranchHit=col.hits;
+    gwHit=[];
+    /* assignment: conscripts first, then the sea */
+    const desired=[];
+    for(const cp of col.cons) desired.push(cp.key);
+    for(const s of col.seats) desired.push(s.key);
+    const asg=gwGpuAssignUpdate(st.assign, desired, st.poolSize);
+    const dyn0=st.dyn0Arr, dyn1=st.dyn1Arr, at0=st.attr0Arr, at1=st.attr1Arr;
+    for(let i=0;i<st.poolSize;i++){ dyn0[i*4+3]=2; dyn1[i*4+3]=2; }
+    const byKey=new Map();
+    for(const cp of col.cons) byKey.set(cp.key, cp);
+    for(const s of col.seats) byKey.set(s.key, s);
+    const snappedSet=new Set(asg.snapped);
+    const snapList=[];
+    for(const [key, slot] of st.assign.map){
+      const e=byKey.get(key);
+      if(!e) continue;
+      const o4=slot*4;
+      dyn0[o4]=e.hx; dyn0[o4+1]=e.hy; dyn0[o4+2]=0; dyn0[o4+3]=0;
+      if(e.branch){
+        const pose=gwBranchSeatPose(e.branch, e.i, gwNow);
+        if(pose.p>0){
+          const tp=gwGpuPt(Wroot, zroot, pw, ph, e.f.scale,
+            (e.gx+pose.ox)*GW_PITCH+GW_PITCH/2, (e.gy+pose.oy)*GW_PITCH+GW_PITCH/2);
+          dyn0[o4+3]=1;
+          dyn1[o4]=tp[0]; dyn1[o4+1]=tp[1]; dyn1[o4+2]=pose.a; dyn1[o4+3]=0;
+        }else{
+          dyn1[o4]=e.hx; dyn1[o4+1]=e.hy; dyn1[o4+2]=0; dyn1[o4+3]=2;
+        }
+      }else{
+        dyn1[o4]=e.hx; dyn1[o4+1]=e.hy; dyn1[o4+2]=e.a; dyn1[o4+3]=0;
+      }
+      at0[o4]=e.ch%st.cols; at0[o4+1]=Math.floor(e.ch/st.cols); at0[o4+2]=e.col[0]; at0[o4+3]=0;
+      at1[o4]=e.seatPx; at1[o4+1]=e.col[1]; at1[o4+2]=e.col[2]; at1[o4+3]=e.size;
+      if(snappedSet.has(slot)) snapList.push([slot, e.hx, e.hy]);
+    }
+    const segs=gwGpuSegments(Wroot, zroot, pw, ph, col.fields, gwNow);
+    segs.forEach((s,i)=>{ st.segArr.set([s.x0, s.y0, s.r, 0, s.amp, 0, 0, 0], i*8); });
+    const u=st.uniArr, uu=st.uniU32;
+    u[0]=pw; u[1]=ph; u[2]=gwNow; u[3]=dt;
+    uu[4]=segs.length; uu[5]=st.poolSize; uu[6]=st.cols; uu[7]=st.rows;
+    const nSt=Math.min(col.statics.length, st.staticCap);
+    const sa=st.staticArr;
+    for(let i=0;i<nSt;i++){
+      const s=col.statics[i], o12=i*12;
+      sa[o12]=s.cx; sa[o12+1]=s.cy; sa[o12+2]=s.sx; sa[o12+3]=s.sy;
+      sa[o12+4]= (s.mode===0? s.ch : -1); sa[o12+5]=s.ang; sa[o12+6]=s.a; sa[o12+7]=0;
+      sa[o12+8]=s.col[0]; sa[o12+9]=s.col[1]; sa[o12+10]=s.col[2]; sa[o12+11]=0;
+    }
+    const dev=st.device, q=dev.queue;
+    q.writeBuffer(st.dyn0Buf, 0, dyn0);
+    q.writeBuffer(st.dyn1Buf, 0, dyn1);
+    q.writeBuffer(st.attr1Buf, 0, at1);
+    if(st.assign.version!==st.attrVersion){
+      q.writeBuffer(st.attr0Buf, 0, at0);
+      st.attrVersion=st.assign.version;
+    }
+    q.writeBuffer(st.segBuf, 0, st.segArr, 0, segs.length*8);
+    q.writeBuffer(st.uniBuf, 0, st.uniBufArr);
+    q.writeBuffer(st.staticBuf, 0, sa, 0, nSt*12);
+    for(const sn of snapList){
+      st.snapArr[0]=sn[1]; st.snapArr[1]=sn[2]; st.snapArr[2]=0; st.snapArr[3]=0;
+      q.writeBuffer(st.stateBuf, sn[0]*16, st.snapArr);
+    }
+    const enc=dev.createCommandEncoder();
+    const cp=enc.beginComputePass();
+    cp.setPipeline(st.computePipe);
+    cp.setBindGroup(0, st.computeBind);
+    cp.dispatchWorkgroups(Math.ceil(st.poolSize/256));
+    cp.end();
+    const view=st.ctx.getCurrentTexture().createView();
+    const rp=enc.beginRenderPass({colorAttachments:[{view:view,
+      clearValue:{r:0.039, g:0.059, b:0.110, a:1}, loadOp:'clear', storeOp:'store'}]});
+    rp.setPipeline(st.staticPipe);
+    rp.setBindGroup(0, st.staticBind);
+    if(nSt>0) rp.draw(6, nSt);
+    rp.setPipeline(st.particlePipe);
+    rp.setBindGroup(0, st.particleBind);
+    rp.draw(6, st.poolSize);
+    rp.end();
+    q.submit([enc.finish()]);
+  }catch(e){
+    gwGpu.mode='canvas'; gwGpu.ready=false;
+    gwGpuApplyMode();
+    gwDraw();
+  }
 }
 /* the picked sentence — a small card offering the list
    toy's own two ways out of a line: hear it, or file it
@@ -14030,7 +15072,12 @@ function genSetTabMode(m){
   renderPlay();
 }
 function genWorldHtml(){
-  return '<div class="gworld" id="gwWorld"><canvas id="gwCanvas"></canvas></div>';
+  /* v3.214: a second canvas rides in the same frame —
+     the WebGPU surface. It starts hidden; gwGpuApplyMode
+     shows it only when the GPU world is live, and it
+     never takes pointer events (the 2D canvas below it
+     keeps the gestures in both modes). */
+  return '<div class="gworld" id="gwWorld"><canvas id="gwCanvas"></canvas><canvas id="gwGpuCanvas" style="display:none"></canvas></div>';
 }
 function genWorldMount(){
   if(genTabMode!=='world') return;
@@ -14134,6 +15181,11 @@ function genWorldMount(){
       gwNavZoomAt(p[0], p[1], gwClampZ(Math.exp(-e.deltaY*0.0015)), w, h);
     }, {passive:false});
   }
+  /* v3.214: offer the mount to the GPU world — it
+     starts its one-time detection on the first mount
+     and re-homes its context whenever the DOM (and
+     with it the canvas element) is rebuilt. */
+  if(typeof gwGpuAttach==='function') gwGpuAttach();
   gwLastTs=0;
   if(!gwRaf) gwRaf=requestAnimationFrame(gwLoop);
 }
