@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.218">
+<meta name="app-version" content="3.219">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -949,6 +949,16 @@ figure.work:active{ background:var(--panel2); }
    turns to --acc, so a framed card is the same size as
    an unframed one. */
 figure.work.syncgold{ border-color:var(--acc); }
+/* v3.219: the same gold frame on songs. A synced song's
+   card (.card) swaps only its border colour, exactly as
+   figure.work does. A synced song's row (.grow2) owns
+   just one border — its bottom hairline — so that is
+   the border that turns gold; inside .trkbox the last
+   row has no hairline by design (v3.135), so a synced
+   last row shows nothing. Border colours only: no size
+   changes anywhere. */
+.card.syncgold{ border-color:var(--acc); }
+.grow2.syncgold{ border-bottom-color:var(--acc); }
 figure.work .ph{ position:relative; aspect-ratio:4/3; background:var(--panel2); display:flex; align-items:center; justify-content:center; overflow:hidden; border-radius:9px; }
 figure.work .ph img{ width:100%; height:100%; object-fit:cover; display:block; }
 figure.work .ph .noimg{ font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho",serif; font-size:11px; color:var(--sub); letter-spacing:.06em; padding:6px; text-align:center; line-height:1.5; }
@@ -2377,7 +2387,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.218';
+const APP_VERSION='3.219';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5294,7 +5304,8 @@ function trkMetaHtml(s){
   return parts.length? '<div class="ameta">'+parts.join(' ・ ')+'</div>' : '';
 }
 function trackRowHtml(t, i){
-  return '<div class="grow2"><div style="flex:1;min-width:0"><div style="font-size:.92em">'+esc(t)+'</div>'+trkMetaHtml(findPlaySongFor(t, albumTrackCtx.artist))+'</div>'
+  const s=findPlaySongFor(t, albumTrackCtx.artist);
+  return '<div class="grow2'+syncGoldCls(songSyncDone(s))+'"><div style="flex:1;min-width:0"><div style="font-size:.92em">'+esc(t)+'</div>'+trkMetaHtml(s)+'</div>'
     +'<button type="button" class="ppill ambtn" onclick="openTrackAM('+i+')" aria-label="Apple Musicで開く">♫</button>'
     +'<span id="trklyr'+i+'" style="display:inline-flex">'+trackLyricsCtlHtml(t, i)+'</span>'
     +'<span id="trkctl'+i+'" style="display:inline-flex">'+trackCtlHtml(t, i)+'</span></div>';
@@ -5916,6 +5927,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.219','2026-12-05','同期済みの曲にも金枠を付けた：同期が入った曲は、曲リストのカードとアルバムの収録曲の行が、いつもの金色で目立つようにした'],
  ['3.218','2026-12-05','同期が完了したアルバムとアーティストに金枠を付けた：登録曲のすべてに同期が入ったアルバムと、曲がすべて同期済みのアーティストのカードを、いつもの金色の枠で囲むようにした'],
  ['3.217','2026-12-04','ボイトレに「シャウト」を追加した：ピッチを保ったまま圧と歪みを足す歌い方の、安全な進め方とドリルを収録'],
  ['3.216','2026-12-04','文字の世界の土台を直した：文字の大きさが揃い、余分な文字が重ならないようにした'],
@@ -10817,7 +10829,7 @@ function playAlbumCardHtml(w, artistName){
 function playSongCardHtml(s){
   const meta=(data.songMeta||{})[s.id];
   const hasAligned=!!(s.builtin && meta && typeof meta.alignedBody==='string' && meta.alignedBody.trim());
-  return '<div class="card songcard" onclick="openPlaySong(\''+s.id+'\')"><div class="atitle">'+esc(s.title||'無題')+(s.builtin?' <span class="reqst done">収録曲</span>':'')+(hasAligned?' <span class="reqst done">歌詞つき</span>':'')+'</div>'
+  return '<div class="card songcard'+syncGoldCls(songSyncDone(s))+'" onclick="openPlaySong(\''+s.id+'\')"><div class="atitle">'+esc(s.title||'無題')+(s.builtin?' <span class="reqst done">収録曲</span>':'')+(hasAligned?' <span class="reqst done">歌詞つき</span>':'')+'</div>'
     +'<div class="aartist">'+esc(s.artist||'')+'</div>'
     +'<div class="ameta">BPM '+(s.bpm||'-')+' ・ キー '+esc(s.key||'-')+' ・ カポ '+(s.capo||0)+'</div>'
     /* v3.111: no 編集/削除 on list cards (the user's word:
@@ -10832,7 +10844,7 @@ function playSongCardHtml(s){
    the row's tap opens the chart, the ♫ flies to the track
    (pre-resolved, the openAlbum pattern). */
 function playAlbumTrkRowHtml(s, i){
-  return '<div class="grow2" onclick="openPlaySong(\''+s.id+'\')" style="cursor:pointer"><div style="flex:1;min-width:0"><div style="font-size:.92em">'+esc(s.title||'')+'</div>'+trkMetaHtml(s)+'</div>'
+  return '<div class="grow2'+syncGoldCls(songSyncDone(s))+'" onclick="openPlaySong(\''+s.id+'\')" style="cursor:pointer"><div style="flex:1;min-width:0"><div style="font-size:.92em">'+esc(s.title||'')+'</div>'+trkMetaHtml(s)+'</div>'
     +'<button type="button" class="ppill ambtn" onclick="event.stopPropagation();openPlayTrkAM('+i+')" aria-label="Apple Musicで開く">♫</button></div>';
 }
 /* A registered song in no album's tracks: the same row,
@@ -10850,7 +10862,7 @@ function playLooseTrkRowHtml(s){
   const btn= stored
     ? '<a class="ppill ambtn" href="'+esc(stored)+'" onclick="event.stopPropagation()" aria-label="Apple Musicで開く">♫</a>'
     : '<button type="button" class="ppill ambtn" onclick="event.stopPropagation();openSyncAm(\''+s.id+'\')" aria-label="Apple Musicで開く">♫</button>';
-  return '<div class="grow2" onclick="openPlaySong(\''+s.id+'\')" style="cursor:pointer"><div style="flex:1;min-width:0"><div style="font-size:.92em">'+esc(s.title||'')+'</div>'+trkMetaHtml(s)+'</div>'
+  return '<div class="grow2'+syncGoldCls(songSyncDone(s))+'" onclick="openPlaySong(\''+s.id+'\')" style="cursor:pointer"><div style="flex:1;min-width:0"><div style="font-size:.92em">'+esc(s.title||'')+'</div>'+trkMetaHtml(s)+'</div>'
     +btn+'</div>';
 }
 /* v3.200: the same ladder as openTrackAM (which see) —
