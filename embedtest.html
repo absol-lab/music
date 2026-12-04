@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Embed Test</title>
+<style>
+body{background:#111;color:#eee;font-family:sans-serif;margin:16px}
+.vid{margin-bottom:20px;border:1px solid #444;padding:10px}
+.label{font-size:18px;margin-bottom:6px}
+.status{font-size:20px;font-weight:bold;color:#fc0;white-space:pre-wrap}
+iframe{width:320px;height:180px;max-width:100%}
+</style>
+</head>
+<body>
+<h1>Embed Test</h1>
+<div id="list"></div>
+<script>
+var IDS = ['iz2P4-qPSKM','BFed5vMJCd4','EQAxfabRNnA','VShTDXhZFuo','hTWKbfoikeg','t6vQObwnd18'];
+var NAMES = {'iz2P4-qPSKM':'Kikyou','BFed5vMJCd4':'Ihoujin','EQAxfabRNnA':'Guitar Hiki','VShTDXhZFuo':'Yume Hikou','hTWKbfoikeg':'SLTS (control)','t6vQObwnd18':'Kitaro (control)'};
+var players = {};
+var list = document.getElementById('list');
+IDS.forEach(function(id){
+  var d = document.createElement('div'); d.className='vid';
+  d.innerHTML = '<div class="label">'+NAMES[id]+' ('+id+')</div><div class="status" id="st-'+id+'">PENDING</div><div id="pl-'+id+'"></div>';
+  list.appendChild(d);
+});
+function setSt(id, txt){ document.getElementById('st-'+id).textContent = txt; }
+var tag = document.createElement('script'); tag.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(tag);
+function onYouTubeIframeAPIReady(){
+  IDS.forEach(function(id){
+    players[id] = new YT.Player('pl-'+id, {
+      videoId: id,
+      playerVars: {playsinline: 1, rel: 0, mute: 1},
+      events: {
+        onReady: function(e){
+          setSt(id, 'READY');
+          try { e.target.mute(); e.target.playVideo(); } catch(err){}
+        },
+        onError: function(e){
+          setSt(id, 'ERROR code=' + e.data);
+        }
+      }
+    });
+  });
+  setTimeout(function(){
+    IDS.forEach(function(id){
+      var p = players[id]; if(!p || !p.getPlayerState) return;
+      var cur = document.getElementById('st-'+id).textContent;
+      var st = p.getPlayerState();
+      var dur = (p.getDuration && p.getDuration()) || 0;
+      if(cur.indexOf('ERROR') !== 0){
+        setSt(id, cur + ' | FINAL state=' + st + ' dur=' + dur);
+      }
+    });
+  }, 12000);
+}
+</script>
+</body>
+</html>
