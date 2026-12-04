@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.217">
+<meta name="app-version" content="3.218">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -943,6 +943,12 @@ a.intvthumb{display:block; text-decoration:none;}
 .worksreq .wcount{ flex:none; white-space:nowrap; font-size:11px; color:var(--sub); }
 figure.work{ margin:0; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:6px; cursor:pointer; overflow:hidden; }
 figure.work:active{ background:var(--panel2); }
+/* v3.218: the sync-complete gold frame — the app's own
+   registered / collected frame (cf. .tagchip.reg,
+   .ppill.lyrhave): the same 1px border, only its colour
+   turns to --acc, so a framed card is the same size as
+   an unframed one. */
+figure.work.syncgold{ border-color:var(--acc); }
 figure.work .ph{ position:relative; aspect-ratio:4/3; background:var(--panel2); display:flex; align-items:center; justify-content:center; overflow:hidden; border-radius:9px; }
 figure.work .ph img{ width:100%; height:100%; object-fit:cover; display:block; }
 figure.work .ph .noimg{ font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho",serif; font-size:11px; color:var(--sub); letter-spacing:.06em; padding:6px; text-align:center; line-height:1.5; }
@@ -2371,7 +2377,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.217';
+const APP_VERSION='3.218';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4581,7 +4587,7 @@ function buildAlbumsPanelHTML(rec, a){
         const cat=alb.find(c=>normText(c[1])===normText(w.title));
         const tap = cat? ' onclick="openAlbum(\'' + cat[0] + '\')"'
           : ((w.note || (Array.isArray(w.tracks) && w.tracks.length))? ' onclick="openWorkDetail(' + i + ')"' : '');
-        return '<figure class="work"' + tap + '>'
+        return '<figure class="work' + syncGoldCls(albumSyncDone(w, a[1])) + '"' + tap + '>'
         + '<div class="ph"' + (w.img? ' onclick="event.stopPropagation();openWorkJacketAM(' + i + ')" style="cursor:pointer"': '') + '>' + (w.img? '<img src="' + esc(w.img) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">': '<span class="noimg">' + esc(w.title) + '</span>') + (w.essential? '<span class="mschip onimg">必聴</span>': '') + '</div>'
         + '<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">' + esc(w.title) + '</span></span></div>'
         + (w.year? '<div class="yrs">' + esc(String(w.year)) + '</div>': '')
@@ -4872,7 +4878,7 @@ function openMemberPage(i){
       const ph = p
         ? '<div class="ph"><img src="' + p + '" alt="" loading="lazy"' + (pos? ' style="object-position:' + esc(pos) + '"': '') + ' onerror="artPhErr(this)"></div>'
         : '<div class="ph noplate">' + artNoPhotoHTML() + '</div>';
-      return '<figure class="work" role="button" tabindex="0" onclick="openArtist(\'' + gid + '\')">' + ph
+      return '<figure class="work' + syncGoldCls(artistSyncDone(ga)) + '" role="button" tabindex="0" onclick="openArtist(\'' + gid + '\')">' + ph
         + '<figcaption><div class="nm">' + esc(ga[1]) + '</div>'
         + (ga[2]? '<div class="yrs">' + esc(ga[2]) + '</div>': '')
         + '</figcaption></figure>';
@@ -5857,7 +5863,7 @@ function artistTiles(list){
       ? '<div class="ph"><img src="'+p+'" alt="" loading="lazy"'+(pos? ' style="object-position:'+esc(pos)+'"' : '')+' onerror="artPhErr(this)"></div>'
       : '<div class="ph noplate">'+artNoPhotoHTML()+'</div>';
     const yrs=[a[2], (a[3]&&a[3].length)? a[3].join('／') : ''].filter(Boolean).join(' ・ ');
-    return '<figure class="work" role="button" tabindex="0" onclick="openArtist(\''+a[0]+'\')">'+ph
+    return '<figure class="work'+syncGoldCls(artistSyncDone(a))+'" role="button" tabindex="0" onclick="openArtist(\''+a[0]+'\')">'+ph
       +'<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">'+esc(a[1])+'</span></span></div>'
       +(yrs? '<div class="yrs">'+esc(yrs)+'</div>' : '')
       +'</figcaption></figure>';
@@ -5910,6 +5916,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.218','2026-12-05','同期が完了したアルバムとアーティストに金枠を付けた：登録曲のすべてに同期が入ったアルバムと、曲がすべて同期済みのアーティストのカードを、いつもの金色の枠で囲むようにした'],
  ['3.217','2026-12-04','ボイトレに「シャウト」を追加した：ピッチを保ったまま圧と歪みを足す歌い方の、安全な進め方とドリルを収録'],
  ['3.216','2026-12-04','文字の世界の土台を直した：文字の大きさが揃い、余分な文字が重ならないようにした'],
  ['3.215','2026-12-04','文字の世界の土台を作り替えた：文字を拡大すると、その文字の上に文字の壁が広がるようにした'],
@@ -8271,6 +8278,57 @@ function syncLandingMode(song){
   const k=syncDoorKind(song);
   return k==='chord'? 'chordsync' : k==='tab'? 'tabsync' : 'song';
 }
+/* v3.218: sync-completion gold frames. A song counts as
+   synced when it carries a stream the sync views can
+   actually run on: a tabSong, or a syncVideo TOGETHER
+   with its lineTimes (a video alone has nothing for the
+   chart to follow). An artist is complete when they hold
+   at least one registered song and EVERY one is synced;
+   an album is complete when at least one of its tracks
+   is a registered song of the artist and every such
+   registered track is synced (unregistered tracks are
+   not the app's to finish, so they never block the
+   frame). Nothing is stored — the verdict is computed
+   from the data on every render, cached per data
+   generation (the same dataGen saveLocal bumps). */
+function songSyncDone(song){
+  if(!song || typeof song!=='object') return false;
+  if(songTabSong(song)) return true;
+  return !!(songSyncVideo(song) && lineTimesOf(song));
+}
+let syncGoldKey='', syncGoldMap=null;
+function syncGoldArtistMap(){
+  const key=dataGen+'|'+Object.keys(data.songs||{}).length+'|'+Object.keys(data.songMeta||{}).length;
+  if(syncGoldMap && syncGoldKey===key) return syncGoldMap;
+  const map={};
+  allPlaySongs().forEach(s=>{
+    const id=findArtistIdByAnyName(s.artist||'');
+    if(!id) return;
+    const m=map[id]||(map[id]={total:0, done:0});
+    m.total++;
+    if(songSyncDone(s)) m.done++;
+  });
+  syncGoldKey=key; syncGoldMap=map;
+  return map;
+}
+function artistSyncDone(a){
+  if(!a) return false;
+  const m=syncGoldArtistMap()[a[0]];
+  return !!(m && m.total>0 && m.done>=m.total);
+}
+function albumSyncDone(w, artistName){
+  if(!w || !artistName) return false;
+  const tracks=Array.isArray(w.tracks)? w.tracks.filter(t=>typeof t==='string' && t.trim()) : [];
+  let reg=0;
+  for(let i=0;i<tracks.length;i++){
+    const s=findPlaySongFor(tracks[i], artistName);
+    if(!s) continue;
+    reg++;
+    if(!songSyncDone(s)) return false;
+  }
+  return reg>0;
+}
+function syncGoldCls(on){ return on? ' syncgold' : ''; }
 /* v3.173: the YouTube-synced tab player. A song record
    may carry a tabSong field: {video, blocks, dur?} — the
    whole song as tab blocks in playing order, each block
@@ -10739,15 +10797,15 @@ function playArtistCardHtml(a){
     ? '<div class="ph"><img src="'+p+'" alt="" loading="lazy"'+(pos? ' style="object-position:'+esc(pos)+'"' : '')+' onerror="artPhErr(this)"></div>'
     : '<div class="ph noplate">'+artNoPhotoHTML()+'</div>';
   const yrs=[a[2], (a[3]&&a[3].length)? a[3].join('／') : ''].filter(Boolean).join(' ・ ');
-  return '<figure class="work" role="button" tabindex="0" onclick="playDrillIntoArtist(\''+a[0]+'\')">'+ph
+  return '<figure class="work'+syncGoldCls(artistSyncDone(a))+'" role="button" tabindex="0" onclick="playDrillIntoArtist(\''+a[0]+'\')">'+ph
     +'<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">'+esc(a[1])+'</span></span></div>'
     +(yrs? '<div class="yrs">'+esc(yrs)+'</div>' : '')
     +'</figcaption></figure>';
 }
 /* The albums panel's works card (buildAlbumsPanelHTML's
    figure), with the tap rerouted to the drill. */
-function playAlbumCardHtml(w){
-  return '<figure class="work" role="button" tabindex="0" onclick="playDrillIntoAlbum(\''+escJs(w.title||'')+'\')">'
+function playAlbumCardHtml(w, artistName){
+  return '<figure class="work'+syncGoldCls(albumSyncDone(w, artistName))+'" role="button" tabindex="0" onclick="playDrillIntoAlbum(\''+escJs(w.title||'')+'\')">'
     +'<div class="ph">'+(w.img? '<img src="'+esc(w.img)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">': '<span class="noimg">'+esc(w.title)+'</span>')+(w.essential? '<span class="mschip onimg">必聴</span>': '')+'</div>'
     +'<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">'+esc(w.title)+'</span></span></div>'
     +(w.year? '<div class="yrs">'+esc(String(w.year))+'</div>': '')
@@ -10951,7 +11009,7 @@ function playDrillHtml(songs){
        and the grid rides the drill's effective mode. */
     head+='<div class="shelfrows"><div class="wrrow"><span class="drillname">'+esc(a[1])+'</span>'
       + '<span class="wcount">アルバム '+pack.albums.length+'枚</span></div></div>';
-    body+='<div class="gallery wm-'+playDrillMode()+'">'+pack.albums.map(w=>playAlbumCardHtml(w)).join('')+'</div>';
+    body+='<div class="gallery wm-'+playDrillMode()+'">'+pack.albums.map(w=>playAlbumCardHtml(w, a[1])).join('')+'</div>';
   }
   /* v3.135: the album-less songs gather in one box too,
      not a frame apiece. */
