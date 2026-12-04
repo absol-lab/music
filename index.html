@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.219">
+<meta name="app-version" content="3.220">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2387,7 +2387,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.219';
+const APP_VERSION='3.220';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5927,6 +5927,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.220','2026-12-05','コード譜同期の追随を少し早めた：実機で譜面が歌より遅れて見える分を、先行量を増やして調整した'],
  ['3.219','2026-12-05','同期済みの曲にも金枠を付けた：同期が入った曲は、曲リストのカードとアルバムの収録曲の行が、いつもの金色で目立つようにした'],
  ['3.218','2026-12-05','同期が完了したアルバムとアーティストに金枠を付けた：登録曲のすべてに同期が入ったアルバムと、曲がすべて同期済みのアーティストのカードを、いつもの金色の枠で囲むようにした'],
  ['3.217','2026-12-04','ボイトレに「シャウト」を追加した：ピッチを保ったまま圧と歪みを足す歌い方の、安全な進め方とドリルを収録'],
@@ -9839,8 +9840,16 @@ function csWatchTick(){
    is the view's own — the poll interval and the .8s
    easing glide — so the lead lives here in the view,
    not in the data. One place to tune it; the tab
-   sync does not read it. */
-const CS_LEAD_SEC=0.25;
+   sync does not read it.
+   v3.220: raised 0.25 -> 0.7. Cross-checking the
+   owner's own screen recording against the source
+   audio showed the sheet still landing 0-0.4s
+   behind the singing on his device — the device's
+   clock-read and render lag eats roughly half a
+   second, more than the old lead plus the data's
+   own -0.15s offset covered. At 0.7 the landing
+   should sit just ahead of the voice. */
+const CS_LEAD_SEC=0.7;
 function openChordSync(){
   csHealCount=0;
   const song=playSongById(playState.openId);
