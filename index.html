@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.220">
+<meta name="app-version" content="3.221">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -951,14 +951,20 @@ figure.work:active{ background:var(--panel2); }
 figure.work.syncgold{ border-color:var(--acc); }
 /* v3.219: the same gold frame on songs. A synced song's
    card (.card) swaps only its border colour, exactly as
-   figure.work does. A synced song's row (.grow2) owns
-   just one border — its bottom hairline — so that is
-   the border that turns gold; inside .trkbox the last
-   row has no hairline by design (v3.135), so a synced
-   last row shows nothing. Border colours only: no size
+   figure.work does. Border colours only: no size
    changes anywhere. */
+/* v3.221: a synced song's ROW (.grow2) has no frame of
+   its own to recolour — v3.219 gilded its bottom
+   hairline and he rejected it ("that's a line, not a
+   frame; I can't tell what's done"). The row now gets
+   a real rectangular frame drawn INSIDE it with an
+   inset box-shadow: a full gold rectangle around the
+   whole row, layout untouched (no border, padding or
+   margin is added). It also reaches the last row of a
+   .trkbox, which has no hairline to gild (v3.135). An
+   unsynced row keeps its plain hairline, unchanged. */
 .card.syncgold{ border-color:var(--acc); }
-.grow2.syncgold{ border-bottom-color:var(--acc); }
+.grow2.syncgold{ box-shadow:inset 0 0 0 1.5px var(--acc); }
 figure.work .ph{ position:relative; aspect-ratio:4/3; background:var(--panel2); display:flex; align-items:center; justify-content:center; overflow:hidden; border-radius:9px; }
 figure.work .ph img{ width:100%; height:100%; object-fit:cover; display:block; }
 figure.work .ph .noimg{ font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho",serif; font-size:11px; color:var(--sub); letter-spacing:.06em; padding:6px; text-align:center; line-height:1.5; }
@@ -2387,7 +2393,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.220';
+const APP_VERSION='3.221';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5927,6 +5933,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.221','2026-12-05','曲の金枠を枠らしく直した：線ではなく、行全体を囲む金枠にした'],
  ['3.220','2026-12-05','コード譜同期の追随を少し早めた：実機で譜面が歌より遅れて見える分を、先行量を増やして調整した'],
  ['3.219','2026-12-05','同期済みの曲にも金枠を付けた：同期が入った曲は、曲リストのカードとアルバムの収録曲の行が、いつもの金色で目立つようにした'],
  ['3.218','2026-12-05','同期が完了したアルバムとアーティストに金枠を付けた：登録曲のすべてに同期が入ったアルバムと、曲がすべて同期済みのアーティストのカードを、いつもの金色の枠で囲むようにした'],
