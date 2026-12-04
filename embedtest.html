@@ -16,8 +16,10 @@ iframe{width:320px;height:180px;max-width:100%}
 <h1>Embed Test</h1>
 <div id="list"></div>
 <script>
-var IDS = ['iz2P4-qPSKM','BFed5vMJCd4','EQAxfabRNnA','VShTDXhZFuo','hTWKbfoikeg','t6vQObwnd18'];
+var QS = new URLSearchParams(location.search);
+var IDS = (QS.get('ids') || 'iz2P4-qPSKM,BFed5vMJCd4,EQAxfabRNnA,VShTDXhZFuo,hTWKbfoikeg,t6vQObwnd18').split(',').filter(Boolean);
 var NAMES = {'iz2P4-qPSKM':'Kikyou','BFed5vMJCd4':'Ihoujin','EQAxfabRNnA':'Guitar Hiki','VShTDXhZFuo':'Yume Hikou','hTWKbfoikeg':'SLTS (control)','t6vQObwnd18':'Kitaro (control)'};
+IDS.forEach(function(id){ if(!NAMES[id]) NAMES[id] = id; });
 var players = {};
 var list = document.getElementById('list');
 IDS.forEach(function(id){
