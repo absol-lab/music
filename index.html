@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.225">
+<meta name="app-version" content="3.226">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2418,7 +2418,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.225';
+const APP_VERSION='3.226';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5958,6 +5958,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.226','2026-12-05','コード譜同期のタイミングを少し遅くした：全体に約0.15秒、実機の感覚に合わせて微調整'],
  ['3.225','2026-12-05','修正をリクエストできるようにした：設定から、直してほしいところを送れる。何も書かなくても送れる'],
  ['3.224','2026-12-05','アーティストページの曲もカードにした：アルバムに属さない曲が横長の行で出ていたのを、他の曲と同じカードに揃えた'],
  ['3.223','2026-12-05','同期ドットの表示をArcanumと統一した：同期中は赤いドットが柔らかく明滅し、同期済みは緑、未同期・エラーは赤のまま止まる（今までは接続できていれば同期前でも緑になっていた）'],
@@ -9951,8 +9952,12 @@ function csWatchTick(){
    clock-read and render lag eats roughly half a
    second, more than the old lead plus the data's
    own -0.15s offset covered. At 0.7 the landing
-   should sit just ahead of the voice. */
-const CS_LEAD_SEC=0.7;
+   should sit just ahead of the voice.
+   v3.226: lowered 0.7 -> 0.55. On the device the
+   sheet now ran just slightly early to the owner's
+   ear, so the whole judgement backs off by ~0.15s.
+   The data's own -0.15s offset is unchanged. */
+const CS_LEAD_SEC=0.55;
 function openChordSync(){
   csHealCount=0;
   const song=playSongById(playState.openId);
