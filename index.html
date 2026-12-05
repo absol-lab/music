@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.226">
+<meta name="app-version" content="3.227">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2418,7 +2418,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.226';
+const APP_VERSION='3.227';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5958,6 +5958,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.227','2026-12-05','何も弾かないところでも譜面が流れるようにした：休符の区間でも止まらず、再生に合わせて流れ続ける'],
  ['3.226','2026-12-05','コード譜同期のタイミングを少し遅くした：全体に約0.15秒、実機の感覚に合わせて微調整'],
  ['3.225','2026-12-05','修正をリクエストできるようにした：設定から、直してほしいところを送れる。何も書かなくても送れる'],
  ['3.224','2026-12-05','アーティストページの曲もカードにした：アルバムに属さない曲が横長の行で出ていたのを、他の曲と同じカードに揃えた'],
@@ -9448,7 +9449,9 @@ function tsSyncTick(){
           const rect=inner.querySelector('.tabhl[data-evkey="'+ev0.bi+':'+ev0.si+':'+ev0.col+'"]');
           if(rect){ rect.setAttribute('fill-opacity','0.32'); tsFlowEvEl=rect; }
         }
-        tsOvMark(ev0.bi, ev0.si);
+        /* v3.227: the overview's mark is the clock's,
+           not the attack's — tsOvFollowClock below owns
+           it now, so it is no longer set from here. */
       } else {
         const sysEl0=$('tsys-'+ev0.bi+'-'+ev0.si);
         if(sysEl0){
@@ -9458,17 +9461,34 @@ function tsSyncTick(){
       }
     }
   }
-  if(idx<0) return;
-  const ev=tsModel.events[idx];
   if(flow){
     /* v3.178: the strip is re-placed on EVERY tick, not
        only while the state reads as playing — with the
        CSS transition gone (see .tsflow-in), the write
        is the place, so the sounding note cannot trail
-       the playhead or glide on after a pause. */
+       the playhead or glide on after a pause.
+       v3.227: the follow rides the CLOCK, not the
+       attack, and it runs before the idx<0 return
+       below: a stretch with nothing to play — the
+       intro's rest-only bars, some fourteen seconds
+       of Killer Queen before the guitar first enters —
+       locates no event, so the old order (follow only
+       once an attack had sounded) held the strip
+       frozen for the whole stretch and then jumped it
+       to the first attack. His word: 「何も引かない
+       部分でも流れていかないと」. tsFlowTranslateX is
+       pure time arithmetic, so following on every tick
+       — before the first attack and after the last one
+       alike — flows the rests at the clock's own pace,
+       while the attack-dense stretches place exactly
+       as they did. The overview's mark walks the same
+       clock (tsOvFollowClock). */
     tsFlowFollow(now);
+    tsOvFollowClock(now);
     return;
   }
+  if(idx<0) return;
+  const ev=tsModel.events[idx];
   const sysEl=$('tsys-'+ev.bi+'-'+ev.si);
   if(!sysEl) return;
   /* v3.178: the vertical stream follows THE WAY THE
@@ -9503,6 +9523,41 @@ function tsFlowFollow(now){
   if(tsFlowLastTx!=null && Math.abs(tx-tsFlowLastTx)<0.5) return;
   tsFlowLastTx=tx;
   inner.style.transform='translateX('+tx+'px)';
+}
+/* v3.227: the system the clock is inside at a video
+   time — the last system whose first bar the playhead
+   has reached, read off the same system starts the
+   tap-to-seek map keeps (a time before the first
+   system's first bar reads as that first system).
+   Pure arithmetic on the model, so the tests can pin
+   it: a stretch of rest-only systems has no attack to
+   locate, but the clock is still inside one of them. */
+function tabSyncSysAtTime(model, now){
+  if(!model || !model.sysStarts) return null;
+  const bp=tabSyncBarPosAtTime(model, now);
+  const starts=model.sysStarts;
+  let best=null, bestStart=-Infinity, first=null, firstStart=Infinity;
+  for(const k in starts){
+    const s=starts[k];
+    if(s<firstStart){ firstStart=s; first=k; }
+    if(s<=bp+1e-9 && s>bestStart){ bestStart=s; best=k; }
+  }
+  return best!=null? best : first;
+}
+/* v3.227: the overview's mark follows the clock on
+   every tick — the same time basis as the strip — so
+   it walks through rest-only systems instead of
+   sitting on the last system that had an attack in
+   it, and it is already seated when the first attack
+   lands. tsOvMark itself still acts only when the
+   system actually changes, so a hand scroll inside
+   one system is left alone, as before. */
+function tsOvFollowClock(now){
+  if(!tsModel) return;
+  const key=tabSyncSysAtTime(tsModel, now);
+  if(!key) return;
+  const p=key.split(':');
+  tsOvMark(+p[0], +p[1]);
 }
 /* v3.176: mark the sounding system in the overview and
    keep it in view there (centred, the same arithmetic
