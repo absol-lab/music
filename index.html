@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.228">
+<meta name="app-version" content="3.229">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2455,7 +2455,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.228';
+const APP_VERSION='3.229';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5995,6 +5995,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.229','2026-12-05','呼び名を tab譜 にした：今までの表示を、全部 tab譜 の表記に揃えた'],
  ['3.228','2026-12-05','譜面の切り替えを表に出した：原曲キーの上に置いて、設定を開かずにコード譜とタブ譜を行き来できる\nかんたんをスイッチ式に変えた：ボタンから、オンで金に灯るスイッチに'],
  ['3.227','2026-12-05','何も弾かないところでも譜面が流れるようにした：休符の区間でも止まらず、再生に合わせて流れ続ける'],
  ['3.226','2026-12-05','コード譜同期のタイミングを少し遅くした：全体に約0.15秒、実機の感覚に合わせて微調整'],
@@ -9241,7 +9242,7 @@ function renderTabSync(){
        box — a plain block upright (the column and its
        centre-follow are exactly as before), the
        landscape filmstrip's flex row sideways. */
-    h+='<div class="tsov" id="tsOv"><div class="tsov-cap">全体のタブ譜</div><div class="tsov-in" id="tsOvIn">'+r.html+'</div></div>';
+    h+='<div class="tsov" id="tsOv"><div class="tsov-cap">全体のtab譜</div><div class="tsov-in" id="tsOvIn">'+r.html+'</div></div>';
   } else {
     h+='<div class="tsscroll" id="tsScroll">'+r.html+'</div>';
   }
@@ -9883,7 +9884,7 @@ function syncKindSwitchHtml(song, kind){
   if(!(songSyncVideo(song) && songTabSong(song))) return '';
   return '<div class="synckind"><span class="ctlpop-pills">'
     +'<button class="ppill'+(kind==='chord'?' on':'')+'" onclick="syncSwitchKind(\'chord\')">コード譜</button>'
-    +'<button class="ppill'+(kind==='tab'?' on':'')+'" onclick="syncSwitchKind(\'tab\')">タブ譜</button>'
+    +'<button class="ppill'+(kind==='tab'?' on':'')+'" onclick="syncSwitchKind(\'tab\')">tab譜</button>'
     +'</span></div>';
 }
 /* v3.228: the かんたん switch — one part for both homes
@@ -11348,7 +11349,7 @@ function playSetTab(t){
    the first piece's source is a social reel, which has no
    embeddable stream to sync to. */
 const PLAY_FUN_ITEMS=[
- { id:'yamanote', title:'山手線 発車メロディ', sub:'タブ譜',
+ { id:'yamanote', title:'山手線 発車メロディ', sub:'tab譜',
    tab:[
     { at:'', title:'フレーズ1', systems:[[
       'e|-10----------|-10----------|-13p10----------|',
