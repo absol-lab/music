@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.231">
+<meta name="app-version" content="3.232">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2473,7 +2473,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.231';
+const APP_VERSION='3.232';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5402,6 +5402,11 @@ function trkMetaHtml(s){
   const parts=[];
   if(s.bpm) parts.push('BPM '+esc(String(s.bpm)));
   if(s.key) parts.push('キー '+esc(s.key));
+  /* v3.232: the tab譜あり marker rides the row's meta
+     line — the one place every track-row form (the
+     図鑑 album row, the drill's album row, the loose
+     row) already shares, so no row gains height. */
+  if(songHasTab(s)) parts.push('tab譜あり');
   return parts.length? '<div class="ameta">'+parts.join(' ・ ')+'</div>' : '';
 }
 function trackRowHtml(t, i){
@@ -6028,6 +6033,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.232','2026-12-06','曲を選ぶところに tab譜あり と出すようにした：tab譜のある曲は、一覧の時点で分かる'],
  ['3.231','2026-12-06','アプデを自動で取り込むようにした：新しい版が出ていたら、アプリを開いている間もその場で再起動して取り込む'],
  ['3.230','2026-12-05','tab譜を手動で合わせられるようにした：再生しながら、ずらしと小節のアンカーで動画と譜面を合わせられる。合わせた結果は保存される'],
  ['3.229','2026-12-05','呼び名を tab譜 にした：今までの表示を、全部 tab譜 の表記に揃えた'],
@@ -8423,6 +8429,14 @@ function songSyncDone(song){
   if(!song || typeof song!=='object') return false;
   if(songTabSong(song)) return true;
   return !!(songSyncVideo(song) && lineTimesOf(song));
+}
+/* v3.232: the tab譜あり marker on the song-picking
+   surfaces (his call: tab譜あるやつは、曲の選択のところ
+   に書いといて). The verdict is songTabSong's own — a
+   tabSong the tab view can actually run on — computed
+   on every render like the gold frames; nothing stored. */
+function songHasTab(song){
+  return !!songTabSong(song);
 }
 let syncGoldKey='', syncGoldMap=null;
 function syncGoldArtistMap(){
@@ -11396,7 +11410,7 @@ function playAlbumCardHtml(w, artistName){
 function playSongCardHtml(s){
   const meta=(data.songMeta||{})[s.id];
   const hasAligned=!!(s.builtin && meta && typeof meta.alignedBody==='string' && meta.alignedBody.trim());
-  return '<div class="card songcard'+syncGoldCls(songSyncDone(s))+'" onclick="openPlaySong(\''+s.id+'\')"><div class="atitle">'+esc(s.title||'無題')+(s.builtin?' <span class="reqst done">収録曲</span>':'')+(hasAligned?' <span class="reqst done">歌詞つき</span>':'')+'</div>'
+  return '<div class="card songcard'+syncGoldCls(songSyncDone(s))+'" onclick="openPlaySong(\''+s.id+'\')"><div class="atitle">'+esc(s.title||'無題')+(s.builtin?' <span class="reqst done">収録曲</span>':'')+(hasAligned?' <span class="reqst done">歌詞つき</span>':'')+(songHasTab(s)?' <span class="reqst done">tab譜あり</span>':'')+'</div>'
     +'<div class="aartist">'+esc(s.artist||'')+'</div>'
     +'<div class="ameta">BPM '+(s.bpm||'-')+' ・ キー '+esc(s.key||'-')+' ・ カポ '+(s.capo||0)+'</div>'
     /* v3.111: no 編集/削除 on list cards (the user's word:
