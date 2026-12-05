@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.227">
+<meta name="app-version" content="3.228">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -651,6 +651,22 @@ select.textin{ appearance:none; }
 .tsinfo-title .sartist{ color:var(--acc2); font-size:.8em; margin-left:7px; font-weight:400; }
 .tsinfo-mini .tsinfo-title{ font-size:.85em; }
 .tsinfo-mini .csinfo-meta{ font-size:.68em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* v3.228: the chord⇄tab switch rides on the sync views'
+   faces, directly above the info line — the same pills
+   the settings popup carried until now, moved out at his
+   word. One seat per orientation, like the info itself
+   (v3.193's rule): portrait chord sync seats it at the
+   sheet's head, portrait tab sync seats it over the
+   (portrait-hidden) info block, and sideways it rides
+   inside the info block while the portrait seats stand
+   down (see the landscape block at the stylesheet's
+   end). The seats carry padding, never margins, so the
+   chord pads' measure (csFitPads) reads the whole
+   footprint off offsetHeight. */
+.synckind{ display:flex; align-items:center; }
+.csscroll .synckind{ padding:16px 2px 0; }
+.tsroot > .synckind{ padding:2px 2px 10px; }
+.tsinfo .synckind{ padding:0 0 7px; }
 .cspad{ height:120px; }
 .csrow.csnow{ opacity:1; }
 .bar-row{ display:flex; flex-wrap:wrap; align-items:flex-start; padding-bottom:8px; margin-bottom:20px; border-bottom:1px solid rgba(236,229,216,.07); }
@@ -1367,6 +1383,20 @@ h3.subhead:first-child{ margin-top:8px; }
 .ctlpop.off{ display:none; }
 .ctlpop-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .ctlpop-lbl{ font-size:.8em; font-weight:700; color:var(--sub); flex:none; }
+/* v3.228: かんたん is a switch now, not a pill — an
+   iOS-settings lever: a pill track that lights gold
+   (--acc) when on, the knob riding to the lit side.
+   One part for both homes (the sync popup's row and
+   the song page's control band, whose label rides
+   alongside in .easyctl). Sized to sit quietly next
+   to the popup's steppers (34px buttons in a 38px
+   pill): a 48×28 track, a 22px knob, 2px of air. */
+.tswitch{ appearance:none; box-sizing:border-box; position:relative; width:48px; height:28px; border-radius:999px; border:1px solid var(--line); background:var(--panel2); cursor:pointer; padding:0; flex:none; font-family:inherit; transition:background .18s var(--ease), border-color .18s var(--ease); }
+.tswitch-knob{ position:absolute; top:2px; left:2px; width:22px; height:22px; border-radius:50%; background:#b7ad9c; pointer-events:none; transition:left .18s var(--ease), background .18s var(--ease); }
+.tswitch.on{ background:var(--acc); border-color:var(--acc); }
+.tswitch.on .tswitch-knob{ left:22px; background:#fff6e8; }
+.easyctl{ display:inline-flex; align-items:center; gap:7px; flex:none; }
+.easyctl-lbl{ font-size:.75em; color:var(--sub); }
 /* v3.225: the fix-request form inside the settings popups —
    the detail field is a form field, so it keeps the global
    textarea styling (and its native selection behaviour);
@@ -2231,6 +2261,13 @@ button, #nav, #nav *, .fretboard, .fretboard *,
   .tsroot:has(> .csscroll){ grid-template-rows:auto auto minmax(0,1fr); }
   .tsroot:has(> .csscroll) .tsplayer{ grid-row:2; }
   .tsroot:has(> .csscroll) .csinfo{ display:none; }
+  /* v3.228: sideways, the chord⇄tab switch rides inside
+     the info block (tsInfoHtml), so the portrait seats
+     stand down — the chord sheet's head copy and the
+     tab root's own row (an unseated grid child here
+     would auto-place into the rail and break the cut). */
+  .tsroot:has(> .csscroll) .csscroll .synckind{ display:none; }
+  .tsroot > .synckind{ display:none; }
   .tsroot:has(> .tsflow){ grid-template-columns:minmax(0,1fr); }
   .tsroot:has(> .tsflow) .tsplayer{ grid-column:1; grid-row:2; width:min(176px, 22vw); margin-bottom:0; z-index:6; }
   .tsroot:has(> .tsflow) .tsflow{ grid-column:1; }
@@ -2418,7 +2455,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.227';
+const APP_VERSION='3.228';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5958,6 +5995,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.228','2026-12-05','譜面の切り替えを表に出した：原曲キーの上に置いて、設定を開かずにコード譜とタブ譜を行き来できる\nかんたんをスイッチ式に変えた：ボタンから、オンで金に灯るスイッチに'],
  ['3.227','2026-12-05','何も弾かないところでも譜面が流れるようにした：休符の区間でも止まらず、再生に合わせて流れ続ける'],
  ['3.226','2026-12-05','コード譜同期のタイミングを少し遅くした：全体に約0.15秒、実機の感覚に合わせて微調整'],
  ['3.225','2026-12-05','修正をリクエストできるようにした：設定から、直してほしいところを送れる。何も書かなくても送れる'],
@@ -9187,6 +9225,11 @@ function renderTabSync(){
     +'<div class="tsyterr off" id="tsYtErr"><p>この動画はアプリ内で再生できませんでした</p>'
     +'<span><a class="ppill" href="https://www.youtube.com/watch?v='+esc(ts.video)+'" target="_blank" rel="noopener">YouTubeで開く</a> '
     +'<button class="ppill" onclick="tsRetryPlayer()">再試行</button></span></div></div>';
+  /* v3.228: the chord⇄tab switch, directly above the
+     info block — portrait shows it here (the block
+     itself is portrait-hidden); sideways the block's
+     own copy serves and this one stands down. */
+  h+=syncKindSwitchHtml(song, 'tab');
   /* v3.193: the landscape mini info under the shrunken
      player tile (portrait never shows it). */
   h+=tsInfoHtml(song, true);
@@ -9825,15 +9868,39 @@ async function fixReqSend(btn){
     btn.disabled=false; btn.textContent='修正をリクエスト';
   }
 }
+/* v3.228: the chord⇄tab switch, as a part of the sync
+   views' faces. Until now it lived in the settings
+   popup (a 表示 row); his word, over the Killer Queen
+   screenshot: put it above the 原曲キー line, out where
+   the playing happens. The pills and the handover
+   (syncSwitchKind, position and all) are the very ones
+   the popup carried — the popup keeps no copy. Only a
+   song carrying BOTH streams gets one; the seats are
+   the chord sheet's head (over csInfoHtml), the tab
+   root over its info block, and, sideways, the inside
+   of the info block itself (tsInfoHtml). */
+function syncKindSwitchHtml(song, kind){
+  if(!(songSyncVideo(song) && songTabSong(song))) return '';
+  return '<div class="synckind"><span class="ctlpop-pills">'
+    +'<button class="ppill'+(kind==='chord'?' on':'')+'" onclick="syncSwitchKind(\'chord\')">コード譜</button>'
+    +'<button class="ppill'+(kind==='tab'?' on':'')+'" onclick="syncSwitchKind(\'tab\')">タブ譜</button>'
+    +'</span></div>';
+}
+/* v3.228: the かんたん switch — one part for both homes
+   (the sync popup's row, the song page's control band).
+   The state and its effect are playState.easy, exactly
+   as the pill carried them; only the lever's shape is
+   new. */
+function easySwitchHtml(onclick){
+  return '<button class="tswitch'+(playState.easy?' on':'')+'" role="switch" aria-checked="'+(playState.easy?'true':'false')+'" aria-label="かんたん" onclick="'+onclick+'"><span class="tswitch-knob"></span></button>';
+}
 function syncSetPopHtml(song, kind){
-  const both=!!(songSyncVideo(song) && songTabSong(song));
   let rows='';
   if(kind==='chord'){
     rows+='<div class="ctlpop-row"><span class="ctlpop-lbl">カポ</span><span class="pstep"><button onclick="syncAdjCapo(-1)">−</button><span class="pv"><b>'+playState.capo+'</b></span><button onclick="syncAdjCapo(1)">＋</button></span></div>'
-      +'<div class="ctlpop-row"><span class="ctlpop-lbl">かんたん</span><button class="ppill'+(playState.easy?' on':'')+'" onclick="syncToggleEasy()">かんたん</button></div>'
+      +'<div class="ctlpop-row"><span class="ctlpop-lbl">かんたん</span>'+easySwitchHtml('syncToggleEasy()')+'</div>'
       +'<div class="ctlpop-row"><span class="ctlpop-lbl">文字サイズ</span><span class="pstep"><button onclick="syncStepFont(-1)" aria-label="文字を小さく">−</button><span class="pv" id="syncFontLbl">'+Math.round(playState.font*100)+'%</span><button onclick="syncStepFont(1)" aria-label="文字を大きく">＋</button></span></div>';
   }
-  if(both) rows+='<div class="ctlpop-row"><span class="ctlpop-lbl">表示</span><span class="ctlpop-pills"><button class="ppill'+(kind==='chord'?' on':'')+'" onclick="syncSwitchKind(\'chord\')">コード譜</button><button class="ppill'+(kind==='tab'?' on':'')+'" onclick="syncSwitchKind(\'tab\')">タブ譜</button></span></div>';
   /* v3.188: the 曲の編集 row rides for every song,
      built-in ones included — it lands in the sheet's
      own edit mode now (see syncEditSong), which is not
@@ -10086,6 +10153,11 @@ function syncMemoTap(el){
    outside the landscape query). */
 function tsInfoHtml(song, mini){
   let h='<div class="tsinfo'+(mini? ' tsinfo-mini':'')+'" id="tsInfo">'
+    /* v3.228: sideways, the chord⇄tab switch rides at
+       this block's head (the portrait seats stand down
+       in the landscape block); portrait never shows
+       this block, so the switch shows exactly once. */
+    +syncKindSwitchHtml(song, mini? 'tab' : 'chord')
     +'<div class="tsinfo-title">'+esc(song.title||'無題')
     +(song.artist? '<span class="sartist">'+esc(song.artist)+'</span>':'')+'</div>'
     +'<div class="csinfo-meta">原曲キー '+esc(song.key||'-')
@@ -10123,7 +10195,12 @@ function csFitPads(){
   if(!(ch>0)) return;
   const rows=wrap.querySelectorAll('.csrow');
   const info=$('csInfo');
-  const infoH=info? (info.offsetHeight||0) : 0;
+  /* v3.228: the switch at the sheet's head counts toward
+     the head room too (its seat is padding, so
+     offsetHeight is its whole footprint; sideways it
+     stands down and measures 0). */
+  const sw=wrap.querySelector('.synckind');
+  const infoH=(info? (info.offsetHeight||0) : 0) + (sw? (sw.offsetHeight||0) : 0);
   const firstH=(rows.length && rows[0].offsetHeight>0)? rows[0].offsetHeight : 0;
   const lastH=(rows.length && rows[rows.length-1].offsetHeight>0)? rows[rows.length-1].offsetHeight : firstH;
   top.style.height=Math.max(0, Math.round(ch/2 - firstH/2 - infoH))+'px';
@@ -10160,6 +10237,9 @@ function renderChordSync(){
      (portrait never shows it — see tsInfoHtml). */
   h+=tsInfoHtml(song, false);
   h+='<div class="csscroll" id="csScroll"><div class="sheet" id="csSheet" style="font-size:'+(playState.font*16)+'px">'
+    /* v3.228: the chord⇄tab switch at the sheet's head,
+       directly above the info line. */
+    +syncKindSwitchHtml(song, 'chord')
     +csInfoHtml(song)
     +'<div class="cspad" id="csPadTop"></div>'
     +csChartHTML(song)
@@ -17324,7 +17404,10 @@ function renderSong(){
   h+='<div class="sheetwrap'+(playState.chordEdit?' editing':'')+'" id="sheetWrap" onclick="sheetTap(event)" onscroll="onSheetScroll()"><div class="sheet'+(noDiag?' nodg':'')+'" id="playSheet" style="font-size:'+(playState.font*16)+'px">';
   h+='<div class="prow sheetctl" id="sheetCtl">'
     +'<div class="pstep"><span>カポ</span><button onclick="playAdjCapo(-1)">−</button><span class="pv"><b>'+playState.capo+'</b></span><button onclick="playAdjCapo(1)">＋</button></div>'
-    +'<button class="ppill'+(playState.easy?' on':'')+'" onclick="playToggleEasy()">かんたん</button>'
+    /* v3.228: the band's かんたん is the same switch as
+       the sync popup's (one part, both homes); the word
+       rides alongside it, as the capo's does. */
+    +'<span class="easyctl"><span class="easyctl-lbl">かんたん</span>'+easySwitchHtml('playToggleEasy()')+'</span>'
     /* v3.199: the song page's ♫ is the sync views' own
        button (syncAmBtnHtml / openSyncAm) — pre-resolved,
        the four-step ladder, never a search page. The
