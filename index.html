@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.229">
+<meta name="app-version" content="3.230">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -546,6 +546,20 @@ select.textin{ appearance:none; }
    is measured for that page's taller head stack and
    would float this one over the player. */
 .ctlpop.syncpop{ top:calc(env(safe-area-inset-top, 0px) + 56px); }
+/* v3.230: the manual-alignment bar (手動で合わせる). It
+   floats over the foot of the tab sync view, above the
+   nav, while the mode is on — small, two rows, in the
+   popup's own dress (dark panel, gold edge) so it reads
+   as one of the view's parts, not a new invention. The
+   strip and the overview stay visible above it; the
+   bar is a tool the hand visits, then closes. */
+.tsadjbar{ position:fixed; left:50%; transform:translateX(-50%); bottom:calc(env(safe-area-inset-bottom, 0px) + 76px); z-index:30; width:max-content; max-width:calc(100vw - 20px); background:rgba(30,26,23,.97); border:1px solid var(--acc); border-radius:14px; padding:10px 12px; box-shadow:0 8px 24px rgba(0,0,0,.55); display:flex; flex-direction:column; gap:8px; font-family:inherit; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+.tsadj-row{ display:flex; align-items:center; justify-content:center; gap:6px; }
+.tsadjbar .ppill{ min-height:30px; padding:3px 9px; }
+.tsadj-val{ min-width:62px; text-align:center; font-weight:700; color:var(--acc); font-size:.85em; }
+.tsadj-pts{ font-size:.78em; color:var(--sub); }
+.tsadj-anchor{ border-color:var(--acc); color:var(--acc); font-weight:700; }
+.tsadj-flag{ color:var(--acc); font-size:.78em; font-weight:700; }
 /* v3.180: the sign-in door in the sync player's head row.
    A home-screen app keeps its own sign-in state, so the
    embed only inherits his Premium once he has signed in
@@ -2236,6 +2250,10 @@ button, #nav, #nav *, .fretboard, .fretboard *,
   .tsflow{ grid-column:2; grid-row:2; margin-bottom:8px; }
   .tsov{ grid-column:2; grid-row:3; min-height:0; }
   .ctlpop.syncpop{ right:calc(14px + env(safe-area-inset-right, 0px)); }
+  /* v3.230: sideways the nav is a left rail (60px), so
+     the alignment bar centres on the room that remains,
+     not on the whole screen. */
+  .tsadjbar{ left:calc(50% + 37px); }
   /* v3.193: sideways, the song's info moves under the
      player (tsInfoHtml) — the head gives up its title
      (the back pill and the buttons stay, the buttons
@@ -2455,7 +2473,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.229';
+const APP_VERSION='3.230';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -2718,6 +2736,21 @@ function mergeData(a,b){
        drop the loser's. */
     if(mergedSong.tabSong && lose.tabSong && !(+mergedSong.tabSong.dur>0) && +lose.tabSong.dur>0){
       mergedSong.tabSong=Object.assign({}, mergedSong.tabSong, { dur: lose.tabSong.dur });
+    }
+    /* v3.230: the same protection for adj (the tab
+       sync's manual alignment {shift, pts, u}, riding
+       inside tabSong). adj carries its OWN stamp, so
+       the newer adjustment wins the field: a winning
+       tabSong that predates adj must not silently drop
+       the alignment, and a stale losing one must not
+       resurrect what a reset cleared — a reset writes
+       an empty adj with a fresh stamp, never a missing
+       key, so the stamp is always there to compare. */
+    if(mergedSong.tabSong && lose.tabSong){
+      const wa=mergedSong.tabSong.adj, la=lose.tabSong.adj;
+      if(la && typeof la==='object' && (!wa || typeof wa!=='object' || (+la.u||0)>(+wa.u||0))){
+        mergedSong.tabSong=Object.assign({}, mergedSong.tabSong, { adj: la });
+      }
     }
     /* v3.183: the same explicit acceptance for syncVideo
        (the chord chart's sync stream {video, dur}) —
@@ -5995,6 +6028,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.230','2026-12-05','tab譜を手動で合わせられるようにした：再生しながら、ずらしと小節のアンカーで動画と譜面を合わせられる。合わせた結果は保存される'],
  ['3.229','2026-12-05','呼び名を tab譜 にした：今までの表示を、全部 tab譜 の表記に揃えた'],
  ['3.228','2026-12-05','譜面の切り替えを表に出した：原曲キーの上に置いて、設定を開かずにコード譜とタブ譜を行き来できる\nかんたんをスイッチ式に変えた：ボタンから、オンで金に灯るスイッチに'],
  ['3.227','2026-12-05','何も弾かないところでも譜面が流れるようにした：休符の区間でも止まらず、再生に合わせて流れ続ける'],
@@ -8422,6 +8456,59 @@ function albumSyncDone(w, artistName){
   return reg>0;
 }
 function syncGoldCls(on){ return on? ' syncgold' : ''; }
+/* v3.230: adj — the tab sync's manual alignment, kept
+   inside tabSong as {shift, pts, u}. shift is a whole-
+   grid offset in seconds; pts are up to two anchor
+   corrections {bp, c} (at bar position bp the grid is
+   corrected by c seconds, interpolated linearly in bp
+   between the points and held flat outside them), so
+   one point re-seats one bar and two points also bend
+   the tempo between them. u is the adjustment's own
+   stamp (the merge reads it — see mergeData). The
+   reader below applies adj to the barT / t it returns,
+   so every consumer of the model — the flow follow,
+   the overview, the locate — runs on the aligned grid
+   and no consumer needs to know adj exists. An adj
+   with no shift and no points is no adjustment. */
+function tsAdjNormalize(raw){
+  if(!raw || typeof raw!=='object') return null;
+  const sh=+raw.shift;
+  const pts=[];
+  if(Array.isArray(raw.pts)){
+    raw.pts.forEach(p=>{
+      if(!p || typeof p!=='object') return;
+      const bp=+p.bp, c=+p.c;
+      if(!isFinite(bp) || !isFinite(c)) return;
+      pts.push({ bp: Math.round(bp*1000)/1000, c: Math.max(-120, Math.min(120, Math.round(c*1000)/1000)) });
+    });
+  }
+  pts.sort((a,b)=> a.bp-b.bp);
+  const ded=[];
+  pts.forEach(p=>{
+    const l=ded[ded.length-1];
+    if(l && Math.abs(l.bp-p.bp)<1e-9) ded[ded.length-1]=p; else ded.push(p);
+  });
+  const keep=(ded.length>2)? [ded[0], ded[ded.length-1]] : ded;
+  const u=+raw.u;
+  return { shift: isFinite(sh)? Math.max(-120, Math.min(120, Math.round(sh*1000)/1000)) : 0,
+           pts: keep, u: (isFinite(u) && u>0)? u : 0 };
+}
+function tsAdjCorrAt(adj, bp){
+  const pts=(adj && adj.pts) || [];
+  if(!pts.length) return 0;
+  if(bp<=pts[0].bp) return pts[0].c;
+  if(bp>=pts[pts.length-1].bp) return pts[pts.length-1].c;
+  for(let i=1; i<pts.length; i++){
+    if(bp<=pts[i].bp){
+      const p=pts[i-1], n=pts[i], span=n.bp-p.bp;
+      return span>0? p.c + (bp-p.bp)/span*(n.c-p.c) : n.c;
+    }
+  }
+  return pts[pts.length-1].c;
+}
+function tsAdjIsActive(adj){
+  return !!adj && (adj.shift!==0 || (adj.pts && adj.pts.length>0));
+}
 /* v3.173: the YouTube-synced tab player. A song record
    may carry a tabSong field: {video, blocks, dur?} — the
    whole song as tab blocks in playing order, each block
@@ -8483,7 +8570,45 @@ function songTabSong(song){
      shorter duration). Absent or junk reads as 0, and
      the player then learns the length by watching. */
   const dur=+ts.dur;
-  return { video: video, blocks: blocks, dur: (isFinite(dur) && dur>0)? dur : 0 };
+  /* v3.230: the manual alignment. rawAnchors are the
+     grid exactly as the data carries it, read the way
+     tabSyncRender reads it — the adjust bar's anchor
+     button measures its correction against them. When
+     adj is active the blocks' barT / t are rewritten
+     to the aligned times (never below zero, never
+     running backwards), so the model every consumer
+     builds is the aligned one by construction. */
+  /* (typeof-guarded, like the tabNoteNormalize call
+     above: piecemeal test harnesses load this reader
+     without the v3.230 helpers, and an adj-less read
+     must stay exactly the pre-adj read there.) */
+  const adj=(typeof tsAdjNormalize==='function')? tsAdjNormalize(ts.adj) : null;
+  const rawAnchors=[];
+  const pushRawA=(bp, t)=>{
+    const l=rawAnchors[rawAnchors.length-1];
+    if(l && bp<l.barPos) return;
+    if(l && bp===l.barPos){ l.t=t; return; }
+    rawAnchors.push({ barPos: bp, t: t });
+  };
+  blocks.forEach(b=>{
+    if(b.barT && b.barT.length>=2){ for(let j=0; j<b.barT.length; j++) pushRawA(b.bar-1+j, b.barT[j]); }
+    else pushRawA(b.bar-1, b.t);
+  });
+  if(adj && (adj.shift!==0 || (adj.pts && adj.pts.length)) && typeof tsAdjCorrAt==='function'){
+    let prev=-Infinity;
+    const effC=(t, bp)=>{
+      let v=t + adj.shift + tsAdjCorrAt(adj, bp);
+      if(v<0) v=0;
+      if(v<prev) v=prev;
+      prev=v;
+      return v;
+    };
+    blocks.forEach(b=>{
+      if(b.barT && b.barT.length>=2){ b.barT=b.barT.map((t, j)=> effC(t, b.bar-1+j)); b.t=b.barT[0]; }
+      else b.t=effC(b.t, b.bar-1);
+    });
+  }
+  return { video: video, blocks: blocks, dur: (isFinite(dur) && dur>0)? dur : 0, adj: adj, rawAnchors: rawAnchors };
 }
 /* v3.178: the sync player's chord map, read off the
    song's own chart the way the song page reads it. A
@@ -9078,6 +9203,13 @@ function tabFlowSVG(ts, model){
   return { svg: svg, width: totalW, attacks: attacks };
 }
 let tsPlayer=null, tsTickTimer=null, tsModel=null, tsVideoId='', tsCurEv=-1, tsCurEvEl=null, tsYtState=-1, tsLastNow=-1, tsYtApiPromise=null, tsFollowKey='';
+/* v3.230: the manual-alignment mode's state — whether
+   the adjust bar is up, and the raw (unaligned) anchor
+   grid of the song on screen, which songTabSong hands
+   over on every build and the anchor button measures
+   against. The alignment itself lives in the data
+   (tabSong.adj), never here. */
+let tsAdjMode=false, tsRawAnchors=[];
 let tsFlowEvEl=null, tsOvKey='', tsFlowW=0, tsRestoreT=0, tsRestorePlay=false, tsFlowLastTx=null;
 /* v3.179: the ad state. The device cannot sign the
    embed into his Premium account, so ads DO run; what
@@ -9112,11 +9244,13 @@ function openTabSync(){
   stopPlayFx();
   csStopSync();
   tsRestoreT=0; tsRestorePlay=false;
+  tsAdjMode=false;
   playState.mode='tabsync';
   renderPlay();
 }
 function closeTabSync(){
   tsStopSync();
+  tsAdjMode=false;
   tsRestoreT=0; tsRestorePlay=false;
   /* v3.187: back goes straight to the list, as on the
      chord sync — the sync view is the song's landing
@@ -9218,6 +9352,7 @@ function renderTabSync(){
   const prog=tabSyncProgMap(song, ts);
   const r=tabSyncRender(ts, prog, tsMode!=='flow');
   tsModel=r.model; tsVideoId=ts.video;
+  tsRawAnchors=ts.rawAnchors||[];
   let h='<div class="tsroot">';
   h+='<div class="tshead"><button class="ppill pback" onclick="closeTabSync()">← 曲に戻る</button>'
     +'<div class="stitle-main"><span class="stitle">'+esc(song.title||'無題')+'</span>'+(song.artist? '<span class="sartist">'+esc(song.artist)+'</span>':'')+'</div>'
@@ -9246,6 +9381,10 @@ function renderTabSync(){
   } else {
     h+='<div class="tsscroll" id="tsScroll">'+r.html+'</div>';
   }
+  /* v3.230: the alignment bar, when the mode is on —
+     it is part of the view's build, so a rebuild (a
+     retry, a sign-in) keeps it up. */
+  if(tsAdjMode) h+=tsAdjBarHtml();
   h+=syncSetPopHtml(song, 'tab');
   h+='</div>';
   el.innerHTML=h;
@@ -9902,6 +10041,16 @@ function syncSetPopHtml(song, kind){
       +'<div class="ctlpop-row"><span class="ctlpop-lbl">かんたん</span>'+easySwitchHtml('syncToggleEasy()')+'</div>'
       +'<div class="ctlpop-row"><span class="ctlpop-lbl">文字サイズ</span><span class="pstep"><button onclick="syncStepFont(-1)" aria-label="文字を小さく">−</button><span class="pv" id="syncFontLbl">'+Math.round(playState.font*100)+'%</span><button onclick="syncStepFont(1)" aria-label="文字を大きく">＋</button></span></div>';
   }
+  /* v3.230: the manual alignment's door — the tab
+     popup only (the chord chart has no bar grid to
+     align). An aligned song says so with one small
+     gold word beside the button; nothing more. */
+  if(kind==='tab'){
+    const adjOn=(typeof tsAdjRead==='function' && typeof tsAdjIsActive==='function')? tsAdjIsActive(tsAdjRead(song)) : false;
+    rows+='<div class="ctlpop-row"><span class="ctlpop-lbl">手動で合わせる</span><span class="ctlpop-pills">'
+      +(adjOn? '<span class="tsadj-flag">調整済み</span>' : '')
+      +'<button class="ppill" onclick="tsAdjToggle()">調整</button></span></div>';
+  }
   /* v3.188: the 曲の編集 row rides for every song,
      built-in ones included — it lands in the sheet's
      own edit mode now (see syncEditSong), which is not
@@ -9975,6 +10124,168 @@ function syncEditSong(id){
   playState.openId=id;
   playState.chordEdit=true;
   syncOpenSongPage();
+}
+/* ================= v3.230: 手動で合わせる — aligning the tab by hand =================
+   His call, out of the Killer Queen rounds: the auto
+   measurement kept missing, and aligning by eye and
+   ear while the song plays can be the faster road.
+   The bar carries two tools. The shift buttons nudge
+   the whole grid in fixed steps. The anchor button —
+   pressed at the moment the bar under the playhead
+   starts in the video — pins that bar's head to the
+   player's clock; a second point at another bar bends
+   the grid's tempo between the two (the drift fix).
+   Every press writes tabSong.adj into the song record
+   at once (its own stamp bumped, the song's u bumped,
+   saveLocal — so the alignment rides the Drive sync
+   like any other field) and re-aims the live view:
+   the model and the flow strip are rebuilt from the
+   aligned grid while the player itself is never
+   touched, so the song plays on and the sheet lands
+   where the hand put it, in the same breath. Reset
+   writes an EMPTY adj with a fresh stamp — never a
+   missing key — so a merge can tell a reset from a
+   copy that predates the feature (see mergeData). */
+function tsAdjRead(song){
+  const a=(song && song.tabSong && typeof song.tabSong==='object' && typeof tsAdjNormalize==='function')? tsAdjNormalize(song.tabSong.adj) : null;
+  return a || { shift: 0, pts: [], u: 0 };
+}
+function tsAdjShiftLbl(adj){ return (adj.shift>0? '+' : '')+adj.shift.toFixed(2)+'秒'; }
+function tsAdjPtsLbl(adj){ return adj.pts.length? 'アンカー '+adj.pts.length+'/2' : ''; }
+function tsAdjBarHtml(){
+  const song=playSongById(playState.openId);
+  const adj=tsAdjRead(song);
+  return '<div class="tsadjbar" id="tsAdjBar">'
+    +'<div class="tsadj-row">'
+    +'<button class="ppill" onclick="tsAdjShift(-0.5)">−0.5</button>'
+    +'<button class="ppill" onclick="tsAdjShift(-0.1)">−0.1</button>'
+    +'<button class="ppill" onclick="tsAdjShift(-0.05)">−0.05</button>'
+    +'<span class="tsadj-val" id="tsAdjVal">'+esc(tsAdjShiftLbl(adj))+'</span>'
+    +'<button class="ppill" onclick="tsAdjShift(0.05)">＋0.05</button>'
+    +'<button class="ppill" onclick="tsAdjShift(0.1)">＋0.1</button>'
+    +'<button class="ppill" onclick="tsAdjShift(0.5)">＋0.5</button>'
+    +'</div>'
+    +'<div class="tsadj-row">'
+    +'<button class="ppill tsadj-anchor" onclick="tsAdjAnchor()">今の小節をここに合わせる</button>'
+    +'<span class="tsadj-pts" id="tsAdjPts">'+esc(tsAdjPtsLbl(adj))+'</span>'
+    +'<button class="ppill" onclick="tsAdjReset()">リセット</button>'
+    +'<button class="ppill" onclick="tsAdjToggle()">閉じる</button>'
+    +'</div></div>';
+}
+function tsAdjBarRefresh(){
+  const song=playSongById(playState.openId); if(!song) return;
+  const adj=tsAdjRead(song);
+  const v=$('tsAdjVal'); if(v) v.textContent=tsAdjShiftLbl(adj);
+  const p=$('tsAdjPts'); if(p) p.textContent=tsAdjPtsLbl(adj);
+}
+function tsAdjToggle(){
+  if(playState.mode!=='tabsync') return;
+  tsAdjMode=!tsAdjMode;
+  syncPopOpen=false;
+  const p=$('syncPop'); if(p) p.classList.add('off');
+  if(!tsAdjMode){ const b=$('tsAdjBar'); if(b) b.remove(); return; }
+  if(!$('tsAdjBar')){
+    const pop=$('syncPop');
+    if(pop && pop.parentNode){
+      const d=document.createElement('div');
+      d.innerHTML=tsAdjBarHtml();
+      pop.parentNode.insertBefore(d.firstChild, pop);
+    }
+  }
+  tsAdjBarRefresh();
+}
+function tsAdjWrite(song, adj){
+  /* the write lands on the DATA record: playSongById
+     hands out a shallow copy of it, so a field set on
+     the copy would never reach the store — the record
+     itself is fetched by id, as the other song writes
+     do. (tabSong itself is shared by reference, but
+     the song's u lives on the record.) */
+  const rec=song? (data.songs||{})[song.id] : null;
+  if(!rec || !rec.tabSong || typeof rec.tabSong!=='object') return;
+  adj.u=Date.now();
+  rec.tabSong.adj={ shift: adj.shift, pts: adj.pts.map(p=>({ bp: p.bp, c: p.c })), u: adj.u };
+  rec.u=Date.now();
+  saveLocal();
+  tsAdjApplyLive();
+}
+function tsAdjShift(d){
+  const song=playSongById(playState.openId); if(!song) return;
+  const adj=tsAdjRead(song);
+  adj.shift=Math.max(-120, Math.min(120, Math.round((adj.shift+d)*1000)/1000));
+  tsAdjWrite(song, adj);
+}
+function tsAdjAnchor(){
+  const song=playSongById(playState.openId); if(!song || !tsModel) return;
+  if(tsAd) return;
+  if(!tsPlayer || typeof tsPlayer.getCurrentTime!=='function') return;
+  if(!tsRawAnchors.length) return;
+  let now=0;
+  try{ now=tsPlayer.getCurrentTime()||0; }catch(e){ return; }
+  if(!(now>=0)) return;
+  /* the bar the playhead is inside, on the CURRENT
+     (aligned) grid — its head is what gets pinned. */
+  let bp=Math.floor(tabSyncBarPosAtTime(tsModel, now)+1e-6);
+  const maxBp=Math.floor(tsModel.endBarPos||bp);
+  if(bp<0) bp=0;
+  if(bp>maxBp) bp=maxBp;
+  const rawT=tabSyncTimeAtBarPos({ anchors: tsRawAnchors }, bp);
+  const adj=tsAdjRead(song);
+  /* the correction that lands this bar's head exactly
+     on now: at a control point the interpolation IS
+     the point's own c, so this value pins the bar
+     whatever the other point says. */
+  const c=Math.max(-120, Math.min(120, Math.round((now-rawT-adj.shift)*1000)/1000));
+  let pts=adj.pts.filter(p=> Math.abs(p.bp-bp)>1e-9);
+  pts.push({ bp: bp, c: c });
+  if(pts.length>2){
+    /* keep the new point and the nearer of the old
+       ones — the pair the hand is working with. */
+    pts.sort((x, y)=> Math.abs(x.bp-bp)-Math.abs(y.bp-bp));
+    pts=pts.slice(0, 2);
+  }
+  pts.sort((a, b)=> a.bp-b.bp);
+  adj.pts=pts;
+  tsAdjWrite(song, adj);
+}
+function tsAdjReset(){
+  const song=playSongById(playState.openId); if(!song) return;
+  tsAdjWrite(song, { shift: 0, pts: [], u: 0 });
+}
+/* Re-aim the live view after a press: the settings
+   popup is re-struck (its 調整済み flag follows the
+   data), and in the tab view the model and the flow
+   strip are rebuilt off the newly aligned grid — the
+   player iframe is never rebuilt, so nothing about
+   the playback blinks. The overview's drawing carries
+   no times, so only its clock-driven mark is re-seated
+   (through the rebuilt model). */
+function tsAdjApplyLive(){
+  tsAdjBarRefresh();
+  const song=playSongById(playState.openId);
+  const pop=$('syncPop');
+  if(pop && song){
+    const d=document.createElement('div');
+    d.innerHTML=syncSetPopHtml(song, playState.mode==='chordsync'? 'chord' : 'tab');
+    if(d.firstChild) pop.replaceWith(d.firstChild);
+  }
+  if(playState.mode!=='tabsync' || !song) return;
+  const ts=songTabSong(song); if(!ts) return;
+  tsRawAnchors=ts.rawAnchors||[];
+  const prog=tabSyncProgMap(song, ts);
+  const r=tabSyncRender(ts, prog, tsMode!=='flow');
+  tsModel=r.model;
+  if(tsMode==='flow'){
+    const fl=tabFlowSVG(ts, r.model);
+    tsFlowW=fl.width;
+    const inner=$('tsFlowIn');
+    if(inner) inner.innerHTML=fl.svg;
+    tsFlowEvEl=null; tsCurEv=-1; tsFlowLastTx=null; tsOvKey='';
+    let now=0;
+    if(tsPlayer && typeof tsPlayer.getCurrentTime==='function'){ try{ now=tsPlayer.getCurrentTime()||0; }catch(e){} }
+    tsFlowFollow(now);
+    tsOvFollowClock(now);
+  }
 }
 /* ================= v3.183: the chord-chart sync player =================
    The tab player's sibling, for songs whose sheet is a
