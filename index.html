@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.230">
+<meta name="app-version" content="3.231">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2473,7 +2473,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.230';
+const APP_VERSION='3.231';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -6028,6 +6028,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.231','2026-12-06','アプデを自動で取り込むようにした：新しい版が出ていたら、アプリを開いている間もその場で再起動して取り込む'],
  ['3.230','2026-12-05','tab譜を手動で合わせられるようにした：再生しながら、ずらしと小節のアンカーで動画と譜面を合わせられる。合わせた結果は保存される'],
  ['3.229','2026-12-05','呼び名を tab譜 にした：今までの表示を、全部 tab譜 の表記に揃えた'],
  ['3.228','2026-12-05','譜面の切り替えを表に出した：原曲キーの上に置いて、設定を開かずにコード譜とタブ譜を行き来できる\nかんたんをスイッチ式に変えた：ボタンから、オンで金に灯るスイッチに'],
@@ -21819,9 +21820,13 @@ function initSheetSwipe(){
    meant a user parked in a song (the song screen is an overlay) never
    received updates at all. Before reloading we stash the current place; on
    the next boot a fresh stash is restored (tab + open song) whether or not
-   the version actually advanced (a stale CDN is not the user's fault), and
-   the musicUpdTo guard keeps any single target version from causing more
-   than one reload per session. */
+   the version actually advanced (a stale CDN is not the user's fault).
+   v3.231: the musicUpdTo state no longer caps a target at one reload — if
+   the reload lands on the old version again (stale cache), the check
+   retries through a cache-busting URL, up to 3 tries per target per
+   session, and boot clears the state once the target is running. A
+   periodic check (3 min, visible only) also runs while the app stays in
+   the foreground, so a mid-session shipment is picked up on its own. */
 const UPD_PLACE_KEY='musicUpdPlace';
 function stashPlaceBeforeReload(target){
   try{
@@ -21889,7 +21894,7 @@ function restorePlaceAfterUpdate(){
 function selfUpdate(fromFg){
   try{
     const base=location.href.split('#')[0].split('?')[0];
-    fetch(base+'?upd='+Date.now(), {cache:'no-store'}).then(r=>r.text()).then(tx=>{
+    fetch(base+'?upd='+Date.now(), {cache:'no-store', headers:{'Range':'bytes=0-4095'}}).then(r=>r.text()).then(tx=>{
       const m=tx.match(/name="app-version" content="([\d.]+)"/) || tx.match(/APP_VERSION='([\d.]+)'/);
       if(!m) return;
       const fetched=m[1];
@@ -21897,15 +21902,22 @@ function selfUpdate(fromFg){
       /* v3.129: never reload out from under a text edit in
          progress — the check runs again on the next foreground
          or pageshow and applies the update then. (Checked
-         BEFORE the one-shot guard below is set, so the update
+         BEFORE the retry state below is set, so the update
          is deferred, not swallowed.) */
       if(isTextEditing()) return;
-      let guarded=null;
-      try{ guarded=sessionStorage.getItem('musicUpdTo'); }catch(e){}
-      if(guarded===fetched) return;
-      try{ sessionStorage.setItem('musicUpdTo', fetched); }catch(e){}
+      /* v3.231: if a reload for this same target already ran in
+         this session and we are STILL on the old version, the
+         reloaded page came from a stale cache — retry through a
+         cache-busting URL instead of giving up (the old one-shot
+         guard swallowed the update in exactly that case). Three
+         tries at most, so an unreachable update cannot loop. */
+      let to=null, tries=0;
+      try{ to=sessionStorage.getItem('musicUpdTo'); tries=+sessionStorage.getItem('musicUpdTry')||0; }catch(e){}
+      if(to===fetched && tries>=3) return;
+      try{ sessionStorage.setItem('musicUpdTo', fetched); sessionStorage.setItem('musicUpdTry', String(to===fetched? tries+1 : 1)); }catch(e){}
       stashPlaceBeforeReload(fetched);
-      location.reload();
+      if(to===fetched) location.replace(base+'?uv='+fetched+'&try='+(tries+1));
+      else location.reload();
     }).catch(()=>{});
   }catch(e){}
 }
@@ -21926,6 +21938,11 @@ function boot(){
   const veil=$('veil'); if(veil){ veil.style.opacity='0'; setTimeout(()=>veil.remove(), 700); }
   if(relayReady()) syncNow('startup');
   restorePlaceAfterUpdate();
+  /* v3.231: once the target version is actually the running one,
+     clear the update retry state; and keep checking while the app
+     stays open (see the boot comment above). */
+  try{ const updTo=sessionStorage.getItem('musicUpdTo'); if(updTo && verCmp(APP_VERSION, updTo)>=0){ sessionStorage.removeItem('musicUpdTo'); sessionStorage.removeItem('musicUpdTry'); } }catch(e){}
+  setInterval(()=>{ if(!document.hidden) selfUpdate(true); }, 3*60*1000);
   selfUpdate();
 }
 document.addEventListener('click', e=>{ if(e.target && e.target.closest && e.target.closest('button, a.btn, .tagchip, .atile, .ptile, .gchip, .grid figure.work')) playTap(); });
