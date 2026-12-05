@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.224">
+<meta name="app-version" content="3.225">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -1367,6 +1367,13 @@ h3.subhead:first-child{ margin-top:8px; }
 .ctlpop.off{ display:none; }
 .ctlpop-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .ctlpop-lbl{ font-size:.8em; font-weight:700; color:var(--sub); flex:none; }
+/* v3.225: the fix-request form inside the settings popups —
+   the detail field is a form field, so it keeps the global
+   textarea styling (and its native selection behaviour);
+   the send pill seats at the field's foot, right-aligned. */
+.fixreq-form{ display:flex; flex-direction:column; gap:8px; }
+.fixreq-form textarea{ min-height:64px; }
+.fixreq-send{ align-self:flex-end; }
 /* v3.131: the 5-step speed bar lives in the popup now (default
    scroll mode only), under the mode switch it belongs to. */
 .ctlpop input[type=range]{ accent-color:#d8a24a; flex:1; min-width:0; }
@@ -2411,7 +2418,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.224';
+const APP_VERSION='3.225';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5433,13 +5440,13 @@ function reqStatusLabel(s){ return ({pending:'順番待ち', working:'処理中'
    artist next to the title; once one is done and the delivered song is
    registered, the row itself opens the song. */
 function reqHistRowHtml(r){
-  const label=r.type==='info'? '情報リクエスト' : (r.type==='song'? '曲リクエスト' : (r.type==='lyrics'? '歌詞リクエスト' : 'アーティスト追加'));
+  const label=r.type==='info'? '情報リクエスト' : (r.type==='song'? '曲リクエスト' : (r.type==='lyrics'? '歌詞リクエスト' : (r.type==='fix'? '修正リクエスト' : 'アーティスト追加')));
   const song=(r.type==='song' && r.status==='done')? reqSongOf(r) : null;
   /* v3.172: a delivered lyrics request opens the reader,
      the way a delivered song request opens the song. */
   const lyr=(!song && r.type==='lyrics' && r.status==='done')? songLyricsOf(r.artist||'', r.album||'', r.name||'') : null;
   return '<div class="grow2"'+(song? ' onclick="reqOpenSong(\''+song.id+'\')" style="cursor:pointer"' : (lyr? ' onclick="openLyricsReader(\''+escJs(r.artist||'')+'\',\''+escJs(r.album||'')+'\',\''+escJs(r.name||'')+'\')" style="cursor:pointer"' : ''))+'><div style="flex:1;min-width:0"><div style="font-size:.92em"><b>'+esc(r.name||'')+'</b> <span class="ameta">'+label+'</span>'
-    +((r.type==='song' || r.type==='lyrics') && r.artist? ' <span class="ameta">'+esc(r.artist)+'</span>' : '')
+    +((r.type==='song' || r.type==='lyrics' || r.type==='fix') && r.artist? ' <span class="ameta">'+esc(r.artist)+'</span>' : '')
     +(song? ' <span class="ameta" style="color:var(--acc)">弾く ›</span>' : '')
     +(lyr? ' <span class="ameta" style="color:var(--acc)">歌詞 ›</span>' : '')
     +'</div>'
@@ -5951,6 +5958,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.225','2026-12-05','修正をリクエストできるようにした：設定から、直してほしいところを送れる。何も書かなくても送れる'],
  ['3.224','2026-12-05','アーティストページの曲もカードにした：アルバムに属さない曲が横長の行で出ていたのを、他の曲と同じカードに揃えた'],
  ['3.223','2026-12-05','同期ドットの表示をArcanumと統一した：同期中は赤いドットが柔らかく明滅し、同期済みは緑、未同期・エラーは赤のまま止まる（今までは接続できていれば同期前でも緑になっていた）'],
  ['3.222','2026-12-05','曲の金枠の角を丸くした'],
@@ -6270,11 +6278,14 @@ function ntCardHtml(r){
   const dec=st==='declined';
   const open1=(st==='pending' || st==='working');
   const chip=dec? '見送り' : (open1? reqStatusLabel(st) : (r.type==='add'? '追加' : '完了'));
-  const kind=r.type==='info'? '情報リクエスト' : (r.type==='song'? '曲リクエスト' : 'アーティスト追加');
+  const kind=r.type==='info'? '情報リクエスト' : (r.type==='song'? '曲リクエスト' : (r.type==='fix'? '修正リクエスト' : 'アーティスト追加'));
   /* v3.52: song cards never match an artist by title — the name is a
      song title. Their thumbnail is the initial placeholder; once the
      song is delivered and registered, the card opens it instead. */
-  const isSong=r.type==='song';
+  /* v3.225: a fix request's name is a song title too
+     (曲名（アーティスト名）) — it never artist-matches,
+     exactly like a song request's name. */
+  const isSong=r.type==='song' || r.type==='fix';
   const aid=isSong? null : findArtistIdByAnyName(r.name||'');
   const song=(isSong && !dec)? reqSongOf(r) : null;
   const init=esc(String(r.name||'?').slice(0,1));
@@ -9697,6 +9708,67 @@ function syncTogglePop(){
   syncPopOpen=!syncPopOpen;
   const p=$('syncPop'); if(p) p.classList.toggle('off', !syncPopOpen);
 }
+/* v3.225: 修正をリクエスト — his ask from the Killer Queen
+   check: the sync was off, and the screen he was looking at
+   gave him no way to say so. Both settings popups (the sync
+   views' one here and the song page's #ctlPop) carry the
+   same part below: a 修正依頼 row whose button opens the
+   detail field in place, inside the popup. The send button
+   is 修正をリクエスト, and the detail may stay EMPTY — an
+   empty send is a valid "something on this song is wrong"
+   on its own, so nothing ever blocks on the field. The
+   request rides the existing outbox path as type:'fix',
+   named 曲名（アーティスト名）, so the bell page says which
+   song it came from. The sent flag is kept per song
+   (fixReqSentFor) so a popup rebuild shows 送信済み and a
+   second send cannot fire; the open flag likewise
+   (fixReqOpenFor), so a rebuild keeps the field out. */
+let fixReqOpenFor=null, fixReqSentFor=null, fixReqSending=false;
+function fixReqRowsHtml(song){
+  const sent=fixReqSentFor===song.id;
+  const open=!sent && fixReqOpenFor===song.id;
+  let h='<div class="ctlpop-row"><span class="ctlpop-lbl">修正依頼</span>'
+    +(sent? '<button class="ppill fixreq-open" disabled>送信済み</button>'
+      : '<button class="ppill fixreq-open" onclick="fixReqToggle(this)">修正依頼</button>')
+    +'</div>';
+  if(!sent){
+    h+='<div class="fixreq-form" style="display:'+(open? 'flex':'none')+'">'
+      +'<textarea class="fixreq-note" rows="3" placeholder="修正の詳細"></textarea>'
+      +'<button class="ppill fixreq-send" onclick="fixReqSend(this)">修正をリクエスト</button>'
+      +'</div>';
+  }
+  return h;
+}
+function fixReqToggle(btn){
+  const song=playSongById(playState.openId); if(!song) return;
+  const pop=btn.closest('.ctlpop'); if(!pop) return;
+  const f=pop.querySelector('.fixreq-form'); if(!f) return;
+  const willOpen=f.style.display==='none';
+  f.style.display=willOpen? 'flex':'none';
+  fixReqOpenFor=willOpen? song.id : null;
+}
+async function fixReqSend(btn){
+  if(fixReqSending) return;
+  const song=playSongById(playState.openId); if(!song) return;
+  if(fixReqSentFor===song.id) return;
+  const pop=btn.closest('.ctlpop');
+  const ta=pop? pop.querySelector('.fixreq-note') : null;
+  const note=ta? ta.value.trim() : '';
+  fixReqSending=true; btn.disabled=true; btn.textContent='送信中…';
+  const title=song.title||'', artist=song.artist||'';
+  const name=artist? title+'（'+artist+'）' : title;
+  const r=await submitRequestEntry('fix', name, note, artist? {artist:artist} : null);
+  fixReqSending=false;
+  if(r && r.ok){
+    fixReqSentFor=song.id; fixReqOpenFor=null;
+    if(pop){
+      const f=pop.querySelector('.fixreq-form'); if(f) f.style.display='none';
+      const ob=pop.querySelector('.fixreq-open'); if(ob){ ob.textContent='送信済み'; ob.disabled=true; }
+    }
+  }else{
+    btn.disabled=false; btn.textContent='修正をリクエスト';
+  }
+}
 function syncSetPopHtml(song, kind){
   const both=!!(songSyncVideo(song) && songTabSong(song));
   let rows='';
@@ -9714,6 +9786,9 @@ function syncSetPopHtml(song, kind){
      nothing — the edit landing leaves the plain song
      page up when edit mode is left). */
   rows+='<div class="ctlpop-row"><span class="ctlpop-lbl">曲の編集</span><button class="ppill" onclick="syncEditSong(\''+song.id+'\')">編集</button></div>';
+  /* v3.225: the fix request rides at the popup's foot,
+     for both sync kinds (see fixReqRowsHtml). */
+  rows+=fixReqRowsHtml(song);
   return '<div class="ctlpop syncpop'+(syncPopOpen?'':' off')+'" id="syncPop">'+rows+'</div>';
 }
 /* The chord chart re-renders from playState on every
@@ -17368,6 +17443,11 @@ function renderSong(){
        is where they belong. */
     +(!song.builtin? '<div class="ctlpop-row"><span class="ctlpop-lbl">曲の編集</span><button class="ppill" onclick="playEditSong(\''+song.id+'\')">編集</button></div>'
       +'<div class="ctlpop-row"><span class="ctlpop-lbl">曲の削除</span><button class="ppill" onclick="playDeleteSong(\''+song.id+'\')">削除</button></div>' : '')
+    /* v3.225: the fix request rides at the popup's foot,
+       the same part the sync popups carry (fixReqRowsHtml)
+       — built-in songs included: a delivered chart can be
+       wrong exactly like an own song can. */
+    +fixReqRowsHtml(song)
     +'</div>';
   h+='</div>';
   el.innerHTML=h;
