@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.233">
+<meta name="app-version" content="3.234">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2473,7 +2473,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.233';
+const APP_VERSION='3.234';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -6067,6 +6067,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.234','2026-12-06','弾く側のアルバム棚でもライブ版の曲名が元の曲につながるようにした：MTV Unplugged のようなライブアルバムが棚に出て、収録曲がアルバムの中に入る'],
  ['3.233','2026-12-06','ライブ版の曲名でも登録済みの曲につながるようにした：(Live Acoustic) のような版の印が付いた収録曲も、元の曲として開ける'],
  ['3.232','2026-12-06','曲を選ぶところに tab譜あり と出すようにした：tab譜のある曲は、一覧の時点で分かる'],
  ['3.231','2026-12-06','アプデを自動で取り込むようにした：新しい版が出ていたら、アプリを開いている間もその場で再起動して取り込む'],
@@ -11407,7 +11408,20 @@ function renderPlay(){
 /* ---------- v3.132: the 曲リスト drill-down tree ---------- */
 let playDrillArtist=null, playDrillAlbum=null;
 let playTrkList=[], playTrkSongs=[], playTrkCtx={artist:'', album:''};
-function playSongKey(t){ return String(t||'').trim().toLowerCase(); }
+/* v3.234: the drill's album packing keys on the base title
+   too (songTitleBase) — with the raw key, a live album whose
+   every track carries a version suffix ((Live Acoustic))
+   matched nothing, so the album never reached the shelf and
+   its songs fell into the loose box (his screenshot: Nirvana
+   showed 3 albums and The Man Who Sold the World loose,
+   while the live album MTV Unplugged was missing). A title
+   that is only parentheses keeps its raw key, so empty bases
+   never collide. */
+function playSongKey(t){
+  const raw=String(t||'').trim().toLowerCase();
+  const base=songTitleBase(t).trim().toLowerCase();
+  return base || raw;
+}
 function playDrillIntoArtist(id){ playDrillArtist=id; playDrillAlbum=null; renderPlay(); viewScrollTo(0); }
 function playDrillIntoAlbum(title){ playDrillAlbum=title; renderPlay(); viewScrollTo(0); }
 function playDrillBack(){
