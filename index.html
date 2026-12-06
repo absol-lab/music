@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.232">
+<meta name="app-version" content="3.233">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2473,7 +2473,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.232';
+const APP_VERSION='3.233';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5671,13 +5671,39 @@ function reqLyricsPendingFor(title, artistName, albumTitle){
     && (!albumTitle || !r.album || normText(r.album)===normText(albumTitle))
     && (r.status==='pending' || r.status==='working' || !r.status)) || null;
 }
+/* v3.233: the base of a title — trailing parenthesised version
+   suffixes stripped, repeatedly, so a live album's track
+   'The Man Who Sold the World (Live Acoustic)' can still claim
+   the registered 'The Man Who Sold the World'. A suffix is any
+   trailing (...) group (half- or full-width); several in a row
+   all come off. What is left may be '' (the title was nothing
+   but a suffix) — callers must not match on an empty base. This
+   is a MATCHING aid only: stored titles and the strings other
+   paths build from them (songLyricsId etc.) are untouched. */
+function songTitleBase(title){
+  let t=String(title||'').trim();
+  let prev=null;
+  while(prev!==t){
+    prev=t;
+    t=t.replace(/[\s　]*[\(（][^\(\)（）]*[\)）][\s　]*$/,'').trim();
+  }
+  return t;
+}
 /* A registered song (built-in or delivered into data.songs) by title
    alone — the fallback for lookups that carry no artist. Wherever
    an artist IS known, the scoped findPlaySongFor below is the rule:
-   a title is not an identity. */
+   a title is not an identity.
+   v3.233: when the exact title misses, the suffix-stripped base
+   (songTitleBase) gets one more pass — the exact match always
+   wins, because the exact pass runs first. */
 function findPlaySongByTitle(title){
   const k=String(title||'').trim().toLowerCase(); if(!k) return null;
-  return allPlaySongs().find(s=>String(s.title||'').trim().toLowerCase()===k) || null;
+  const songs=allPlaySongs();
+  const exact=songs.find(s=>String(s.title||'').trim().toLowerCase()===k);
+  if(exact) return exact;
+  const b=songTitleBase(title).toLowerCase();
+  if(!b || b===k) return null;
+  return songs.find(s=>String(s.title||'').trim().toLowerCase()===b) || null;
 }
 /* v3.160: artist identity for name matching — the exact string
    first (trimmed, case-insensitive), then the app's own name
@@ -5700,7 +5726,15 @@ function sameArtistName(a, b){
    given artist (sameArtistName). No artist given, no claim. */
 function findPlaySongFor(title, artistName){
   const k=String(title||'').trim().toLowerCase(); if(!k || !artistName) return null;
-  return allPlaySongs().find(s=>String(s.title||'').trim().toLowerCase()===k && sameArtistName(s.artist, artistName)) || null;
+  const songs=allPlaySongs();
+  const exact=songs.find(s=>String(s.title||'').trim().toLowerCase()===k && sameArtistName(s.artist, artistName));
+  if(exact) return exact;
+  /* v3.233: the suffix fallback, under the same artist scope —
+     a live album's '(Live Acoustic)' track claims this artist's
+     registered base-title song, never another artist's. */
+  const b=songTitleBase(title).toLowerCase();
+  if(!b || b===k) return null;
+  return songs.find(s=>String(s.title||'').trim().toLowerCase()===b && sameArtistName(s.artist, artistName)) || null;
 }
 /* v3.160: a request's delivered song, resolved through the
    request's own artist when it carries one (the track-list
@@ -6033,6 +6067,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.233','2026-12-06','ライブ版の曲名でも登録済みの曲につながるようにした：(Live Acoustic) のような版の印が付いた収録曲も、元の曲として開ける'],
  ['3.232','2026-12-06','曲を選ぶところに tab譜あり と出すようにした：tab譜のある曲は、一覧の時点で分かる'],
  ['3.231','2026-12-06','アプデを自動で取り込むようにした：新しい版が出ていたら、アプリを開いている間もその場で再起動して取り込む'],
  ['3.230','2026-12-05','tab譜を手動で合わせられるようにした：再生しながら、ずらしと小節のアンカーで動画と譜面を合わせられる。合わせた結果は保存される'],
