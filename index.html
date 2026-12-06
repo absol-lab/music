@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.238">
+<meta name="app-version" content="3.239">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -115,6 +115,7 @@ main{ display:block; width:100%; padding:12px 14px 24px; max-width:640px; margin
    where its chip starts; the note line is one line, cut
    with an ellipsis, so every row in a section is the
    same height. */
+.relpair{ display:inline-flex; align-items:center; gap:6px; }
 .relrow1{ display:flex; align-items:center; gap:8px; }
 .relthumb{ flex:none; width:36px; height:36px; }
 .relthumb img{ width:36px; height:36px; object-fit:cover; display:block; border:1px solid var(--line); border-radius:7px; background:var(--panel2); }
@@ -2484,7 +2485,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.238';
+const APP_VERSION='3.239';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -2678,7 +2679,11 @@ function normalizeData(d){
      a device save can never drop the collection the
      ジャンル別 / 系譜 candidate rows read their jackets
      and 代表作 notes from. The app never writes it; the
-     data side delivers it. */
+     data side delivers it.
+     v3.239: the entries also carry `am` (the candidate's
+     confirmed Apple Music artist page) — it rides this
+     same wholesale acceptance and the per-name merge
+     below, which pass entry fields through untouched. */
   if(d.relInfo && typeof d.relInfo==='object') b.relInfo=d.relInfo;
   if(d.world && Array.isArray(d.world.nodes) && Array.isArray(d.world.edges)) b.world={nodes:d.world.nodes, edges:d.world.edges};
   if(d.jazz && Array.isArray(d.jazz.nodes) && Array.isArray(d.jazz.edges)) b.jazz={nodes:d.jazz.nodes, edges:d.jazz.edges};
@@ -2941,13 +2946,21 @@ function mergeData(a,b){
          data-side field a stale winning copy must not wipe,
          accepted here like the fields above. */
       const tufretByTitle={}; lose.works_list.forEach(w=>{ if(w && Array.isArray(w.tufret) && w.tufret.length && w.title) tufretByTitle[w.title]=w.tufret; });
-      if(essTitles.size || Object.keys(imgByTitle).length || Object.keys(noteByTitle).length || Object.keys(tufretByTitle).length) merged.works_list=merged.works_list.map(w=>{
+      /* v3.239: the same carry-over for producer / label
+         (the album's 予備情報 the detail surfaces show) —
+         data-side fields a stale winning copy must not
+         wipe, accepted here like the fields above. */
+      const producerByTitle={}; lose.works_list.forEach(w=>{ if(w && w.producer && w.title) producerByTitle[w.title]=w.producer; });
+      const labelByTitle={}; lose.works_list.forEach(w=>{ if(w && w.label && w.title) labelByTitle[w.title]=w.label; });
+      if(essTitles.size || Object.keys(imgByTitle).length || Object.keys(noteByTitle).length || Object.keys(tufretByTitle).length || Object.keys(producerByTitle).length || Object.keys(labelByTitle).length) merged.works_list=merged.works_list.map(w=>{
         if(!w) return w;
         let nw=w;
         if(!nw.essential && essTitles.has(nw.title)) nw=Object.assign({}, nw, {essential:true});
         if(!nw.img && imgByTitle[nw.title]) nw=Object.assign({}, nw, {img:imgByTitle[nw.title]});
         if(!nw.note && noteByTitle[nw.title]) nw=Object.assign({}, nw, {note:noteByTitle[nw.title]});
         if((!Array.isArray(nw.tufret) || !nw.tufret.length) && tufretByTitle[nw.title]) nw=Object.assign({}, nw, {tufret:tufretByTitle[nw.title]});
+        if(!nw.producer && producerByTitle[nw.title]) nw=Object.assign({}, nw, {producer:producerByTitle[nw.title]});
+        if(!nw.label && labelByTitle[nw.title]) nw=Object.assign({}, nw, {label:labelByTitle[nw.title]});
         return nw;
       });
     }
@@ -3505,7 +3518,30 @@ function artRelCandidates(){
 }
 function artRelByRank(a, b){ return (b.n-a.n) || a.name.localeCompare(b.name, 'ja'); }
 function artRelChips(list){
-  return '<div class="chiprow">'+list.slice().sort(artRelByRank).map(r=>similarChipHtml(r.name)).join('')+'</div>';
+  return '<div class="chiprow">'+list.slice().sort(artRelByRank).map(r=>artRelChipPair(r)).join('')+'</div>';
+}
+/* v3.239: the ♫ beside a candidate's name — shown only
+   when relInfo carries a confirmed Apple Music artist
+   page for that name (the `am` field the data side
+   delivers), so he can hear the artist once before
+   deciding whether to add them. It is a plain anchor in
+   the app's ♫ form (ppill ambtn, same-view navigation —
+   v3.116), a SIBLING of the chip, never inside it: the
+   chip's own tap (add request) and long-press (♫ menu)
+   keep their meanings, and the anchor stops its click
+   from bubbling into either. No am, no ♫ — there is no
+   search fallback here (the v3.200 rule: a ♫ flies to a
+   confirmed page or does nothing). */
+function artRelAmHtml(name){
+  const ri=(data.relInfo||{})[name]||null;
+  if(!ri || !ri.am) return '';
+  return '<a class="ppill ambtn" href="'+esc(ri.am)+'" onclick="event.stopPropagation()" aria-label="Apple Musicで開く">♫</a>';
+}
+/* The chips-mode unit: chip and its ♫ ride as one
+   inline-flex pair, so the two never split across a
+   wrapped line. */
+function artRelChipPair(c){
+  return '<span class="relpair">'+similarChipHtml(c.name)+artRelAmHtml(c.name)+'</span>';
 }
 /* v3.238: in ジャンル別 / 系譜 with the 詳しく display on
    (artRelDetail — 名前だけ is the default and stays chips
@@ -3540,7 +3576,7 @@ function artRelRowHtml(c, withEra){
   if(ri && ri.album) segs.push('代表作：'+esc(ri.album)+(ri.year? '（'+ri.year+'）' : ''));
   const thumb='<span class="relthumb">'+((ri && ri.img)? '<img src="'+esc(ri.img)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '')+'</span>';
   return '<div class="grow2"><div style="flex:1;min-width:0">'
-    +'<div class="relrow1">'+thumb+similarChipHtml(c.name)+'</div>'
+    +'<div class="relrow1">'+thumb+similarChipHtml(c.name)+artRelAmHtml(c.name)+'</div>'
     +'<div class="ameta relmeta">'+segs.join(' ・ ')+'</div>'
     +'</div></div>';
 }
@@ -4172,6 +4208,28 @@ async function resolveArtistAmUrl(name){
     for(let i=0;i<hits.length;i++){
       if(hits[i] && hits[i].artistLinkUrl && amArtistEq(hits[i].artistName, name)) return hits[i].artistLinkUrl;
     }
+  }catch(e){ /* JP pass failed — the US pass below still runs */ }
+  /* v3.239, second layer (the album resolver's v3.113
+     pattern, ported to artists): the JP store localizes
+     artistName — Tom Waits comes back as トム・ウェイツ —
+     which amArtistEq cannot match against the Latin name
+     we hold, so the artist page was lost and the tap fell
+     to the search page. Artist IDs are global (the JP and
+     US stores share them), so run the SAME search against
+     the US store, where artistName stays in Latin script,
+     under the SAME rule — artistName exact equality only,
+     nothing loosened — and rebuild the JP artist URL from
+     a confirmed hit's artistId. (The JP pass above keeps
+     returning artistLinkUrl as before: verified against
+     the live API, it is a well-formed JP artist URL.) */
+  try{
+    const r=await fetch('https://itunes.apple.com/search?term='+encodeURIComponent(name)+'&entity=musicArtist&country=US&limit=10');
+    const j=await r.json();
+    const hits=(j && j.results) || [];
+    for(let i=0;i<hits.length;i++){
+      const h=hits[i];
+      if(h && h.artistId && amArtistEq(h.artistName, name)) return 'https://music.apple.com/jp/artist/'+h.artistId;
+    }
   }catch(e){ /* no confirmed hit / offline — the search fallback below stands */ }
   return amSearchUrl(name);
 }
@@ -4206,7 +4264,18 @@ function amGo(url){
 function openSimilarAM(name){
   amPrefetchArtist(name);
   const v=amArtistCache[name];
-  amGo(typeof v==='string'? v : amSearchUrl(name));
+  if(typeof v==='string'){ amGo(v); return; }
+  /* v3.239: a resolution still in flight is AWAITED, not
+     second-guessed — the tap used to fall to the search
+     URL the moment the cache held a Promise, even when
+     the confirmed artist page was a beat away (the
+     repeated report: ♫ opens Apple Music but never
+     lands on the artist). When the resolution lands, fly
+     to whatever it confirmed; a resolution that itself
+     settled on the search URL still goes to search —
+     that fallback is the spec when nothing confirmed. */
+  if(v && typeof v.then==='function'){ v.then(u=>{ amGo(typeof u==='string'? u : amSearchUrl(name)); }); return; }
+  amGo(amSearchUrl(name));
 }
 /* v3.104: the same resolution pattern for ALBUMS (the artist page's
    アルバム tab): the iTunes Search API's collectionViewUrl for
@@ -4389,7 +4458,7 @@ function openWorkJacketAM(i){
 function openWorkDetail(i){
   const w=artAlbumList[i]; if(!w) return;
   const wTracks=(Array.isArray(w.tracks)? w.tracks: []).filter(t=>typeof t==='string' && t.trim()).map(t=>t.trim());
-  if(!w.note && !wTracks.length) return;
+  if(!w.note && !wTracks.length && !w.producer && !w.label) return;
   const a=artPageId? allArtists().find(x=>x[0]===artPageId) : null;
   amPrefetchAlbum(a? a[1] : '', w.title || '');
   let h='<div style="display:flex;gap:14px;align-items:flex-start">'
@@ -4401,6 +4470,7 @@ function openWorkDetail(i){
     +'<button class="btn small" onclick="closeDetail()">✕</button></div>';
   if(w.note) h+='<h3 class="subhead">概要</h3><div class="areason">'+esc(w.note)+'</div>';
   h+='<div class="btnrow"><button class="btn small" onclick="openAlbumAM(\''+escJs(a? a[1] : '')+'\',\''+escJs(w.title || '')+'\')">Apple Musicで開く</button></div>';
+  h+=workCreditsHtml(w);
   h+=albumTrackSectionHtml(a? a[1] : '', w.title || '', wTracks);
   openSheet(h);
 }
@@ -4888,7 +4958,7 @@ function buildAlbumsPanelHTML(rec, a){
       + wl.map((w, i)=>{
         const cat=alb.find(c=>normText(c[1])===normText(w.title));
         const tap = cat? ' onclick="openAlbum(\'' + cat[0] + '\')"'
-          : ((w.note || (Array.isArray(w.tracks) && w.tracks.length))? ' onclick="openWorkDetail(' + i + ')"' : '');
+          : ((w.note || (Array.isArray(w.tracks) && w.tracks.length) || w.producer || w.label)? ' onclick="openWorkDetail(' + i + ')"' : '');
         return '<figure class="work' + syncGoldCls(albumSyncDone(w, a[1])) + '"' + tap + '>'
         + '<div class="ph"' + (w.img? ' onclick="event.stopPropagation();openWorkJacketAM(' + i + ')" style="cursor:pointer"': '') + '>' + (w.img? '<img src="' + esc(w.img) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">': '<span class="noimg">' + esc(w.title) + '</span>') + (w.essential? '<span class="mschip onimg">必聴</span>': '') + '</div>'
         + '<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">' + esc(w.title) + '</span></span></div>'
@@ -5549,6 +5619,30 @@ function albumUfretFor(artistName, albumTitle){
   const w=worksListOf(rec).find(w=>normText(w.title)===normText(albumTitle)); if(!w) return [];
   return (Array.isArray(w.tufret)? w.tufret: []).filter(t=>typeof t==='string' && t.trim()).map(t=>t.trim());
 }
+/* v3.239: an album's 予備情報 — the producer and the
+   label (レコーディング会社), which the data side writes
+   onto the works_list entry so unexpected connections
+   between artists (a shared producer, a shared label)
+   can surface. The line is the app's small note form
+   (.ameta): each credit appears only when the entry
+   carries it, both ride together when it carries both,
+   and an entry with neither renders nothing at all —
+   no empty line, no layout change. The by-name lookup
+   is the album detail's one rule, the same as
+   albumTracksFor / albumUfretFor above. */
+function workCreditsHtml(w){
+  if(!w) return '';
+  const parts=[];
+  if(w.producer) parts.push('Producer: '+esc(String(w.producer)));
+  if(w.label) parts.push('Label: '+esc(String(w.label)));
+  return parts.length? '<div class="ameta" style="margin-top:6px">'+parts.join(' ・ ')+'</div>' : '';
+}
+function albumCreditsHtml(artistName, albumTitle){
+  const a=findArtistByName(artistName); if(!a) return '';
+  const rec=Object.values(data.artists||{}).find(x=>x && x.id===a[0]); if(!rec) return '';
+  const w=worksListOf(rec).find(w=>normText(w.title)===normText(albumTitle)); if(!w) return '';
+  return workCreditsHtml(w);
+}
 /* v3.133: the one track-list section, shared by every
    album detail surface (the catalog's openAlbum, the
    artist page's openWorkDetail, the feed's album page).
@@ -5679,6 +5773,7 @@ function openAlbum(id){
   if(c[9]) h+='<h3 class="subhead">概要</h3><div class="areason">'+esc(c[9])+'</div>';
   /* v3.116: no target — the AM jump is same-view navigation (see amGo). */
   h+='<div class="btnrow"><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="'+amLink(c)+'">Apple Musicで開く</a></div>';
+  h+=albumCreditsHtml(c[2], c[1]);
   /* v3.132: the full track list, when the works_list entry
      carries tracks (v3.133: the shared section — the same
      list renders on every album detail surface). The row
@@ -6030,6 +6125,7 @@ function feedDetailHtml(it){
   /* v3.133: an album this page introduces gets the same
      track list when the encyclopedia's entry for it carries
      tracks (the shared section; '' when it does not). */
+  if(it.kind==='album' && it.artist && (it.album || it.title)) h+=albumCreditsHtml(it.artist, it.album || it.title);
   if(it.kind==='album' && it.artist && (it.album || it.title)) h+=albumTrackSectionHtml(it.artist, it.album || it.title, albumTracksFor(it.artist, it.album || it.title));
   const btns=[];
   if(pfUrl) btns.push('<a class="btn primary srcbtn" href="'+escA(pfUrl)+'" target="_blank" rel="noopener">'+feedSrcIcon('pf')+'<span>Pitchforkで読む</span></a>');
@@ -6258,6 +6354,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.239','2026-12-07','関連の名前の横に♫を付けた：Apple Music のページが分かっている候補には名前の右に♫が出て、追加する前にその人の曲を聞ける\n♫がアーティストのページに着くようにした：長押しの♫で検索ページに落ちていたのを、本人のページへ直接飛ぶようにした\nアルバムにプロデューサーとレーベルを表示：アルバム詳細に、プロデューサーとレーベルの予備情報を出すようにした'],
  ['3.238','2026-12-07','関連にジャンル別と系譜の見方を追加：図鑑の「関連」で、ランキングのほかに、ジャンルごとに分けた見方と、どの系譜の関連かで分けた見方が選べる\n候補に手がかりを添えた：ジャンル別と系譜では、名前の下に言及した人の名前や年代、代表作とそのジャケットも出す'],
  ['3.237','2026-12-07','定期強制アプデ'],
  ['3.236','2026-12-06','定期強制アプデ'],
