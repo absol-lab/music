@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.237">
+<meta name="app-version" content="3.238">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -108,6 +108,17 @@ main{ display:block; width:100%; padding:12px 14px 24px; max-width:640px; margin
 .atitle{ font-size:15px; font-weight:700; line-height:1.35; }
 .aartist{ color:var(--acc2); font-size:.86em; margin-top:1px; }
 .ameta{ color:var(--sub); font-size:.76em; margin-top:3px; }
+/* v3.238: the 関連 candidate rows (ジャンル別 / 系譜) — the
+   chip line is a flex row whose jacket slot is ALWAYS the
+   same 36px square (the img rides inside only when relInfo
+   has one), so a jacket never changes a row's height or
+   where its chip starts; the note line is one line, cut
+   with an ellipsis, so every row in a section is the
+   same height. */
+.relrow1{ display:flex; align-items:center; gap:8px; }
+.relthumb{ flex:none; width:36px; height:36px; }
+.relthumb img{ width:36px; height:36px; object-fit:cover; display:block; border:1px solid var(--line); border-radius:7px; background:var(--panel2); }
+.relmeta{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .areason{ font-size:.83em; line-height:1.6; margin-top:6px; color:#d9d0bf; }
 .axchips{ display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
 .axchip{ font-size:.68em; color:var(--sub); border:1px solid var(--line); border-radius:999px; padding:3px 8px; }
@@ -2473,7 +2484,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.237';
+const APP_VERSION='3.238';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -2637,7 +2648,7 @@ let dataGen=0;
    play nav button) so the first frame agrees. */
 const HOME_VIEW='play';
 let curView=HOME_VIEW;
-function blankData(){ return { version:1, updatedAt:0, ratings:{}, custom:{}, criteria:null, criteriaUpdatedAt:0, artists:{}, world:{nodes:[], edges:[]}, jazz:{nodes:[], edges:[]}, songs:{}, songMeta:{}, lyrics:{}, wordfolders:{}, songLyrics:{} }; }
+function blankData(){ return { version:1, updatedAt:0, ratings:{}, custom:{}, criteria:null, criteriaUpdatedAt:0, artists:{}, world:{nodes:[], edges:[]}, jazz:{nodes:[], edges:[]}, songs:{}, songMeta:{}, lyrics:{}, wordfolders:{}, songLyrics:{}, relInfo:{} }; }
 function normalizeData(d){
   const b=blankData(); if(!d || typeof d!=='object') return b;
   b.updatedAt=+d.updatedAt||0;
@@ -2661,6 +2672,14 @@ function normalizeData(d){
      so a device save can never drop the collection the
      album track rows read their 歌詞 button state from. */
   if(d.songLyrics && typeof d.songLyrics==='object') b.songLyrics=d.songLyrics;
+  /* v3.238: the 関連 candidates' representative-work info
+     (data.relInfo, keyed by candidate name: {album, year,
+     img}) — the same explicit acceptance as songLyrics, so
+     a device save can never drop the collection the
+     ジャンル別 / 系譜 candidate rows read their jackets
+     and 代表作 notes from. The app never writes it; the
+     data side delivers it. */
+  if(d.relInfo && typeof d.relInfo==='object') b.relInfo=d.relInfo;
   if(d.world && Array.isArray(d.world.nodes) && Array.isArray(d.world.edges)) b.world={nodes:d.world.nodes, edges:d.world.edges};
   if(d.jazz && Array.isArray(d.jazz.nodes) && Array.isArray(d.jazz.edges)) b.jazz={nodes:d.jazz.nodes, edges:d.jazz.edges};
   Object.keys(d).forEach(k=>{ if(!(k in b)) b[k]=d[k]; });
@@ -2792,6 +2811,17 @@ function mergeData(a,b){
     const win=(+y.u||0)>(+x.u||0)? y : x;
     const lose=(win===y)? x : y;
     out.songLyrics[id]=Object.assign({}, lose, win);
+  });
+  /* v3.238: relInfo merges per candidate name — the union
+     of both sides' names, and where both carry an entry the
+     incoming side wins the fields it has while the other
+     side's fields fill the gaps (the entries carry no u
+     stamp; the app never writes this collection). */
+  const rinames=new Set([...Object.keys(a.relInfo||{}),...Object.keys(b.relInfo||{})]);
+  rinames.forEach(nm=>{ const x=(a.relInfo||{})[nm], y=(b.relInfo||{})[nm];
+    if(!y){ out.relInfo[nm]=x; return; }
+    if(!x){ out.relInfo[nm]=y; return; }
+    out.relInfo[nm]=Object.assign({}, x, y);
   });
   const smids=new Set([...Object.keys(a.songMeta||{}),...Object.keys(b.songMeta||{})]);
   smids.forEach(id=>{
@@ -3230,6 +3260,15 @@ let artQuery='';
    and switching facet clears any query. Selections are stored
    by VALUE (genre name / era key), not by list index. */
 let artBrowse='list', artGenreSel=null, artEraSel=null, artGenreList=[], artEraList=[];
+/* v3.238: the 関連 view's own sub-switch — ランキング (the
+   original flat ranking) / ジャンル別 / 系譜. Session-only,
+   like the facet selections it sits beside. */
+let artRelMode='rank';
+/* v3.238: the 関連 density switch — 名前だけ (false, the
+   default: chips only, the density the view has always
+   had) / 詳しく (true: the clue rows with jackets and
+   mentioner notes, in ジャンル別 / 系譜 only). */
+let artRelDetail=false;
 function jumpArtist(id){ openArtist(id); }
 /* v3.107: the list's sort + grid size, the type's sortseg
    （登録順 / 年代別 + the clock flip) and five-stop modebar.
@@ -3384,8 +3423,19 @@ function artFacetPanelHtml(){
       }).join('')
       +'</div>';
   }
+  if(artBrowse==='rel'){
+    const c=(m, label)=>'<button class="tagchip'+(artRelMode===m? ' on':'')+'" onclick="artSetRelMode(\''+m+'\')">'+label+'</button>';
+    const d=(v, label)=>'<button class="tagchip'+(artRelDetail===v? ' on':'')+'" onclick="artSetRelDetail('+(v? 'true':'false')+')">'+label+'</button>';
+    return '<div class="taggrouprow">'
+      +c('rank','ランキング')+c('genre','ジャンル別')+c('line','系譜')
+      +'</div><div class="taggrouprow">'
+      +d(false,'名前だけ')+d(true,'詳しく')
+      +'</div>';
+  }
   return '';
 }
+function artSetRelMode(m){ artRelMode=m; refreshArtResults(); }
+function artSetRelDetail(v){ artRelDetail=!!v; refreshArtResults(); }
 function artSetBrowse(k){
   /* v3.110: the facets toggle — tapping the OPEN facet
      (ジャンル / 年代 / 関連) again closes its panel and
@@ -3428,23 +3478,164 @@ async function simCardTap(el){
   if(r && r.ok) renderReqHist();
   refreshArtResults();
 }
-function artRelHtml(){
-  const counts=new Map();
-  Object.values(data.artists||{}).forEach(x=>{
-    if(!x || x.del || !x.name) return;
-    /* v3.110: the ranking's population is region-filtered
-       like every other facet — mentions by artists outside
-       the selected region do not count. (The registered-name
-       exclusion below stays global: a registered artist is
-       never "not yet added", whichever region is showing.) */
-    if(artRegion!=='all' && ((x.region==='jp')? 'jp':'intl')!==artRegion) return;
-    similarOf(x).forEach(s=>{ counts.set(s.name, (counts.get(s.name)||0)+1); });
+/* v3.238: the population every 関連 mode counts over —
+   registered artists inside the selected region (v3.110:
+   mentions by artists outside the region do not count). */
+function artRelPopulation(){
+  return Object.values(data.artists||{}).filter(x=>x && !x.del && x.name
+    && (artRegion==='all' || ((x.region==='jp')? 'jp':'intl')===artRegion));
+}
+/* The shared aggregation base for the three 関連 modes:
+   one entry per UNREGISTERED candidate name, carrying its
+   total mention count and the registered records that named
+   it. (The registered-name exclusion stays global: a
+   registered artist is never "not yet added", whichever
+   region is showing.) */
+function artRelCandidates(){
+  const cand=new Map();
+  artRelPopulation().forEach(x=>{
+    similarOf(x).forEach(s=>{
+      let c=cand.get(s.name);
+      if(!c){ c={name:s.name, n:0, mentioners:[]}; cand.set(s.name, c); }
+      c.n++;
+      if(c.mentioners.indexOf(x)<0) c.mentioners.push(x);
+    });
   });
-  const ranked=[...counts.entries()].map(([name,n])=>({name:name, n:n}))
-    .filter(r=>!findArtistIdByAnyName(r.name))
-    .sort((a,b)=> (b.n-a.n) || a.name.localeCompare(b.name, 'ja'));
-  if(!ranked.length) return '<div class="note">未登録の関連はありません。</div>';
-  return '<div class="chiprow">'+ranked.map(r=>similarChipHtml(r.name)).join('')+'</div>';
+  return [...cand.values()].filter(c=>!findArtistIdByAnyName(c.name));
+}
+function artRelByRank(a, b){ return (b.n-a.n) || a.name.localeCompare(b.name, 'ja'); }
+function artRelChips(list){
+  return '<div class="chiprow">'+list.slice().sort(artRelByRank).map(r=>similarChipHtml(r.name)).join('')+'</div>';
+}
+/* v3.238: in ジャンル別 / 系譜 with the 詳しく display on
+   (artRelDetail — 名前だけ is the default and stays chips
+   only), a name alone tells the user nothing about a
+   stranger, so each candidate rides as a
+   clue row (.grow2, the request-history row form): the chip
+   itself on line one — with the relInfo jacket slotted to
+   its left when data.relInfo carries one — and a small
+   note line under it naming up to three of the registered
+   artists who mentioned the candidate, the total mention
+   count, and (ジャンル別 only) the mentioners' era span.
+   The note is reading text, not a control. */
+function artRelEraSpan(mentioners){
+  let lo=null, hi=null;
+  mentioners.forEach(m=>{
+    const mt=String((m && m.years)||'').match(/(\d{4})/); if(!mt) return;
+    const d=Math.floor((+mt[1])/10)*10;
+    if(lo==null || d<lo) lo=d;
+    if(hi==null || d>hi) hi=d;
+  });
+  if(lo==null) return '';
+  return (lo===hi)? (lo+'s') : (lo+'s–'+String(hi).slice(2)+'s');
+}
+function artRelRowHtml(c, withEra){
+  const ri=(data.relInfo||{})[c.name]||null;
+  const segs=[];
+  let who=c.mentioners.slice(0,3).map(m=>esc(m.name)).join('、');
+  if(c.mentioners.length>3) who+=' ほか';
+  segs.push(who);
+  segs.push('言及'+c.n+'件');
+  if(withEra){ const span=artRelEraSpan(c.mentioners); if(span) segs.push(span); }
+  if(ri && ri.album) segs.push('代表作：'+esc(ri.album)+(ri.year? '（'+ri.year+'）' : ''));
+  const thumb='<span class="relthumb">'+((ri && ri.img)? '<img src="'+esc(ri.img)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '')+'</span>';
+  return '<div class="grow2"><div style="flex:1;min-width:0">'
+    +'<div class="relrow1">'+thumb+similarChipHtml(c.name)+'</div>'
+    +'<div class="ameta relmeta">'+segs.join(' ・ ')+'</div>'
+    +'</div></div>';
+}
+function artRelRows(list, withEra){
+  return list.slice().sort(artRelByRank).map(c=>artRelRowHtml(c, withEra)).join('');
+}
+function artRelHtml(){
+  const cands=artRelCandidates();
+  if(!cands.length) return '<div class="note">未登録の関連はありません。</div>';
+  if(artRelMode==='genre') return artRelGenreHtml(cands);
+  if(artRelMode==='line') return artRelLineHtml(cands);
+  /* ランキング: the original flat ranking, unchanged. */
+  return artRelChips(cands);
+}
+/* ジャンル別: a candidate belongs to the genre its
+   mentioners vote for most — every mentioner votes with
+   ALL of its own genres. A tie goes to the genre the
+   ジャンル facet itself ranks first (most mentioning
+   artists), then to name order. Candidates whose mentioners
+   carry no genre at all land in ジャンル不明, always last.
+   Sections run most candidates first, then genre name. */
+function artRelGenreOrder(){
+  const counts=new Map();
+  artRelPopulation().forEach(a=>{ (a.genres||[]).forEach(g=>{ if(g) counts.set(g, (counts.get(g)||0)+1); }); });
+  return [...counts.entries()].sort((x,y)=> (y[1]-x[1]) || x[0].localeCompare(y[0], 'ja')).map(e=>e[0]);
+}
+function artRelGenreHtml(cands){
+  const order=artRelGenreOrder();
+  const rankOf=g=>{ const i=order.indexOf(g); return i<0? order.length : i; };
+  const groups=new Map();
+  cands.forEach(c=>{
+    const votes=new Map();
+    c.mentioners.forEach(m=>{ (m.genres||[]).forEach(g=>{ if(g) votes.set(g, (votes.get(g)||0)+1); }); });
+    let best=null;
+    votes.forEach((v,g)=>{
+      if(!best || v>best.v || (v===best.v && (rankOf(g)<rankOf(best.g)
+        || (rankOf(g)===rankOf(best.g) && g.localeCompare(best.g, 'ja')<0)))) best={g:g, v:v};
+    });
+    const key=best? best.g : '';
+    if(!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(c);
+  });
+  const secs=[...groups.entries()].sort((a,b)=>{
+    if(a[0]==='') return 1;
+    if(b[0]==='') return -1;
+    return (b[1].length-a[1].length) || a[0].localeCompare(b[0], 'ja');
+  });
+  return secs.map(([g, list])=>{
+    const lbl=g? (GENRE_EN[g]||g) : 'ジャンル不明';
+    return '<div class="gseclbl">'+esc(lbl)+' ('+list.length+')</div>'+(artRelDetail? artRelRows(list, true) : artRelChips(list));
+  }).join('');
+}
+/* 系譜: each candidate is filed under ONE head — the
+   mentioner with the highest hub score, where a hub score
+   is (registered artists naming that person in similar)
+   + (unregistered candidates that person names). Both
+   counts run over the same region-filtered population, and
+   inbound mentions resolve through findArtistIdByAnyName,
+   so kana / alias spellings count too. Ties break by name,
+   then id, so the filing is deterministic. The head's
+   heading taps through to that artist's page. */
+function artRelLineHtml(cands){
+  const pop=artRelPopulation();
+  const candNames=new Set(cands.map(c=>c.name));
+  const inboundFrom=new Map(), outCount=new Map();
+  pop.forEach(x=>{
+    const outs=new Set();
+    similarOf(x).forEach(s=>{
+      const id=findArtistIdByAnyName(s.name);
+      if(id){ if(id!==x.id){ if(!inboundFrom.has(id)) inboundFrom.set(id, new Set()); inboundFrom.get(id).add(x.id); } }
+      else if(candNames.has(s.name)) outs.add(s.name);
+    });
+    outCount.set(x.id, outs.size);
+  });
+  const hub=x=>((inboundFrom.get(x.id)? inboundFrom.get(x.id).size : 0) + (outCount.get(x.id)||0));
+  const groups=new Map();
+  cands.forEach(c=>{
+    let head=null, headScore=-1;
+    c.mentioners.forEach(m=>{
+      const h=hub(m);
+      if(!head || h>headScore || (h===headScore && (m.name.localeCompare(head.name, 'ja')<0
+        || (m.name===head.name && String(m.id)<String(head.id))))){ head=m; headScore=h; }
+    });
+    if(!head) return;
+    if(!groups.has(head.id)) groups.set(head.id, {head:head, list:[]});
+    groups.get(head.id).list.push(c);
+  });
+  const secs=[...groups.values()].sort((a,b)=> (b.list.length-a.list.length) || a.head.name.localeCompare(b.head.name, 'ja'));
+  return secs.map(({head, list})=>{
+    const g0=(head.genres||[])[0];
+    let lbl=esc(head.name);
+    if(g0) lbl+=' ・ '+esc(GENRE_EN[g0]||g0);
+    if(head.years) lbl+=' ・ '+esc(head.years);
+    return '<div class="gseclbl" style="cursor:pointer" onclick="openArtist(\''+escJs(head.id)+'\')">'+lbl+' ('+list.length+')</div>'+(artRelDetail? artRelRows(list, false) : artRelChips(list));
+  }).join('');
 }
 /* ジャンル / 年代 facet results (v3.107): the panel above picks
    the filter; here the grid is simply the filtered, sorted
@@ -6067,6 +6258,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.238','2026-12-07','関連にジャンル別と系譜の見方を追加：図鑑の「関連」で、ランキングのほかに、ジャンルごとに分けた見方と、どの系譜の関連かで分けた見方が選べる\n候補に手がかりを添えた：ジャンル別と系譜では、名前の下に言及した人の名前や年代、代表作とそのジャケットも出す'],
  ['3.237','2026-12-07','定期強制アプデ'],
  ['3.236','2026-12-06','定期強制アプデ'],
  ['3.235','2026-12-06','定期強制アプデ'],
