@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.239">
+<meta name="app-version" content="3.240">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2485,7 +2485,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.239';
+const APP_VERSION='3.240';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4234,8 +4234,30 @@ async function resolveArtistAmUrl(name){
   return amSearchUrl(name);
 }
 const amArtistCache={}, amAlbumCache={};
+/* v3.240: a STORED link outranks name resolution. Runtime
+   resolution matches the store's artist name against ours,
+   and some names can never match — the candidate written
+   くるり is 'Quruli' in the store, in every country — so
+   for those artists the ♫ fell to the search page no
+   matter how the passes were arranged (his repeated
+   report). A link identified once and saved in the data
+   needs no matching at all: a registered artist's own
+   `amlink` field first, then the 関連 candidate's
+   relInfo.am. openSimilarAM flies to it directly, and
+   the prefetch never spends a resolution on a name that
+   already carries one. */
+function amStoredArtistUrl(name){
+  if(!name) return '';
+  const id=findArtistIdByAnyName(name);
+  const rec=id? (data.artists||{})[id] : null;
+  if(rec && rec.amlink) return String(rec.amlink);
+  const ri=(data.relInfo||{})[name]||null;
+  if(ri && ri.am) return String(ri.am);
+  return '';
+}
 function amPrefetchArtist(name){
   if(!name || amArtistCache[name]!==undefined) return;
+  if(amStoredArtistUrl(name)) return;
   amArtistCache[name]=resolveArtistAmUrl(name).then(u=>{ amArtistCache[name]=u; return u; });
 }
 function amPrefetchAlbum(artist, title){
@@ -4262,6 +4284,12 @@ function amGo(url){
   if(a.parentNode) a.parentNode.removeChild(a);
 }
 function openSimilarAM(name){
+  /* v3.240: the stored link (amlink / relInfo.am) flies
+     first — no resolution, no search fallback. Only a
+     name with neither stored link reaches the runtime
+     resolution below. */
+  const stored=amStoredArtistUrl(name);
+  if(stored){ amGo(stored); return; }
   amPrefetchArtist(name);
   const v=amArtistCache[name];
   if(typeof v==='string'){ amGo(v); return; }
@@ -6354,6 +6382,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.240','2026-12-07','♫が保存済みのリンクで確実に着くようにした：Apple Music のページが分かっているアーティストや候補は、名前から探し直さず、保存してあるリンクへそのまま飛ぶようにした'],
  ['3.239','2026-12-07','関連の名前の横に♫を付けた：Apple Music のページが分かっている候補には名前の右に♫が出て、追加する前にその人の曲を聞ける\n♫がアーティストのページに着くようにした：長押しの♫で検索ページに落ちていたのを、本人のページへ直接飛ぶようにした\nアルバムにプロデューサーとレーベルを表示：アルバム詳細に、プロデューサーとレーベルの予備情報を出すようにした'],
  ['3.238','2026-12-07','関連にジャンル別と系譜の見方を追加：図鑑の「関連」で、ランキングのほかに、ジャンルごとに分けた見方と、どの系譜の関連かで分けた見方が選べる\n候補に手がかりを添えた：ジャンル別と系譜では、名前の下に言及した人の名前や年代、代表作とそのジャケットも出す'],
  ['3.237','2026-12-07','定期強制アプデ'],
