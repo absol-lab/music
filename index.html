@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.241">
+<meta name="app-version" content="3.242">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -852,6 +852,23 @@ button.backbtn{ background:var(--bg); border:1.5px solid var(--line); border-rad
    Same gold pill, but on a mostly-opaque dark backing so it
    stays legible over bright artwork. */
 .mschip.onimg{ position:absolute; top:6px; right:6px; z-index:2; background:rgba(24,19,12,.88); vertical-align:baseline; box-shadow:0 2px 8px rgba(0,0,0,.35); }
+/* v3.242: the favorites star — one round button in the
+   Arcanum form (dark disc on the image's top-right corner,
+   the star a line drawing while off and a gold fill while
+   on), seated by the surfaces that carry it: absolutely
+   over a .ph / .favwrap image, or .inline in a row's flow.
+   An operational control: no callout, no text selection. */
+.favbtn{ position:absolute; top:6px; right:6px; z-index:3; width:30px; height:30px; border-radius:50%; background:rgba(24,19,12,.78); border:1px solid rgba(255,255,255,.16); color:#eadfc6; display:flex; align-items:center; justify-content:center; padding:0; margin:0; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.35); -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+.favbtn svg{ width:16px; height:16px; display:block; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; }
+.favbtn.on{ color:var(--acc); border-color:var(--acc); }
+.favbtn.on svg{ fill:currentColor; }
+.favbtn.inline{ position:static; flex:none; box-shadow:none; }
+.favwrap{ position:relative; display:block; flex:none; }
+.pfthumb .favbtn{ top:4px; right:4px; width:26px; height:26px; }
+.pfthumb .favbtn svg{ width:13px; height:13px; }
+.profband>.favbtn.inline{ align-self:center; }
+.card.songcard{ position:relative; padding-right:48px; }
+.sortseg .favcnt{ font-size:9.5px; margin-left:3px; vertical-align:top; line-height:1; padding-top:2px; }
 .dname .mschip{ font-size:12px; padding:1px 9px; vertical-align:5px; }
 .dlatin{ font-size:14px; color:var(--sub); margin-top:2px; }
 .dlatinrow{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:2px; }
@@ -2485,7 +2502,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.241';
+const APP_VERSION='3.242';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -2649,7 +2666,7 @@ let dataGen=0;
    play nav button) so the first frame agrees. */
 const HOME_VIEW='play';
 let curView=HOME_VIEW;
-function blankData(){ return { version:1, updatedAt:0, ratings:{}, custom:{}, criteria:null, criteriaUpdatedAt:0, artists:{}, world:{nodes:[], edges:[]}, jazz:{nodes:[], edges:[]}, songs:{}, songMeta:{}, lyrics:{}, wordfolders:{}, songLyrics:{}, relInfo:{} }; }
+function blankData(){ return { version:1, updatedAt:0, ratings:{}, custom:{}, criteria:null, criteriaUpdatedAt:0, artists:{}, world:{nodes:[], edges:[]}, jazz:{nodes:[], edges:[]}, songs:{}, songMeta:{}, lyrics:{}, wordfolders:{}, songLyrics:{}, relInfo:{}, favs:{artists:{}, albums:{}, songs:{}} }; }
 function normalizeData(d){
   const b=blankData(); if(!d || typeof d!=='object') return b;
   b.updatedAt=+d.updatedAt||0;
@@ -2685,6 +2702,13 @@ function normalizeData(d){
      same wholesale acceptance and the per-name merge
      below, which pass entry fields through untouched. */
   if(d.relInfo && typeof d.relInfo==='object') b.relInfo=d.relInfo;
+  /* v3.242: the favorites (data.favs: {artists, albums,
+     songs} maps of key -> signed ms stamp; >0 is on, a
+     negative stamp is the tombstone of an un-favorite) —
+     the same explicit acceptance as relInfo, each section
+     filled from the blank when missing, so a device save
+     can never drop the collection the star buttons write. */
+  if(d.favs && typeof d.favs==='object'){ ['artists','albums','songs'].forEach(k=>{ if(d.favs[k] && typeof d.favs[k]==='object') b.favs[k]=d.favs[k]; }); }
   if(d.world && Array.isArray(d.world.nodes) && Array.isArray(d.world.edges)) b.world={nodes:d.world.nodes, edges:d.world.edges};
   if(d.jazz && Array.isArray(d.jazz.nodes) && Array.isArray(d.jazz.edges)) b.jazz={nodes:d.jazz.nodes, edges:d.jazz.edges};
   Object.keys(d).forEach(k=>{ if(!(k in b)) b[k]=d[k]; });
@@ -2827,6 +2851,22 @@ function mergeData(a,b){
     if(!y){ out.relInfo[nm]=x; return; }
     if(!x){ out.relInfo[nm]=y; return; }
     out.relInfo[nm]=Object.assign({}, x, y);
+  });
+  /* v3.242: favorites merge per key, per section — the
+     stamp with the larger ABSOLUTE value wins, so the
+     newest operation wins whichever side made it: a
+     later un-favorite (negative stamp) beats an earlier
+     favorite, and a later re-favorite beats the
+     tombstone. A key only one side carries rides along
+     untouched, tombstones included. */
+  ['artists','albums','songs'].forEach(sec=>{
+    const fa=(a.favs||{})[sec]||{}, fb=(b.favs||{})[sec]||{};
+    const fkeys=new Set([...Object.keys(fa),...Object.keys(fb)]);
+    fkeys.forEach(k=>{ const x=fa[k], y=fb[k];
+      if(y===undefined){ out.favs[sec][k]=x; return; }
+      if(x===undefined){ out.favs[sec][k]=y; return; }
+      out.favs[sec][k]=(Math.abs(+y||0)>Math.abs(+x||0))? y : x;
+    });
   });
   const smids=new Set([...Object.keys(a.songMeta||{}),...Object.keys(b.songMeta||{})]);
   smids.forEach(id=>{
@@ -2976,6 +3016,77 @@ function mergeData(a,b){
   [...Object.keys(a),...Object.keys(b)].forEach(k=>{ if(!(k in out)) out[k]=(k in b)? b[k] : a[k]; });
   return out;
 }
+/* ================= favorites (v3.242) =================
+   One star for artists, albums and songs, in the Arcanum
+   form: a round button on the image's top-right corner,
+   the star a line drawing while off and gold-filled
+   while on, and a ★ (count) button in the list's control
+   row that filters the list down to favorites. The state
+   lives in data.favs (see blankData): per section a map
+   of key -> signed ms stamp — positive is on, negative
+   is the tombstone of an un-favorite, so the merge can
+   always tell which operation is newer (mergeData).
+   Album keys are artistId + '|' + title, the works_list
+   entry's identity. A toggle writes through saveLocal,
+   the app's standing save + sync flow. */
+const FAV_SECTIONS={artist:'artists', album:'albums', song:'songs'};
+function favSection(kind){ const sec=FAV_SECTIONS[kind]; return (sec && data.favs && data.favs[sec]) || {}; }
+function isFav(kind, key){ return (+favSection(kind)[key] || 0) > 0; }
+function favAlbumKey(artistId, title){ return String(artistId||'')+'|'+String(title||''); }
+function favCount(kind){ const s=favSection(kind); return Object.keys(s).filter(k=>+s[k]>0).length; }
+const FAV_STAR_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.8 5.8 6.4.9-4.65 4.5 1.15 6.35L12 17.8l-5.7 2.95 1.15-6.35L2.8 9.9l6.4-.9z"/></svg>';
+function favStarHtml(kind, key, inline){
+  const on=isFav(kind, key);
+  return '<button type="button" class="favbtn'+(on? ' on':'')+(inline? ' inline':'')+'" data-favk="'+kind+'" data-favkey="'+esc(key)+'" onclick="event.stopPropagation();toggleFav(\''+kind+'\',\''+escJs(key)+'\',this)" aria-label="お気に入り" aria-pressed="'+on+'">'+FAV_STAR_SVG+'</button>';
+}
+/* every star for the same target on screen flips together
+   (a card and its detail page can both be up) */
+function favPaintAll(kind, key){
+  const on=isFav(kind, key);
+  if(!document.querySelectorAll) return;
+  document.querySelectorAll('[data-favk="'+kind+'"]').forEach(b=>{
+    if(b.getAttribute('data-favkey')===String(key)){ b.classList.toggle('on', on); b.setAttribute('aria-pressed', on? 'true':'false'); }
+  });
+}
+function toggleFav(kind, key){
+  if(!FAV_SECTIONS[kind] || key==null || key==='') return;
+  if(!data.favs || typeof data.favs!=='object') data.favs={artists:{}, albums:{}, songs:{}};
+  const sec=FAV_SECTIONS[kind];
+  if(!data.favs[sec] || typeof data.favs[sec]!=='object') data.favs[sec]={};
+  const now=Date.now();
+  data.favs[sec][key]= isFav(kind, key)? -now : now;
+  saveLocal();
+  favPaintAll(kind, key);
+  if(kind==='artist'){
+    const c=$('artfavcnt'); if(c) c.textContent=favCount('artist');
+    /* un-starring inside the favorites-only view removes
+       the card, as the filter promises; an open artist
+       page keeps its place instead */
+    if(artFavOnly && !artPageId) refreshArtResults();
+  }
+  if(kind==='song'){
+    const c=$('playfavcnt'); if(c) c.textContent=favCount('song');
+    /* in the list the un-starred card goes at once; on a
+       song page / sync view the page keeps its place and
+       the list re-filters when the user comes back to it */
+    if(playFavOnly && playState.mode==='list') renderPlay();
+  }
+}
+/* the 図鑑 control row's ★ (count) filter button — the
+   .sortseg part, like its neighbours; .on is the seg's
+   gold. The count is the favorites in the whole roster
+   (the region seg is a separate axis). */
+let artFavOnly=false;
+function artFavBtnHtml(){
+  return '<button type="button" id="artfavbtn" class="'+(artFavOnly? 'on':'')+'" aria-pressed="'+artFavOnly+'" onclick="artToggleFavOnly()">★<span class="favcnt" id="artfavcnt">'+favCount('artist')+'</span></button>';
+}
+function artToggleFavOnly(){ artFavOnly=!artFavOnly; refreshArtResults(); }
+/* the 弾く list's own favorites-only switch, same part */
+let playFavOnly=false;
+function playFavBtnHtml(){
+  return '<span class="sortseg"><button type="button" id="playfavbtn" class="'+(playFavOnly? 'on':'')+'" aria-pressed="'+playFavOnly+'" onclick="playToggleFavOnly()">★<span class="favcnt" id="playfavcnt">'+favCount('song')+'</span></button></span>';
+}
+function playToggleFavOnly(){ playFavOnly=!playFavOnly; renderPlay(); }
 /* ================= recommendation ================= */
 function targetProfile(){
   /* v3.57: マイ記録 (the user's own ratings) is removed, so MATCH is
@@ -3714,6 +3825,8 @@ function artFacetFiltered(){
   let list=artPop();
   if(artGenreSel!=null) list=list.filter(a=>(a[3]||[]).indexOf(artGenreSel)>=0);
   if(artEraSel!=null) list=list.filter(a=>artEraKeyOf(a)===artEraSel);
+  /* v3.242: the ★ filter stands with the facet selections */
+  if(artFavOnly) list=list.filter(a=>isFav('artist', a[0]));
   return list;
 }
 function refreshArtResults(){
@@ -3722,6 +3835,7 @@ function refreshArtResults(){
   const fp=$('artfacet'); if(fp) fp.innerHTML=artFacetPanelHtml();
   const mb=$('artmodes'); if(mb) mb.innerHTML=artModeBarHtml();
   const ss=$('artsortseg'); if(ss) ss.innerHTML=artSortSegHtml();
+  const fs=$('artfavseg'); if(fs) fs.innerHTML=artFavBtnHtml();
   const rs2=$('artregseg'); if(rs2) rs2.innerHTML=artRegionSegHtml();
   const sr=$('artsortrow'), cntEl=$('artcnt');
   if(!artQueryToks().length && (artBrowse!=='list' || artGenreSel!=null || artEraSel!=null)){
@@ -3754,7 +3868,7 @@ function refreshArtResults(){
   if(al) al.innerHTML=artAlbumHtml();
   if(cntEl){
     const toks=artQueryToks();
-    cntEl.textContent=artPop().filter(a=>artistMatchesQuery(a, toks)).length+'名';
+    cntEl.textContent=artPop().filter(a=>artistMatchesQuery(a, toks)).filter(a=>!artFavOnly || isFav('artist', a[0])).length+'名';
   }
   wireArtMarqueesIn($('v-art'));
 }
@@ -3763,7 +3877,7 @@ function refreshArtResults(){
 function onArtQueryInput(el){ artQuery=el.value; refreshArtResults(); syncArtClear(); viewScrollTo(0); }
 function syncArtClear(){ const b=$('artqx'); if(!b || !b.classList) return; b.classList.toggle('hidden', !artQuery); }
 function clearArtQuery(){ const inp=$('artq'); artQuery=''; if(inp) inp.value=''; refreshArtResults(); syncArtClear(); viewScrollTo(0); if(inp) inp.focus({preventScroll:true}); }
-function artGridHtml(){ const toks=artQueryToks(); const all=artPop(); const list=all.filter(a=>artistMatchesQuery(a, toks)); if(!list.length){ if(!all.length && !toks.length) return '<div class="note">まだ誰も登録されていません。追加したい人は、上の検索欄に名前を入れるとそのままリクエストできます。</div>'; return ''; } return artistTiles(artSorted(list)); }
+function artGridHtml(){ const toks=artQueryToks(); const all=artPop(); const list=all.filter(a=>artistMatchesQuery(a, toks)).filter(a=>!artFavOnly || isFav('artist', a[0])); if(!list.length){ if(artFavOnly && !toks.length) return '<div class="note">お気に入りのアーティストはまだいません。カードの星で付けられます。</div>'; if(!all.length && !toks.length) return '<div class="note">まだ誰も登録されていません。追加したい人は、上の検索欄に名前を入れるとそのままリクエストできます。</div>'; return ''; } return artistTiles(artSorted(list)); }
 function artAlbumHtml(){ const toks=artQueryToks(); if(!toks.length) return ''; const list=CATALOG.filter(c=>hayToksMatch(normSearch(c[1]+' '+c[2]), toks)); if(!list.length) return ''; return '<div class="gseclbl">アルバム</div>'+albumRows(list); }
 /* v3.117: exact-name check for the search request row. The
    query, folded by normSearch (v3.115), must EQUAL one of a
@@ -3853,7 +3967,7 @@ function renderArtists(){
    +'<div class="facetbar" id="artbrowse"></div>'
    +'<div class="facetpanel" id="artfacet"></div>'
    +'<div class="moderow"><div class="modebar" id="artmodes"></div></div>'
-   +'<div class="sortrow" id="artsortrow"><span class="sortseg" id="artsortseg" role="group" aria-label="並び替え"></span><span class="regseg" id="artregseg" role="group" aria-label="表示する地域"></span></div>'
+   +'<div class="sortrow" id="artsortrow"><span class="sortseg" id="artsortseg" role="group" aria-label="並び替え"></span><span class="sortseg" id="artfavseg" role="group" aria-label="お気に入り"></span><span class="regseg" id="artregseg" role="group" aria-label="表示する地域"></span></div>'
    +'</div>'
    /* v3.111: the count on its own line directly above the grid
       (the type's placement) — out of the sort row. */
@@ -4489,12 +4603,16 @@ function openWorkDetail(i){
   if(!w.note && !wTracks.length && !w.producer && !w.label) return;
   const a=artPageId? allArtists().find(x=>x[0]===artPageId) : null;
   amPrefetchAlbum(a? a[1] : '', w.title || '');
+  /* v3.242: the sheet's favorites star — over the jacket
+     when there is one, in the header row when there is not */
+  const favKey=favAlbumKey(artPageId || '', w.title || '');
   let h='<div style="display:flex;gap:14px;align-items:flex-start">'
-    +(w.img? '<img src="'+esc(w.img)+'" alt="" style="width:118px;height:118px;object-fit:cover;border-radius:12px;border:1px solid var(--line)">':'')
+    +(w.img? '<span class="favwrap"><img src="'+esc(w.img)+'" alt="" style="width:118px;height:118px;object-fit:cover;border-radius:12px;border:1px solid var(--line)">'+favStarHtml('album', favKey)+'</span>':'')
     +'<div style="flex:1;min-width:0"><div class="atitle" style="font-size:1.12em">'+esc(w.title)+'</div>'
     +(a? '<div class="aartist" style="margin-top:5px">'+esc(a[1])+'</div>' : '')
     +(w.year? '<div class="ameta" style="margin-top:5px">'+esc(String(w.year))+'</div>' : '')
     +'</div>'
+    +(w.img? '' : favStarHtml('album', favKey, true))
     +'<button class="btn small" onclick="closeDetail()">✕</button></div>';
   if(w.note) h+='<h3 class="subhead">概要</h3><div class="areason">'+esc(w.note)+'</div>';
   h+='<div class="btnrow"><button class="btn small" onclick="openAlbumAM(\''+escJs(a? a[1] : '')+'\',\''+escJs(w.title || '')+'\')">Apple Musicで開く</button></div>';
@@ -4719,18 +4837,22 @@ function profileBandHTML(rec, portrait){
   const reqBtn = '<button class="reqiconbtn' + (pend? ' sent': '') + '" onclick="sendBandRequest(this,\'' + esc(String(a.id || '')) + '\')" aria-label="アーティスト情報をリクエスト"' + (pend? ' disabled': '') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3.4"/><path d="M4.6 19.2c.6-3.1 2.7-4.7 5.4-4.7 1.1 0 2.2.3 3 .8"/><path d="M17.9 14.8v5.6M15.1 17.6h5.6"/></svg></button>';
   const intro = String(a.intro || a.bio || '').trim();
   const introHTML = intro? '<div class="pfintro"><span class="pfintrolb">紹介</span><div class="pfintrotxt">' + proseHTML(intro) + '</div></div>': '';
+  /* v3.242: the page's favorites star — over the portrait
+     when there is one (a sibling of the portrait button,
+     never inside it), in the band's flow when there is not */
+  const bandStar = hasPortrait? '' : favStarHtml('artist', String(a.id || ''), true);
   if(!hasPortrait && !rows.length){
-    if(!introHTML) return '<div class="profband pfonly">' + reqBtn + '</div>';
-    return '<div class="profband pfonly hasintro">' + reqBtn + introHTML + '</div>';
+    if(!introHTML) return '<div class="profband pfonly">' + bandStar + reqBtn + '</div>';
+    return '<div class="profband pfonly hasintro">' + bandStar + reqBtn + introHTML + '</div>';
   }
   let h = '<div class="profband' + (introHTML? ' hasintro': '') + '">';
   if(hasPortrait){
-    h += '<div class="pfthumb"><button class="bioportraitbtn" onclick="openArtistLbox(\'' + esc(String(a.id || '')) + '\')" aria-label="肖像写真を大きく見る"><span class="ph"><img src="' + esc(portrait) + '" alt="" loading="lazy" onload="artPfFit(this)" onerror="this.style.display=\'none\'"></span><span class="biozoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3L21 21"/><path d="M10.5 7.5v6M7.5 10.5h6"/></svg></span></button></div>';
+    h += '<div class="pfthumb"><button class="bioportraitbtn" onclick="openArtistLbox(\'' + esc(String(a.id || '')) + '\')" aria-label="肖像写真を大きく見る"><span class="ph"><img src="' + esc(portrait) + '" alt="" loading="lazy" onload="artPfFit(this)" onerror="this.style.display=\'none\'"></span><span class="biozoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3L21 21"/><path d="M10.5 7.5v6M7.5 10.5h6"/></svg></span></button>' + favStarHtml('artist', String(a.id || '')) + '</div>';
   }
   if(rows.length){
     h += '<div class="pfrows">' + rows.map(r => '<span class="pfk">' + r[0] + '</span><span class="pfv">' + esc(r[1]) + '</span>').join('') + '</div>';
   }
-  return h + reqBtn + introHTML + '</div>';
+  return h + bandStar + reqBtn + introHTML + '</div>';
 }
 /* the band's request icon: same 'info' filing as the page-end
    button (sendArtistRequest), but the icon's markup is never
@@ -4988,7 +5110,7 @@ function buildAlbumsPanelHTML(rec, a){
         const tap = cat? ' onclick="openAlbum(\'' + cat[0] + '\')"'
           : ((w.note || (Array.isArray(w.tracks) && w.tracks.length) || w.producer || w.label)? ' onclick="openWorkDetail(' + i + ')"' : '');
         return '<figure class="work' + syncGoldCls(albumSyncDone(w, a[1])) + '"' + tap + '>'
-        + '<div class="ph"' + (w.img? ' onclick="event.stopPropagation();openWorkJacketAM(' + i + ')" style="cursor:pointer"': '') + '>' + (w.img? '<img src="' + esc(w.img) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">': '<span class="noimg">' + esc(w.title) + '</span>') + (w.essential? '<span class="mschip onimg">必聴</span>': '') + '</div>'
+        + '<div class="ph"' + (w.img? ' onclick="event.stopPropagation();openWorkJacketAM(' + i + ')" style="cursor:pointer"': '') + '>' + (w.img? '<img src="' + esc(w.img) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">': '<span class="noimg">' + esc(w.title) + '</span>') + (w.essential? '<span class="mschip onimg" style="right:44px">必聴</span>': '') + favStarHtml('album', favAlbumKey(a[0], w.title)) + '</div>'
         + '<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">' + esc(w.title) + '</span></span></div>'
         + (w.year? '<div class="yrs">' + esc(String(w.year)) + '</div>': '')
         + '</figcaption></figure>';
@@ -5787,11 +5909,17 @@ function openAlbum(id){
   const c=catById(id); if(!c) return;
   const t=targetProfile(); const sc=scoreOf(c,t);
   const art=findArtistByName(c[2]);
+  /* v3.242: the sheet's favorites star, keyed by the
+     registered artist's id + the album title (the same
+     key the artist page's album cards use); an album
+     whose artist is not registered carries no star */
+  const favKey=art? favAlbumKey(art[0], c[1]) : '';
   let h='<div style="display:flex;gap:14px;align-items:flex-start">'
-    +(c[7]? '<img src="'+c[7]+'" alt="" style="width:118px;height:118px;object-fit:cover;border-radius:12px;border:1px solid var(--line);cursor:zoom-in" onclick="event.stopPropagation();openLbox(\''+id+'\')">':'')
+    +(c[7]? '<span class="favwrap"><img src="'+c[7]+'" alt="" style="width:118px;height:118px;object-fit:cover;border-radius:12px;border:1px solid var(--line);cursor:zoom-in" onclick="event.stopPropagation();openLbox(\''+id+'\')">'+(favKey? favStarHtml('album', favKey) : '')+'</span>':'')
     +'<div style="flex:1;min-width:0"><div class="atitle" style="font-size:1.12em">'+esc(c[1])+'</div>'
     +(art? '<button class="tagchip" style="margin-top:5px" onclick="openArtist(\''+art[0]+'\')">'+esc(c[2])+'</button>' : '<div class="aartist">'+esc(c[2])+'</div>')
     +'<div class="ameta" style="margin-top:5px">'+c[3]+' ・ '+esc(c[4])+' ・ MATCH '+sc+'</div>'+scoresHtml(c)+'</div>'
+    +((!c[7] && favKey)? favStarHtml('album', favKey, true) : '')
     +'<button class="btn small" onclick="closeDetail()">✕</button></div>';
   h+='<div style="margin-top:12px">'+AXES.map(([k,l],i)=>'<div class="axisrow"><span style="width:64px;color:var(--sub)">'+l+'</span><div class="axisbar"><i style="width:'+(c[5][i]/5*100)+'%"></i></div><span style="width:16px;text-align:right">'+c[5][i]+'</span></div>').join('')+'</div>';
   if(c[6]) h+='<div class="areason" style="margin-top:10px">'+esc(c[6])+'</div>';
@@ -6284,7 +6412,11 @@ function artPhErr(img){
   const ph=img && img.parentNode;
   if(!ph) return;
   ph.classList.add('noplate');
-  ph.innerHTML=artNoPhotoHTML();
+  /* v3.242: the favorites star rides inside the plate —
+     keep it when the photo gives up and the plate swaps
+     to the no-photo form */
+  const fav=ph.querySelector? ph.querySelector('.favbtn') : null;
+  ph.innerHTML=artNoPhotoHTML()+(fav? fav.outerHTML : '');
 }
 /* v3.138: one shared person silhouette for members without a
    photo — a filled bust (head + shoulders) in the app's muted
@@ -6326,8 +6458,8 @@ function artistTiles(list){
     const p=artistPortrait(a);
     const pos=p? artistPortraitPos(a) : '';
     const ph = p
-      ? '<div class="ph"><img src="'+p+'" alt="" loading="lazy"'+(pos? ' style="object-position:'+esc(pos)+'"' : '')+' onerror="artPhErr(this)"></div>'
-      : '<div class="ph noplate">'+artNoPhotoHTML()+'</div>';
+      ? '<div class="ph"><img src="'+p+'" alt="" loading="lazy"'+(pos? ' style="object-position:'+esc(pos)+'"' : '')+' onerror="artPhErr(this)">'+favStarHtml('artist', a[0])+'</div>'
+      : '<div class="ph noplate">'+artNoPhotoHTML()+favStarHtml('artist', a[0])+'</div>';
     const yrs=[a[2], (a[3]&&a[3].length)? a[3].join('／') : ''].filter(Boolean).join(' ・ ');
     return '<figure class="work'+syncGoldCls(artistSyncDone(a))+'" role="button" tabindex="0" onclick="openArtist(\''+a[0]+'\')">'+ph
       +'<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">'+esc(a[1])+'</span></span></div>'
@@ -6382,6 +6514,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.242','2026-12-07','お気に入りを付けた：アーティスト・アルバム・曲に星を付けられるようにした。カードの右上の星でも、それぞれのページでも付け外しできる\nお気に入りだけに絞り込める：図鑑と曲リストに、星の付いたものだけを表示する絞り込みを追加した'],
  ['3.241','2026-12-07','定期強制アプデ'],
  ['3.240','2026-12-07','♫が保存済みのリンクで確実に着くようにした：Apple Music のページが分かっているアーティストや候補は、名前から探し直さず、保存してあるリンクへそのまま飛ぶようにした'],
  ['3.239','2026-12-07','関連の名前の横に♫を付けた：Apple Music のページが分かっている候補には名前の右に♫が出て、追加する前にその人の曲を聞ける\n♫がアーティストのページに着くようにした：長押しの♫で検索ページに落ちていたのを、本人のページへ直接飛ぶようにした\nアルバムにプロデューサーとレーベルを表示：アルバム詳細に、プロデューサーとレーベルの予備情報を出すようにした'],
@@ -10313,7 +10446,10 @@ function openSyncAm(id){
   }
 }
 function syncHeadBtnsHtml(song){
-  return '<span class="tshead-btns">'+syncAmBtnHtml(song)
+  /* v3.242: the favorites star rides the sync head's
+     button row — for a synced song this head IS the song
+     page's head (v3.187's direct landing) */
+  return '<span class="tshead-btns">'+favStarHtml('song', song.id, true)+syncAmBtnHtml(song)
     +'<button type="button" class="ppill" onclick="syncTogglePop()">設定</button></span>';
 }
 function syncTogglePop(){
@@ -11702,7 +11838,10 @@ function renderPlay(){
   if(playTab==='fun'){ el.innerHTML=playHeadWrap('')+playFunHtml(); return; }
   /* v3.111: the コード card is gone (コード is a main view now,
      the nav pill right of 弾く) — the list is songs + request. */
-  const songs=allPlaySongs();
+  /* v3.242: the ★ filter narrows the one song list every
+     level of the tree reads from, so the drill levels
+     inherit it */
+  const songs=playFavOnly? allPlaySongs().filter(s=>isFav('song', s.id)) : allPlaySongs();
   /* v3.132: the 曲リスト is the 図鑑 artist page's tree,
      transplanted — artist card -> that artist's albums ->
      track rows, in the 図鑑 side's own forms (the grid card,
@@ -11756,8 +11895,8 @@ function playArtistCardHtml(a){
   const p=artistPortrait(a);
   const pos=p? artistPortraitPos(a) : '';
   const ph = p
-    ? '<div class="ph"><img src="'+p+'" alt="" loading="lazy"'+(pos? ' style="object-position:'+esc(pos)+'"' : '')+' onerror="artPhErr(this)"></div>'
-    : '<div class="ph noplate">'+artNoPhotoHTML()+'</div>';
+    ? '<div class="ph"><img src="'+p+'" alt="" loading="lazy"'+(pos? ' style="object-position:'+esc(pos)+'"' : '')+' onerror="artPhErr(this)">'+favStarHtml('artist', a[0])+'</div>'
+    : '<div class="ph noplate">'+artNoPhotoHTML()+favStarHtml('artist', a[0])+'</div>';
   const yrs=[a[2], (a[3]&&a[3].length)? a[3].join('／') : ''].filter(Boolean).join(' ・ ');
   return '<figure class="work'+syncGoldCls(artistSyncDone(a))+'" role="button" tabindex="0" onclick="playDrillIntoArtist(\''+a[0]+'\')">'+ph
     +'<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">'+esc(a[1])+'</span></span></div>'
@@ -11767,8 +11906,9 @@ function playArtistCardHtml(a){
 /* The albums panel's works card (buildAlbumsPanelHTML's
    figure), with the tap rerouted to the drill. */
 function playAlbumCardHtml(w, artistName){
+  const art=findArtistByName(artistName);
   return '<figure class="work'+syncGoldCls(albumSyncDone(w, artistName))+'" role="button" tabindex="0" onclick="playDrillIntoAlbum(\''+escJs(w.title||'')+'\')">'
-    +'<div class="ph">'+(w.img? '<img src="'+esc(w.img)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">': '<span class="noimg">'+esc(w.title)+'</span>')+(w.essential? '<span class="mschip onimg">必聴</span>': '')+'</div>'
+    +'<div class="ph">'+(w.img? '<img src="'+esc(w.img)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">': '<span class="noimg">'+esc(w.title)+'</span>')+(w.essential? '<span class="mschip onimg" style="right:44px">必聴</span>': '')+(art? favStarHtml('album', favAlbumKey(art[0], w.title)) : '')+'</div>'
     +'<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">'+esc(w.title)+'</span></span></div>'
     +(w.year? '<div class="yrs">'+esc(String(w.year))+'</div>': '')
     +'</figcaption></figure>';
@@ -11789,6 +11929,10 @@ function playSongCardHtml(s){
        shape to a built-in song's card. Editing and deleting
        live on the song page: the pencil edit mode for the
        sheet, and the 設定 popup for the song itself. */
+    /* v3.242: the favorites star on the card's top-right
+       corner (the card carries no image; the corner is
+       the same seat) */
+    +favStarHtml('song', s.id)
     +'</div>';
 }
 /* A track row inside an album: the album detail's row form
@@ -11797,7 +11941,8 @@ function playSongCardHtml(s){
    (pre-resolved, the openAlbum pattern). */
 function playAlbumTrkRowHtml(s, i){
   return '<div class="grow2'+syncGoldCls(songSyncDone(s))+'" onclick="openPlaySong(\''+s.id+'\')" style="cursor:pointer"><div style="flex:1;min-width:0"><div style="font-size:.92em">'+esc(s.title||'')+'</div>'+trkMetaHtml(s)+'</div>'
-    +'<button type="button" class="ppill ambtn" onclick="event.stopPropagation();openPlayTrkAM('+i+')" aria-label="Apple Musicで開く">♫</button></div>';
+    +'<button type="button" class="ppill ambtn" onclick="event.stopPropagation();openPlayTrkAM('+i+')" aria-label="Apple Musicで開く">♫</button>'
+    +favStarHtml('song', s.id, true)+'</div>';
 }
 /* A registered song in no album's tracks: the same row,
    directly under the artist. v3.199: its ♫ walks the
@@ -11819,7 +11964,7 @@ function playLooseTrkRowHtml(s){
     ? '<a class="ppill ambtn" href="'+esc(stored)+'" onclick="event.stopPropagation()" aria-label="Apple Musicで開く">♫</a>'
     : '<button type="button" class="ppill ambtn" onclick="event.stopPropagation();openSyncAm(\''+s.id+'\')" aria-label="Apple Musicで開く">♫</button>';
   return '<div class="grow2'+syncGoldCls(songSyncDone(s))+'" onclick="openPlaySong(\''+s.id+'\')" style="cursor:pointer"><div style="flex:1;min-width:0"><div style="font-size:.92em">'+esc(s.title||'')+'</div>'+trkMetaHtml(s)+'</div>'
-    +btn+'</div>';
+    +btn+favStarHtml('song', s.id, true)+'</div>';
 }
 /* v3.200: the same ladder as openTrackAM (which see) —
    track, then this row's album, then nothing; the search
@@ -11868,7 +12013,11 @@ function playAlbumSongs(w, songs){
    is shared with the 図鑑 tab and set from either place). */
 function playListParts(songs){
   const reqBtn='<button class="btn primary small" onclick="openSongRequest()">＋ 曲をリクエスト</button>';
-  if(!songs.length) return {head:'<div class="plhead">'+reqBtn+'</div>', body:'<div class="libempty">まだ曲がありません。</div>'};
+  /* v3.242: the favorites-only switch rides the head row,
+     in the list's own seg form, in both the empty and the
+     populated head — the switch must stay reachable when
+     the filter itself is what emptied the list */
+  if(!songs.length) return {head:'<div class="plhead">'+reqBtn+playFavBtnHtml()+'</div>', body:'<div class="libempty">'+(playFavOnly? 'お気に入りの曲はまだありません。曲の星で付けられます。' : 'まだ曲がありません。')+'</div>'};
   const groups=[], gidx={};
   songs.forEach(s=>{
     const key=String(s.artist||'');
@@ -11881,7 +12030,7 @@ function playListParts(songs){
     if(a) cards.push(playArtistCardHtml(a));
     else g.songs.forEach(s=>loose.push(s));
   });
-  const head='<div class="plhead">'+reqBtn+(cards.length? '<div class="modebar">'+artModeBarHtml()+'</div>' : '')+'</div>';
+  const head='<div class="plhead">'+reqBtn+playFavBtnHtml()+(cards.length? '<div class="modebar">'+artModeBarHtml()+'</div>' : '')+'</div>';
   let body='';
   if(cards.length) body+='<div class="grid '+artGridMode+'">'+cards.join('')+'</div>';
   loose.forEach(s=>{ body+=playSongCardHtml(s); });
@@ -11937,13 +12086,18 @@ function playDrillHtml(songs){
     if(!w || !inAlbum.length){ playDrillAlbum=null; return playDrillHtml(songs); }
     const head='<div class="drillhead">'+backBtn+'<span class="drillname">'+esc(w.title)+'</span></div>';
     /* the catalog album detail's header form (openAlbum):
-       jacket + title + artist + year, then the track rows */
+       jacket + title + artist + year, then the track rows.
+       v3.242: the favorites star rides the jacket, as on
+       the catalog sheet */
+    const favKey=favAlbumKey(a[0], w.title || '');
     let body='<div style="display:flex;gap:14px;align-items:flex-start">'
-      +(w.img? '<img src="'+esc(w.img)+'" alt="" style="width:118px;height:118px;object-fit:cover;border-radius:12px;border:1px solid var(--line)">': '')
+      +(w.img? '<span class="favwrap"><img src="'+esc(w.img)+'" alt="" style="width:118px;height:118px;object-fit:cover;border-radius:12px;border:1px solid var(--line)">'+favStarHtml('album', favKey)+'</span>': '')
       +'<div style="flex:1;min-width:0"><div class="atitle" style="font-size:1.12em">'+esc(w.title)+'</div>'
       +'<div class="aartist" style="margin-top:5px">'+esc(a[1])+'</div>'
       +(w.year? '<div class="ameta" style="margin-top:5px">'+esc(String(w.year))+'</div>': '')
-      +'</div></div>';
+      +'</div>'
+      +(w.img? '' : favStarHtml('album', favKey, true))
+      +'</div>';
     playTrkList=inAlbum.map(s=>String(s.title||''));
     playTrkSongs=inAlbum;
     playTrkCtx={artist:a[1], album:String(w.title||'')};
@@ -18090,6 +18244,7 @@ function renderSong(){
   let h='<div class="songroot'+(playState.chordEdit?' editing':'')+'">';
   h+='<div class="songhead"><div class="stitle-row"><button class="ppill pback" onclick="backToPlayList()">← 一覧</button>'
     +'<div class="stitle-main"><span class="stitle">'+esc(song.title||'無題')+'</span>'+(song.artist? '<span class="sartist">'+esc(song.artist)+'</span>':'')+'</div>'
+    +favStarHtml('song', song.id, true)
     +'<div class="smeta">原曲キー '+esc(song.key||'-')+' ・ BPM <span id="bpmLbl">'+playState.bpm+'</span> ・ 実音キー <b>'+esc(soundingKey(song))+'</b> ・ カポ '+playState.capo+'</div>'
     +diatonicRowHtml(song)
     +'</div>';
