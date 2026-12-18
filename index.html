@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.243">
+<meta name="app-version" content="3.244">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2502,7 +2502,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.243';
+const APP_VERSION='3.244';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5203,7 +5203,7 @@ function openMemberPhoto(i){
    because a video's thumbnail is its own tap target — it
    flies straight to the video's URL without the reader,
    while the rest of the card opens the reader. */
-function buildInterviewsPanelHTML(rec){
+function buildInterviewsPanelHTML(rec, artistId){
   /* v3.143: 本人の言葉 leads the panel when the record carries
      quotes (the zukan puts the same section inside its
      インタビュー tab) — verbatim quotes in .procquote blocks
@@ -5223,7 +5223,7 @@ function buildInterviewsPanelHTML(rec){
     const th = intvThumbURL(iv);
     const kind = iv.type==='video'? '▶ 動画': (iv.type==='essay'? 'エッセイ': (iv.type==='interview'? 'インタビュー': '記事'));
     const hasFull = !!((iv.text||'').trim() || (iv.text_ja||'').trim());
-    return '<div class="intvcard" role="button" tabindex="0" onclick="openIntvReader('+ii+')">'
+    return '<div class="intvcard" role="button" tabindex="0" onclick="openIntvReader('+ii+(artistId? ',\''+artistId+'\'': '')+')">'
     +(th? '<a class="intvthumb" href="'+escA(iv.url)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" aria-label="動画を開く"><span class="imgload ov">読み込んでいます…</span><img src="'+escA(th)+'" alt="" loading="lazy" onload="this.classList.add(\'imgok\');var s=this.previousElementSibling;if(s)s.remove()" onerror="var s=this.previousElementSibling;if(s)s.remove()"><span class="intvplay">▶</span></a>': '')
     +'<span class="intvmain"><span class="intvtitle">'+esc(iv.title)+'</span>'
     +'<span class="intvmeta"><span class="intvkind'+(iv.type==='video'? ' vid': '')+'">'+kind+'</span>'
@@ -5242,20 +5242,22 @@ function buildInterviewsPanelHTML(rec){
    different one here); intvTextHTML is paragraph formatting
    only. The reader's entries are the open artist's unified
    interviewsOf list, the same array the panel indexed. */
-let intvReader = { idx: -1, lang: 'ja' };
+let intvReader = { idx: -1, lang: 'ja', artistId: null };
 function intvArtistRec(){
-  if(!artPageId) return null;
-  return Object.values(data.artists || {}).find(x=>x && x.id===artPageId) || null;
+  const aid = intvReader.artistId || artPageId;
+  if(!aid) return null;
+  return Object.values(data.artists || {}).find(x=>x && x.id===aid) || null;
 }
 function intvEntry(){
   const rec = intvArtistRec(); if(!rec) return null;
   return interviewsOf(rec)[intvReader.idx] || null;
 }
-function openIntvReader(idx){
+function openIntvReader(idx, artistId){
+  intvReader.artistId = artistId || null;
   const rec = intvArtistRec(); if(!rec) return;
   const arr = interviewsOf(rec);
   if(!arr[idx]) return;
-  intvReader = { idx: idx, lang: ((arr[idx].text_ja||'').trim()? 'ja': 'orig') };
+  intvReader = { idx: idx, lang: ((arr[idx].text_ja||'').trim()? 'ja': 'orig'), artistId: artistId || null };
   renderIntvReader();
   const bd = $('irbody'); if(bd) bd.scrollTop = 0;
   const ov = $('intvreader'); if(ov) ov.classList.remove('hidden');
@@ -5409,6 +5411,13 @@ function openMemberPage(i){
   const selfId = findArtistIdByAnyName(m.name);
   if(selfId && selfId !== artPageId){
     h += '<div class="btnrow"><button class="btn small" onclick="openArtist(\'' + selfId + '\')">この人の図鑑ページへ</button></div>';
+    /* v3.244: the member's own interviews ride in this sheet too,
+       so they read from the member card without the detour
+       through the encyclopedia page. */
+    const selfRec = Object.values(data.artists || {}).find(x=>x && x.id===selfId);
+    if(selfRec && (interviewsOf(selfRec).length || quotesOf(selfRec).length)){
+      h += '<h3 class="subhead">インタビュー</h3>' + buildInterviewsPanelHTML(selfRec, selfId);
+    }
   }
   openSheet(h);
 }
@@ -6520,6 +6529,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.244','2026-12-19','メンバーカードからインタビューが読める：単独登録されているメンバーのインタビューを、メンバーカードの中にも並べた'],
  ['3.243','2026-12-18','おすすめにXの枠を付けた：Xで拾った知らないアルバムを、おすすめのXアイコンのところに並べられるようにした。カードから元の投稿も開ける'],
  ['3.242','2026-12-07','お気に入りを付けた：アーティスト・アルバム・曲に星を付けられるようにした。カードの右上の星でも、それぞれのページでも付け外しできる\nお気に入りだけに絞り込める：図鑑と曲リストに、星の付いたものだけを表示する絞り込みを追加した'],
  ['3.241','2026-12-07','定期強制アプデ'],
