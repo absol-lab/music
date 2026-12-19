@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.261">
+<meta name="app-version" content="3.262">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -543,6 +543,64 @@ body.public #row-sync,body.public #panel-sync,body.public #row-data,body.public 
   border-color:rgba(216,162,74,.55); }
 .ls-lbl-ic{ display:inline-flex; align-items:center; gap:7px; }
 .ls-lbl-ic svg{ width:17px; height:17px; color:var(--sub); flex:none; }
+/* v3.262: ♫ tab rebuilt Apple-Music style — the track list
+   is the screen; settings fold behind the sliders mark;
+   artist heads are plain section labels, rows are jacket-left
+   list rows with inset dividers; mini player above tab bar. */
+.ls-head{ display:flex; align-items:center; gap:8px; margin:2px 2px 8px; }
+.ls-head .secttl{ flex:1; margin:0; }
+.ls-gear{ flex:none; width:36px; height:36px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  border:1px solid var(--line); background:var(--panel); color:var(--sub);
+  cursor:pointer; -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
+.ls-gear svg{ width:18px; height:18px; }
+.ls-gear.on{ color:var(--acc); border-color:rgba(216,162,74,.55); background:rgba(216,162,74,.16); }
+.ls-seg{ display:flex; gap:2px; margin:0 2px 8px; padding:2px;
+  background:rgba(255,255,255,.06); border:1px solid var(--line); border-radius:999px; }
+.ls-seg button{ flex:1; padding:6px 0; border:0; border-radius:999px;
+  background:transparent; color:var(--sub); font-family:inherit; font-size:13.5px;
+  cursor:pointer; -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
+.ls-seg button.on{ background:var(--acc); color:#1c1508; font-weight:700; }
+.ls-tools{ display:flex; align-items:center; gap:8px; margin:0 2px 4px; }
+.ls-tools .ls-search{ flex:1; min-width:0; padding:8px 12px; font-size:14px; border-radius:999px; }
+.ls-toolbtn{ flex:none; width:36px; height:36px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  border:1px solid var(--line); background:var(--panel); color:var(--sub);
+  cursor:pointer; -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
+.ls-toolbtn svg{ width:18px; height:18px; }
+.ls-toolbtn.on{ color:var(--acc); border-color:rgba(216,162,74,.55); background:rgba(216,162,74,.16); }
+.ls-setcard{ margin:0 2px 8px; padding:8px 12px; background:var(--panel);
+  border:1px solid var(--line); border-radius:14px; }
+.ls-artist{ margin:0; padding:13px 4px 5px; background:none; border:0; border-radius:0;
+  font-size:15px; }
+.ls-artist.open{ border:0; }
+.ls-artist .ls-count{ font-size:12px; font-weight:normal; color:var(--sub); }
+.hv-bgm-track-card{ margin:0; padding:6px 2px; background:none; border:0; border-radius:0;
+  border-bottom:1px solid var(--line); }
+.hv-bgm-track-card.is-current{ background:none; border-color:var(--line); }
+.hv-bgm-track-main{ gap:11px; font-size:15px; line-height:1.3; }
+.ls-jacket{ position:relative; flex:0 0 44px; width:44px; height:44px; border-radius:7px;
+  overflow:hidden; background:rgba(255,255,255,.07); border:1px solid var(--line);
+  display:flex; align-items:center; justify-content:center; color:var(--sub); font-size:18px; }
+.ls-jacket img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.ls-jacket .hv-bgm-jacket-spin{ border-radius:7px; }
+.ls-tt{ display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ls-ta{ display:block; font-size:12.5px; color:var(--sub);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.is-current .ls-tt{ color:var(--acc); font-weight:700; }
+.ls-eqbars{ display:inline-flex; align-items:flex-end; gap:2px; height:12px; margin-left:6px; vertical-align:-1px; }
+.ls-eqbars i{ width:3px; background:var(--acc); border-radius:1px; animation:lsEq 0.9s ease-in-out infinite alternate; }
+.ls-eqbars i:nth-child(1){ height:60%; } .ls-eqbars i:nth-child(2){ height:100%; animation-delay:.25s; } .ls-eqbars i:nth-child(3){ height:45%; animation-delay:.5s; }
+@keyframes lsEq{ from{ transform:scaleY(.4);} to{ transform:scaleY(1);} }
+.hv-bgm-vo-btn{ flex:0 0 36px; width:36px; height:36px; min-width:36px; padding:0; font-size:11px; border-radius:50%; box-sizing:border-box; }
+.ls-stop{ padding:11px 4px; background:none; border:0; border-radius:0; font-size:14px; }
+#lsbar{ padding:7px 10px; gap:10px; border-radius:14px;
+  background:rgba(28,24,18,.92); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+#lsbar .ls-jacket{ flex-basis:40px; width:40px; height:40px; }
+.lsbtn{ width:38px; height:38px; border:0; display:flex; align-items:center; justify-content:center; }
+.lsbtn svg{ width:22px; height:22px; }
+.lsbtn.ls-play svg{ width:26px; height:26px; }
+
 
 /* v7.288 (Shoma 2026-12-18 12:41): settings rows had grown
    loose and labels such as 画面の質感 / サウンド wrapped
@@ -2724,7 +2782,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.261';
+const APP_VERSION='3.262';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -6776,6 +6834,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.262','2026-12-19','♫タブをApple Music風に作り直した：曲リストが主役になり、設定は畳んで右上のつまみから開く形に。再生バーはジャケット付きのミニプレイヤーになった'],
  ['3.261','2026-12-19','開発者モードをその他の一番下に移した'],
  ['3.260','2026-12-19','♫タブをMusilaboの見た目にした：古いWindows風のパネルをやめて、黒地に金のいつもの画面に合わせた\n公開用は♫だけにした：おすすめと図鑑も公開用からは消して、開いたらすぐ曲が聞ける形にした'],
  ['3.259','2026-12-19','♫の音のノイズを直した：Damplowと同じくぐもりを通して鳴らすようにし、途中で切れた曲データは取り直してから再生する'],
@@ -8117,11 +8176,16 @@ function renderListenBar(){
   if(!row || !lsKey){ bar.style.display='none'; bar.innerHTML=''; return; }
   const playing=lsAudio && !lsAudio.paused;
   bar.style.display='flex';
-  bar.innerHTML='<button class="lsbtn" onclick="listenPrev()" aria-label="前の曲">⏮</button>'
-    +'<button class="lsbtn" onclick="listenToggle()" aria-label="再生／一時停止">'+(lsLoading? '…' : (playing? '⏸' : '▶'))+'</button>'
-    +'<button class="lsbtn" onclick="listenNext()" aria-label="次の曲">⏭</button>'
-    +'<div style="flex:1;min-width:0"><div class="lstitle" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(row.title)+'</div>'
-    +'<div class="ameta" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(row.author||'')+'</div></div>';
+  const icPlay='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>';
+  const icPause='<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>';
+  const icNext='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5.5v13l9-6.5z"/><rect x="16" y="5.5" width="3" height="13" rx="1"/></svg>';
+  const icPrev='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 5.5v13l-9-6.5z"/><rect x="5" y="5.5" width="3" height="13" rx="1"/></svg>';
+  bar.innerHTML='<span class="ls-jacket">'+(row.jacket? '<img alt="" src="'+row.jacket+'" onerror="this.style.display=\'none\'">' : '♫')+'</span>'
+    +'<div style="flex:1;min-width:0"><div class="ls-tt" style="font-size:14.5px;font-weight:600">'+esc(row.title)+'</div>'
+    +'<div class="ls-ta">'+esc(row.author||'')+'</div></div>'
+    +'<button class="lsbtn" onclick="listenPrev()" aria-label="前の曲">'+icPrev+'</button>'
+    +'<button class="lsbtn ls-play" onclick="listenToggle()" aria-label="再生／一時停止">'+(lsLoading? '…' : (playing? icPause : icPlay))+'</button>'
+    +'<button class="lsbtn" onclick="listenNext()" aria-label="次の曲">'+icNext+'</button>';
 }
 function lsSegStyle(on){
   return 'padding:8px 14px;font-family:inherit;font-size:14px;cursor:pointer;border-radius:999px;'
@@ -8223,36 +8287,36 @@ function lsListHTML(){
     h+='<button type="button" class="ls-artist'+(artistOpen?' open':'')+'" data-artist="'+encodeURIComponent(a)+'" aria-expanded="'+(artistOpen?'true':'false')+'" onclick="lsArtistToggle(this)">'
       +'<span style="flex:1;min-width:0">'+esc(a)+(hasCurrent&&playing&&!artistOpen?' <span style="color:var(--acc)">▶</span>':'')
       +((lsOrderEditing||lsMode==='order')&&queuedHere&&!artistOpen? ' <span style="font-size:12px;font-weight:normal;color:var(--sub)">（'+queuedHere+'曲）</span>':'')
-      +'</span><span class="lschev" aria-hidden="true">'+(artistOpen?'▾':'▸')+'</span></button>';
+      +' <span class="ls-count">'+byAuthor[a].length+'曲</span></span><span class="lschev" aria-hidden="true">'+(artistOpen?'▾':'▸')+'</span></button>';
     if(!artistOpen) return;
     byAuthor[a].forEach(function(t){
       const cur=(t.key===lsKey);
       const qIndex=lsQueue.indexOf(t.key);
       const queued=qIndex>=0 && (lsOrderEditing||lsMode==='order');
-      const mark=(lsLoading===t.key && !t.jacket)
-        ? '<span class="hv-bgm-spinner'+(cur?' hv-bgm-spinner-light':'')+'" role="status" aria-label="読み込み中"></span>'
-        : (lsOrderEditing&&qIndex>=0? String(qIndex+1) : cur&&playing? '▶' : queued? String(qIndex+1) : '♪');
       const chosen=lsVariantPref[t.id] || t.kind;
       const subLabel=t.both
         ? (t.sub && t.sub!=='Instrumental'? t.sub : '')
         : t.instOnly? '元々インスト'
         : t.kind==='inst'? 'インストのみ' : (t.am? t.sub : '通常のみ');
+      const badge=(lsOrderEditing&&qIndex>=0)? '<span style="color:var(--acc);font-weight:700">'+(qIndex+1)+'</span>'
+        : queued? '<span style="color:var(--acc);font-weight:700">'+(qIndex+1)+'</span>' : '';
       h+='<div class="hv-bgm-track-card'+((cur||(lsOrderEditing&&qIndex>=0))?' is-current':'')+'">'
         +'<div class="hv-bgm-track-body">'
         +'<button type="button" class="hv-bgm-track-main" onclick="lsTrackTap(\''+escJs(t.key)+'\')"'+(lsLoading===t.key?' aria-busy="true"':'')+'>'
-        +'<span style="flex:0 0 18px;text-align:center">'+mark+'</span>'
-        +'<span style="flex:1;min-width:0">'+esc(t.title)
-        +(subLabel? ' <span style="font-size:12px;opacity:.8">('+esc(subLabel)+')</span>':'')
-        +'<br><span style="font-size:12px;opacity:.8">'+esc(t.author)+'</span></span>'
+        +'<span class="ls-jacket">♫'
+        +(t.jacket? '<img alt="" loading="lazy" width="44" height="44" src="'+t.jacket+'" onerror="this.style.display=\'none\'">' : '')
+        +(lsLoading===t.key? '<span class="hv-bgm-jacket-spin" role="status" aria-label="読み込み中"><span class="hv-bgm-spinner hv-bgm-spinner-light" aria-hidden="true"></span></span>' : '')
+        +'</span>'
+        +'<span style="flex:1;min-width:0"><span class="ls-tt">'+esc(t.title)
+        +(cur&&playing? '<span class="ls-eqbars" aria-hidden="true"><i></i><i></i><i></i></span>' : '')
+        +'</span><span class="ls-ta">'+esc(t.author)+'</span></span>'
+        +(badge? '<span style="flex:none;font-size:13px">'+badge+'</span>' : '')
         +'</button></div>'
         +(t.both
           ? '<button type="button" class="hv-bgm-vo-btn" aria-pressed="'+(chosen==='normal'?'true':'false')+'" '
             +'aria-label="'+esc(t.title)+' のボーカル'+(chosen==='normal'?'有り。押すと無しになる':'無し。押すと有りになる')+'" '
             +'title="ボーカル有り／無し" onclick="lsVoTap(\''+escJs(t.id)+'\')">Vo.</button>'
           : '')
-        +(t.jacket? '<span class="hv-bgm-jacket"><img alt="" loading="lazy" width="44" height="44" src="'+t.jacket+'" onerror="this.style.display=\'none\'">'
-          +(lsLoading===t.key? '<span class="hv-bgm-jacket-spin" role="status" aria-label="読み込み中"><span class="hv-bgm-spinner hv-bgm-spinner-light" aria-hidden="true"></span></span>':'')
-          +'</span>' : '')
         +'</div>';
     });
   });
@@ -8266,45 +8330,44 @@ function renderListen(){
   const loadingRow=lsLoading? lsList.find(function(r){ return r.key===lsLoading; }) : null;
   const shuffleOn=(lsMode==='shuffle' && !lsOrderEditing);
   const orderOn=(lsOrderEditing || lsMode==='order');
-  let h='<div class="secttl" style="margin-top:2px">曲を聞く</div>';
-  h+='<div style="display:flex;gap:6px;margin:0 2px 10px">'
-    +'<button type="button" style="flex:1;'+lsSegStyle(listenTab==='inst')+'" onclick="listenSetTab(\'inst\')">インスト</button>'
-    +'<button type="button" style="flex:1;'+lsSegStyle(listenTab==='normal')+'" onclick="listenSetTab(\'normal\')">普通</button></div>';
-  h+='<div class="card" style="padding:10px 12px">';
-  h+='<div class="ls-row"><span class="ls-lbl ls-lbl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>音量</span><span id="lsVolVal" style="color:var(--sub);font-size:14px">'+Math.round(lsVol*100)+'%</span></div>'
-    +'<input class="ls-range" type="range" min="0" max="100" step="1" value="'+Math.round(lsVol*100)+'" aria-label="音量" oninput="lsVolInput(this)" style="height:28px">';
-  h+='<div class="ls-row" style="padding:4px 0 2px"><span class="ls-lbl ls-lbl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M10.5 9.5l4 2.5-4 2.5z" fill="currentColor" stroke="none"/></svg>バックグラウンド再生</span>'
-    +'<button type="button" aria-pressed="'+lsBg+'" style="'+lsSegStyle(lsBg)+'" onclick="lsBgSet(true)">オン</button>'
-    +'<button type="button" aria-pressed="'+(!lsBg)+'" style="'+lsSegStyle(!lsBg)+'" onclick="lsBgSet(false)">オフ</button></div>';
-  h+='<div style="padding:6px 0 2px"><button type="button" aria-expanded="'+lsSoundOpen+'" style="width:100%;text-align:left;'+lsBtnStyle()+'" onclick="lsSoundToggle()"><span class="ls-lbl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>音質・サウンド</span> '+(lsSoundOpen?'▾':'▸')+'</button></div>';
+  const sliders='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>';
+  let h='<div class="ls-head"><div class="secttl">曲を聞く</div>'
+    +'<button type="button" class="ls-gear'+(lsSoundOpen?' on':'')+'" aria-expanded="'+lsSoundOpen+'" aria-label="音量・音質の設定" onclick="lsSoundToggle()">'+sliders+'</button></div>';
+  h+='<div class="ls-seg">'
+    +'<button type="button" class="'+(listenTab==='inst'?'on':'')+'" onclick="listenSetTab(\'inst\')">インスト</button>'
+    +'<button type="button" class="'+(listenTab==='normal'?'on':'')+'" onclick="listenSetTab(\'normal\')">普通</button></div>';
   if(lsSoundOpen){
-    h+='<div style="padding:4px 2px 2px"><div style="font-size:14px;line-height:1.3;padding:2px 0">イコライザー</div>';
+    h+='<div class="ls-setcard">';
+    h+='<div class="ls-row"><span class="ls-lbl ls-lbl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>音量</span><span id="lsVolVal" style="color:var(--sub);font-size:13px">'+Math.round(lsVol*100)+'%</span></div>'
+      +'<input class="ls-range" type="range" min="0" max="100" step="1" value="'+Math.round(lsVol*100)+'" aria-label="音量" oninput="lsVolInput(this)" style="height:26px">';
+    h+='<div class="ls-row" style="padding:2px 0"><span class="ls-lbl">バックグラウンド再生</span>'
+      +'<button type="button" aria-pressed="'+lsBg+'" style="padding:5px 12px;'+lsSegStyle(lsBg)+'" onclick="lsBgSet(true)">オン</button>'
+      +'<button type="button" aria-pressed="'+(!lsBg)+'" style="padding:5px 12px;'+lsSegStyle(!lsBg)+'" onclick="lsBgSet(false)">オフ</button></div>';
+    h+='<div style="padding:6px 0 0"><div style="font-size:13.5px;padding:2px 0">イコライザー</div>';
     LS_EQ_BANDS.forEach(function(b,i){
-      h+='<div><div class="ls-row"><span class="ls-lbl" style="font-size:13px;color:var(--sub)">'+b.label+'</span><span id="lsEqVal'+i+'" style="color:var(--sub);font-size:13px">'+(lsEq[i]>0?'+':'')+Math.round(lsEq[i])+'dB</span></div>'
-        +'<input class="ls-range" type="range" min="-12" max="12" step="1" value="'+lsEq[i]+'" aria-label="イコライザー '+b.label+'" oninput="lsEqInput('+i+',this)" style="height:24px"></div>';
+      h+='<div><div class="ls-row"><span class="ls-lbl" style="font-size:12.5px;color:var(--sub)">'+b.label+'</span><span id="lsEqVal'+i+'" style="color:var(--sub);font-size:12.5px">'+(lsEq[i]>0?'+':'')+Math.round(lsEq[i])+'dB</span></div>'
+        +'<input class="ls-range" type="range" min="-12" max="12" step="1" value="'+lsEq[i]+'" aria-label="イコライザー '+b.label+'" oninput="lsEqInput('+i+',this)" style="height:22px"></div>';
     });
-    h+='<div style="padding:4px 0 6px"><button type="button" style="font-size:13px;'+lsBtnStyle()+'" onclick="lsEqFlat()">フラットに戻す</button></div>';
+    h+='<div style="padding:4px 0 4px"><button type="button" style="font-size:12.5px;padding:5px 12px;'+lsBtnStyle()+'" onclick="lsEqFlat()">フラットに戻す</button></div>';
     h+='<div class="ls-row" style="padding:2px 0"><span class="ls-lbl">サウンド</span>'
-      +'<button type="button" style="'+lsSegStyle(lsSndOn)+'" onclick="lsSndSet(true)">オン</button>'
-      +'<button type="button" style="'+lsSegStyle(!lsSndOn)+'" onclick="lsSndSet(false)">オフ</button></div>';
-    h+='<div class="ls-row" style="padding:2px 0"><span class="ls-lbl">マナーモードでも音を出す</span>'
-      +'<button type="button" style="'+lsSegStyle(lsManner)+'" onclick="lsMannerSet(true)">オン</button>'
-      +'<button type="button" style="'+lsSegStyle(!lsManner)+'" onclick="lsMannerSet(false)">オフ</button></div>';
-    h+='</div>';
+      +'<button type="button" style="padding:5px 12px;'+lsSegStyle(lsSndOn)+'" onclick="lsSndSet(true)">オン</button>'
+      +'<button type="button" style="padding:5px 12px;'+lsSegStyle(!lsSndOn)+'" onclick="lsSndSet(false)">オフ</button></div>';
+    h+='<div class="ls-row" style="padding:2px 0 4px"><span class="ls-lbl">マナーモードでも音を出す</span>'
+      +'<button type="button" style="padding:5px 12px;'+lsSegStyle(lsManner)+'" onclick="lsMannerSet(true)">オン</button>'
+      +'<button type="button" style="padding:5px 12px;'+lsSegStyle(!lsManner)+'" onclick="lsMannerSet(false)">オフ</button></div>';
+    h+='</div></div>';
   }
-  h+='</div>';
-  h+='<div style="margin:0 2px"><input class="ls-search" type="search" placeholder="曲名・アーティストで検索" autocomplete="off" value="'+esc(lsSearch)+'" oninput="lsSearchInput(this)"></div>';
-  h+='<div class="ls-iconrow">'
-    +'<button type="button" class="ls-iconbtn'+(shuffleOn?' on':'')+'" aria-pressed="'+shuffleOn+'" aria-label="シャッフル" onclick="lsShuffleTap()"><span class="ls-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg></span><span class="ls-cap">シャッフル</span></button>'
-    +'<button type="button" class="ls-iconbtn'+(orderOn?' on':'')+'" aria-pressed="'+orderOn+'" aria-label="順番を決める" onclick="lsOrderTap()"><span class="ls-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h11M10 12h11M10 18h11"/><path d="M4 5v3M3.2 6.2L4 5l.8 1.2" stroke-width="1.6"/><path d="M3.4 10.6h1.4l-1.4 1.6h1.4" stroke-width="1.6"/><path d="M3.4 16.6h1.4l-1.4 1.6h1.4" stroke-width="1.6"/></svg></span><span class="ls-cap">順番を決める</span></button></div>';
+  h+='<div class="ls-tools"><input class="ls-search" type="search" placeholder="曲名・アーティストで検索" autocomplete="off" value="'+esc(lsSearch)+'" oninput="lsSearchInput(this)">'
+    +'<button type="button" class="ls-toolbtn'+(shuffleOn?' on':'')+'" aria-pressed="'+shuffleOn+'" aria-label="シャッフル" title="シャッフル" onclick="lsShuffleTap()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg></button>'
+    +'<button type="button" class="ls-toolbtn'+(orderOn?' on':'')+'" aria-pressed="'+orderOn+'" aria-label="順番を決める" title="順番を決める" onclick="lsOrderTap()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h11M10 12h11M10 18h11"/><path d="M4 5v3M3.2 6.2L4 5l.8 1.2" stroke-width="1.6"/><path d="M3.4 10.6h1.4l-1.4 1.6h1.4" stroke-width="1.6"/><path d="M3.4 16.6h1.4l-1.4 1.6h1.4" stroke-width="1.6"/></svg></button></div>';
   if(lsOrderEditing){
-    h+='<div class="ls-row" style="margin:8px 2px 0">'
+    h+='<div class="ls-row" style="margin:6px 2px 0">'
       +'<span style="flex:1;min-width:0;font-size:12px;line-height:1.35;color:var(--sub)">曲を押した順に並ぶよ'+(lsQueue.length?'（'+lsQueue.length+'曲）':'')+'。もう一度押すと外れる</span>'
-      +'<button type="button" style="font-size:13px;'+lsBtnStyle()+'" onclick="lsOrderClear()">全部消す</button>'
-      +'<button type="button" style="font-size:13px;'+lsSegStyle(true)+'" onclick="lsOrderPlay()">この順で流す</button></div>';
+      +'<button type="button" style="font-size:12.5px;padding:5px 12px;'+lsBtnStyle()+'" onclick="lsOrderClear()">全部消す</button>'
+      +'<button type="button" style="font-size:12.5px;padding:5px 12px;'+lsSegStyle(true)+'" onclick="lsOrderPlay()">この順で流す</button></div>';
   }
-  if(loadingRow) h+='<div role="status" aria-live="polite" style="display:flex;align-items:center;gap:7px;padding:8px 4px 0;font-size:13px;line-height:1.35;color:var(--sub)"><span>「'+esc(loadingRow.title)+'」'+(loadingRow.kind==='inst'?'（インスト）':'（通常）')+'を読み込み中…</span></div>';
-  h+='<div id="lsListWrap" style="margin:2px 2px 0">'+lsListHTML()+'</div>';
+  if(loadingRow) h+='<div role="status" aria-live="polite" style="padding:6px 4px 0;font-size:12.5px;color:var(--sub)">「'+esc(loadingRow.title)+'」'+(loadingRow.kind==='inst'?'（インスト）':'（通常）')+'を読み込み中…</div>';
+  h+='<div id="lsListWrap" style="margin:0 2px">'+lsListHTML()+'</div>';
   h+='<div style="padding:4px 6px 5px;font-size:12px;color:var(--sub);min-height:15px">'+esc(lsNote)+'</div>';
   h+='<div style="height:92px"></div>';
   h+='<div id="lsbar"></div>';
