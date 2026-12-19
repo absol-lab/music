@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.244">
+<meta name="app-version" content="3.245">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2502,7 +2502,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.244';
+const APP_VERSION='3.245';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4476,12 +4476,33 @@ function feedCoverTap(e, artist, title){
     amGo(v);
   }
 }
+/* v3.245: feed split — jacket tap enlarges (lightbox), name tap
+   flies to the album's Apple Music page, the rest of the card
+   still opens the detail. */
+function openFeedLbox(img, album, artist){
+  const el=$('lboximg'); if(!el || !img) return;
+  el.onerror=function(){ el.onerror=null; el.src=img; };
+  el.src=bigArt(img);
+  $('lboxt').textContent=album||'';
+  $('lboxa').textContent=artist||'';
+  setLboxAction(null);
+  $('lbox').classList.add('on');
+}
+function feedNameTap(e, artist, album, url){
+  if(e && e.stopPropagation) e.stopPropagation();
+  if(url && url.indexOf('music.apple.com')>=0){ amGo(url); return; }
+  if(artist && album) openAlbumAM(artist, album);
+}
+function feedNameAttrs(it, noStyle){
+  const album=it.album||it.title||'';
+  if(!it.artist || !album) return '';
+  amPrefetchAlbum(it.artist, album);
+  return (noStyle? '' : ' style="cursor:pointer"')+' onclick="feedNameTap(event,\''+escJs(it.artist)+'\',\''+escJs(album)+'\',\''+escJs(it.url||'')+'\')"';
+}
 function feedCoverImg(it, cls, big, style){
   const album=it.album||it.title||'';
-  const can=!!(it.artist && album);
-  if(can) amPrefetchAlbum(it.artist, album);
-  const tap=can? ' onclick="feedCoverTap(event,\''+escJs(it.artist||'')+'\',\''+escJs(album)+'\')"' : '';
-  return '<img class="'+cls+'"'+(style? ' style="'+style+'"' : '')+' src="'+escA(it.img)+'" alt=""'+(big? '' : ' loading="lazy"')+tap+' onerror="this.style.display=\'none\'">';
+  const tap=' onclick="event.stopPropagation();openFeedLbox(\''+escJs(it.img||'')+'\',\''+escJs(album)+'\',\''+escJs(it.artist||'')+'\')"';
+  return '<img class="'+cls+'" style="cursor:zoom-in'+(style? ';'+style : '')+'" src="'+escA(it.img)+'" alt=""'+(big? '' : ' loading="lazy"')+tap+' onerror="this.style.display=\'none\'">';
 }
 /* v3.132: the same resolution pattern for TRACKS (the album
    detail's 収録曲 rows): the iTunes Search API's trackViewUrl
@@ -6259,8 +6280,8 @@ function feedDetailHtml(it){
   if(it.kind==='album'){
     if(it.img) h+=feedCoverImg(it, 'feedbigimg', true);
     if(feedIsBothHigh(it)) h+='<div style="margin:12px 0 2px"><span class="bothbadge">両方高評価</span></div>';
-    h+='<div style="font-weight:800;font-size:1.3em;line-height:1.35;margin-top:10px">'+esc(it.album||it.title||'')+'</div>';
-    if(it.artist) h+='<div class="aartist" style="font-size:1.05em;margin-top:3px">'+esc(it.artist)+'</div>';
+    h+='<div'+feedNameAttrs(it,true)+' style="font-weight:800;font-size:1.3em;line-height:1.35;margin-top:10px;cursor:pointer">'+esc(it.album||it.title||'')+'</div>';
+    if(it.artist) h+='<div class="aartist"'+feedNameAttrs(it,true)+' style="font-size:1.05em;margin-top:3px;cursor:pointer">'+esc(it.artist)+'</div>';
     const meta=[it.date, it.genre].filter(Boolean).map(x=>esc(x)).join(' ・ ');
     if(meta) h+='<div class="ameta" style="margin-top:4px">'+meta+'</div>';
     if(it.title_ja) h+='<div class="ameta" style="color:#cbbfa9;margin-top:2px">'+esc(it.title_ja)+'</div>';
@@ -6344,8 +6365,8 @@ function feedAlbumHtml(it, idx){
   if(it.img) h+=feedCoverImg(it, 'feedimg', false);
   h+='<div style="flex:1;min-width:0">';
   if(feedIsBothHigh(it)) h+='<div style="margin-bottom:5px"><span class="bothbadge">両方高評価</span></div>';
-  h+='<div class="atitle">'+esc(it.album||it.title||'')+'</div>';
-  if(it.artist) h+='<div class="aartist">'+esc(it.artist)+'</div>';
+  h+='<div class="atitle"'+feedNameAttrs(it)+'>'+esc(it.album||it.title||'')+'</div>';
+  if(it.artist) h+='<div class="aartist"'+feedNameAttrs(it)+'>'+esc(it.artist)+'</div>';
   const meta=[it.date, it.genre].filter(Boolean).map(x=>esc(x)).join(' ・ ');
   if(meta) h+='<div class="ameta">'+meta+'</div>';
   if(it.title_ja) h+='<div class="ameta" style="color:#cbbfa9">'+esc(it.title_ja)+'</div>';
@@ -6529,6 +6550,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.245','2026-12-19','おすすめのジャケは拡大・名前はApple Musicへ：フィードのアルバムカードと詳細で、ジャケットを押すと拡大表示、アルバム名・アーティスト名を押すとApple Musicのその盤へ飛ぶ'],
  ['3.244','2026-12-19','メンバーカードからインタビューが読める：単独登録されているメンバーのインタビューを、メンバーカードの中にも並べた'],
  ['3.243','2026-12-18','おすすめにXの枠を付けた：Xで拾った知らないアルバムを、おすすめのXアイコンのところに並べられるようにした。カードから元の投稿も開ける'],
  ['3.242','2026-12-07','お気に入りを付けた：アーティスト・アルバム・曲に星を付けられるようにした。カードの右上の星でも、それぞれのページでも付け外しできる\nお気に入りだけに絞り込める：図鑑と曲リストに、星の付いたものだけを表示する絞り込みを追加した'],
