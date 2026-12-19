@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.280">
+<meta name="app-version" content="3.281">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -3061,7 +3061,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.280';
+const APP_VERSION='3.281';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7368,6 +7368,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.281','2026-12-20','♫のアーティスト写真の欠けを直した：Yes・Pixies・Childish Gambinoなど、写真の置き場が移って表示できなくなっていた分を直し、写真が読めない時はジャケットに切り替わるようにした\n曲はマナーモードでも鳴るようにした：消音スイッチを無視して再生し、設定のマナーモード項目は消した\n別アプリを開いても・画面をロックしても曲が止まらないようにした：ロック画面に曲名とジャケットが出て、そこで再生・停止・曲送りもできる\n歌詞が入っていなかった曲に歌詞を入れた：49曲分（うち46曲は行ごとに光ってスクロールする同期付き）'],
  ['3.280','2026-12-20','検索方法の切替を検索欄の中に移した：検索欄の右端のボタンを押すたびに曲→アルバム→アーティストと切り替わる（下のピル行は消した）'],
  ['3.279','2026-12-20','♫のジャケットを全曲点検して原盤に揃えた：コンパイル盤・ベスト盤・ライブ盤・シングル盤のジャケになっていた53曲を、最初に収録されたアルバムのジャケに差し替え（Jeff Buckleyは『Grace』に）。♫検索の外部候補は見出しと説明を消して、曲とリクエストボタンだけにした。♫検索に曲／アルバム／アーティストの切替を付け（アルバムやアーティストを押すとその曲が並ぶ）、検索欄の×か右フリックで元のリストに戻れるようにした'],
  ['3.278','2026-12-20','♫の検索にも外部検索を付けた：曲名・アーティストで検索すると、入っている曲の下にApple Musicの曲も並ぶ。聞きたい曲はその場でリクエストできる（入ったら一覧に並ぶ）'],
@@ -8310,7 +8311,7 @@ function actressLockACtx(){
   /* ...but never downgrade the session under a playing ♫
      track (its manner setting may hold 'playback'; flipping
      to ambient mid-song would mute it on silent switch). */
-  const lsPlaying=(typeof lsAudio!=='undefined' && lsAudio && !lsAudio.paused);
+  const lsPlaying=(typeof lsAudio!=='undefined' && lsAudio && (!lsAudio.paused || (typeof lsKey!=='undefined' && lsKey)));
   if(navigator.audioSession && !lsPlaying) { try{ navigator.audioSession.type='ambient'; }catch(e){} }
   if(!actressLockAC) actressLockAC=new (window.AudioContext||window.webkitAudioContext)();
   if(actressLockAC.state==='suspended' || actressLockAC.state==='interrupted'){
@@ -8774,7 +8775,6 @@ function lsPlSave(){ storeSet('music.listen.playlists', JSON.stringify(lsPlaylis
 let lsVol=1; /* v3.267: no volume slider; phone buttons own volume */
 /* background playback always on (2026-12-19): no visibility pause */
 let lsSndOn=storeGet('music.listen.snd')!=='0';
-let lsManner=storeGet('music.listen.manner')!=='0';
 let lsVariantPref={}; try{ lsVariantPref=JSON.parse(storeGet('music.listen.variant')||'{}'); }catch(e){}
 const LS_EQ_BANDS=[{type:'lowshelf',freq:100,q:0.7,label:'低音'},{type:'peaking',freq:350,q:0.9,label:'中低音'},{type:'peaking',freq:1000,q:0.9,label:'中音'},{type:'peaking',freq:2200,q:0.9,label:'中高音'},{type:'highshelf',freq:3000,q:0.7,label:'高音'}];
 let lsEq=[0,0,0,0,0]; try{ const sv=JSON.parse(storeGet('music.listen.eq')||'null'); if(Array.isArray(sv)) for(let i=0;i<5;i++) if(isFinite(sv[i])) lsEq[i]=Math.min(12,Math.max(-12,+sv[i])); }catch(e){}
@@ -8783,7 +8783,15 @@ function lsSaveMode(){ storeSet('music.listen.mode',lsMode); storeSet('music.lis
   storeSet('music.listen.repeat',lsRepeat); }
 function lsApplyAudioSettings(){
   const a=lsAudio; if(a){ a.volume=lsVol; a.muted=!lsSndOn; }
-  if(navigator.audioSession){ try{ navigator.audioSession.type=lsManner? 'playback' : 'ambient'; }catch(e){} }
+  /* v3.281 (his call 2026-12-20): a track always sounds,
+     silent switch or not - the session is fixed to
+     'playback' and the manner toggle is gone. Sound
+     effects keep 'ambient' (actressLockACtx) but never
+     downgrade the session while a track is loaded. */
+  if(navigator.audioSession){ try{ navigator.audioSession.type='playback'; }catch(e){} }
+  if(lsEqCtx && (lsEqCtx.state==='suspended' || lsEqCtx.state==='interrupted')){
+    const pr=lsEqCtx.resume(); if(pr && pr.catch) pr.catch(function(){});
+  }
 }
 function lsEnsureEq(){
   /* v3.268: the Damplow era muffle chain (soft-clip ->
@@ -8796,6 +8804,16 @@ function lsEnsureEq(){
      stays, so a hissy vocal-removed track can be tamed
      with the 高音 band instead of muffling everything. */
   if(lsEqCtx){ if(lsEqCtx.state==='suspended') lsEqCtx.resume().catch(function(){}); return; }
+  /* v3.281: with a flat EQ, do not capture the element into
+     WebAudio at all. iOS interrupts an AudioContext when the
+     app leaves the foreground, and a captured element then
+     plays silently in the background / behind another app.
+     Flat = identity, so the element goes straight to the
+     'playback' session and keeps sounding; the crossfade
+     gains fall back to element volume. A non-flat EQ still
+     captures (from the next track start) and trades that
+     background safety for the EQ. */
+  if(lsEq.every(function(v){ return !v; })) return;
   if(!lsAudio) return;
   if(!lsAudio.paused) return; /* never capture mid-play (iOS raw leak) */
   try{
@@ -8985,9 +9003,9 @@ let lsAudioB=null, lsGainA=null, lsGainB=null, lsXfTimer=null, lsXfNextKey=null;
 function lsBindAudio(el){
   el.preload='auto';
   el.addEventListener('ended', function(){ if(el===lsAudio) lsOnEnded(); });
-  el.addEventListener('play', renderListenBar);
-  el.addEventListener('pause', renderListenBar);
-  el.addEventListener('timeupdate', function(){ if(el===lsAudio){ lsFullTick(); lsXfCheck(); } });
+  el.addEventListener('play', function(){ renderListenBar(); lsMediaSession(lsRowByKey(lsKey)); });
+  el.addEventListener('pause', function(){ renderListenBar(); lsMediaSession(lsRowByKey(lsKey)); });
+  el.addEventListener('timeupdate', function(){ if(el===lsAudio){ lsFullTick(); lsXfCheck(); lsMediaPosition(); } });
   el.addEventListener('loadedmetadata', function(){ if(el===lsAudio) lsFullTick(); });
   el.addEventListener('durationchange', function(){ if(el===lsAudio) lsFullTick(); });
 }
@@ -9015,7 +9033,7 @@ async function listenPlay(key, seekTo, keepPaused){
   lsXfBusy=false;
   if(lsAudioB && lsAudioB!==a){ try{ lsAudioB.pause(); }catch(e){} }
   lsSetGain(a,1); if(lsAudioB) lsSetGain(lsAudioB,1);
-  lsKey=key; lsLoading=key; renderListen();
+  lsKey=key; lsLoading=key; lsMediaSession(row); renderListen();
   try{
     let url;
     try{ url=await lsStreamUrl(row); }
@@ -9032,7 +9050,7 @@ async function listenPlay(key, seekTo, keepPaused){
       });
       try{ a.currentTime=seekTo; }catch(e){}
     }
-    if(!keepPaused) await a.play();
+    if(!keepPaused){ lsApplyAudioSettings(); await a.play(); }
     lsPrefetchNext(key);
   }catch(e){
     /* streaming failed: one retry through the old JSON path */
@@ -9047,7 +9065,7 @@ async function listenPlay(key, seekTo, keepPaused){
         });
         try{ a.currentTime=seekTo; }catch(e2){}
       }
-      if(!keepPaused) await a.play();
+      if(!keepPaused){ lsApplyAudioSettings(); await a.play(); }
       lsPrefetchNext(key);
     }catch(e3){
       if(lsKey===key){ lsKey=null; toast('曲を読み込めませんでした'); }
@@ -9077,6 +9095,45 @@ function listenToggle(){
   if(!lsAudio || !lsKey) return;
   if(lsAudio.paused) lsAudio.play().catch(function(){}); else lsAudio.pause();
   renderListen();
+}
+/* v3.281: lock-screen / other-app playback surface. The
+   'playback' audio session (lsApplyAudioSettings) is what
+   lets the element keep sounding with the screen locked or
+   another app in front; Media Session is what puts the
+   track, jacket and transport controls on the lock screen
+   and keeps iOS treating this as the now-playing app. */
+let lsMsKey=null, lsMsPosAt=0;
+function lsMediaSession(row){
+  if(!('mediaSession' in navigator)) return;
+  try{
+    if(row && lsMsKey!==row.key){
+      lsMsKey=row.key;
+      const art=row.jacket? [{src:row.jacket.replace(/\/100x100bb/, '/512x512bb'), sizes:'512x512', type:'image/jpeg'}] : [];
+      navigator.mediaSession.metadata=new MediaMetadata({
+        title:row.title||'', artist:row.author||'',
+        album:(typeof LS_ALBUMS!=='undefined' && LS_ALBUMS[row.id])||'', artwork:art});
+    }
+    navigator.mediaSession.playbackState=(lsAudio && !lsAudio.paused)? 'playing' : 'paused';
+    const set=function(action, fn){ try{ navigator.mediaSession.setActionHandler(action, fn); }catch(e){} };
+    set('play', function(){ lsApplyAudioSettings(); if(lsAudio) lsAudio.play().catch(function(){}); });
+    set('pause', function(){ if(lsAudio) lsAudio.pause(); });
+    set('previoustrack', function(){ listenPrev(); });
+    set('nexttrack', function(){ listenNext(); });
+    set('seekbackward', function(d){ if(lsAudio) lsAudio.currentTime=Math.max(0, lsAudio.currentTime-((d&&d.seekOffset)||10)); });
+    set('seekforward', function(d){ if(lsAudio) lsAudio.currentTime=Math.min(lsAudio.duration||0, lsAudio.currentTime+((d&&d.seekOffset)||10)); });
+    set('seekto', function(d){ if(lsAudio && d && isFinite(d.seekTime)) lsAudio.currentTime=d.seekTime; });
+  }catch(e){}
+}
+function lsMediaPosition(){
+  if(!('mediaSession' in navigator) || !lsAudio) return;
+  const now=Date.now(); if(now-lsMsPosAt<5000) return; lsMsPosAt=now;
+  try{
+    if(isFinite(lsAudio.duration) && lsAudio.duration>0 && navigator.mediaSession.setPositionState){
+      navigator.mediaSession.setPositionState({duration:lsAudio.duration,
+        playbackRate:lsAudio.playbackRate||1, position:Math.min(lsAudio.currentTime||0, lsAudio.duration)});
+    }
+    navigator.mediaSession.playbackState=lsAudio.paused? 'paused' : 'playing';
+  }catch(e){}
 }
 function lsPlayableRows(){ return listenRows().filter(function(r){ return r.file; }); }
 
@@ -9161,7 +9218,7 @@ async function lsXfStart(nk, nextRow, plan){
       toEl.addEventListener('loadedmetadata',done); setTimeout(done,2500);
     });
     try{ toEl.currentTime=plan.startAt; }catch(e){}
-    await toEl.play();
+    lsApplyAudioSettings(); await toEl.play();
     const t0=performance.now(), ov=plan.overlap*1000;
     const step=function(){
       const t=Math.min(1,(performance.now()-t0)/ov);
@@ -9171,7 +9228,7 @@ async function lsXfStart(nk, nextRow, plan){
       if(t<1 && lsAudio===fromEl){ lsXfTimer=setTimeout(step,50); return; }
       /* hand over: toEl becomes the main element */
       lsAudio=toEl; lsAudioB=fromEl;
-      lsKey=nk; lsLoading=null;
+      lsKey=nk; lsLoading=null; lsMediaSession(nextRow);
       try{ fromEl.pause(); }catch(e){}
       lsSetGain(fromEl, 1); lsSetGain(toEl, 1);
       lsXfBusy=false;
@@ -9374,7 +9431,13 @@ function lsLyricsFor(row){
   });
   if(rec){
     const foreign=!!(rec.lang && String(rec.lang).trim().toLowerCase()!=='ja');
-    return {times:null, lines:rec.lines.map(function(ln){
+    /* v3.281: a collected record may carry per-line times
+       (seconds, null for blank lines) measured on the same
+       recording; when they line up with the lines, the
+       panel lights and scrolls like a registered song. */
+    const times=(Array.isArray(rec.times) && rec.times.length===rec.lines.length
+      && rec.times.some(function(t){ return t!=null && isFinite(t); }))? rec.times : null;
+    return {times:times, lines:rec.lines.map(function(ln){
       return {text:String((ln&&ln.orig)||''), trans:foreign? String((ln&&ln.trans)||'') : ''};
     })};
   }
@@ -10440,7 +10503,6 @@ function lsVolInput(el){
 }
 function lsSoundToggle(){ lsSoundOpen=!lsSoundOpen; renderListen(); }
 function lsSndSet(on){ lsSndOn=!!on; storeSet('music.listen.snd', lsSndOn?'1':'0'); lsApplyAudioSettings(); renderListen(); }
-function lsMannerSet(on){ lsManner=!!on; storeSet('music.listen.manner', lsManner?'1':'0'); lsApplyAudioSettings(); renderListen(); }
 function lsEqInput(i, el){
   lsEq[i]=Math.min(12,Math.max(-12,+el.value||0));
   storeSet('music.listen.eq', JSON.stringify(lsEq));
@@ -10483,30 +10545,61 @@ function lsAphotoMaps(){
   return lsAphotoCache;
 }
 function lsAphotoSmall(url){
+  /* v3.281: theaudiodb moved its image host from www to r2;
+     the old www URLs 404 while the same path on r2 serves
+     the same file (measured 2026-12-20: Yes / Pixies /
+     Childish Gambino in ♫, 21 URLs in the data). Rewrite
+     at display time so no data rewrite is needed. */
   return String(url||'')
+    .replace('https://www.theaudiodb.com/', 'https://r2.theaudiodb.com/')
     .replace(/\/600x600bb(\.jpg)?$/, '/100x100bb$1')
     .replace(/=w\d+$/, '=w96');
 }
+/* v3.281: a dead portrait URL used to hide the img and leave
+   the initial disc even when a jacket was available. The
+   candidates now ride in data-next and onerror walks them
+   in order (portrait -> PORTRAITS -> relInfo -> jacket),
+   so the disc only shows when every source failed. */
+function lsAphotoErr(img){
+  let next=[];
+  try{ next=JSON.parse(img.getAttribute('data-next')||'[]'); }catch(e){}
+  if(!next.length){ img.style.display='none'; return; }
+  const head=next.shift();
+  img.setAttribute('data-next', JSON.stringify(next));
+  if(head.pos) img.style.objectPosition=head.pos; else img.style.objectPosition='';
+  img.src=head.src;
+}
 function lsArtistPhotoHtml(author, tracks){
   const maps=lsAphotoMaps();
-  const rec=maps.byName[String(author||'').trim().toLowerCase()] || null;
-  let src='', pos='';
-  if(rec && rec.portrait){
-    src=rec.portrait;
-    if(typeof rec.portrait_pos==='string' && rec.portrait_pos.trim()) pos=rec.portrait_pos.trim();
+  const name=String(author||'').trim();
+  let rec=maps.byName[name.toLowerCase()] || null;
+  if(!rec){
+    /* "Alex Isley & Snoop Dogg" has no record under the joint
+       name; the lead artist's record does. */
+    const lead=name.split(/\s+(?:&|feat\.?|featuring|with)\s+/i)[0].trim();
+    if(lead && lead!==name) rec=maps.byName[lead.toLowerCase()] || null;
   }
-  if(!src && rec && PORTRAITS[rec.id]) src=PORTRAITS[rec.id];
-  if(!src) src=maps.rel[String(author||'').trim().toLowerCase()] || '';
-  if(!src){
-    const withJacket=(tracks||[]).find(function(t){ return t.jacket; });
-    if(withJacket) src=withJacket.jacket;
-  }
-  const init=esc(String(author||'?').trim().slice(0,1) || '?');
+  const cands=[];
+  const push=function(src, pos){
+    if(!src) return;
+    const u=lsAphotoSmall(src);
+    if(cands.some(function(c){ return c.src===u; })) return;
+    cands.push({src:u, pos:pos||''});
+  };
+  if(rec && rec.portrait) push(rec.portrait,
+    (typeof rec.portrait_pos==='string' && rec.portrait_pos.trim())? rec.portrait_pos.trim() : '');
+  if(rec && PORTRAITS[rec.id]) push(PORTRAITS[rec.id]);
+  push(maps.rel[name.toLowerCase()]);
+  const withJacket=(tracks||[]).find(function(t){ return t.jacket; });
+  if(withJacket) push(withJacket.jacket);
+  const init=esc(name.slice(0,1) || '?');
+  if(!cands.length) return '<span class="ls-aphoto" aria-hidden="true">'+init+'</span>';
+  const first=cands[0], rest=cands.slice(1);
   return '<span class="ls-aphoto" aria-hidden="true">'+init
-    +(src? '<img alt="" loading="lazy" width="32" height="32" src="'+esc(lsAphotoSmall(src))+'"'
-      +(pos? ' style="object-position:'+esc(pos)+'"' : '')
-      +' onerror="this.style.display=\'none\'">' : '')
-    +'</span>';
+    +'<img alt="" loading="lazy" width="32" height="32" src="'+esc(first.src)+'"'
+    +(first.pos? ' style="object-position:'+esc(first.pos)+'"' : '')
+    +(rest.length? ' data-next="'+esc(JSON.stringify(rest))+'"' : '')
+    +' onerror="lsAphotoErr(this)"></span>';
 }
 function lsListHTML(){
   const rows=lsSearchRows(listenRows());
@@ -10668,9 +10761,6 @@ function renderListen(){
     h+='<div class="ls-row" style="padding:2px 0"><span class="ls-lbl">サウンド</span>'
       +'<button type="button" style="padding:5px 12px;'+lsSegStyle(lsSndOn)+'" onclick="lsSndSet(true)">オン</button>'
       +'<button type="button" style="padding:5px 12px;'+lsSegStyle(!lsSndOn)+'" onclick="lsSndSet(false)">オフ</button></div>';
-    h+='<div class="ls-row" style="padding:2px 0 4px"><span class="ls-lbl">マナーモードでも音を出す</span>'
-      +'<button type="button" style="padding:5px 12px;'+lsSegStyle(lsManner)+'" onclick="lsMannerSet(true)">オン</button>'
-      +'<button type="button" style="padding:5px 12px;'+lsSegStyle(!lsManner)+'" onclick="lsMannerSet(false)">オフ</button></div>';
     h+='</div></div>';
   }
   if(lsPlView==null) h+='<div class="ls-tools"><span class="ls-searchwrap"><input id="lsSearchInput" class="ls-search" type="search" placeholder="'+esc(lsSearchPlaceholder())+'" autocomplete="off" value="'+esc(lsSearch)+'" oninput="lsSearchInput(this)">'
