@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.267">
+<meta name="app-version" content="3.268">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2847,7 +2847,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.267';
+const APP_VERSION='3.268';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -6899,6 +6899,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.268','2026-12-19','♫の曲の読み込みを速くした：次の曲を先読みし、聞いた曲はすぐ鳴る。保存を待たずに再生が始まる\n♫の音を素の音に戻した：Damplowのくぐもりを外したので高音がそのまま出る（荒さが気になる曲はイコライザーの高音で下げられる）\n公開用モードでは同期の緑マークを出さないようにした'],
  ['3.267','2026-12-19','再生バーを押すと全画面の再生画面になる：大きなジャケット、シークバー、音量、Vo.切替付き。下にスワイプか上のつまみで戻る\n♫にプレイリストが付いた：名前を付けて作り、曲を入れて並べ替えて、その順やシャッフルで流せる\nその他の開発者モードの行がそのまま切り替えになった：開発者モード中は押すと公開用モードになる\n♫の設定から音量スライダーを消した（音量はスマホのボタンで）'],
  ['3.266','2026-12-19','電卓のキー音を直した：押すたびにレジスターのクリック音が鳴る\nPink Floyd『狂気』全10曲を♫の普通に入れた：公開用でも開発者用でも出て、押すとApple Musicの曲へ飛ぶ'],
  ['3.265','2026-12-19','公開用の♫にYesを足した：Owner of a Lonely HeartとSouth Side of the Sky\n開発者モード電卓の色をアプリの黒地＋金に合わせた（白い数字キーはそのまま）'],
@@ -7659,6 +7660,7 @@ function devMode(){
 }
 function applyDevMode(){
   document.body.classList.toggle('public', !devMode());
+  if(typeof renderSyncStatus==='function') renderSyncStatus();
   if(!devMode() && curView!=='listen' && curView!=='set') go('listen', true);
 }
 /* --- 電卓（Damplow app-core.js / app-settings.js から型を移植） ---
@@ -8110,21 +8112,16 @@ function lsApplyAudioSettings(){
   const a=lsAudio; if(a){ a.volume=lsVol; a.muted=!lsSndOn; }
   if(navigator.audioSession){ try{ navigator.audioSession.type=lsManner? 'playback' : 'ambient'; }catch(e){} }
 }
-function lsEraCurve(drive){
-  const n=1024, curve=new Float32Array(n), steps=512;
-  for(let i=0;i<n;i++){
-    const x=i/(n-1)*2-1;
-    const y=Math.tanh(drive*x)/Math.tanh(drive);
-    curve[i]=Math.round(y*steps)/steps;
-  }
-  return curve;
-}
 function lsEnsureEq(){
-  /* v3.259 noise fix: Damplow plays these tracks through its
-     era muffle chain (soft-clip shaper -> 3.6kHz lowpass ->
-     90Hz highpass -> 0.92 gain); the Musilabo port dropped
-     that stage, so 64kbps vocal-removed tracks played raw
-     and hissy. Port the chain after the EQ, same values. */
+  /* v3.268: the Damplow era muffle chain (soft-clip ->
+     3.6kHz lowpass -> 90Hz highpass -> 0.92 gain, added in
+     v3.259) is REMOVED. That chain deliberately degrades
+     the sound for Damplow's through-the-wall BGM feel
+     (-10.5dB at 3.6kHz, -15.7dB at 6kHz, -19.4dB at 8kHz);
+     in a listening tab it just sounds like bad quality.
+     The tracks play raw now; the 5-band EQ (flat = identity)
+     stays, so a hissy vocal-removed track can be tamed
+     with the 高音 band instead of muffling everything. */
   if(lsEqCtx){ if(lsEqCtx.state==='suspended') lsEqCtx.resume().catch(function(){}); return; }
   if(!lsAudio) return;
   if(!lsAudio.paused) return; /* never capture mid-play (iOS raw leak) */
@@ -8136,12 +8133,7 @@ function lsEnsureEq(){
       const f=lsEqCtx.createBiquadFilter(); f.type=b.type; f.frequency.value=b.freq; f.Q.value=b.q; f.gain.value=lsEq[i];
       node.connect(f); node=f; lsEqFilters.push(f);
     });
-    const shaper=lsEqCtx.createWaveShaper(); shaper.curve=lsEraCurve(1.15); shaper.oversample='2x';
-    const lp=lsEqCtx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=3600; lp.Q.value=0.3;
-    const hp=lsEqCtx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=90; hp.Q.value=0.4;
-    const out=lsEqCtx.createGain(); out.gain.value=0.92;
-    node.connect(shaper); shaper.connect(lp); lp.connect(hp); hp.connect(out);
-    out.connect(lsEqCtx.destination);
+    node.connect(lsEqCtx.destination);
   }catch(e){ lsEqCtx=null; }
   if(lsEqCtx && lsEqCtx.state==='suspended') lsEqCtx.resume().catch(function(){});
 }
@@ -8200,7 +8192,23 @@ function lsB64ToBlob(b64){
   });
 }
 function lsTimeout(p,ms){ return Promise.race([p, new Promise(function(res){ setTimeout(function(){ res(null); },ms); })]); }
-async function lsFetchUrl(file){
+/* v3.268 load speed: a track file is ~1.5-2.2MB of 64kbps
+   mp3 wrapped in base64 JSON (~2-2.9MB on the wire) and
+   playback cannot start until the whole file has arrived
+   (measured ~4s per track through the public Worker).
+   So: (a) keep fetched blob URLs in memory for the session
+   (repeat plays are instant even if Cache Storage is slow
+   or evicted), (b) dedupe concurrent fetches of the same
+   file, (c) never block playback on the Cache Storage
+   write, (d) prefetch the next track once one starts. */
+const lsUrlCache={};
+function lsFetchUrl(file){
+  if(lsUrlCache[file]) return lsUrlCache[file];
+  const p=lsFetchUrlInner(file).catch(function(e){ delete lsUrlCache[file]; throw e; });
+  lsUrlCache[file]=p;
+  return p;
+}
+async function lsFetchUrlInner(file){
   if(window.caches){
     try{
       const c=await lsTimeout(caches.open(LS_CACHE),1500);
@@ -8234,7 +8242,11 @@ async function lsFetchUrl(file){
   }
   if(!blob) throw lastErr||new Error('empty');
   if(window.caches){
-    try{ const cc=await lsTimeout(caches.open(LS_CACHE),1500); if(cc) await lsTimeout(cc.put(file, new Response(blob,{headers:{'Content-Type':'audio/mpeg'}})),3000); }catch(e){}
+    /* fire-and-forget: playback must not wait on the cache
+       write (this used to add up to 3s before the first note) */
+    lsTimeout(caches.open(LS_CACHE),1500).then(function(cc){
+      if(cc) return lsTimeout(cc.put(file, new Response(blob,{headers:{'Content-Type':'audio/mpeg'}})),10000);
+    }).catch(function(){});
   }
   return URL.createObjectURL(blob);
 }
@@ -8261,13 +8273,29 @@ async function listenPlay(key){
   try{
     const url=await lsFetchUrl(row.file);
     if(lsKey!==key) return;
-    if(a.src && a.src.indexOf('blob:')===0) URL.revokeObjectURL(a.src);
     a.src=url;
     await a.play();
+    lsPrefetchNext(key);
   }catch(e){
     if(lsKey===key){ lsKey=null; toast('曲を読み込めませんでした'); }
   }
   lsLoading=null; renderListen();
+}
+function lsPrefetchNext(key){
+  /* warm the next track in list order (and the other
+     version of the current one, for Vo. switching) so the
+     next tap / auto-advance starts without the download */
+  try{
+    const rows=lsPlayableRows();
+    const i=rows.findIndex(function(r){ return r.key===key; });
+    const next=rows[i+1] || rows[0];
+    if(next && next.file) lsFetchUrl(next.file).catch(function(){});
+    const row=rows[i];
+    if(row){
+      const other=lsRowByKey(row.id+'::'+(row.kind==='inst'?'normal':'inst'));
+      if(other && other.file && other.both) lsFetchUrl(other.file).catch(function(){});
+    }
+  }catch(e){}
 }
 function listenToggle(){
   if(!lsAudio || !lsKey) return;
@@ -29778,6 +29806,8 @@ function scheduleSync(){ if(!relayReady()) return; if(syncTimer) clearTimeout(sy
 function fmtTime(ts){ const d=new Date(ts); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
 function renderSyncStatus(){
   const dot=$('syncdot'); if(!dot) return;
+  /* v3.268: no sync dot in public mode (2026-12-19) */
+  dot.style.display=devMode()? '' : 'none';
   let ttl='タップで同期';
   if(syncStatus==='error'){ ttl='同期エラー（タップで再試行）'; }
   else if(syncStatus==='synced'){ ttl='同期済み '+fmtTime(lastSyncAt)+'（タップで再同期）'; }
