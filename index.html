@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.269">
+<meta name="app-version" content="3.270">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -419,13 +419,13 @@ svg .node.sel text{ fill:#141210; font-weight:700; }
 @keyframes verIn{ from{ opacity:0; } to{ opacity:1; } }
 .hrow{ display:flex; align-items:center; gap:10px; }
 .hrow h1{ flex:1; min-width:0; }
-#bell{ position:relative; flex:none; width:42px; height:42px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--tx); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
+#bell{ order:1; position:relative; flex:none; width:42px; height:42px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--tx); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
 #bell svg{ width:20px; height:20px; }
 #bellbdg{ position:absolute; top:-3px; right:-3px; min-width:18px; height:18px; border-radius:9px; background:var(--red); color:#fff; font-size:10px; font-weight:700; display:none; align-items:center; justify-content:center; padding:0 5px; }
 #bellbdg.on{ display:flex; }
 /* v3.256: その他 (settings) lives top-right, right of the bell
    (Damplow form); same round button as the bell. */
-#setbtn{ position:relative; flex:none; width:42px; height:42px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--tx); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
+#setbtn{ order:2; position:relative; flex:none; width:42px; height:42px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--tx); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
 #setbtn svg{ width:20px; height:20px; }
 #setbtn.on{ color:var(--tx); background:rgba(216,162,74,.22); box-shadow:inset 0 0 0 1px rgba(216,162,74,.55); }
 /* v3.256: public mode (first-open device); the bell
@@ -2852,7 +2852,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.269';
+const APP_VERSION='3.270';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -6904,6 +6904,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.270','2026-12-19','通知ベルを設定の左に置いた'],
  ['3.269','2026-12-19','♫に曲のリクエストボタンを付けた：右上のつまみの左から、聞きたい曲をリクエストできる（公開用でも送れる）'],
  ['3.268','2026-12-19','♫の曲の読み込みを速くした：次の曲を先読みし、聞いた曲はすぐ鳴る。保存を待たずに再生が始まる\n♫の音を素の音に戻した：Damplowのくぐもりを外したので高音がそのまま出る（荒さが気になる曲はイコライザーの高音で下げられる）\n公開用モードでは同期の緑マークを出さないようにした'],
  ['3.267','2026-12-19','再生バーを押すと全画面の再生画面になる：大きなジャケット、シークバー、音量、Vo.切替付き。下にスワイプか上のつまみで戻る\n♫にプレイリストが付いた：名前を付けて作り、曲を入れて並べ替えて、その順やシャッフルで流せる\nその他の開発者モードの行がそのまま切り替えになった：開発者モード中は押すと公開用モードになる\n♫の設定から音量スライダーを消した（音量はスマホのボタンで）'],
