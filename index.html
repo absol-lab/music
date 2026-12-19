@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.256">
+<meta name="app-version" content="3.257">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2565,7 +2565,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.256';
+const APP_VERSION='3.257';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -6298,8 +6298,8 @@ let feedLoaded=false;
 let feedList=[];
 async function loadFeed(){
   renderFeed();
-  if(feedLoaded || !relayReady()) return; feedLoaded=true;
-  try{ const j=await relayCall('get', FEED_FILE); const d=JSON.parse(j.content); if(d && Array.isArray(d.items)){ feedCache={updated:d.updated||null, items:d.items}; storeSet(LS_FEED, JSON.stringify(feedCache)); renderFeed(); } }catch(e){}
+  if(feedLoaded) return; feedLoaded=true;
+  try{ const j=relayReady()? await relayCall('get', FEED_FILE) : await publicGet(FEED_FILE); const d=JSON.parse(j.content); if(d && Array.isArray(d.items)){ feedCache={updated:d.updated||null, items:d.items}; storeSet(LS_FEED, JSON.stringify(feedCache)); renderFeed(); } }catch(e){}
 }
 function feedIsBothHigh(it){ return !!it && it.score!=null && (+it.score)>=8.0 && it.rating!=null && (+it.rating)>=3.7; }
 function feedDateDesc(a,b){ const da=String((a&&a.date)||''), db=String((b&&b.date)||''); return da<db? 1 : (da>db? -1 : 0); }
@@ -6616,6 +6616,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.257','2026-12-19','リンクを開くだけで公開用が使えるようにした：初めて開く端末でも図鑑・おすすめの新着・♫の曲がそのまま届いて再生できる'],
  ['3.256','2026-12-19','公開用と開発者用に分けた：最初に開く端末はおすすめ・図鑑・♫だけの公開用で、その他の中の開発者モード（パスワード）で全部入りになる\n♫タブを追加：図鑑の右の♫で、インストと普通に分けて曲を並べ、タップでそのまま再生できる。普通にはPink Floyd『The Dark Side of the Moon』全曲も入れた\nその他を右上へ：下のタブから外して、通知ベルの右に移した'],
  ['3.255','2026-12-19','おすすめの枠を整理した'],
  ['3.254','2026-12-19','おすすめにインスト枠を追加：歌のない盤だけを集めた枠で、ジャズから映画音楽まで27枚'],
@@ -7376,6 +7377,42 @@ function devLock(){
   storeSet(LS_DEV,'0'); applyDevMode(); renderSet(); openPanelOnly('dev');
   toast('公開用に戻しました');
 }
+/* ================= v3.257: 公開データ経路（友人端末） =================
+   A fresh device holds no relay secret, so the encyclopedia data,
+   the おすすめ feed and the ♫ audio used to never arrive. They now
+   come through a read-only Worker (musilabo-public) that holds the
+   secret server-side and answers only get for an allowlist:
+   music.json cut down to the public fields (artists / relInfo /
+   world / jazz — lyrics drafts, ratings, favs, songs/tab and every
+   other app's files never leave it), music-feed.json, and the
+   public (non-devOnly) ♫ track files. No write op exists there.
+   The owner's device (relay secret present) never uses this path. */
+const PUBLIC_DATA_URL='https://musilabo-public.absol-lab.workers.dev';
+async function publicGet(name){
+  const res=await fetch(PUBLIC_DATA_URL,{method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({op:'get', name:name})});
+  if(!res.ok) throw new Error('公開データ HTTP '+res.status);
+  const j=JSON.parse(await res.text());
+  if(!j || !j.ok) throw new Error('公開データエラー：'+((j&&j.error)||'unknown'));
+  return j;
+}
+let publicLoaded=false;
+async function loadPublicData(){
+  if(publicLoaded || relayReady() || devMode()) return;
+  publicLoaded=true; syncStatus='syncing'; renderSyncStatus();
+  try{
+    const j=await publicGet(DRIVE_FILE_NAME);
+    const d=normalizeData(JSON.parse(j.content));
+    const stamp=+storeGet('music.public.stamp')||0;
+    if(d.updatedAt>stamp || !Object.keys(data.artists||{}).length){
+      data.artists=d.artists; data.relInfo=d.relInfo; data.world=d.world; data.jazz=d.jazz;
+      storeSet('music.public.stamp', String(d.updatedAt||0));
+      storeSet(LS_DATA, JSON.stringify(data));
+    }
+    syncStatus='synced'; lastSyncAt=Date.now(); renderSyncStatus();
+    deferrableRender('rec', ()=>{ renderRec(); });
+    deferrableRender('art', ()=>{ renderArtists(); });
+  }catch(e){ publicLoaded=false; syncStatus='error'; syncErr=(e&&e.message)||String(e); renderSyncStatus(); }
+}
 /* ================= v3.256: ♫ 曲を聞く =================
    A plain track list that plays in the app. The audio itself
    lives only in the private Drive store as base64 JSON files
@@ -7435,8 +7472,7 @@ async function lsFetchUrl(file){
       if(hit) return URL.createObjectURL(await hit.blob());
     }catch(e){}
   }
-  if(!relayReady()) throw new Error('no-relay');
-  const got=await relayCall('get', file);
+  const got=relayReady()? await relayCall('get', file) : await publicGet(file);
   const c=got.content||'';
   let b64=null;
   const m=c.indexOf('"b64"');
@@ -7474,7 +7510,7 @@ async function listenPlay(key){
     a.src=url;
     await a.play();
   }catch(e){
-    if(lsKey===key){ lsKey=null; toast(e && e.message==='no-relay' ? 'この端末では曲を取りに行けません（同期の設定が要ります）' : '曲を読み込めませんでした'); }
+    if(lsKey===key){ lsKey=null; toast('曲を読み込めませんでした'); }
   }
   lsLoading=null; renderListen();
 }
@@ -7513,7 +7549,6 @@ function renderListen(){
     +'<button class="cetab'+(listenTab==='inst'?' on':'')+'" onclick="listenSetTab(\'inst\')">インスト</button>'
     +'<button class="cetab'+(listenTab==='normal'?' on':'')+'" onclick="listenSetTab(\'normal\')">普通</button>'
     +'</div></div>';
-  if(!relayReady()) h+='<div class="note" style="margin:8px 2px">この端末では曲の再生ができません（同期の設定がある端末で再生できます）。Pink Floydの曲は名前を押すとApple Musicで聞けます。</div>';
   h+='<div class="card" style="padding:4px 14px">'+lsList.map(function(r){
     const cur=(r.key===lsKey);
     const mark=lsLoading===r.key? '…' : (cur && lsAudio && !lsAudio.paused? '⏸' : '▶');
@@ -28572,7 +28607,7 @@ function renderSyncStatus(){
   else if(syncStatus==='synced'){ ttl='同期済み '+fmtTime(lastSyncAt)+'（タップで再同期）'; }
   else if(syncStatus==='syncing'){ ttl='同期中'; }
   else if(relayReady()){ ttl='未同期（タップで同期）'; }
-  else { ttl='この端末内に保存中（タップでその他へ）'; }
+  else { ttl=devMode()? 'この端末内に保存中（タップでその他へ）' : '公開データを読み込み中（タップで再読み込み）'; }
   /* v3.223: dot states unified with Arcanum (his spec): green
      only when actually synced, red held otherwise, and while
      syncing the red breathes softly instead of sitting green. */
@@ -28581,7 +28616,7 @@ function renderSyncStatus(){
   dot.title=ttl;
   const vs=$('val-sync'); if(vs) vs.textContent=syncValText();
 }
-function syncBarTap(){ if(syncRunning) return; if(relayReady()) syncNow('manual'); else go('set'); }
+function syncBarTap(){ if(syncRunning) return; if(relayReady()) syncNow('manual'); else if(!devMode()){ publicLoaded=false; feedLoaded=false; loadPublicData(); loadFeed(); } else go('set'); }
 /* ================= swipe back ================= */
 function swallowClick(){
   const h=e=>{ e.stopPropagation(); e.preventDefault(); document.removeEventListener('click', h, true); };
@@ -28788,6 +28823,7 @@ function boot(){
   applyDevMode(); renderRec(); renderListen(); renderSet(); renderArtists(); renderSyncStatus(); try{ renderPlay(); }catch(e){} try{ renderTrain(); }catch(e){}
   loadRequests(); /* v3.47: fetch requests at boot too, so the bell badge/panel can show completions (zukan-style notifications) */
   loadFeed(); /* v3.66: same cache-first pattern for the 読む feed */
+  loadPublicData(); /* v3.257: friend device (no secret) gets the public cut */
   const veil=$('veil'); if(veil){ veil.style.opacity='0'; setTimeout(()=>veil.remove(), 700); }
   if(relayReady()) syncNow('startup');
   restorePlaceAfterUpdate();
