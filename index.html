@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.254">
+<meta name="app-version" content="3.255">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2521,7 +2521,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.254';
+const APP_VERSION='3.255';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -3267,10 +3267,10 @@ let recTab=(storeGet(LS_REC_TAB)==='feed')? 'feed' : 'mine';
    icon pill per outlet; recFeedSrc picks which outlet's items the
    feed shows (an item listed by several outlets appears under each). */
 const LS_REC_SRC='music.rec.src.v1';
-const REC_FEED_SRCS=[['pitchfork','Pitchfork'],['rym','RYM'],['gorillavsbear','Gorilla vs. Bear'],['x','X'],['inst','インスト']];
-let recFeedSrc=(function(){ const s=storeGet(LS_REC_SRC); return (s==='rym'||s==='gorillavsbear'||s==='x'||s==='inst')? s : 'pitchfork'; })();
+const REC_FEED_SRCS=[['pitchfork','Pitchfork'],['rym','RYM'],['gorillavsbear','Gorilla vs. Bear'],['x','X'],['inst','インスト'],['damplow','Damplow']];
+let recFeedSrc=(function(){ const s=storeGet(LS_REC_SRC); return (s==='rym'||s==='gorillavsbear'||s==='x'||s==='inst'||s==='damplow')? s : 'pitchfork'; })();
 function recSetTab(t, src){
-  if(t==='feed' && src){ recFeedSrc=(src==='rym'||src==='gorillavsbear'||src==='x'||src==='inst')? src : 'pitchfork'; storeSet(LS_REC_SRC, recFeedSrc); }
+  if(t==='feed' && src){ recFeedSrc=(src==='rym'||src==='gorillavsbear'||src==='x'||src==='inst'||src==='damplow')? src : 'pitchfork'; storeSet(LS_REC_SRC, recFeedSrc); }
   recTab=(t==='feed')? 'feed' : 'mine';
   storeSet(LS_REC_TAB, recTab);
   renderRec();
@@ -6276,7 +6276,8 @@ const FEED_ICON_GVB='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHgAAAB4CAIAA
    drawn as an SVG data URI in the same round-cropped slot. */
 const FEED_ICON_X='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><rect width=%2224%22 height=%2224%22 fill=%22%23000%22/><path transform=%22translate(4.2 4.2) scale(0.65)%22 fill=%22%23fff%22 d=%22M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z%22/></svg>';
 const FEED_ICON_INST='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><rect width=%2224%22 height=%2224%22 fill=%22%231a1712%22/><path fill=%22%23d9a441%22 d=%22M9 18.5A2.5 2.5 0 1 1 6.5 16c.54 0 1.04.17 1.44.47V5l10-2v11.5a2.5 2.5 0 1 1-1.5-2.3V6.4L9 8.1z%22/></svg>';
-function feedSrcIcon(src){ return '<img class="srcico" src="'+(src==='rym'? FEED_ICON_RYM : (src==='gorillavsbear'? FEED_ICON_GVB : (src==='x'? FEED_ICON_X : (src==='inst'? FEED_ICON_INST : FEED_ICON_PF))))+'" alt="">'; }
+const FEED_ICON_DAMPLOW='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><rect width=%2224%22 height=%2224%22 fill=%22%231a1712%22/><path fill=%22%23d9a441%22 d=%22M12 4l8 7h-2.5v8h-4v-5h-3v5h-4v-8H4z%22/></svg>';
+function feedSrcIcon(src){ return '<img class="srcico" src="'+(src==='rym'? FEED_ICON_RYM : (src==='gorillavsbear'? FEED_ICON_GVB : (src==='x'? FEED_ICON_X : (src==='inst'? FEED_ICON_INST : (src==='damplow'? FEED_ICON_DAMPLOW : FEED_ICON_PF)))))+'" alt="">'; }
 /* Card tap opens the detail page (v3.77); taps that land on a link
    chip are left to the anchor itself, which still jumps to source. */
 function feedTap(e, i){
@@ -6408,6 +6409,7 @@ function feedAlbumHtml(it, idx){
   if(links.gorillavsbear) chips.push('<a class="fchip" href="'+escA(links.gorillavsbear)+'" target="_blank" rel="noopener">'+feedSrcIcon('gorillavsbear')+'Gorilla vs. Bear</a>');
   if(links.x) chips.push('<a class="fchip" href="'+escA(links.x)+'" target="_blank" rel="noopener">'+feedSrcIcon('x')+'X</a>');
   if(feedItemSources(it).indexOf('inst')>=0) chips.push('<span class="fchip">'+feedSrcIcon('inst')+'インスト</span>');
+  if(feedItemSources(it).indexOf('damplow')>=0) chips.push('<span class="fchip">'+feedSrcIcon('damplow')+'Damplow</span>');
   if(chips.length) h+='<div class="feedlinks">'+chips.join('')+'</div>';
   h+='</div>';
   return h;
@@ -6569,6 +6571,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.255','2026-12-19','おすすめにDamplow枠を追加：DamplowのBGM曲の盤を集めた枠（試作）'],
  ['3.254','2026-12-19','おすすめにインスト枠を追加：歌のない盤だけを集めた枠で、ジャズから映画音楽まで27枚'],
  ['3.253','2026-12-19','ネック表示に左手が出るようにした：tab譜に合わせて指が弦を押さえ、ベンドでは手も一緒に動く。左上の「手」で消せる'],
  ['3.252','2026-12-19','ネック表示でもっと拡大できるようにした：フレット数個分が画面いっぱいになるまで寄れる'],
