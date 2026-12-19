@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.257">
+<meta name="app-version" content="3.258">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -443,7 +443,149 @@ body.public #row-sync,body.public #panel-sync,body.public #row-data,body.public 
 .lstrack .lstitle{ flex:1; min-width:0; }
 .lstrack .lsnote{ color:var(--gold,#d8a24a); flex:none; width:22px; text-align:center; }
 .lstrack.cur .lstitle{ color:var(--gold,#d8a24a); font-weight:700; }
-#lsbar{ position:sticky; bottom:76px; display:none; align-items:center; gap:8px; margin-top:10px; padding:8px 12px; background:var(--panel); border:1px solid var(--line); border-radius:16px; }
+/* v3.258: ♫ panel is the Damplow music panel transplanted
+   (ui.css hv-bgm card styles verbatim); playback bar is fixed
+   fully above the tab bar (nav: bottom safe+10, height 56). */
+.hv-bgm-spinner{ display:inline-block; flex:0 0 auto; width:14px; height:14px;
+  box-sizing:border-box; border-radius:50%; vertical-align:-2px;
+  border:2px solid rgba(0,0,0,.25); border-top-color:#000080;
+  animation:hvBgmSpin 1.2s linear 1 forwards; }
+.hv-bgm-spinner-light{ border-color:rgba(255,255,255,.35); border-top-color:#fff; }
+@keyframes hvBgmSpin{ to{ transform:rotate(360deg); } }
+@media (prefers-reduced-motion: reduce){
+  .hv-bgm-spinner{ animation-duration:1.8s; animation-iteration-count:1; }
+}
+/* v7.239 (Shoma 2026-12-18 06:14): inside the music button's
+   list, the spinning mark sits on the album jacket itself --
+   a dark veil over the 44px jacket with the spinner centred
+   on it. Same in the settings BGM list. */
+.hv-bgm-jacket{ position:relative; flex:0 0 44px; width:44px; height:44px; }
+.hv-bgm-jacket img{ display:block; width:44px; height:44px;
+  image-rendering:pixelated; box-sizing:border-box;
+  border:1px solid; border-color:#808080 #fff #fff #808080; }
+.hv-bgm-jacket-spin{ position:absolute; inset:0; z-index:1;
+  display:flex; align-items:center; justify-content:center;
+  background:rgba(0,0,0,.45); pointer-events:none; }
+.hv-bgm-jacket-spin .hv-bgm-spinner{ width:22px; height:22px;
+  border-width:3px; vertical-align:0; }
+/* v7.366 (Shoma 2026-12-19 06:50): the 通常/インスト switch
+   lives inside each song card, not between cards. One bordered
+   face holds title, author, jacket and the switch row. */
+.hv-bgm-track-card{ display:flex; align-items:center; gap:8px;
+  box-sizing:border-box; width:100%; margin:0 0 6px;
+  padding:7px 8px; background:#c0c0c0; color:#000;
+  border:1px solid; border-color:#fff #000 #000 #fff;
+  box-shadow:inset 1px 1px 0 #dfdfdf,inset -1px -1px 0 #808080;
+  font-family:inherit; }
+.hv-bgm-track-card.is-current{ background:#000080; color:#fff;
+  border-color:#000; box-shadow:inset 1px 1px 0 #1084d0; }
+.hv-bgm-track-body{ flex:1; min-width:0; }
+.hv-bgm-track-main{ display:flex; align-items:center; gap:8px;
+  width:100%; box-sizing:border-box; margin:0; padding:0;
+  background:transparent; color:inherit; border:0;
+  text-align:left; font-family:inherit; font-size:15px;
+  line-height:1.35; cursor:pointer;
+  -webkit-touch-callout:none; user-select:none;
+  touch-action:manipulation; }
+/* Shoma 2026-12-19 10:55: one "Vo." button left of the
+   jacket toggles vocal on/off. On = navy face, pressed in.
+   Off = grey face, muted letters, a slash through them. */
+.hv-bgm-vo-btn{ position:relative; flex:0 0 auto;
+  min-width:40px; height:44px; padding:0 6px;
+  white-space:nowrap; font-family:inherit; font-size:14px;
+  font-weight:bold; line-height:1; cursor:pointer;
+  background:#c0c0c0; color:#000;
+  border:1px solid; border-color:#fff #000 #000 #fff;
+  box-shadow:inset 1px 1px 0 #dfdfdf,inset -1px -1px 0 #808080;
+  -webkit-touch-callout:none; user-select:none;
+  touch-action:manipulation; }
+.hv-bgm-vo-btn[aria-pressed="true"]{
+  background:#000080; color:#fff; border-color:#000;
+  box-shadow:inset 1px 1px 0 #1084d0,inset -1px -1px 0 #000040; }
+.hv-bgm-vo-btn[aria-pressed="false"]{
+  background:#a8a8a8; color:#5a5a5a;
+  border-color:#808080 #fff #fff #808080;
+  box-shadow:inset 1px 1px 0 #808080; }
+.hv-bgm-vo-btn[aria-pressed="false"]::after{
+  content:""; position:absolute; left:5px; right:5px; top:50%;
+  height:2px; margin-top:-1px; background:#5a5a5a;
+  transform:rotate(-24deg); pointer-events:none; }
+.hv-bgm-track-card.is-current .hv-bgm-vo-btn{
+  border-color:#dfdfdf #000 #000 #dfdfdf; }
+.hv-bgm-track-card.is-current .hv-bgm-vo-btn[aria-pressed="true"]{
+  background:#1084d0; color:#fff; border-color:#000; }
+.hv-bgm-track-card.is-current .hv-bgm-vo-btn[aria-pressed="false"]{
+  background:#000040; color:#9db8d8;
+  border-color:#000 #1084d0 #1084d0 #000;
+  box-shadow:inset 1px 1px 0 #000; }
+.hv-bgm-track-card.is-current .hv-bgm-vo-btn[aria-pressed="false"]::after{
+  background:#9db8d8; }
+.hv-bgm-track-card .srow{ width:100%; box-sizing:border-box;
+  margin:0; padding:0; background:transparent !important;
+  color:inherit !important; border:0; box-shadow:none; }
+
+/* v7.265: Shoma-supplied GPT button icons. The artwork is
+   transparent; the existing grey Win95 face stays visible. */
+.damplow-btn-icon{display:block;object-fit:contain;image-rendering:pixelated;pointer-events:none;-webkit-user-drag:none;user-select:none}
+/* v7.276: control icons must stay readable on iPhone 12; the
+   Legacy Display transfer filter is for picture surfaces. */
+img.pxicon,img.damplow-btn-icon,#pillnav img,.hv-cam-bar img,header.top img{filter:none!important;opacity:1!important;visibility:visible!important}
+.hv-cam-bar .hv-kenney-btn .damplow-btn-icon{width:28px;height:28px;margin:auto}
+#simCity .sc-tool .damplow-btn-icon{width:30px;height:30px;margin:0 auto}
+#simCity .sc-anomaly-icon{width:31px;height:31px;margin:auto}
+#simCity .sc-weapon-icon{width:42px;height:42px;margin:auto}
+
+/* v7.288 (Shoma 2026-12-18 12:41): settings rows had grown
+   loose and labels such as 画面の質感 / サウンド wrapped
+   against long values. Phone widths only: compact rows,
+   icons, cards and controls; labels never wrap, values stay
+   on one line and ellipsis only if they truly do not fit.
+   Settings content and behaviour are unchanged, and the PC
+   layout below is untouched. */
+@media (max-width:899px){
+  #view-settings main{padding-left:10px;padding-right:10px}
+  #view-settings .groupcard{padding:2px 8px;margin-bottom:10px}
+  #view-settings .srow,#view-settings .pillrow{
+    gap:8px;font-size:14px;line-height:1.25}
+  #view-settings .srow{padding:7px 6px}
+  #view-settings .pillrow{padding:9px 12px;margin-bottom:10px}
+  #view-settings .srow .ic,#view-settings .pillrow .ic{
+    flex:0 0 24px;width:24px;height:24px}
+  #view-settings .srow .ic svg,#view-settings .pillrow .ic svg{
+    width:22px;height:22px}
+  #view-settings .srow .lb,#view-settings .pillrow .lb{
+    flex:0 0 auto;min-width:0;font-size:14px;line-height:1.25;
+    white-space:nowrap}
+  #view-settings .srow .val,
+  #view-settings .pillrow>span:nth-child(3){
+    flex:1 1 auto;min-width:0;font-size:13px;line-height:1.25;
+    text-align:right;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;overflow-wrap:normal}
+  #view-settings .srow .chev,#view-settings .pillrow .chev{
+    flex:0 0 auto;font-size:18px}
+  #settingsmain .groupcard>div{padding:6px 0 7px!important}
+  /* Back bar sticks under the fixed header so 戻る stays
+     visible and tappable however far the panel is scrolled,
+     with a full-size touch target (was 36x34). */
+  #view-settings .panelnav{margin:2px 0 8px;position:sticky;
+    top:calc(var(--hdrh) + 2px);z-index:30}
+  #view-settings .panelnav .back{min-width:64px;height:44px;
+    padding:0 10px;touch-action:manipulation}
+  #view-settings .panelnav .pttl{font-size:15px}
+  #view-settings .setbox{padding:10px}
+  #view-settings .setlabel{font-size:13px;line-height:1.3;
+    margin-top:10px!important;margin-bottom:4px;white-space:nowrap}
+  #view-settings .setbox>.setlabel:first-child{margin-top:0!important}
+  #view-settings .segrow{gap:6px}
+  #view-settings .seg{padding:6px 10px;font-size:13px;line-height:1.25;
+    white-space:nowrap}
+  #view-settings .setrow{margin-top:8px}
+  #view-settings .btn{padding:7px 12px;font-size:13px;line-height:1.25;
+    margin:2px 4px 2px 0;white-space:nowrap}
+  #view-settings .textin{padding:8px 10px;font-size:14px}
+  #view-settings .syncstat{font-size:13px;line-height:1.4}
+}
+#lsbar{ position:fixed; left:50%; transform:translateX(-50%); width:min(430px,calc(100vw - 24px)); bottom:calc(env(safe-area-inset-bottom,0px) + 74px); z-index:41; display:none; align-items:center; gap:8px; padding:8px 12px; background:var(--panel); border:1px solid var(--line); border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,.45); box-sizing:border-box; }
 .lsbtn{ flex:none; width:40px; height:40px; border-radius:50%; border:1px solid var(--line); background:none; color:var(--tx); font-size:16px; cursor:pointer; }
 .setgroup{ background:var(--panel); border:1px solid var(--line); border-radius:18px; overflow:hidden; margin-bottom:12px; }
 .setgroup>*:last-child{ border-bottom:none; }
@@ -1244,6 +1386,14 @@ figure.work .yrs{ font-size:11px; color:var(--sub); letter-spacing:.03em; line-h
 .regseg button{ background:none; border:none; border-left:1px solid var(--line); padding:0 8px; min-height:36px; font-size:12.5px; letter-spacing:.06em; color:var(--sub); font-family:inherit; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; white-space:nowrap; }
 .regseg button:first-child{ border-left:none; }
 .regseg button.on{ color:var(--tx); font-weight:600; box-shadow:inset 0 -3px 0 var(--acc); }
+/* v3.258: the encyclopedia sort row carries sort + fav +
+   region segments; at phone width the region segment's
+   海外 ran off the right edge, so this row's pills sit
+   tighter (padding/gaps only, same height and type). */
+#artsortrow{ gap:4px; }
+#artsortrow .sortseg{ gap:4px; }
+#artsortrow .sortseg button{ padding:5px 10px; letter-spacing:.02em; }
+#artsortrow .regseg button{ padding:0 6px; letter-spacing:.02em; }
 .listcnt{ font-size:12.5px; color:var(--sub); letter-spacing:.06em; white-space:nowrap; }
 /* v3.111: the count stands on its own line directly above the
    grid, right-aligned — the writer-zukan type's placement (its
@@ -2565,7 +2715,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.257';
+const APP_VERSION='3.258';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -6616,6 +6766,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.258','2026-12-19','開発者モードの入口を電卓にした：その他で開発者モードを押すとDamplowと同じ電卓が出て、数字コードを入れて＝で全部入りになる\n♫タブをDamplowの音楽パネルと同じ形にした：アーティストの青いバーを押すと曲が開き、ジャケットとVo.切替付き。検索・シャッフル・順番を決める・音量・バックグラウンド再生・音質も付いた\n再生バーを下に固定：タブバーの上に常に見える形にした'],
  ['3.257','2026-12-19','リンクを開くだけで公開用が使えるようにした：初めて開く端末でも図鑑・おすすめの新着・♫の曲がそのまま届いて再生できる'],
  ['3.256','2026-12-19','公開用と開発者用に分けた：最初に開く端末はおすすめ・図鑑・♫だけの公開用で、その他の中の開発者モード（パスワード）で全部入りになる\n♫タブを追加：図鑑の右の♫で、インストと普通に分けて曲を並べ、タップでそのまま再生できる。普通にはPink Floyd『The Dark Side of the Moon』全曲も入れた\nその他を右上へ：下のタブから外して、通知ベルの右に移した'],
  ['3.255','2026-12-19','おすすめの枠を整理した'],
@@ -7354,7 +7505,10 @@ function setSndVol(v){ uiSet.sndVol=+v; saveUi(); const s=$('sndvolv'); if(s) s.
    data itself still arrives through the relay secret, which is
    never embedded. */
 const LS_DEV='music.dev.v1';
-const DEV_PASS='lowpressure';
+/* v3.258: 開発者モード入口はDamplowと同じ電卓。コードは
+   Damplow/Arcanumの開発者コードと同一（ハッシュ照合のみ、
+   旧パスワード lowpressure は使えない）。 */
+const DEV_KEY_HASH='9f32b95b67460e416e20212a0a24dfd9b606248615656b62d2637722a2d2a1fc';
 function devMode(){
   const flag=storeGet(LS_DEV);
   if(flag==='1') return true;
@@ -7365,13 +7519,183 @@ function applyDevMode(){
   document.body.classList.toggle('public', !devMode());
   if(!devMode() && (curView==='play'||curView==='code'||curView==='train')) go('rec', true);
 }
-function devUnlock(){
-  const inp=$('dev-pass-in'); const st=$('devstat');
-  if(inp && inp.value===DEV_PASS){
-    storeSet(LS_DEV,'1'); applyDevMode(); renderSet(); openPanelOnly('dev');
-    const nst=$('devstat'); if(nst) nst.textContent='開発者モードです。全部入りで表示しています。';
-    toast('開発者モードになりました');
-  }else if(st){ st.textContent='パスワードが違います。'; }
+/* --- 電卓（Damplow app-core.js / app-settings.js から型を移植） ---
+   見た目・キー配置・キー音・判定は＝・外側タップで戻る、まで同じ。
+   成功音（ショットガン）と失敗時の猫はDamplowと同じ
+   リンク共有コピーから取得し、公開ファイルには入れない。 */
+const ACTRESS_LOCK_SHOTGUN_URL = 'https://drive.usercontent.google.com/download?id=1LJ4Rxk9cojBfJoerukNOlqwoCaYUdBm3&export=download&confirm=t';
+const ACTRESS_LOCK_CAT_URL = 'https://drive.usercontent.google.com/download?id=1H1L4FOw5YBAQZRe6UhqfxToH-KAhsArc&export=download&confirm=t';
+const ACTRESS_LOCK_REGISTER_B64 = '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';
+let devCalcPin='', devCalcErr='';
+let actressLockAC=null, actressLockRegisterBuf=null, actressLockRegisterLoading=false;
+let actressLockPendingBeeps=[];
+function actressLockACtx(){
+  if(navigator.audioSession) { try{ navigator.audioSession.type='playback'; }catch(e){} }
+  if(!actressLockAC) actressLockAC=new (window.AudioContext||window.webkitAudioContext)();
+  if(actressLockAC.state==='suspended') actressLockAC.resume();
+  return actressLockAC;
+}
+function devCalcGain(){ return (typeof uiSet!=='undefined' && uiSet && !uiSet.sndOn)? 0 : (typeof uiSet!=='undefined' && uiSet? (uiSet.sndVol||100)/100 : 1); }
+function actressLockPlay(buf, rate, gainV, delay){
+  if(!buf) return;
+  const ac=actressLockACtx();
+  const src=ac.createBufferSource(); src.buffer=buf; src.playbackRate.value=rate||1;
+  const g=ac.createGain(); g.gain.value=(gainV||1)*devCalcGain();
+  src.connect(g); g.connect(ac.destination);
+  src.start(ac.currentTime+(delay||0));
+}
+async function actressLockLoadRegister(){
+  if(actressLockRegisterBuf || actressLockRegisterLoading) return;
+  actressLockRegisterLoading=true;
+  try{
+    const bin=atob(ACTRESS_LOCK_REGISTER_B64);
+    const arr=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+    actressLockRegisterBuf=await actressLockACtx().decodeAudioData(arr.buffer);
+    const q=actressLockPendingBeeps; actressLockPendingBeeps=[];
+    q.filter(b=>Date.now()-b[2]<4000).forEach((b,i)=>actressLockBeep(b[0],b[1],i*0.07));
+  }catch(e){} finally{ actressLockRegisterLoading=false; }
+}
+function actressLockBeep(freq, dur, delay){
+  try{
+    actressLockACtx();
+    actressLockLoadRegister();
+    if(!actressLockRegisterBuf){
+      if(actressLockPendingBeeps.length<12) actressLockPendingBeeps.push([freq,dur,Date.now()]);
+      return;
+    }
+    actressLockPlay(actressLockRegisterBuf, 1, 1.25, delay);
+  }catch(e){}
+}
+let devCalcShotgunBuf=null, devCalcShotgunLoading=false, devCalcPendingShotgun=0;
+async function devCalcLoadShotgun(){
+  if(devCalcShotgunBuf || devCalcShotgunLoading) return;
+  devCalcShotgunLoading=true;
+  try{
+    const res=await fetch(ACTRESS_LOCK_SHOTGUN_URL);
+    if(!res.ok) throw new Error('shotgun HTTP '+res.status);
+    devCalcShotgunBuf=await actressLockACtx().decodeAudioData(await res.arrayBuffer());
+    if(devCalcPendingShotgun && Date.now()-devCalcPendingShotgun<20000){
+      devCalcPendingShotgun=0;
+      actressLockPlay(devCalcShotgunBuf, 1, 0.794, 0);
+    }
+  }catch(e){} finally{ devCalcShotgunLoading=false; }
+}
+function actressLockResult(ok){
+  try{
+    if(ok){
+      actressLockACtx();
+      if(devCalcShotgunBuf) actressLockPlay(devCalcShotgunBuf, 1, 0.794, 0);
+      else { devCalcPendingShotgun=Date.now(); devCalcLoadShotgun(); }
+    }else{
+      const old=document.getElementById('actlock-cat'); if(old) old.remove();
+      const img=document.createElement('video');
+      img.id='actlock-cat'; img.src=ACTRESS_LOCK_CAT_URL; img.playsInline=true;
+      img.volume=devCalcGain();
+      img.style.cssText='position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);width:200px;border-radius:14px;z-index:10011;pointer-events:none;box-shadow:0 18px 50px rgba(0,0,0,.55)';
+      document.body.appendChild(img);
+      const pr=img.play();
+      if(pr && pr.catch) pr.catch(()=>{ try{ img.muted=true; const p2=img.play(); if(p2 && p2.catch) p2.catch(()=>{}); }catch(e){} });
+      setTimeout(()=>{ try{ img.remove(); }catch(e){} }, 1600);
+    }
+  }catch(e){}
+}
+function damplowCalculatorHTML(pin, handler){
+const lcd = pin? '●'.repeat(pin.length): '0.';
+let pad = '<style>'
+  + '.fxwrap{perspective:900px;padding:6px 0 18px}'
+  + '.fxcase{max-width:272px;margin:0 auto;transform:rotateX(7deg);transform-origin:50% 100%;background:linear-gradient(160deg,#d6d0ba,#b8b198 55%,#a39c82);border-radius:16px;padding:9px 9px 13px;box-shadow:0 3px 0 #8f8870,0 7px 0 #7c7660,0 11px 0 #6a6450,0 26px 38px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.7),inset 0 -3px 6px rgba(60,55,35,.45);position:relative}'
+  + '.fxcase:before{content:"";position:absolute;inset:0;border-radius:16px;pointer-events:none;opacity:.5;background:radial-gradient(120px 60px at 18% 8%,rgba(90,80,50,.20),transparent 70%),radial-gradient(90px 50px at 85% 92%,rgba(70,60,35,.25),transparent 70%),repeating-linear-gradient(0deg,rgba(0,0,0,.025) 0 1px,transparent 1px 3px)}'
+  + '.fxhead{background:linear-gradient(180deg,#22262a,#101315);border-radius:10px;padding:11px 11px 8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -2px 5px rgba(0,0,0,.7)}'
+  + '.fxlcd{position:relative;background:linear-gradient(180deg,#0b1719,#04090b 70%);border:2px solid #2c3438;border-radius:6px;padding:10px 12px;text-align:right;font-family:ui-monospace,Menlo,monospace;font-size:25px;letter-spacing:5px;color:#3fe6cc;text-shadow:0 0 9px rgba(63,230,204,.85),0 0 2px rgba(63,230,204,.9);min-height:32px;overflow:hidden}'
+  + '.fxlcd:before{content:"8.8.8.8.8.8.";position:absolute;right:12px;top:10px;color:rgba(63,230,204,.10);text-shadow:none}'
+  + '.fxlcd:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.13) 0%,transparent 42%)}'
+  + '.fxplate{background:linear-gradient(180deg,#26292d,#17191c);border-radius:10px;padding:11px 9px 11px;margin-top:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -2px 6px rgba(0,0,0,.75)}'
+  + '.fxfnlab{color:#e6e2d4;font-size:10px;text-align:center;margin-bottom:2px;letter-spacing:.4px}'
+  + '.fxkey{border:none;cursor:pointer;-webkit-touch-callout:none;user-select:none;transition:transform .03s}'
+  + '.fxkey:active{transform:translateY(3px)}'
+  + '.fxfn{height:22px;border-radius:6px;background:linear-gradient(180deg,#55666d,#33424a 60%,#26333a);box-shadow:0 2px 0 #10151a,inset 0 1px 0 rgba(255,255,255,.28)}'
+  + '.fxnum{height:42px;border-radius:11px;background:linear-gradient(180deg,#faf6e8,#e7e1cb 65%,#d5cdb0);color:#1c1c1c;font-size:20px;box-shadow:0 5px 0 #8a8468,0 7px 4px rgba(0,0,0,.45),inset 0 1px 0 #fff,inset 0 -3px 4px rgba(120,110,80,.4)}'
+  + '.fxred{height:42px;border-radius:11px;background:linear-gradient(180deg,#f04438,#c81e1e 65%,#a31414);color:#fff;font-size:18px;box-shadow:0 5px 0 #6e1212,0 7px 4px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -3px 4px rgba(0,0,0,.35)}'
+  + '.fxop{height:42px;border-radius:11px;background:linear-gradient(180deg,#55666d,#33424a 65%,#26333a);color:#eef2f2;font-size:19px;box-shadow:0 5px 0 #141c22,0 7px 4px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.28),inset 0 -3px 4px rgba(0,0,0,.45)}'
+  + '</style>';
+pad += '<div class="fxwrap"><div class="fxcase"><div class="fxhead">';
+pad += '<div class="fxlcd">' + lcd + '</div>';
+pad += '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:7px"><span style="width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#d8ffb0,#7ac74f 60%,#4a7d2e);box-shadow:0 0 8px rgba(140,220,90,.9);display:inline-block"></span><span style="color:#d8d8d8;font-size:12px;letter-spacing:1px">CASIO <i>fx-10</i> <span style="font-size:8px;letter-spacing:1.5px;color:#9aa0a4">SCIENTIFIC CALCULATOR</span></span></div>';
+pad += '</div><div class="fxplate">';
+pad += '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">';
+['log','ln','eˣ','aⁿ','ˣ√y','°\'"','sin','cos','tan','√'].forEach(k=>{
+  pad += '<div><div class="fxfnlab">' + k + '</div><button onclick="actressLockBeep(880,0.07)" class="fxkey fxfn" style="width:100%"></button></div>';
+});
+pad += '</div><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:9px">';
+[['7','fxnum'],['8','fxnum'],['9','fxnum'],['del','fxred'],['C','fxred'],
+ ['4','fxnum'],['5','fxnum'],['6','fxnum'],['×','fxop'],['÷','fxop'],
+ ['1','fxnum'],['2','fxnum'],['3','fxnum'],['+','fxop'],['−','fxop'],
+ ['0','fxnum'],['.','fxnum'],['π','fxnum'],['',null],['=','fxop']].forEach(([k,cls])=>{
+  if(!cls){ pad += '<span></span>'; return; }
+  const label = k === 'del'? 'C': (k === 'C'? 'AC': k);
+  const act = (k === '×' || k === '÷' || k === '+' || k === '−' || k === '.' || k === 'π')
+    ? 'actressLockBeep(1047,0.07)' : handler + '(\'' + k + '\')';
+  pad += '<button onclick="' + act + '" class="fxkey ' + cls + '">' + label + '</button>';
+});
+pad += '</div></div></div></div>';
+  return pad;
+}
+async function devVerifyKey(pin){
+  try{
+    const buf=await crypto.subtle.digest('SHA-256', new TextEncoder().encode('arcanum-owner-key:'+pin));
+    const hex=Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+    return hex===DEV_KEY_HASH;
+  }catch(e){ return false; }
+}
+function devCalcRender(){
+  const ov=$('devcalc-ov'); if(!ov) return;
+  ov.innerHTML='<div style="max-width:320px;margin:18px auto 0;padding:0 16px;text-align:center;color:#fff;font-size:20px;font-weight:700;letter-spacing:.12em">開発者モード</div>'
+    +'<div style="max-width:320px;margin:14px auto 0;text-align:center;padding:0 16px">'
+    + damplowCalculatorHTML(devCalcPin, 'devCalcKey')
+    + (devCalcErr? '<div style="color:#fff;margin-top:2px">'+devCalcErr+'</div>' : '')
+    +'</div>';
+}
+function devCalcOpen(){
+  devCalcPin=''; devCalcErr='';
+  let ov=$('devcalc-ov');
+  if(!ov){
+    ov=document.createElement('div'); ov.id='devcalc-ov';
+    ov.style.cssText='position:fixed;inset:0;z-index:10010;overflow-y:auto;background:#008080;padding:calc(18px + env(safe-area-inset-top,0px)) 0 calc(104px + env(safe-area-inset-bottom,0px));box-sizing:border-box';
+    ov.onclick=function(ev){
+      const t=ev && ev.target;
+      if(t && t.closest && t.closest('.fxcase')) return;
+      devCalcClose();
+    };
+    document.body.appendChild(ov);
+  }
+  ov.style.display='block';
+  devCalcRender();
+  try{ actressLockLoadRegister(); devCalcLoadShotgun(); }catch(e){}
+}
+function devCalcClose(){
+  const ov=$('devcalc-ov'); if(ov) ov.style.display='none';
+  devCalcPin=''; devCalcErr='';
+}
+function devCalcKey(k){
+  if(k==='del'){ actressLockBeep(697,0.09); devCalcPin=devCalcPin.slice(0,-1); }
+  else if(k==='C'){ actressLockBeep(697,0.12); devCalcPin=''; }
+  else if(k==='='){ actressLockBeep(1209,0.09); devCalcSubmit(); return; }
+  else { actressLockBeep(1209,0.09); if(devCalcPin.length<8) devCalcPin+=k; }
+  devCalcErr='';
+  devCalcRender();
+}
+async function devCalcSubmit(){
+  const pin=devCalcPin;
+  if(!(await devVerifyKey(pin))){
+    devCalcErr='鍵が違います'; devCalcPin='';
+    actressLockResult(false); devCalcRender(); return;
+  }
+  devCalcErr=''; devCalcPin='';
+  actressLockResult(true);
+  storeSet(LS_DEV,'1'); applyDevMode();
+  devCalcClose(); renderSet(); openPanelOnly('dev');
+  toast('開発者モードになりました');
 }
 function devLock(){
   storeSet(LS_DEV,'0'); applyDevMode(); renderSet(); openPanelOnly('dev');
@@ -7429,6 +7753,198 @@ const LISTEN_DSOTM=[{"title": "Speak to Me", "url": "https://music.apple.com/jp/
 let listenTab='inst';
 let lsAudio=null, lsKey=null, lsLoading=null, lsList=[];
 const LS_CACHE='music-listen-v1';
+  const LS_JACKETS = {
+    "aimee-mann-save-me": "https://lh3.googleusercontent.com/d/1S9q_dwaWC0UFS1NUw4LYOxT8UP8be9k3=w72",
+    "alberto-balsalm": "https://lh3.googleusercontent.com/d/1lvb54aSqcCzJOHm5EgXqYwaXfwdDZ9fv=w72",
+    "audreys-dance": "https://lh3.googleusercontent.com/d/1ocILdTmjHouaywxJ2v5tUuIdY4vLreZV=w72",
+    "bookhouse-boys": "https://lh3.googleusercontent.com/d/1C87g9vIwT_7_DrDwOfuCKAeN_M6pVybw=w72",
+    "dance-dream-man": "https://lh3.googleusercontent.com/d/1G5LDXVcZOT59uBXOZAB5wdhvDp1Juc3E=w72",
+    "every27": "https://lh3.googleusercontent.com/d/1BZjXPgHWkek0pFJa4UaBHLvo_cLHmBPw=w72",
+    "into-the-night": "https://lh3.googleusercontent.com/d/1oTAj6B4cOXENSMtt7TCok1Xcz7HqpwwJ=w72",
+    "killer-queen-instrumental": "https://lh3.googleusercontent.com/d/17_4K39Mo5yrdo3kxmXekN4XUBvQQzWf6=w72",
+    "laura-palmer": "https://lh3.googleusercontent.com/d/1yvvbp411rYoIwWQ2JsRryLRImVrGNGBe=w72",
+    "linda-scott-star": "https://lh3.googleusercontent.com/d/1GrrLbai6K83jj7LzEkGzvDDekQ3R4BPi=w72",
+    "over-the-rainbow-instrumental": "https://lh3.googleusercontent.com/d/1jTvPJqzAWFvVDwqI7yEE1F43KB5DEKZT=w72",
+    "pink-panther-theme": "https://lh3.googleusercontent.com/d/1wuK41kv7Bvg2aRY2-hJ9SLK7-Xnw5tvO=w72",
+    "the-swan": "https://lh3.googleusercontent.com/d/1sSMfLjJOPRzp_7sYX6nltoU_R5aWg2DW=w72",
+    "magnolia-instrumental": "https://lh3.googleusercontent.com/d/1S9q_dwaWC0UFS1NUw4LYOxT8UP8be9k3=w72",
+    "julee-cruise-floating-instrumental": "https://lh3.googleusercontent.com/d/1sSMfLjJOPRzp_7sYX6nltoU_R5aWg2DW=w72",
+    "julee-cruise-i-remember-instrumental": "https://lh3.googleusercontent.com/d/1sSMfLjJOPRzp_7sYX6nltoU_R5aWg2DW=w72",
+    "julee-cruise-mysteries-of-love-instrumental": "https://lh3.googleusercontent.com/d/1sSMfLjJOPRzp_7sYX6nltoU_R5aWg2DW=w72",
+    "julee-cruise-i-float-alone-instrumental": "https://lh3.googleusercontent.com/d/1sSMfLjJOPRzp_7sYX6nltoU_R5aWg2DW=w72",
+    "julee-cruise-the-nightingale-instrumental": "https://lh3.googleusercontent.com/d/1sSMfLjJOPRzp_7sYX6nltoU_R5aWg2DW=w72",
+    "julee-cruise-the-world-spins-instrumental": "https://lh3.googleusercontent.com/d/1sSMfLjJOPRzp_7sYX6nltoU_R5aWg2DW=w72",
+    "twinpeaks": "https://lh3.googleusercontent.com/d/1ink60Gf6TexQ38KsDznNz7sZbQlnC1xm=w72",
+    "criminal-instrumental": "https://lh3.googleusercontent.com/d/1e4jKtmIAynmVzdN-pXPloWZTm4SfSCQc=w72",
+    "i-want-you-to-love-me-instrumental": "https://lh3.googleusercontent.com/d/1FUh9n7P58R8GenXzk6njzdfiDReTrb7U=w72",
+    "hallelujah-instrumental": "https://lh3.googleusercontent.com/d/19fkwCMNeJAYF718cdCMtcTvHnIYT2o3J=w72",
+    "so-real-instrumental": "https://lh3.googleusercontent.com/d/1ZmiBLAxluuImjBNaUjohFqyLQ2hBAmVK=w72",
+    "funny-how-time-slips-away-instrumental": "https://lh3.googleusercontent.com/d/108mXlQ774p9IRzVoEG_KJUqIluLCHu6X=w72",
+    "forever-instrumental": "https://lh3.googleusercontent.com/d/16jfpXX656Q-IXiUkIlcoZI_XrgLHHb5F=w72",
+    "august-10-instrumental": "https://lh3.googleusercontent.com/d/1jzUlhx9hljV2M-v5Z3qZ4R604-rvDDHH=w72",
+    "good-old-fashioned-lover-boy-instrumental": "https://lh3.googleusercontent.com/d/1ToA-7fYVi3_dDUF-r6EvgKFFvGINf35Y=w72",
+    "where-is-my-mind-instrumental": "https://lh3.googleusercontent.com/d/1AhBMBAGf_ru2gq9Vh7zEdMObEKPeeduT=w72",
+    "bathroom-girl-instrumental": "https://lh3.googleusercontent.com/d/1XXzzhLiIn9nTPshtvfHodgJH4dG2n3pq=w72",
+    "long-may-you-burn-instrumental": "https://lh3.googleusercontent.com/d/1TfRkyaTJNjMucJgfDdlZDVd1xBPAPPyX=w72",
+    "blue-velvet": "https://lh3.googleusercontent.com/d/1NZd54oa8f3BWlfwaGJ9fJGFRrYwSio43=w72",
+    "blue-velvet-main-title": "https://lh3.googleusercontent.com/d/1a5KbFn_uHsIPNmeFPKBq0kD9aWa4vRit=w72",
+    "creepin-towards-the-door": "https://lh3.googleusercontent.com/d/1RuNvK9-pZMw0wLeQT1VH65YdKqWmW3Ct=w72",
+    "seibo-tachi-no-lullaby-instrumental": "https://lh3.googleusercontent.com/d/1qLBp1g97iMObujRdxJZ_WXgRgi9omYrL=w72",
+    "guitar-hiki-instrumental": "https://lh3.googleusercontent.com/d/1mV_I2xym4rTLDGRuOqZHiBCH9Ae6NqRg=w72",
+    "ai-no-hana-saku-toki-instrumental": "https://lh3.googleusercontent.com/d/1qRVEzqO4PqFZ_da5JTBYnexQT51ADjW3=w72",
+    "leisure-suit-preben": "https://lh3.googleusercontent.com/d/1qEsOApX2yJ_a8KWPOhsE9L0g3wS4PbDJ=w72",
+    "jeff-buckley-grace-instrumental": "https://lh3.googleusercontent.com/d/19fkwCMNeJAYF718cdCMtcTvHnIYT2o3J=w72",
+    "second-waltz-telepath-girl-instrumental": "https://lh3.googleusercontent.com/d/1OqLv6Y221fKiRobbjClMOPuk3HbtvSOy=w72",
+    "second-waltz-telepath-2-instrumental": "https://lh3.googleusercontent.com/d/1OqLv6Y221fKiRobbjClMOPuk3HbtvSOy=w72",
+    "second-waltz-yurei-ni-natta-tomodachi-instrumental": "https://lh3.googleusercontent.com/d/1OqLv6Y221fKiRobbjClMOPuk3HbtvSOy=w72",
+    "second-waltz-good-morning-mademoiselle-instrumental": "https://lh3.googleusercontent.com/d/1OqLv6Y221fKiRobbjClMOPuk3HbtvSOy=w72",
+    "second-waltz-hachigatsu-no-koibito-instrumental": "https://lh3.googleusercontent.com/d/1OqLv6Y221fKiRobbjClMOPuk3HbtvSOy=w72",
+    "second-waltz-lily-e-no-kimochi-instrumental": "https://lh3.googleusercontent.com/d/1OqLv6Y221fKiRobbjClMOPuk3HbtvSOy=w72",
+    "second-waltz-city-instrumental": "https://lh3.googleusercontent.com/d/1OqLv6Y221fKiRobbjClMOPuk3HbtvSOy=w72",
+    "second-waltz-tv-instrumental": "https://lh3.googleusercontent.com/d/1OqLv6Y221fKiRobbjClMOPuk3HbtvSOy=w72",
+    "second-waltz-telepath-mirai-instrumental": "https://lh3.googleusercontent.com/d/1OqLv6Y221fKiRobbjClMOPuk3HbtvSOy=w72",
+    "second-waltz-suki-ni-nacchatta-instrumental": "https://lh3.googleusercontent.com/d/1OqLv6Y221fKiRobbjClMOPuk3HbtvSOy=w72",
+    "second-waltz-bokutachi-no-seizon-senryaku-instrumental": "https://lh3.googleusercontent.com/d/1OqLv6Y221fKiRobbjClMOPuk3HbtvSOy=w72",
+    "second-waltz-yume-wa-kanawanai-instrumental": "https://lh3.googleusercontent.com/d/1OqLv6Y221fKiRobbjClMOPuk3HbtvSOy=w72",
+    "murder-by-numbers-instrumental": "https://lh3.googleusercontent.com/d/1ogMLkyiHsmPrW2Mj38idjBjF_7auNqUo=w72",
+    "alex-isley-westside-instrumental": "https://lh3.googleusercontent.com/d/1MRm14JLjUOjSFWgSU3058fvVP_NxhDkb=w72",
+    "boz-scaggs-lowdown-instrumental": "https://lh3.googleusercontent.com/d/1Wa6e4NDCUvQZbyyAIw45ju6GEqKKXjbi=w72",
+    "jodeci-freekn-you-instrumental": "https://lh3.googleusercontent.com/d/1n9OS06DPGS1brSr_4NCWWJceF-WfnfHj=w72",
+    "daniel-caesar-get-you-instrumental": "https://lh3.googleusercontent.com/d/17NLtsy4RCglLoBhAYqgXKRaPn5yhRh1E=w72",
+    "sault-why-why-why-why-why-instrumental": "https://lh3.googleusercontent.com/d/1TCiqZflG-y_uT5Ms1lbiQzO1N9P8rxQ0=w72",
+    "joy-crookes-feet-dont-fail-me-now-instrumental": "https://lh3.googleusercontent.com/d/1DNuATtD4yk6k1-r4_JmjmLcr-NKCoaq4=w72",
+    "nirvana-the-man-who-sold-the-world-instrumental": "https://lh3.googleusercontent.com/d/1xo57ZP484DPO6CEHW-0_vOyjEQrLXTz6=w72",
+    "nirvana-come-as-you-are-instrumental": "https://lh3.googleusercontent.com/d/1_Byy3iBprlR0gghR1eCMe10z5sOVIq-X=w72",
+    "betcover-yurei-instrumental": "https://lh3.googleusercontent.com/d/1iA0Y0AyCVNmaUUYhBLMQDIYlE1lsLJ4C=w72",
+    "betcover-tooi-tooi-shinseki-instrumental": "https://lh3.googleusercontent.com/d/1iA0Y0AyCVNmaUUYhBLMQDIYlE1lsLJ4C=w72",
+    "betcover-bosen-instrumental": "https://lh3.googleusercontent.com/d/1ni9y6Q7wAC_aiZVt0jqvdf4AjOfkFu0X=w72",
+    "betcover-yaen-instrumental": "https://lh3.googleusercontent.com/d/1v89S3XN9QJGa35woKh9G730ya6uHI7uE=w72",
+    "betcover-wasureru-onna-instrumental": "https://lh3.googleusercontent.com/d/1v89S3XN9QJGa35woKh9G730ya6uHI7uE=w72",
+    "betcover-aijin-instrumental": "https://lh3.googleusercontent.com/d/1ni9y6Q7wAC_aiZVt0jqvdf4AjOfkFu0X=w72",
+    "betcover-enten-no-hi-instrumental": "https://lh3.googleusercontent.com/d/1mhM6eIqI6p7vZorZLnENKybZh6Xrwy4n=w72",
+    "betcover-kaiten-tenshi-instrumental": "https://lh3.googleusercontent.com/d/1iA0Y0AyCVNmaUUYhBLMQDIYlE1lsLJ4C=w72",
+    "betcover-aidoru-instrumental": "https://lh3.googleusercontent.com/d/1iA0Y0AyCVNmaUUYhBLMQDIYlE1lsLJ4C=w72",
+    "betcover-shima-instrumental": "https://lh3.googleusercontent.com/d/1iA0Y0AyCVNmaUUYhBLMQDIYlE1lsLJ4C=w72",
+    "betcover-heiwa-no-taishi-instrumental": "https://lh3.googleusercontent.com/d/1ztuwukdESz7JEJLlWuT732GtIxNfjWAP=w72",
+    "betcover-kumo-no-ue-instrumental": "https://lh3.googleusercontent.com/d/1NaOLTglPWhZgQYfVg1zkMc2rp2tJ9EK2=w72",
+    "betcover-nigen-no-mado-instrumental": "https://lh3.googleusercontent.com/d/1iA0Y0AyCVNmaUUYhBLMQDIYlE1lsLJ4C=w72",
+    "betcover-h-instrumental": "https://lh3.googleusercontent.com/d/1ni9y6Q7wAC_aiZVt0jqvdf4AjOfkFu0X=w72",
+    "betcover-iseijin-instrumental": "https://lh3.googleusercontent.com/d/1NaOLTglPWhZgQYfVg1zkMc2rp2tJ9EK2=w72",
+    "betcover-summerland-instrumental": "https://lh3.googleusercontent.com/d/1v89S3XN9QJGa35woKh9G730ya6uHI7uE=w72",
+    "nirvana-heart-shaped-box-instrumental": "https://lh3.googleusercontent.com/d/16drHlFH5JWXTxsseWMukMIun0xWAz_rf=w72",
+    "nirvana-rape-me-instrumental": "https://lh3.googleusercontent.com/d/16drHlFH5JWXTxsseWMukMIun0xWAz_rf=w72",
+    "nirvana-all-apologies-instrumental": "https://lh3.googleusercontent.com/d/16drHlFH5JWXTxsseWMukMIun0xWAz_rf=w72",
+    "blood-on-the-rooftops-instrumental": "https://lh3.googleusercontent.com/d/1xjkE7Y61ZnNYXdhgK_PzOgsgQIu9HEwP=w72",
+    "something-in-the-way-instrumental": "https://lh3.googleusercontent.com/d/1gwVjkC0z6hEh2SFhXjfN6d0bzQr6y8rI=w72",
+    "fiona-apple-drumset-instrumental": "https://lh3.googleusercontent.com/d/1VO0nViqRgKtDQw1xeBg7D1bXd6EVtwn7=w72",
+    "fiona-apple-get-gone-instrumental": "https://lh3.googleusercontent.com/d/1oieTdedZilJo9Gl_9zeHbs6OwEYmVay-=w72",
+    "fiona-apple-fast-as-you-can-instrumental": "https://lh3.googleusercontent.com/d/1oieTdedZilJo9Gl_9zeHbs6OwEYmVay-=w72",
+    "fiona-apple-a-mistake-instrumental": "https://lh3.googleusercontent.com/d/1oieTdedZilJo9Gl_9zeHbs6OwEYmVay-=w72",
+    "aimee-mann-momentum-instrumental": "https://lh3.googleusercontent.com/d/1znqHwPtFraBCLp2KQ393F9H6Z3mHJp9d=w72",
+    "aimee-mann-driving-sideways-instrumental": "https://lh3.googleusercontent.com/d/1znqHwPtFraBCLp2KQ393F9H6Z3mHJp9d=w72",
+    "the-police-o-my-god-instrumental": "https://lh3.googleusercontent.com/d/1Q--SEu-JjMciePZRUulM3Mx3NF0ssOqV=w72",
+    "nirvana-lithium-instrumental": "https://lh3.googleusercontent.com/d/1u9DH7teg36xUV2NH7dJH9bqQIs7P8qjQ=w72",
+    "yes-owner-of-a-lonely-heart-instrumental": "https://lh3.googleusercontent.com/d/1-DAdOyMdO7Ir84W2ZBh28muBFCojyDPQ=w72",
+    "yes-south-side-of-the-sky-instrumental": "https://lh3.googleusercontent.com/d/1XER7qHHH9mlLuJV6_8gwJaj4HJpthLNw=w72",
+    "childish-gambino-sweatpants-instrumental": "https://lh3.googleusercontent.com/d/11dG3OvGDQxy9zAdm96QcXgRFiaUA9aRw=w72",
+    "danny-brown-really-doe-instrumental": "https://lh3.googleusercontent.com/d/1WSks30xvKJGeneXdeSUqcG_QyKZrOz4o=w72",
+    "geordie-greep-as-if-waltz-instrumental": "https://lh3.googleusercontent.com/d/1XObM_CBgtAh2u4TXSrx2_lc59w9dh_JC=w72",
+    "jack-harlow-trade-places-instrumental": "https://lh3.googleusercontent.com/d/1CM4XE2GdXba-8IIXtFOV6wWuhPHnrjQm=w72",
+    "jeff-buckley-lover-you-shouldve-come-over-instrumental": "https://lh3.googleusercontent.com/d/1frr9x_NakVfEperzh8D601xWMfdSr76A=w72",
+    "king-crimson-red-instrumental": "https://lh3.googleusercontent.com/d/18Aq4nzVn12PKXHS2VzbXnls7rrnN43RK=w72",
+    "the-marias-baby-one-more-time-instrumental": "https://lh3.googleusercontent.com/d/11YcbJnpZux4k-n50Z57TPq9cEFsqUeUr=w72",
+    "the-marias-love-you-anyway-instrumental": "https://lh3.googleusercontent.com/d/1KQu6q7ewYX7kLeCsjHoMl_lNgvfMkI9q=w72",
+    "c418-mellohi": "https://lh3.googleusercontent.com/d/1SB3tZ2FY2l8NW8_5vDRYbQhRrpfffbSN=w72",
+    "momoe-yamaguchi-playback-part2-instrumental": "https://lh3.googleusercontent.com/d/16QcJTd0s3_LsOzatYlWy4dJCBlt93boM=w72",
+    "the-ultraworld-instrumental": "https://lh3.googleusercontent.com/d/1c_nNFPdNqt_d6lAmemK8s4htM9dKVURv=w72",
+    "jockstrap-acid-instrumental": "https://lh3.googleusercontent.com/d/13DvbKuXI_4Y3bRvMyAgGezVJOreQkEPU=w72",
+    "jockstrap-the-city-instrumental": "https://lh3.googleusercontent.com/d/13DvbKuXI_4Y3bRvMyAgGezVJOreQkEPU=w72",
+    "jackie-gleason-you-ve-changed-instrumental": "https://lh3.googleusercontent.com/d/16muqXMQzhOKc2_cz57uqv5e6YdUFk80A=w72",
+    "jackie-gleason-coquette-instrumental": "https://lh3.googleusercontent.com/d/16muqXMQzhOKc2_cz57uqv5e6YdUFk80A=w72",
+    "jackie-gleason-did-i-remember-instrumental": "https://lh3.googleusercontent.com/d/16muqXMQzhOKc2_cz57uqv5e6YdUFk80A=w72",
+    "jackie-gleason-guilty-instrumental": "https://lh3.googleusercontent.com/d/16muqXMQzhOKc2_cz57uqv5e6YdUFk80A=w72",
+    "jackie-gleason-it-s-the-talk-of-the-town-instrumental": "https://lh3.googleusercontent.com/d/16muqXMQzhOKc2_cz57uqv5e6YdUFk80A=w72",
+    "jackie-gleason-my-sin-instrumental": "https://lh3.googleusercontent.com/d/16muqXMQzhOKc2_cz57uqv5e6YdUFk80A=w72",
+    "jackie-gleason-it-was-so-beautiful-instrumental": "https://lh3.googleusercontent.com/d/16muqXMQzhOKc2_cz57uqv5e6YdUFk80A=w72",
+    "jackie-gleason-you-re-my-greatest-love-instrumental": "https://lh3.googleusercontent.com/d/16muqXMQzhOKc2_cz57uqv5e6YdUFk80A=w72",
+    "jackie-gleason-she-s-funny-that-way-instrumental": "https://lh3.googleusercontent.com/d/16muqXMQzhOKc2_cz57uqv5e6YdUFk80A=w72",
+    "jackie-gleason-all-by-myself-instrumental": "https://lh3.googleusercontent.com/d/16muqXMQzhOKc2_cz57uqv5e6YdUFk80A=w72",
+    "jackie-gleason-i-m-glad-there-is-you-instrumental": "https://lh3.googleusercontent.com/d/16muqXMQzhOKc2_cz57uqv5e6YdUFk80A=w72",
+    "jackie-gleason-you-and-the-night-and-the-music-instrumental": "https://lh3.googleusercontent.com/d/16muqXMQzhOKc2_cz57uqv5e6YdUFk80A=w72",
+    "jackie-gleason-dancing-in-the-dark-instrumental": "https://lh3.googleusercontent.com/d/16muqXMQzhOKc2_cz57uqv5e6YdUFk80A=w72",
+    "jackie-gleason-you-call-it-madness-but-i-call-it-love-instrumental": "https://lh3.googleusercontent.com/d/16muqXMQzhOKc2_cz57uqv5e6YdUFk80A=w72",
+    "jackie-gleason-take-me-in-your-arms-instrumental": "https://lh3.googleusercontent.com/d/16muqXMQzhOKc2_cz57uqv5e6YdUFk80A=w72",
+    "jackie-gleason-autumn-leaves-instrumental": "https://lh3.googleusercontent.com/d/16muqXMQzhOKc2_cz57uqv5e6YdUFk80A=w72",
+    "jackie-gleason-oo-what-you-do-to-me-instrumental": "https://lh3.googleusercontent.com/d/16muqXMQzhOKc2_cz57uqv5e6YdUFk80A=w72",
+    "jackie-gleason-lullaby-of-the-leaves-instrumental": "https://lh3.googleusercontent.com/d/16muqXMQzhOKc2_cz57uqv5e6YdUFk80A=w72",
+    "jackie-gleason-i-ve-got-my-love-to-keep-me-warm-instrumental": "https://lh3.googleusercontent.com/d/16muqXMQzhOKc2_cz57uqv5e6YdUFk80A=w72",
+    "jackie-gleason-the-third-man-theme-instrumental": "https://lh3.googleusercontent.com/d/16muqXMQzhOKc2_cz57uqv5e6YdUFk80A=w72",
+    "jackie-gleason-sweet-georgia-brown-instrumental": "https://lh3.googleusercontent.com/d/16muqXMQzhOKc2_cz57uqv5e6YdUFk80A=w72",
+    "jackie-gleason-five-foot-two-eyes-of-blue-has-anybody-seen-my-girl-instrumental": "https://lh3.googleusercontent.com/d/16muqXMQzhOKc2_cz57uqv5e6YdUFk80A=w72",
+    "jackie-gleason-september-song-instrumental": "https://lh3.googleusercontent.com/d/16muqXMQzhOKc2_cz57uqv5e6YdUFk80A=w72",
+    "jackie-gleason-i-can-t-believe-that-you-re-in-love-with-me-instrumental": "https://lh3.googleusercontent.com/d/16muqXMQzhOKc2_cz57uqv5e6YdUFk80A=w72",
+    "sumireiro-no-namida-instrumental": "https://lh3.googleusercontent.com/d/1nYivGitEtGMdoMLA7FDOdJSVCao3mTdI=w72",
+    "kruder-dorfmeister-swallowed-the-moon": "https://lh3.googleusercontent.com/d/143xIvCOnkpsDy_76P9Xxnno1S-qACR56=w72",
+    "roy-budd-main-theme-carter-takes-a-train": "https://lh3.googleusercontent.com/d/18vGZ2pOqNhsSoJp-CpxP4WBdtgKIm7JE=w72",
+    "tosca-suzuki": "https://lh3.googleusercontent.com/d/14lsPV76uB8wIWDGeutDYFDCn1bu0YKNr=w72",
+    "tosca-ocean-beat": "https://lh3.googleusercontent.com/d/1AAZT0FUUnnOf-2voz-U_xNofAPuovEmf=w72",
+    "portishead-all-mine": "https://lh3.googleusercontent.com/d/11jezfTguhtq2WiLSadpBNiUkPKdvbypB=w72",
+      "betcover-iruka-shonen-instrumental": "https://lh3.googleusercontent.com/d/1NaOLTglPWhZgQYfVg1zkMc2rp2tJ9EK2=w72",
+    "betcover-himatsuri-no-odori-instrumental": "https://lh3.googleusercontent.com/d/1mhM6eIqI6p7vZorZLnENKybZh6Xrwy4n=w72",
+    "betcover-fumei-no-kuni-instrumental": "https://lh3.googleusercontent.com/d/1mhM6eIqI6p7vZorZLnENKybZh6Xrwy4n=w72",
+    "betcover-mexican-papa-instrumental": "https://lh3.googleusercontent.com/d/1mhM6eIqI6p7vZorZLnENKybZh6Xrwy4n=w72",
+    "betcover-noboru-instrumental": "https://lh3.googleusercontent.com/d/1KaOngUx5thJWTknBGoQzTA-e4Ewt_ila=w72",
+    "betcover-tokyo-instrumental": "https://lh3.googleusercontent.com/d/1KaOngUx5thJWTknBGoQzTA-e4Ewt_ila=w72",
+    "betcover-toge-wo-nuite-aruku-instrumental": "https://lh3.googleusercontent.com/d/1iA0Y0AyCVNmaUUYhBLMQDIYlE1lsLJ4C=w72",
+    "betcover-popo-instrumental": "https://lh3.googleusercontent.com/d/1iA0Y0AyCVNmaUUYhBLMQDIYlE1lsLJ4C=w72",
+    "betcover-chojin-instrumental": "https://lh3.googleusercontent.com/d/1ni9y6Q7wAC_aiZVt0jqvdf4AjOfkFu0X=w72",
+    "betcover-kabe-instrumental": "https://lh3.googleusercontent.com/d/1ni9y6Q7wAC_aiZVt0jqvdf4AjOfkFu0X=w72",
+    "betcover-ika-to-tako-no-samba-instrumental": "https://lh3.googleusercontent.com/d/1ni9y6Q7wAC_aiZVt0jqvdf4AjOfkFu0X=w72",
+    "betcover-barabara-instrumental": "https://lh3.googleusercontent.com/d/1ni9y6Q7wAC_aiZVt0jqvdf4AjOfkFu0X=w72",
+    "betcover-hane-instrumental": "https://lh3.googleusercontent.com/d/1NaOLTglPWhZgQYfVg1zkMc2rp2tJ9EK2=w72",
+    "betcover-suiei-kyoshitsu-instrumental": "https://lh3.googleusercontent.com/d/1NaOLTglPWhZgQYfVg1zkMc2rp2tJ9EK2=w72",
+    "betcover-sekai-wa-hiroi-yo-instrumental": "https://lh3.googleusercontent.com/d/1NaOLTglPWhZgQYfVg1zkMc2rp2tJ9EK2=w72",
+    "betcover-yumemichatta-instrumental": "https://lh3.googleusercontent.com/d/1NaOLTglPWhZgQYfVg1zkMc2rp2tJ9EK2=w72",
+    "betcover-chugakusei-instrumental": "https://lh3.googleusercontent.com/d/1NaOLTglPWhZgQYfVg1zkMc2rp2tJ9EK2=w72",
+    "betcover-cosmo-instrumental": "https://lh3.googleusercontent.com/d/1aogNAbQ_tVcgs62dvJWA90ooDxRCgrmb=w72",
+    "betcover-dance-no-wakusei-instrumental": "https://lh3.googleusercontent.com/d/1aogNAbQ_tVcgs62dvJWA90ooDxRCgrmb=w72",
+    "betcover-umi-made-ikouze-instrumental": "https://lh3.googleusercontent.com/d/1aogNAbQ_tVcgs62dvJWA90ooDxRCgrmb=w72"
+  };
+/* v3.258: Damplow music-panel state (search / artist fold /
+   shuffle / order queue / volume / background / sound). */
+let lsSearch='', lsExpanded={}, lsMode=storeGet('music.listen.mode')||'loop';
+let lsQueue=[]; try{ lsQueue=JSON.parse(storeGet('music.listen.queue')||'[]'); }catch(e){}
+let lsOrderEditing=false, lsSoundOpen=false, lsNote='';
+let lsVol=parseFloat(storeGet('music.listen.vol')); if(!(lsVol>=0&&lsVol<=1)) lsVol=0.8;
+let lsBg=storeGet('music.listen.bg')!=='0';
+let lsSndOn=storeGet('music.listen.snd')!=='0';
+let lsManner=storeGet('music.listen.manner')!=='0';
+let lsVariantPref={}; try{ lsVariantPref=JSON.parse(storeGet('music.listen.variant')||'{}'); }catch(e){}
+const LS_EQ_BANDS=[{type:'lowshelf',freq:100,q:0.7,label:'低音'},{type:'peaking',freq:350,q:0.9,label:'中低音'},{type:'peaking',freq:1000,q:0.9,label:'中音'},{type:'peaking',freq:2200,q:0.9,label:'中高音'},{type:'highshelf',freq:3000,q:0.7,label:'高音'}];
+let lsEq=[0,0,0,0,0]; try{ const sv=JSON.parse(storeGet('music.listen.eq')||'null'); if(Array.isArray(sv)) for(let i=0;i<5;i++) if(isFinite(sv[i])) lsEq[i]=Math.min(12,Math.max(-12,+sv[i])); }catch(e){}
+let lsEqCtx=null, lsEqFilters=null;
+function lsSaveMode(){ storeSet('music.listen.mode',lsMode); storeSet('music.listen.queue',JSON.stringify(lsQueue)); }
+function lsApplyAudioSettings(){
+  const a=lsAudio; if(a){ a.volume=lsVol; a.muted=!lsSndOn; }
+  if(navigator.audioSession){ try{ navigator.audioSession.type=lsManner? 'playback' : 'ambient'; }catch(e){} }
+}
+function lsEnsureEq(){
+  if(lsEqCtx || !lsAudio) return;
+  try{
+    lsEqCtx=new (window.AudioContext||window.webkitAudioContext)();
+    const src=lsEqCtx.createMediaElementSource(lsAudio);
+    let node=src; lsEqFilters=[];
+    LS_EQ_BANDS.forEach(function(b,i){
+      const f=lsEqCtx.createBiquadFilter(); f.type=b.type; f.frequency.value=b.freq; f.Q.value=b.q; f.gain.value=lsEq[i];
+      node.connect(f); node=f; lsEqFilters.push(f);
+    });
+    node.connect(lsEqCtx.destination);
+  }catch(e){ lsEqCtx=null; }
+  if(lsEqCtx && lsEqCtx.state==='suspended') lsEqCtx.resume().catch(function(){});
+}
+document.addEventListener('visibilitychange', function(){
+  if(document.hidden && !lsBg && lsAudio && !lsAudio.paused){ lsAudio.pause(); renderListen(); }
+});
 function listenVisible(t){ return devMode() || !t.devOnly; }
 function listenRows(){
   const rows=[];
@@ -7437,11 +7953,13 @@ function listenRows(){
     const v=(listenTab==='inst')? t.inst : t.normal;
     if(!v || !v.file) return;
     if(!devMode() && v.devOnly) return;
-    rows.push({key:t.id+'::'+listenTab, title:t.title, author:t.author, sub:t.sub, file:v.file});
+    const other=(listenTab==='inst')? t.normal : t.inst;
+    rows.push({key:t.id+'::'+listenTab, id:t.id, kind:listenTab, title:t.title, author:t.author, sub:t.sub, file:v.file,
+      instOnly:!!t.instOnly, both:!!(other && other.file && (devMode() || !other.devOnly)), jacket:LS_JACKETS[t.id]||''});
   });
   if(listenTab==='normal'){
     LISTEN_DSOTM.forEach(function(t,i){
-      rows.push({key:'dsotm::'+i, title:t.title, author:'Pink Floyd', sub:'The Dark Side of the Moon', am:t.url});
+      rows.push({key:'dsotm::'+i, id:'dsotm-'+i, kind:'normal', title:t.title, author:'Pink Floyd', sub:'The Dark Side of the Moon', am:t.url, both:false, jacket:''});
     });
   }
   return rows;
@@ -7494,13 +8012,14 @@ function lsEnsureAudio(){
   lsAudio.addEventListener('ended', function(){ listenNext(); });
   lsAudio.addEventListener('play', renderListenBar);
   lsAudio.addEventListener('pause', renderListenBar);
+  lsApplyAudioSettings();
   return lsAudio;
 }
 async function listenPlay(key){
   const row=lsList.find(function(r){ return r.key===key; }) || listenRows().find(function(r){ return r.key===key; });
   if(!row) return;
   if(row.am){ amGo(row.am); return; }
-  const a=lsEnsureAudio();
+  const a=lsEnsureAudio(); lsEnsureEq(); lsApplyAudioSettings();
   if(lsKey===key && a.src){ if(a.paused) a.play().catch(function(){}); else a.pause(); renderListen(); return; }
   lsKey=key; lsLoading=key; renderListen();
   try{
@@ -7519,9 +8038,23 @@ function listenToggle(){
   if(lsAudio.paused) lsAudio.play().catch(function(){}); else lsAudio.pause();
   renderListen();
 }
+function lsPlayableRows(){ return listenRows().filter(function(r){ return r.file; }); }
 function listenNext(){
-  const i=lsList.findIndex(function(r){ return r.key===lsKey; });
-  const next=lsList[i+1] || lsList[0];
+  const rows=lsPlayableRows(); if(!rows.length) return;
+  if(lsMode==='order' && lsQueue.length){
+    const qi=lsQueue.indexOf(lsKey);
+    const nk=lsQueue[qi+1] || lsQueue[0];
+    if(nk && nk!==lsKey){ listenPlay(nk); return; }
+    if(nk===lsKey && lsQueue.length===1){ listenPlay(nk); return; }
+  }
+  if(lsMode==='shuffle'){
+    const pool=rows.filter(function(r){ return r.key!==lsKey; });
+    const pick=pool[Math.floor(Math.random()*pool.length)] || rows[0];
+    if(pick) listenPlay(pick.key);
+    return;
+  }
+  const i=rows.findIndex(function(r){ return r.key===lsKey; });
+  const next=rows[i+1] || rows[0];
   if(next) listenPlay(next.key);
 }
 function listenPrev(){
@@ -7541,23 +8074,191 @@ function renderListenBar(){
     +'<div style="flex:1;min-width:0"><div class="lstitle" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(row.title)+'</div>'
     +'<div class="ameta" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(row.author||'')+'</div></div>';
 }
+function lsSegStyle(on){
+  return 'padding:6px 14px;font-family:inherit;font-size:14px;cursor:pointer;'
+    +(on? 'background:#000080;color:#fff;border:1px solid #000;box-shadow:inset 1px 1px 0 #1084d0;'
+        : 'background:#c0c0c0;color:#000;border:1px solid;border-color:#fff #000 #000 #fff;box-shadow:inset 1px 1px 0 #dfdfdf,inset -1px -1px 0 #808080;')
+    +'-webkit-touch-callout:none;user-select:none;touch-action:manipulation';
+}
+function lsBtnStyle(){
+  return 'padding:7px 4px;font-family:inherit;font-size:14px;cursor:pointer;background:#c0c0c0;color:#000;'
+    +'border:1px solid;border-color:#fff #000 #000 #fff;box-shadow:inset 1px 1px 0 #dfdfdf,inset -1px -1px 0 #808080;'
+    +'-webkit-touch-callout:none;user-select:none;touch-action:manipulation';
+}
+function lsArtistToggle(el){
+  const a=decodeURIComponent(el.getAttribute('data-artist'));
+  if(lsExpanded[a]) delete lsExpanded[a]; else lsExpanded[a]=true;
+  lsRenderList();
+}
+function lsSearchInput(el){ lsSearch=el.value.trim().toLowerCase(); lsRenderList(); }
+function lsTrackTap(key){
+  const row=listenRows().find(function(r){ return r.key===key; });
+  if(lsOrderEditing){
+    if(!row || !row.file){ lsNote='この曲は順番に入れられないよ'; renderListen(); return; }
+    const i=lsQueue.indexOf(key);
+    if(i>=0) lsQueue.splice(i,1); else lsQueue.push(key);
+    lsSaveMode(); renderListen(); return;
+  }
+  listenPlay(key);
+}
+function lsVoTap(id){
+  const t=LISTEN_TRACKS.find(function(x){ return x.id===id; }); if(!t) return;
+  const cur=lsVariantPref[id] || listenTab;
+  const next=(cur==='normal')? 'inst' : 'normal';
+  lsVariantPref[id]=next; storeSet('music.listen.variant', JSON.stringify(lsVariantPref));
+  const playingId=lsKey? lsKey.split('::')[0] : null;
+  if(playingId===id && lsAudio && !lsAudio.paused){ listenPlay(id+'::'+next); return; }
+  renderListen();
+}
+function lsShuffleTap(){
+  lsOrderEditing=false;
+  lsMode=(lsMode==='shuffle')? 'loop' : 'shuffle'; lsSaveMode();
+  lsNote=(lsMode==='shuffle')? 'シャッフル再生：曲が終わるたびに次の曲へ変わるよ' : 'シャッフルをやめたよ（同じ曲が繰り返される）';
+  renderListen();
+  if(lsMode==='shuffle' && (!lsKey || (lsAudio && lsAudio.paused))){
+    const rows=lsPlayableRows();
+    const pick=rows[Math.floor(Math.random()*rows.length)];
+    if(pick) listenPlay(pick.key);
+  }
+}
+function lsOrderTap(){ lsOrderEditing=!lsOrderEditing; if(lsOrderEditing) lsNote=''; renderListen(); }
+function lsOrderClear(){
+  const vis=listenRows().map(function(r){ return r.key; });
+  lsQueue=lsQueue.filter(function(k){ return vis.indexOf(k)<0; });
+  lsSaveMode(); renderListen();
+}
+function lsOrderPlay(){
+  if(!lsQueue.length){ lsNote='先に曲を押して並べてね'; renderListen(); return; }
+  lsMode='order'; lsOrderEditing=false; lsSaveMode();
+  listenPlay(lsQueue[0]);
+}
+function lsStop(){ if(lsAudio) lsAudio.pause(); lsKey=null; lsLoading=null; renderListen(); }
+function lsVolInput(el){
+  lsVol=Math.min(100,Math.max(0,+el.value||0))/100;
+  storeSet('music.listen.vol', String(lsVol)); lsApplyAudioSettings();
+  const v=$('lsVolVal'); if(v) v.textContent=Math.round(lsVol*100)+'%';
+}
+function lsBgSet(on){
+  lsBg=!!on; storeSet('music.listen.bg', lsBg?'1':'0');
+  lsNote=lsBg? 'バックグラウンド再生オン：アプリを離れても曲が続くよ' : 'バックグラウンド再生オフ：アプリを離れたら曲が止まるよ';
+  renderListen();
+}
+function lsSoundToggle(){ lsSoundOpen=!lsSoundOpen; renderListen(); }
+function lsSndSet(on){ lsSndOn=!!on; storeSet('music.listen.snd', lsSndOn?'1':'0'); lsApplyAudioSettings(); renderListen(); }
+function lsMannerSet(on){ lsManner=!!on; storeSet('music.listen.manner', lsManner?'1':'0'); lsApplyAudioSettings(); renderListen(); }
+function lsEqInput(i, el){
+  lsEq[i]=Math.min(12,Math.max(-12,+el.value||0));
+  storeSet('music.listen.eq', JSON.stringify(lsEq));
+  if(lsEqFilters && lsEqFilters[i]) lsEqFilters[i].gain.setTargetAtTime(lsEq[i], lsEqCtx.currentTime, 0.03);
+  const v=$('lsEqVal'+i); if(v) v.textContent=(lsEq[i]>0?'+':'')+Math.round(lsEq[i])+'dB';
+}
+function lsEqFlat(){ lsEq=[0,0,0,0,0]; storeSet('music.listen.eq', JSON.stringify(lsEq));
+  if(lsEqFilters) lsEqFilters.forEach(function(f,i){ f.gain.setTargetAtTime(0, lsEqCtx.currentTime, 0.03); });
+  lsNote='イコライザーをフラットに戻したよ'; renderListen(); }
+function lsListHTML(){
+  const rows=listenRows();
+  const groups=[], byAuthor={};
+  rows.forEach(function(t){
+    if(lsSearch && t.title.toLowerCase().indexOf(lsSearch)<0 && t.author.toLowerCase().indexOf(lsSearch)<0) return;
+    if(!byAuthor[t.author]){ byAuthor[t.author]=[]; groups.push(t.author); }
+    byAuthor[t.author].push(t);
+  });
+  let h='';
+  if(!groups.length) h+='<div style="padding:10px 8px;font-size:14px;color:#222">見つからなかった</div>';
+  const playing=lsAudio && !lsAudio.paused;
+  groups.forEach(function(a){
+    const hasCurrent=byAuthor[a].some(function(t){ return t.key===lsKey; });
+    const hasLoading=byAuthor[a].some(function(t){ return t.key===lsLoading; });
+    const artistOpen=hasLoading || !!lsSearch || !!lsExpanded[a];
+    const queuedHere=byAuthor[a].filter(function(t){ return lsQueue.indexOf(t.key)>=0; }).length;
+    h+='<button type="button" data-artist="'+encodeURIComponent(a)+'" aria-expanded="'+(artistOpen?'true':'false')+'" onclick="lsArtistToggle(this)" '
+      +'style="display:flex;align-items:center;gap:6px;width:100%;text-align:left;margin:8px 0 4px;padding:7px 8px;font-family:inherit;font-size:14px;font-weight:bold;color:#fff;background:linear-gradient(90deg,#000080,#1084d0);cursor:pointer;border:1px solid #000;box-shadow:inset 1px 1px 0 #1084d0;-webkit-touch-callout:none;user-select:none;touch-action:manipulation">'
+      +'<span style="flex:1;min-width:0">'+esc(a)+(hasCurrent&&playing&&!artistOpen?' ▶':'')
+      +((lsOrderEditing||lsMode==='order')&&queuedHere&&!artistOpen? ' <span style="font-size:12px;font-weight:normal">（'+queuedHere+'曲）</span>':'')
+      +'</span><span aria-hidden="true">'+(artistOpen?'▾':'▸')+'</span></button>';
+    if(!artistOpen) return;
+    byAuthor[a].forEach(function(t){
+      const cur=(t.key===lsKey);
+      const qIndex=lsQueue.indexOf(t.key);
+      const queued=qIndex>=0 && (lsOrderEditing||lsMode==='order');
+      const mark=(lsLoading===t.key && !t.jacket)
+        ? '<span class="hv-bgm-spinner'+(cur?' hv-bgm-spinner-light':'')+'" role="status" aria-label="読み込み中"></span>'
+        : (lsOrderEditing&&qIndex>=0? String(qIndex+1) : cur&&playing? '▶' : queued? String(qIndex+1) : '♪');
+      const chosen=lsVariantPref[t.id] || t.kind;
+      const subLabel=t.both
+        ? (t.sub && t.sub!=='Instrumental'? t.sub : '')
+        : t.instOnly? '元々インスト'
+        : t.kind==='inst'? 'インストのみ' : (t.am? t.sub : '通常のみ');
+      h+='<div class="hv-bgm-track-card'+((cur||(lsOrderEditing&&qIndex>=0))?' is-current':'')+'">'
+        +'<div class="hv-bgm-track-body">'
+        +'<button type="button" class="hv-bgm-track-main" onclick="lsTrackTap(\''+escJs(t.key)+'\')"'+(lsLoading===t.key?' aria-busy="true"':'')+'>'
+        +'<span style="flex:0 0 18px;text-align:center">'+mark+'</span>'
+        +'<span style="flex:1;min-width:0">'+esc(t.title)
+        +(subLabel? ' <span style="font-size:12px;opacity:.8">('+esc(subLabel)+')</span>':'')
+        +'<br><span style="font-size:12px;opacity:.8">'+esc(t.author)+'</span></span>'
+        +'</button></div>'
+        +(t.both
+          ? '<button type="button" class="hv-bgm-vo-btn" aria-pressed="'+(chosen==='normal'?'true':'false')+'" '
+            +'aria-label="'+esc(t.title)+' のボーカル'+(chosen==='normal'?'有り。押すと無しになる':'無し。押すと有りになる')+'" '
+            +'title="ボーカル有り／無し" onclick="lsVoTap(\''+escJs(t.id)+'\')">Vo.</button>'
+          : '')
+        +(t.jacket? '<span class="hv-bgm-jacket"><img alt="" loading="lazy" width="44" height="44" src="'+t.jacket+'" onerror="this.style.display=\'none\'">'
+          +(lsLoading===t.key? '<span class="hv-bgm-jacket-spin" role="status" aria-label="読み込み中"><span class="hv-bgm-spinner hv-bgm-spinner-light" aria-hidden="true"></span></span>':'')
+          +'</span>' : '')
+        +'</div>';
+    });
+  });
+  if(!lsOrderEditing) h+='<button type="button" onclick="lsStop()" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:7px 8px;font-family:inherit;font-size:15px;line-height:1.35;cursor:pointer;background:#c0c0c0;color:#000;border:1px solid;border-color:#fff #000 #000 #fff;box-shadow:inset 1px 1px 0 #dfdfdf,inset -1px -1px 0 #808080;-webkit-touch-callout:none;user-select:none;touch-action:manipulation"><span style="flex:0 0 18px;text-align:center">■</span><span style="flex:1">止める</span></button>';
+  return h;
+}
+function lsRenderList(){ const w=$('lsListWrap'); if(w) w.innerHTML=lsListHTML(); }
 function renderListen(){
   const el=$('v-listen'); if(!el) return;
   lsList=listenRows();
-  let h='<div class="rechead"><div class="secttl" style="margin:0 2px 6px">曲を聞く</div>'
-    +'<div class="cetabs" style="margin:0">'
-    +'<button class="cetab'+(listenTab==='inst'?' on':'')+'" onclick="listenSetTab(\'inst\')">インスト</button>'
-    +'<button class="cetab'+(listenTab==='normal'?' on':'')+'" onclick="listenSetTab(\'normal\')">普通</button>'
-    +'</div></div>';
-  h+='<div class="card" style="padding:4px 14px">'+lsList.map(function(r){
-    const cur=(r.key===lsKey);
-    const mark=lsLoading===r.key? '…' : (cur && lsAudio && !lsAudio.paused? '⏸' : '▶');
-    return '<div class="lstrack'+(cur?' cur':'')+'" onclick="listenPlay(\''+escJs(r.key)+'\')">'
-      +'<span class="lsnote">'+mark+'</span>'
-      +'<span class="lstitle">'+esc(r.title)+(r.sub? ' <span class="ameta">'+esc(r.sub)+'</span>' : '')+'</span>'
-      +'<span class="ameta" style="flex:none;max-width:38%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(r.author||'')+'</span>'
-      +'</div>';
-  }).join('')+'</div>';
+  const loadingRow=lsLoading? lsList.find(function(r){ return r.key===lsLoading; }) : null;
+  const shuffleOn=(lsMode==='shuffle' && !lsOrderEditing);
+  const orderOn=(lsOrderEditing || lsMode==='order');
+  let h='<div style="max-width:560px;margin:0 auto;color:#000;background:#c0c0c0;border:1px solid;border-color:#dfdfdf #000 #000 #dfdfdf;box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #808080,4px 4px 0 rgba(0,0,0,.35);padding:2px;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none">';
+  h+='<div style="display:flex;align-items:center;gap:6px;padding:3px 6px;color:#fff;background:linear-gradient(90deg,#000080,#1084d0);font-size:14px;line-height:1.3"><span style="flex:1">音楽</span></div>';
+  h+='<div style="display:flex;gap:4px;padding:6px 6px 0">'
+    +'<button type="button" style="flex:1;'+lsSegStyle(listenTab==='inst')+'" onclick="listenSetTab(\'inst\')">インスト</button>'
+    +'<button type="button" style="flex:1;'+lsSegStyle(listenTab==='normal')+'" onclick="listenSetTab(\'normal\')">普通</button></div>';
+  h+='<div style="padding:6px 6px 2px"><div style="display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.3"><span style="flex:1">BGM音量</span><span id="lsVolVal">'+Math.round(lsVol*100)+'%</span></div>'
+    +'<input type="range" min="0" max="100" step="1" value="'+Math.round(lsVol*100)+'" aria-label="BGM音量" oninput="lsVolInput(this)" style="width:100%;height:28px;margin:0;accent-color:#000080;touch-action:pan-y"></div>';
+  h+='<div style="display:flex;align-items:center;gap:4px;padding:2px 6px 4px"><span style="flex:1;font-size:14px;line-height:1.3">バックグラウンド再生</span>'
+    +'<button type="button" aria-pressed="'+lsBg+'" style="'+lsSegStyle(lsBg)+'" onclick="lsBgSet(true)">オン</button>'
+    +'<button type="button" aria-pressed="'+(!lsBg)+'" style="'+lsSegStyle(!lsBg)+'" onclick="lsBgSet(false)">オフ</button></div>';
+  h+='<div style="padding:0 6px 2px"><button type="button" aria-expanded="'+lsSoundOpen+'" style="width:100%;text-align:left;'+lsBtnStyle()+'" onclick="lsSoundToggle()">音質・サウンド '+(lsSoundOpen?'▾':'▸')+'</button></div>';
+  if(lsSoundOpen){
+    h+='<div style="padding:2px 6px 6px"><div style="font-size:14px;line-height:1.3;padding:2px 0">イコライザー</div>';
+    LS_EQ_BANDS.forEach(function(b,i){
+      h+='<div><div style="display:flex;align-items:center;gap:6px;font-size:13px;line-height:1.3"><span style="flex:1">'+b.label+'</span><span id="lsEqVal'+i+'">'+(lsEq[i]>0?'+':'')+Math.round(lsEq[i])+'dB</span></div>'
+        +'<input type="range" min="-12" max="12" step="1" value="'+lsEq[i]+'" aria-label="イコライザー '+b.label+'" oninput="lsEqInput('+i+',this)" style="width:100%;height:24px;margin:0;accent-color:#000080;touch-action:pan-y"></div>';
+    });
+    h+='<div style="padding:4px 0 6px"><button type="button" style="padding:6px 12px;font-size:13px;'+lsBtnStyle()+'" onclick="lsEqFlat()">フラットに戻す</button></div>';
+    h+='<div style="display:flex;align-items:center;gap:4px;padding:2px 0"><span style="flex:1;font-size:14px;line-height:1.3">サウンド</span>'
+      +'<button type="button" style="'+lsSegStyle(lsSndOn)+'" onclick="lsSndSet(true)">オン</button>'
+      +'<button type="button" style="'+lsSegStyle(!lsSndOn)+'" onclick="lsSndSet(false)">オフ</button></div>';
+    h+='<div style="display:flex;align-items:center;gap:4px;padding:2px 0"><span style="flex:1;font-size:14px;line-height:1.3">マナーモードでも音を出す</span>'
+      +'<button type="button" style="'+lsSegStyle(lsManner)+'" onclick="lsMannerSet(true)">オン</button>'
+      +'<button type="button" style="'+lsSegStyle(!lsManner)+'" onclick="lsMannerSet(false)">オフ</button></div>';
+    h+='</div>';
+  }
+  h+='<div style="padding:4px 4px 0"><input type="search" placeholder="曲名・アーティストで検索" autocomplete="off" value="'+esc(lsSearch)+'" oninput="lsSearchInput(this)" style="width:100%;box-sizing:border-box;padding:6px 8px;font-family:inherit;font-size:16px;background:#fff;color:#000;border:1px solid;border-color:#808080 #fff #fff #808080;box-shadow:inset 1px 1px 0 #000;outline:none"></div>';
+  h+='<div style="display:flex;gap:4px;padding:4px 4px 0">'
+    +'<button type="button" aria-pressed="'+shuffleOn+'" style="flex:1;'+(shuffleOn? lsSegStyle(true) : lsBtnStyle())+'" onclick="lsShuffleTap()">シャッフル</button>'
+    +'<button type="button" aria-pressed="'+orderOn+'" style="flex:1;'+(orderOn? lsSegStyle(true) : lsBtnStyle())+'" onclick="lsOrderTap()">順番を決める</button></div>';
+  if(lsOrderEditing){
+    h+='<div style="display:flex;align-items:center;gap:4px;padding:4px 4px 0">'
+      +'<span style="flex:1;min-width:0;font-size:12px;line-height:1.35;color:#222">曲を押した順に並ぶよ'+(lsQueue.length?'（'+lsQueue.length+'曲）':'')+'。もう一度押すと外れる</span>'
+      +'<button type="button" style="padding:6px 8px;font-size:13px;'+lsBtnStyle()+'" onclick="lsOrderClear()">全部消す</button>'
+      +'<button type="button" style="padding:6px 8px;font-size:13px;'+lsSegStyle(true)+'" onclick="lsOrderPlay()">この順で流す</button></div>';
+  }
+  if(loadingRow) h+='<div role="status" aria-live="polite" style="display:flex;align-items:center;gap:7px;padding:7px 8px 2px;font-size:13px;line-height:1.35;color:#000"><span>「'+esc(loadingRow.title)+'」'+(loadingRow.kind==='inst'?'（インスト）':'（通常）')+'を読み込み中…</span></div>';
+  h+='<div id="lsListWrap" style="padding:4px">'+lsListHTML()+'</div>';
+  h+='<div style="padding:0 6px 5px;font-size:12px;color:#222;min-height:15px">'+esc(lsNote)+'</div>';
+  h+='</div>';
+  h+='<div style="height:92px"></div>';
   h+='<div id="lsbar"></div>';
   el.innerHTML=h;
   renderListenBar();
@@ -7568,14 +8269,11 @@ function renderSet(){
   const secVal=(relayDraft && relayDraft.secret!=null)? relayDraft.secret : (rc? rc.secret : '');
   let h='<div class="secttl">その他</div>';
   h+='<div class="setgroup">'
-    + setRow('dev','開発者モード', devMode()? 'オン（全部入り）' : 'オフ（公開用）',
-      devMode()
-        ? '<div class="note" id="devstat">開発者モードです。弾く・コード・修練まで全部表示しています。</div>'
-          +'<div class="btnrow"><button class="btn" onclick="devLock()">公開用に戻す</button></div>'
-        : '<div class="note">いまは公開用です（おすすめ・図鑑・♫だけ）。パスワードを入れると全部入りになります。</div>'
-          +'<div style="margin-top:8px"><input class="textin" id="dev-pass-in" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="パスワード"></div>'
-          +'<div class="btnrow"><button class="btn primary" onclick="devUnlock()">開発者モードにする</button></div>'
-          +'<div class="note" id="devstat" style="margin-top:6px"></div>')
+    + (devMode()
+      ? setRow('dev','開発者モード', 'オン（全部入り）',
+          '<div class="note" id="devstat">開発者モードです。弾く・コード・修練まで全部表示しています。</div>'
+          +'<div class="btnrow"><button class="btn" onclick="devLock()">公開用に戻す</button></div>')
+      : '<button class="setrow" id="row-dev" onclick="devCalcOpen()"><span>開発者モード</span><span class="val">オフ（公開用）</span><span class="chev">›</span></button>')
     +'</div>';
   h+='<div class="setgroup">'
     + setRow('sync','Google Drive 同期', esc(syncValText()),
