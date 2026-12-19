@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.279">
+<meta name="app-version" content="3.280">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -622,18 +622,25 @@ body.public #row-sync,body.public #panel-sync,body.public #row-data,body.public 
 .ls-reqbtn svg{ width:15px; height:15px; }
 .ls-tools{ display:flex; align-items:center; gap:8px; margin:0 2px 4px; }
 .ls-tools .ls-search{ flex:1; min-width:0; padding:6px 12px; font-size:16px; line-height:1.25; border-radius:999px; }
+/* v3.280: the search-kind switch lives inside the search
+   field at its right end (the pill row under the field is
+   gone). The × sits just left of it when there is text, so
+   the two never overlap; the input's right padding follows
+   their combined width (lsSearchChromeUpdate). */
 .ls-searchwrap{ position:relative; flex:1; min-width:0; display:flex; }
-.ls-searchwrap .ls-search{ width:100%; padding-right:40px; }
-.ls-searchclear{ position:absolute; right:4px; top:50%; transform:translateY(-50%);
-  width:30px; height:30px; border-radius:50%; border:0; background:transparent;
+.ls-searchwrap .ls-search{ width:100%; padding-right:64px; }
+.ls-searchactions{ position:absolute; right:4px; top:50%; transform:translateY(-50%);
+  display:flex; align-items:center; gap:2px; }
+.ls-searchclear{ width:28px; height:28px; border-radius:50%; border:0; background:transparent;
   color:var(--sub); font-size:18px; line-height:1; cursor:pointer; font-family:inherit;
+  display:flex; align-items:center; justify-content:center; padding:0;
   -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
-.ls-searchkinds{ display:flex; gap:6px; margin:6px 2px 2px; }
-.ls-searchkind{ flex:1; min-height:34px; padding:6px 10px; border-radius:999px;
-  border:1px solid var(--line); background:var(--panel); color:var(--sub);
-  font-family:inherit; font-size:13px; cursor:pointer;
+.ls-searchkindbtn{ height:28px; padding:0 9px; border-radius:999px;
+  border:1px solid rgba(216,162,74,.55); background:rgba(216,162,74,.16); color:var(--acc);
+  font-family:inherit; font-size:12px; font-weight:700; line-height:1; cursor:pointer;
+  display:flex; align-items:center; gap:4px; white-space:nowrap;
   -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
-.ls-searchkind.on{ background:var(--acc); border-color:var(--acc); color:#1c1508; font-weight:700; }
+.ls-searchkindbtn svg{ width:13px; height:13px; flex:none; }
 button.backbtn.ls-backpill{ min-height:36px; padding:6px 14px; font-size:13.5px; }
 .ls-extdrillhead{ display:flex; align-items:center; gap:10px; margin:8px 0 4px; }
 .ls-extclose{ flex:none; width:34px; height:34px; border-radius:50%;
@@ -3054,7 +3061,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.279';
+const APP_VERSION='3.280';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7361,6 +7368,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.280','2026-12-20','検索方法の切替を検索欄の中に移した：検索欄の右端のボタンを押すたびに曲→アルバム→アーティストと切り替わる（下のピル行は消した）'],
  ['3.279','2026-12-20','♫のジャケットを全曲点検して原盤に揃えた：コンパイル盤・ベスト盤・ライブ盤・シングル盤のジャケになっていた53曲を、最初に収録されたアルバムのジャケに差し替え（Jeff Buckleyは『Grace』に）。♫検索の外部候補は見出しと説明を消して、曲とリクエストボタンだけにした。♫検索に曲／アルバム／アーティストの切替を付け（アルバムやアーティストを押すとその曲が並ぶ）、検索欄の×か右フリックで元のリストに戻れるようにした'],
  ['3.278','2026-12-20','♫の検索にも外部検索を付けた：曲名・アーティストで検索すると、入っている曲の下にApple Musicの曲も並ぶ。聞きたい曲はその場でリクエストできる（入ったら一覧に並ぶ）'],
  ['3.277','2026-12-20','設定のマークを太陽みたいな形から歯車にした'],
@@ -8735,9 +8743,9 @@ const LS_ALBUMS={"dsotm-0":"The Dark Side of the Moon","dsotm-1":"The Dark Side 
 /* v3.258: Damplow music-panel state (search / artist fold /
    shuffle / order queue / volume / background / sound). */
 let lsSearch='', lsExpanded={}, lsMode=storeGet('music.listen.mode')||'loop';
-/* v3.279: ♫ search kind — song / album / artist pills under
-   the search field; both the local filter and the external
-   iTunes search follow it. */
+/* v3.279: ♫ search kind — song / album / artist; both the
+   local filter and the external iTunes search follow it.
+   v3.280: switched by the button inside the search field. */
 let lsSearchKind=storeGet('music.listen.searchkind')||'song';
 if(['song','album','artist'].indexOf(lsSearchKind)<0) lsSearchKind='song';
 let lsQueue=[]; try{ lsQueue=JSON.parse(storeGet('music.listen.queue')||'[]'); }catch(e){}
@@ -9869,22 +9877,38 @@ function lsSearchPlaceholder(){
   return lsSearchKind==='album'? 'アルバム名で検索'
     : lsSearchKind==='artist'? 'アーティスト名で検索' : '曲名で検索';
 }
-function lsSearchKindsHtml(){
-  return [['song','曲'],['album','アルバム'],['artist','アーティスト']].map(function(k){
-    return '<button type="button" class="ls-searchkind'+(lsSearchKind===k[0]?' on':'')
-      +'" data-ls-kind="'+k[0]+'" aria-pressed="'+(lsSearchKind===k[0])
-      +'" onclick="lsSearchKindSet(\''+k[0]+'\')">'+k[1]+'</button>';
-  }).join('');
+function lsSearchKindLabel(){
+  return lsSearchKind==='album'? 'アルバム'
+    : lsSearchKind==='artist'? 'アーティスト' : '曲';
+}
+/* v3.280: the kind switch is a small pill inside the search
+   field's right end showing the current kind; each tap
+   cycles 曲→アルバム→アーティスト. */
+function lsSearchKindBtnHtml(){
+  const lbl=lsSearchKindLabel();
+  return '<button type="button" id="lsSearchKindBtn" class="ls-searchkindbtn"'
+    +' aria-label="検索方法を切り替え（現在：'+lbl+'）" title="検索方法を切り替え（現在：'+lbl+'）"'
+    +' onclick="lsSearchKindCycle()"><span id="lsSearchKindLbl">'+lbl+'</span>'
+    +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4L3 8l4 4"/><path d="M3 8h13"/><path d="M17 20l4-4-4-4"/><path d="M21 16H8"/></svg></button>';
+}
+function lsSearchKindCycle(){
+  const order=['song','album','artist'];
+  lsSearchKindSet(order[(order.indexOf(lsSearchKind)+1)%order.length]);
 }
 function lsSearchChromeUpdate(){
   const inp=$('lsSearchInput');
   if(inp) inp.placeholder=lsSearchPlaceholder();
   const clear=$('lsSearchClear');
   if(clear) clear.style.display=String(lsSearch||'')? '' : 'none';
-  document.querySelectorAll('[data-ls-kind]').forEach(function(b){
-    const on=b.getAttribute('data-ls-kind')===lsSearchKind;
-    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on? 'true' : 'false');
-  });
+  const btn=$('lsSearchKindBtn'), lbl=$('lsSearchKindLbl');
+  if(lbl) lbl.textContent=lsSearchKindLabel();
+  if(btn){
+    const t='検索方法を切り替え（現在：'+lsSearchKindLabel()+'）';
+    btn.setAttribute('aria-label', t); btn.title=t;
+  }
+  /* keep the typed text clear of the × + kind pill */
+  const acts=$('lsSearchActions');
+  if(inp && acts && acts.offsetWidth) inp.style.paddingRight=(acts.offsetWidth+12)+'px';
 }
 function lsSearchKindSet(kind){
   if(['song','album','artist'].indexOf(kind)<0 || kind===lsSearchKind) return;
@@ -9918,7 +9942,7 @@ document.addEventListener('touchstart', function(e){
   if(lsPlView!=null || !e.touches || e.touches.length!==1) return;
   const t=e.target;
   if(!t || !t.closest || !t.closest('#v-listen')) return;
-  if(t.closest('input,textarea,select,.ls-searchkinds')) return;
+  if(t.closest('input,textarea,select,.ls-searchwrap')) return;
   const p=e.touches[0];
   lsSwipeStart={x:p.clientX, y:p.clientY, at:Date.now(), locked:false};
 }, {passive:true});
@@ -10650,11 +10674,10 @@ function renderListen(){
     h+='</div></div>';
   }
   if(lsPlView==null) h+='<div class="ls-tools"><span class="ls-searchwrap"><input id="lsSearchInput" class="ls-search" type="search" placeholder="'+esc(lsSearchPlaceholder())+'" autocomplete="off" value="'+esc(lsSearch)+'" oninput="lsSearchInput(this)">'
-    +'<button type="button" id="lsSearchClear" class="ls-searchclear" aria-label="検索を消す" title="検索を消す" style="display:'+(lsSearch? '' : 'none')+'" onclick="lsSearchClear()">×</button></span>'
+    +'<span class="ls-searchactions" id="lsSearchActions"><button type="button" id="lsSearchClear" class="ls-searchclear" aria-label="検索を消す" title="検索を消す" style="display:'+(lsSearch? '' : 'none')+'" onclick="lsSearchClear()">×</button>'+lsSearchKindBtnHtml()+'</span></span>'
     +'<button type="button" class="ls-toolbtn'+(shuffleOn?' on':'')+'" aria-pressed="'+shuffleOn+'" aria-label="シャッフル" title="シャッフル" onclick="lsShuffleTap()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg></button>'
     +'<button type="button" class="ls-toolbtn'+(lsPlView!=null?' on':'')+'" aria-pressed="'+(lsPlView!=null)+'" aria-label="プレイリスト" title="プレイリスト" onclick="lsPlToggleView()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></button>'
-    +'<button type="button" class="ls-toolbtn'+(orderOn?' on':'')+'" aria-pressed="'+orderOn+'" aria-label="順番を決める" title="順番を決める" onclick="lsOrderTap()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h11M10 12h11M10 18h11"/><path d="M4 5v3M3.2 6.2L4 5l.8 1.2" stroke-width="1.6"/><path d="M3.4 10.6h1.4l-1.4 1.6h1.4" stroke-width="1.6"/><path d="M3.4 16.6h1.4l-1.4 1.6h1.4" stroke-width="1.6"/></svg></button></div>'
-    +'<div class="ls-searchkinds" role="group" aria-label="検索の種類">'+lsSearchKindsHtml()+'</div>';
+    +'<button type="button" class="ls-toolbtn'+(orderOn?' on':'')+'" aria-pressed="'+orderOn+'" aria-label="順番を決める" title="順番を決める" onclick="lsOrderTap()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h11M10 12h11M10 18h11"/><path d="M4 5v3M3.2 6.2L4 5l.8 1.2" stroke-width="1.6"/><path d="M3.4 10.6h1.4l-1.4 1.6h1.4" stroke-width="1.6"/><path d="M3.4 16.6h1.4l-1.4 1.6h1.4" stroke-width="1.6"/></svg></button></div>';
   if(lsOrderEditing){
     h+='<div class="ls-row" style="margin:6px 2px 0">'
       +'<span style="flex:1;min-width:0;font-size:12px;line-height:1.35;color:var(--sub)">曲を押した順に並ぶよ'+(lsQueue.length?'（'+lsQueue.length+'曲）':'')+'。もう一度押すと外れる</span>'
@@ -10668,6 +10691,7 @@ function renderListen(){
   h+='<div style="height:92px"></div>';
   h+='<div id="lsbar"></div>';
   el.innerHTML=h;
+  lsSearchChromeUpdate();
   renderListenBar();
   lsExtRender(); lsExtSchedule();
 }
