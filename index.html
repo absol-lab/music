@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.246">
+<meta name="app-version" content="3.247">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2502,7 +2502,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.246';
+const APP_VERSION='3.247';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4499,13 +4499,8 @@ function feedNameAttrs(it, noStyle){
 }
 function feedCoverImg(it, cls, big, style){
   const album=it.album||it.title||'';
-  if(it.artist && album) amPrefetchAlbum(it.artist, album);
-  const img='<img class="'+cls+'" style="cursor:pointer'+(style? ';'+style : '')+'" src="'+escA(it.img)+'" alt=""'+(big? '' : ' loading="lazy"')+' onerror="this.style.display=\'none\'">';
-  if(it.url && it.url.indexOf('music.apple.com')>=0)
-    return '<a href="'+escA(it.url)+'" onclick="event.stopPropagation()" style="display:contents">'+img+'</a>';
-  if(it.artist && album)
-    return '<span onclick="feedNameTap(event,\''+escJs(it.artist)+'\',\''+escJs(album)+'\',\''+escJs(it.url||'')+'\')" style="display:contents">'+img+'</span>';
-  return img;
+  const tap=' onclick="event.stopPropagation();openFeedLbox(\''+escJs(it.img||'')+'\',\''+escJs(album)+'\',\''+escJs(it.artist||'')+'\')"';
+  return '<img class="'+cls+'" style="cursor:zoom-in'+(style? ';'+style : '')+'" src="'+escA(it.img)+'" alt=""'+(big? '' : ' loading="lazy"')+tap+' onerror="this.style.display=\'none\'">';
 }
 /* v3.132: the same resolution pattern for TRACKS (the album
    detail's 収録曲 rows): the iTunes Search API's trackViewUrl
@@ -6553,6 +6548,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.247','2026-12-19','ジャケは拡大に戻した：おすすめのジャケットを押すと拡大表示、名前を押すとApple Musicのその盤へ、下の詳細部分は詳細画面。盤の直リンクも補充した'],
  ['3.246','2026-12-19','ジャケでApple Musicへ・iPhone 12でも飛べる形に：おすすめのジャケットと名前を押すとApple Musicのその盤へ。下の詳細部分は詳細画面のまま。飛び方を本物のリンクと直接遷移に替えた'],
  ['3.245','2026-12-19','おすすめのジャケは拡大・名前はApple Musicへ：フィードのアルバムカードと詳細で、ジャケットを押すと拡大表示、アルバム名・アーティスト名を押すとApple Musicのその盤へ飛ぶ'],
  ['3.244','2026-12-19','メンバーカードからインタビューが読める：単独登録されているメンバーのインタビューを、メンバーカードの中にも並べた'],
