@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.259">
+<meta name="app-version" content="3.260">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -428,11 +428,12 @@ svg .node.sel text{ fill:#141210; font-weight:700; }
 #setbtn{ position:relative; flex:none; width:42px; height:42px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--tx); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
 #setbtn svg{ width:20px; height:20px; }
 #setbtn.on{ color:var(--tx); background:rgba(216,162,74,.22); box-shadow:inset 0 0 0 1px rgba(216,162,74,.55); }
-/* v3.256: public mode (first-open device) keeps おすすめ・図鑑・♫;
-   弾く・コード・修練, the bell (requests/history), request/edit
-   buttons and the developer settings rows are hidden until
-   開発者モード is unlocked in その他. */
-body.public #nav button[data-v="play"],body.public #nav button[data-v="code"],body.public #nav button[data-v="train"]{ display:none; }
+/* v3.256: public mode (first-open device); the bell
+   (requests/history), request/edit buttons and the developer
+   settings rows are hidden until 開発者モード is unlocked in
+   その他. v3.260: public mode is ♫ only — おすすめ・図鑑 too
+   are hidden, and the app opens straight on ♫. */
+body.public #nav button[data-v="rec"],body.public #nav button[data-v="art"],body.public #nav button[data-v="play"],body.public #nav button[data-v="code"],body.public #nav button[data-v="train"]{ display:none; }
 body.public #bell{ display:none; }
 body.public .reqbtn,body.public .reqiconbtn,body.public [data-endreq],body.public .fixreq-open,body.public .fixreq-form{ display:none !important; }
 body.public #row-sync,body.public #panel-sync,body.public #row-data,body.public #panel-data,body.public #row-youtube,body.public #panel-youtube{ display:none; }
@@ -443,42 +444,38 @@ body.public #row-sync,body.public #panel-sync,body.public #row-data,body.public 
 .lstrack .lstitle{ flex:1; min-width:0; }
 .lstrack .lsnote{ color:var(--gold,#d8a24a); flex:none; width:22px; text-align:center; }
 .lstrack.cur .lstitle{ color:var(--gold,#d8a24a); font-weight:700; }
-/* v3.258: ♫ panel is the Damplow music panel transplanted
-   (ui.css hv-bgm card styles verbatim); playback bar is fixed
-   fully above the tab bar (nav: bottom safe+10, height 56). */
+/* v3.260: ♫ panel in Musilabo's own design language (black
+   ground, gold accent, pill tabs, cards) — the Win95 transplant
+   of v3.258 retired at his word; the format (artist accordions,
+   track rows with jacket + Vo. switch) is unchanged. Playback
+   bar is fixed fully above the tab bar (nav: bottom safe+10,
+   height 56). */
 .hv-bgm-spinner{ display:inline-block; flex:0 0 auto; width:14px; height:14px;
   box-sizing:border-box; border-radius:50%; vertical-align:-2px;
-  border:2px solid rgba(0,0,0,.25); border-top-color:#000080;
+  border:2px solid rgba(216,162,74,.3); border-top-color:var(--acc);
   animation:hvBgmSpin 1.2s linear 1 forwards; }
-.hv-bgm-spinner-light{ border-color:rgba(255,255,255,.35); border-top-color:#fff; }
+.hv-bgm-spinner-light{ border-color:rgba(216,162,74,.3); border-top-color:var(--acc); }
 @keyframes hvBgmSpin{ to{ transform:rotate(360deg); } }
 @media (prefers-reduced-motion: reduce){
   .hv-bgm-spinner{ animation-duration:1.8s; animation-iteration-count:1; }
 }
-/* v7.239 (Shoma 2026-12-18 06:14): inside the music button's
-   list, the spinning mark sits on the album jacket itself --
-   a dark veil over the 44px jacket with the spinner centred
-   on it. Same in the settings BGM list. */
 .hv-bgm-jacket{ position:relative; flex:0 0 44px; width:44px; height:44px; }
 .hv-bgm-jacket img{ display:block; width:44px; height:44px;
-  image-rendering:pixelated; box-sizing:border-box;
-  border:1px solid; border-color:#808080 #fff #fff #808080; }
+  box-sizing:border-box; border:1px solid var(--line);
+  border-radius:8px; object-fit:cover; }
 .hv-bgm-jacket-spin{ position:absolute; inset:0; z-index:1;
   display:flex; align-items:center; justify-content:center;
-  background:rgba(0,0,0,.45); pointer-events:none; }
+  background:rgba(0,0,0,.45); border-radius:8px; pointer-events:none; }
 .hv-bgm-jacket-spin .hv-bgm-spinner{ width:22px; height:22px;
   border-width:3px; vertical-align:0; }
-/* v7.366 (Shoma 2026-12-19 06:50): the 通常/インスト switch
-   lives inside each song card, not between cards. One bordered
-   face holds title, author, jacket and the switch row. */
 .hv-bgm-track-card{ display:flex; align-items:center; gap:8px;
   box-sizing:border-box; width:100%; margin:0 0 6px;
-  padding:7px 8px; background:#c0c0c0; color:#000;
-  border:1px solid; border-color:#fff #000 #000 #fff;
-  box-shadow:inset 1px 1px 0 #dfdfdf,inset -1px -1px 0 #808080;
+  padding:7px 10px; background:var(--panel); color:var(--tx);
+  border:1px solid var(--line); border-radius:12px;
   font-family:inherit; }
-.hv-bgm-track-card.is-current{ background:#000080; color:#fff;
-  border-color:#000; box-shadow:inset 1px 1px 0 #1084d0; }
+.hv-bgm-track-card.is-current{ background:rgba(216,162,74,.16);
+  border-color:var(--acc); }
+.hv-bgm-track-card.is-current .hv-bgm-track-main{ color:var(--acc); }
 .hv-bgm-track-body{ flex:1; min-width:0; }
 .hv-bgm-track-main{ display:flex; align-items:center; gap:8px;
   width:100%; box-sizing:border-box; margin:0; padding:0;
@@ -487,53 +484,65 @@ body.public #row-sync,body.public #panel-sync,body.public #row-data,body.public 
   line-height:1.35; cursor:pointer;
   -webkit-touch-callout:none; user-select:none;
   touch-action:manipulation; }
-/* Shoma 2026-12-19 10:55: one "Vo." button left of the
-   jacket toggles vocal on/off. On = navy face, pressed in.
-   Off = grey face, muted letters, a slash through them. */
 .hv-bgm-vo-btn{ position:relative; flex:0 0 auto;
   min-width:40px; height:44px; padding:0 6px;
   white-space:nowrap; font-family:inherit; font-size:14px;
   font-weight:bold; line-height:1; cursor:pointer;
-  background:#c0c0c0; color:#000;
-  border:1px solid; border-color:#fff #000 #000 #fff;
-  box-shadow:inset 1px 1px 0 #dfdfdf,inset -1px -1px 0 #808080;
+  background:var(--acc); color:#1c1508;
+  border:1px solid var(--acc); border-radius:999px;
   -webkit-touch-callout:none; user-select:none;
   touch-action:manipulation; }
-.hv-bgm-vo-btn[aria-pressed="true"]{
-  background:#000080; color:#fff; border-color:#000;
-  box-shadow:inset 1px 1px 0 #1084d0,inset -1px -1px 0 #000040; }
 .hv-bgm-vo-btn[aria-pressed="false"]{
-  background:#a8a8a8; color:#5a5a5a;
-  border-color:#808080 #fff #fff #808080;
-  box-shadow:inset 1px 1px 0 #808080; }
+  background:var(--panel); color:var(--sub);
+  border-color:var(--line); }
 .hv-bgm-vo-btn[aria-pressed="false"]::after{
-  content:""; position:absolute; left:5px; right:5px; top:50%;
-  height:2px; margin-top:-1px; background:#5a5a5a;
+  content:""; position:absolute; left:8px; right:8px; top:50%;
+  height:2px; margin-top:-1px; background:var(--sub);
   transform:rotate(-24deg); pointer-events:none; }
-.hv-bgm-track-card.is-current .hv-bgm-vo-btn{
-  border-color:#dfdfdf #000 #000 #dfdfdf; }
-.hv-bgm-track-card.is-current .hv-bgm-vo-btn[aria-pressed="true"]{
-  background:#1084d0; color:#fff; border-color:#000; }
-.hv-bgm-track-card.is-current .hv-bgm-vo-btn[aria-pressed="false"]{
-  background:#000040; color:#9db8d8;
-  border-color:#000 #1084d0 #1084d0 #000;
-  box-shadow:inset 1px 1px 0 #000; }
-.hv-bgm-track-card.is-current .hv-bgm-vo-btn[aria-pressed="false"]::after{
-  background:#9db8d8; }
 .hv-bgm-track-card .srow{ width:100%; box-sizing:border-box;
   margin:0; padding:0; background:transparent !important;
   color:inherit !important; border:0; box-shadow:none; }
-
-/* v7.265: Shoma-supplied GPT button icons. The artwork is
-   transparent; the existing grey Win95 face stays visible. */
-.damplow-btn-icon{display:block;object-fit:contain;image-rendering:pixelated;pointer-events:none;-webkit-user-drag:none;user-select:none}
-/* v7.276: control icons must stay readable on iPhone 12; the
-   Legacy Display transfer filter is for picture surfaces. */
-img.pxicon,img.damplow-btn-icon,#pillnav img,.hv-cam-bar img,header.top img{filter:none!important;opacity:1!important;visibility:visible!important}
-.hv-cam-bar .hv-kenney-btn .damplow-btn-icon{width:28px;height:28px;margin:auto}
-#simCity .sc-tool .damplow-btn-icon{width:30px;height:30px;margin:0 auto}
-#simCity .sc-anomaly-icon{width:31px;height:31px;margin:auto}
-#simCity .sc-weapon-icon{width:42px;height:42px;margin:auto}
+.ls-artist{ display:flex; align-items:center; gap:6px; width:100%;
+  text-align:left; margin:8px 0 6px; padding:11px 14px;
+  font-family:inherit; font-size:15px; font-weight:700;
+  color:var(--tx); background:var(--panel);
+  border:1px solid var(--line); border-radius:12px; cursor:pointer;
+  -webkit-touch-callout:none; user-select:none;
+  touch-action:manipulation;
+  transition:border-color var(--mot) var(--ease); }
+.ls-artist.open{ border-color:rgba(216,162,74,.55); }
+.ls-artist .lschev{ color:var(--sub); font-size:13px; }
+.ls-stop{ display:flex; align-items:center; gap:8px; width:100%;
+  text-align:left; padding:10px 14px; margin-top:2px;
+  font-family:inherit; font-size:15px; line-height:1.35;
+  cursor:pointer; background:var(--panel); color:var(--sub);
+  border:1px solid var(--line); border-radius:12px;
+  -webkit-touch-callout:none; user-select:none;
+  touch-action:manipulation; }
+.ls-range{ width:100%; margin:0; accent-color:var(--acc); touch-action:pan-y; }
+.ls-search{ width:100%; box-sizing:border-box; background:#17140f;
+  border:1px solid var(--line); border-radius:10px; color:var(--tx);
+  padding:11px 12px; font-family:inherit; font-size:16px; outline:none; }
+.ls-row{ display:flex; align-items:center; gap:6px; }
+.ls-row .ls-lbl{ flex:1; font-size:14px; line-height:1.3; }
+/* v3.260: ♫ controls are mark-centred (Apple Music form):
+   shuffle is the crossed-arrows mark, order is a list mark. */
+.ls-iconrow{ display:flex; align-items:flex-start; justify-content:center; gap:34px; margin:10px 2px 2px; }
+.ls-iconbtn{ display:flex; flex-direction:column; align-items:center; gap:3px;
+  background:none; border:0; padding:2px 6px; cursor:pointer;
+  color:var(--sub); font-family:inherit;
+  -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
+.ls-iconbtn .ls-ic{ width:44px; height:44px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  border:1px solid var(--line); background:var(--panel);
+  transition:background var(--mot) var(--ease), color var(--mot) var(--ease), border-color var(--mot) var(--ease); }
+.ls-iconbtn svg{ width:21px; height:21px; }
+.ls-iconbtn .ls-cap{ font-size:10px; line-height:1.15; white-space:nowrap; }
+.ls-iconbtn.on{ color:var(--acc); }
+.ls-iconbtn.on .ls-ic{ background:rgba(216,162,74,.22); color:var(--acc);
+  border-color:rgba(216,162,74,.55); }
+.ls-lbl-ic{ display:inline-flex; align-items:center; gap:7px; }
+.ls-lbl-ic svg{ width:17px; height:17px; color:var(--sub); flex:none; }
 
 /* v7.288 (Shoma 2026-12-18 12:41): settings rows had grown
    loose and labels such as 画面の質感 / サウンド wrapped
@@ -2682,7 +2691,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 /* v3.256: decide public/developer before first paint. A device
    that already holds the relay secret (the owner's) or has the
    developer flag stored opens in full; a fresh device opens in
-   public mode on おすすめ. */
+   public mode on ♫ (v3.260: public mode is ♫ only). */
 (function(){
   var dev=false;
   try{
@@ -2694,8 +2703,8 @@ button, #nav, #nav *, .fretboard, .fretboard *,
   if(!dev){
     document.body.classList.add('public');
     var play=document.getElementById('v-play'); if(play) play.classList.remove('on');
-    var rec=document.getElementById('v-rec'); if(rec) rec.classList.add('on');
-    document.querySelectorAll('#nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.v==='rec'); });
+    var lis=document.getElementById('v-listen'); if(lis) lis.classList.add('on');
+    document.querySelectorAll('#nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.v==='listen'); });
   }
 })();
 </script>
@@ -2715,7 +2724,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.259';
+const APP_VERSION='3.260';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -2877,7 +2886,7 @@ let dataGen=0;
    restorePlaceAfterUpdate still wins over it. The static
    HTML carries the matching 'on' classes (v-play section,
    play nav button) so the first frame agrees. */
-const HOME_VIEW=(typeof window!=='undefined' && window.__musicDev===false)? 'rec' : 'play';
+const HOME_VIEW=(typeof window!=='undefined' && window.__musicDev===false)? 'listen' : 'play';
 let curView=HOME_VIEW;
 function blankData(){ return { version:1, updatedAt:0, ratings:{}, custom:{}, criteria:null, criteriaUpdatedAt:0, artists:{}, world:{nodes:[], edges:[]}, jazz:{nodes:[], edges:[]}, songs:{}, songMeta:{}, lyrics:{}, wordfolders:{}, songLyrics:{}, relInfo:{}, favs:{artists:{}, albums:{}, songs:{}} }; }
 function normalizeData(d){
@@ -3351,6 +3360,7 @@ function go(v, isBack){
      of 弾く) with the same fixed-overlay presentation the code page
      always had — lock it onto ITS view, never onto #v-play. */
   if(v==='code' && typeof lockSongOverlay==='function'){ lockSongOverlay($('v-code')); if(typeof scheduleOverlayLayout==='function') scheduleOverlayLayout(); }
+  if(typeof devMode==='function' && !devMode() && v!=='listen' && v!=='set') v='listen';
   const prev=curView;
   if(v!==prev && !isBack){ tabHist.push(prev); if(tabHist.length>30) tabHist.shift(); }
   curView=v;
@@ -6766,6 +6776,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.260','2026-12-19','♫タブをMusilaboの見た目にした：古いWindows風のパネルをやめて、黒地に金のいつもの画面に合わせた\n公開用は♫だけにした：おすすめと図鑑も公開用からは消して、開いたらすぐ曲が聞ける形にした'],
  ['3.259','2026-12-19','♫の音のノイズを直した：Damplowと同じくぐもりを通して鳴らすようにし、途中で切れた曲データは取り直してから再生する'],
  ['3.258','2026-12-19','開発者モードの入口を電卓にした：その他で開発者モードを押すとDamplowと同じ電卓が出て、数字コードを入れて＝で全部入りになる\n♫タブをDamplowの音楽パネルと同じ形にした：アーティストの青いバーを押すと曲が開き、ジャケットとVo.切替付き。検索・シャッフル・順番を決める・音量・バックグラウンド再生・音質も付いた\n再生バーを下に固定：タブバーの上に常に見える形にした'],
  ['3.257','2026-12-19','リンクを開くだけで公開用が使えるようにした：初めて開く端末でも図鑑・おすすめの新着・♫の曲がそのまま届いて再生できる'],
@@ -7498,7 +7509,7 @@ function setSnd(on){ captureRelayDraft(); uiSet.sndOn=on; saveUi(); renderSet();
 function setSndVol(v){ uiSet.sndVol=+v; saveUi(); const s=$('sndvolv'); if(s) s.textContent=v+'%'; const val=$('val-sound'); if(val) val.textContent=uiSet.sndOn? 'オン '+v+'%':'オフ'; }
 
 /* ================= v3.256: 公開用 / 開発者モード =================
-   A fresh device opens in public mode （おすすめ・図鑑・♫ only).
+   A fresh device opens in public mode (♫ only since v3.260).
    開発者モード is unlocked with a password in その他 and stored
    on the device; a device already holding the relay secret (the
    owner's) counts as developer from the start, so his phone
@@ -7518,7 +7529,7 @@ function devMode(){
 }
 function applyDevMode(){
   document.body.classList.toggle('public', !devMode());
-  if(!devMode() && (curView==='play'||curView==='code'||curView==='train')) go('rec', true);
+  if(!devMode() && curView!=='listen' && curView!=='set') go('listen', true);
 }
 /* --- 電卓（Damplow app-core.js / app-settings.js から型を移植） ---
    見た目・キー配置・キー音・判定は＝・外側タップで戻る、まで同じ。
@@ -8112,14 +8123,14 @@ function renderListenBar(){
     +'<div class="ameta" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(row.author||'')+'</div></div>';
 }
 function lsSegStyle(on){
-  return 'padding:6px 14px;font-family:inherit;font-size:14px;cursor:pointer;'
-    +(on? 'background:#000080;color:#fff;border:1px solid #000;box-shadow:inset 1px 1px 0 #1084d0;'
-        : 'background:#c0c0c0;color:#000;border:1px solid;border-color:#fff #000 #000 #fff;box-shadow:inset 1px 1px 0 #dfdfdf,inset -1px -1px 0 #808080;')
+  return 'padding:8px 14px;font-family:inherit;font-size:14px;cursor:pointer;border-radius:999px;'
+    +(on? 'background:var(--acc);color:#1c1508;border:1px solid var(--acc);font-weight:700;'
+        : 'background:var(--panel);color:var(--sub);border:1px solid var(--line);')
     +'-webkit-touch-callout:none;user-select:none;touch-action:manipulation';
 }
 function lsBtnStyle(){
-  return 'padding:7px 4px;font-family:inherit;font-size:14px;cursor:pointer;background:#c0c0c0;color:#000;'
-    +'border:1px solid;border-color:#fff #000 #000 #fff;box-shadow:inset 1px 1px 0 #dfdfdf,inset -1px -1px 0 #808080;'
+  return 'padding:8px 14px;font-family:inherit;font-size:14px;cursor:pointer;background:var(--panel);color:var(--tx);'
+    +'border:1px solid var(--line);border-radius:999px;'
     +'-webkit-touch-callout:none;user-select:none;touch-action:manipulation';
 }
 function lsArtistToggle(el){
@@ -8201,18 +8212,17 @@ function lsListHTML(){
     byAuthor[t.author].push(t);
   });
   let h='';
-  if(!groups.length) h+='<div style="padding:10px 8px;font-size:14px;color:#222">見つからなかった</div>';
+  if(!groups.length) h+='<div style="padding:10px 8px;font-size:14px;color:var(--sub)">見つからなかった</div>';
   const playing=lsAudio && !lsAudio.paused;
   groups.forEach(function(a){
     const hasCurrent=byAuthor[a].some(function(t){ return t.key===lsKey; });
     const hasLoading=byAuthor[a].some(function(t){ return t.key===lsLoading; });
     const artistOpen=hasLoading || !!lsSearch || !!lsExpanded[a];
     const queuedHere=byAuthor[a].filter(function(t){ return lsQueue.indexOf(t.key)>=0; }).length;
-    h+='<button type="button" data-artist="'+encodeURIComponent(a)+'" aria-expanded="'+(artistOpen?'true':'false')+'" onclick="lsArtistToggle(this)" '
-      +'style="display:flex;align-items:center;gap:6px;width:100%;text-align:left;margin:8px 0 4px;padding:7px 8px;font-family:inherit;font-size:14px;font-weight:bold;color:#fff;background:linear-gradient(90deg,#000080,#1084d0);cursor:pointer;border:1px solid #000;box-shadow:inset 1px 1px 0 #1084d0;-webkit-touch-callout:none;user-select:none;touch-action:manipulation">'
-      +'<span style="flex:1;min-width:0">'+esc(a)+(hasCurrent&&playing&&!artistOpen?' ▶':'')
-      +((lsOrderEditing||lsMode==='order')&&queuedHere&&!artistOpen? ' <span style="font-size:12px;font-weight:normal">（'+queuedHere+'曲）</span>':'')
-      +'</span><span aria-hidden="true">'+(artistOpen?'▾':'▸')+'</span></button>';
+    h+='<button type="button" class="ls-artist'+(artistOpen?' open':'')+'" data-artist="'+encodeURIComponent(a)+'" aria-expanded="'+(artistOpen?'true':'false')+'" onclick="lsArtistToggle(this)">'
+      +'<span style="flex:1;min-width:0">'+esc(a)+(hasCurrent&&playing&&!artistOpen?' <span style="color:var(--acc)">▶</span>':'')
+      +((lsOrderEditing||lsMode==='order')&&queuedHere&&!artistOpen? ' <span style="font-size:12px;font-weight:normal;color:var(--sub)">（'+queuedHere+'曲）</span>':'')
+      +'</span><span class="lschev" aria-hidden="true">'+(artistOpen?'▾':'▸')+'</span></button>';
     if(!artistOpen) return;
     byAuthor[a].forEach(function(t){
       const cur=(t.key===lsKey);
@@ -8245,7 +8255,7 @@ function lsListHTML(){
         +'</div>';
     });
   });
-  if(!lsOrderEditing) h+='<button type="button" onclick="lsStop()" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:7px 8px;font-family:inherit;font-size:15px;line-height:1.35;cursor:pointer;background:#c0c0c0;color:#000;border:1px solid;border-color:#fff #000 #000 #fff;box-shadow:inset 1px 1px 0 #dfdfdf,inset -1px -1px 0 #808080;-webkit-touch-callout:none;user-select:none;touch-action:manipulation"><span style="flex:0 0 18px;text-align:center">■</span><span style="flex:1">止める</span></button>';
+  if(!lsOrderEditing) h+='<button type="button" class="ls-stop" onclick="lsStop()"><span style="flex:0 0 18px;text-align:center">■</span><span style="flex:1">止める</span></button>';
   return h;
 }
 function lsRenderList(){ const w=$('lsListWrap'); if(w) w.innerHTML=lsListHTML(); }
@@ -8255,46 +8265,46 @@ function renderListen(){
   const loadingRow=lsLoading? lsList.find(function(r){ return r.key===lsLoading; }) : null;
   const shuffleOn=(lsMode==='shuffle' && !lsOrderEditing);
   const orderOn=(lsOrderEditing || lsMode==='order');
-  let h='<div style="max-width:560px;margin:0 auto;color:#000;background:#c0c0c0;border:1px solid;border-color:#dfdfdf #000 #000 #dfdfdf;box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #808080,4px 4px 0 rgba(0,0,0,.35);padding:2px;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none">';
-  h+='<div style="display:flex;align-items:center;gap:6px;padding:3px 6px;color:#fff;background:linear-gradient(90deg,#000080,#1084d0);font-size:14px;line-height:1.3"><span style="flex:1">音楽</span></div>';
-  h+='<div style="display:flex;gap:4px;padding:6px 6px 0">'
+  let h='<div class="secttl" style="margin-top:2px">曲を聞く</div>';
+  h+='<div style="display:flex;gap:6px;margin:0 2px 10px">'
     +'<button type="button" style="flex:1;'+lsSegStyle(listenTab==='inst')+'" onclick="listenSetTab(\'inst\')">インスト</button>'
     +'<button type="button" style="flex:1;'+lsSegStyle(listenTab==='normal')+'" onclick="listenSetTab(\'normal\')">普通</button></div>';
-  h+='<div style="padding:6px 6px 2px"><div style="display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.3"><span style="flex:1">BGM音量</span><span id="lsVolVal">'+Math.round(lsVol*100)+'%</span></div>'
-    +'<input type="range" min="0" max="100" step="1" value="'+Math.round(lsVol*100)+'" aria-label="BGM音量" oninput="lsVolInput(this)" style="width:100%;height:28px;margin:0;accent-color:#000080;touch-action:pan-y"></div>';
-  h+='<div style="display:flex;align-items:center;gap:4px;padding:2px 6px 4px"><span style="flex:1;font-size:14px;line-height:1.3">バックグラウンド再生</span>'
+  h+='<div class="card" style="padding:10px 12px">';
+  h+='<div class="ls-row"><span class="ls-lbl ls-lbl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>音量</span><span id="lsVolVal" style="color:var(--sub);font-size:14px">'+Math.round(lsVol*100)+'%</span></div>'
+    +'<input class="ls-range" type="range" min="0" max="100" step="1" value="'+Math.round(lsVol*100)+'" aria-label="音量" oninput="lsVolInput(this)" style="height:28px">';
+  h+='<div class="ls-row" style="padding:4px 0 2px"><span class="ls-lbl ls-lbl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M10.5 9.5l4 2.5-4 2.5z" fill="currentColor" stroke="none"/></svg>バックグラウンド再生</span>'
     +'<button type="button" aria-pressed="'+lsBg+'" style="'+lsSegStyle(lsBg)+'" onclick="lsBgSet(true)">オン</button>'
     +'<button type="button" aria-pressed="'+(!lsBg)+'" style="'+lsSegStyle(!lsBg)+'" onclick="lsBgSet(false)">オフ</button></div>';
-  h+='<div style="padding:0 6px 2px"><button type="button" aria-expanded="'+lsSoundOpen+'" style="width:100%;text-align:left;'+lsBtnStyle()+'" onclick="lsSoundToggle()">音質・サウンド '+(lsSoundOpen?'▾':'▸')+'</button></div>';
+  h+='<div style="padding:6px 0 2px"><button type="button" aria-expanded="'+lsSoundOpen+'" style="width:100%;text-align:left;'+lsBtnStyle()+'" onclick="lsSoundToggle()"><span class="ls-lbl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>音質・サウンド</span> '+(lsSoundOpen?'▾':'▸')+'</button></div>';
   if(lsSoundOpen){
-    h+='<div style="padding:2px 6px 6px"><div style="font-size:14px;line-height:1.3;padding:2px 0">イコライザー</div>';
+    h+='<div style="padding:4px 2px 2px"><div style="font-size:14px;line-height:1.3;padding:2px 0">イコライザー</div>';
     LS_EQ_BANDS.forEach(function(b,i){
-      h+='<div><div style="display:flex;align-items:center;gap:6px;font-size:13px;line-height:1.3"><span style="flex:1">'+b.label+'</span><span id="lsEqVal'+i+'">'+(lsEq[i]>0?'+':'')+Math.round(lsEq[i])+'dB</span></div>'
-        +'<input type="range" min="-12" max="12" step="1" value="'+lsEq[i]+'" aria-label="イコライザー '+b.label+'" oninput="lsEqInput('+i+',this)" style="width:100%;height:24px;margin:0;accent-color:#000080;touch-action:pan-y"></div>';
+      h+='<div><div class="ls-row"><span class="ls-lbl" style="font-size:13px;color:var(--sub)">'+b.label+'</span><span id="lsEqVal'+i+'" style="color:var(--sub);font-size:13px">'+(lsEq[i]>0?'+':'')+Math.round(lsEq[i])+'dB</span></div>'
+        +'<input class="ls-range" type="range" min="-12" max="12" step="1" value="'+lsEq[i]+'" aria-label="イコライザー '+b.label+'" oninput="lsEqInput('+i+',this)" style="height:24px"></div>';
     });
-    h+='<div style="padding:4px 0 6px"><button type="button" style="padding:6px 12px;font-size:13px;'+lsBtnStyle()+'" onclick="lsEqFlat()">フラットに戻す</button></div>';
-    h+='<div style="display:flex;align-items:center;gap:4px;padding:2px 0"><span style="flex:1;font-size:14px;line-height:1.3">サウンド</span>'
+    h+='<div style="padding:4px 0 6px"><button type="button" style="font-size:13px;'+lsBtnStyle()+'" onclick="lsEqFlat()">フラットに戻す</button></div>';
+    h+='<div class="ls-row" style="padding:2px 0"><span class="ls-lbl">サウンド</span>'
       +'<button type="button" style="'+lsSegStyle(lsSndOn)+'" onclick="lsSndSet(true)">オン</button>'
       +'<button type="button" style="'+lsSegStyle(!lsSndOn)+'" onclick="lsSndSet(false)">オフ</button></div>';
-    h+='<div style="display:flex;align-items:center;gap:4px;padding:2px 0"><span style="flex:1;font-size:14px;line-height:1.3">マナーモードでも音を出す</span>'
+    h+='<div class="ls-row" style="padding:2px 0"><span class="ls-lbl">マナーモードでも音を出す</span>'
       +'<button type="button" style="'+lsSegStyle(lsManner)+'" onclick="lsMannerSet(true)">オン</button>'
       +'<button type="button" style="'+lsSegStyle(!lsManner)+'" onclick="lsMannerSet(false)">オフ</button></div>';
     h+='</div>';
   }
-  h+='<div style="padding:4px 4px 0"><input type="search" placeholder="曲名・アーティストで検索" autocomplete="off" value="'+esc(lsSearch)+'" oninput="lsSearchInput(this)" style="width:100%;box-sizing:border-box;padding:6px 8px;font-family:inherit;font-size:16px;background:#fff;color:#000;border:1px solid;border-color:#808080 #fff #fff #808080;box-shadow:inset 1px 1px 0 #000;outline:none"></div>';
-  h+='<div style="display:flex;gap:4px;padding:4px 4px 0">'
-    +'<button type="button" aria-pressed="'+shuffleOn+'" style="flex:1;'+(shuffleOn? lsSegStyle(true) : lsBtnStyle())+'" onclick="lsShuffleTap()">シャッフル</button>'
-    +'<button type="button" aria-pressed="'+orderOn+'" style="flex:1;'+(orderOn? lsSegStyle(true) : lsBtnStyle())+'" onclick="lsOrderTap()">順番を決める</button></div>';
-  if(lsOrderEditing){
-    h+='<div style="display:flex;align-items:center;gap:4px;padding:4px 4px 0">'
-      +'<span style="flex:1;min-width:0;font-size:12px;line-height:1.35;color:#222">曲を押した順に並ぶよ'+(lsQueue.length?'（'+lsQueue.length+'曲）':'')+'。もう一度押すと外れる</span>'
-      +'<button type="button" style="padding:6px 8px;font-size:13px;'+lsBtnStyle()+'" onclick="lsOrderClear()">全部消す</button>'
-      +'<button type="button" style="padding:6px 8px;font-size:13px;'+lsSegStyle(true)+'" onclick="lsOrderPlay()">この順で流す</button></div>';
-  }
-  if(loadingRow) h+='<div role="status" aria-live="polite" style="display:flex;align-items:center;gap:7px;padding:7px 8px 2px;font-size:13px;line-height:1.35;color:#000"><span>「'+esc(loadingRow.title)+'」'+(loadingRow.kind==='inst'?'（インスト）':'（通常）')+'を読み込み中…</span></div>';
-  h+='<div id="lsListWrap" style="padding:4px">'+lsListHTML()+'</div>';
-  h+='<div style="padding:0 6px 5px;font-size:12px;color:#222;min-height:15px">'+esc(lsNote)+'</div>';
   h+='</div>';
+  h+='<div style="margin:0 2px"><input class="ls-search" type="search" placeholder="曲名・アーティストで検索" autocomplete="off" value="'+esc(lsSearch)+'" oninput="lsSearchInput(this)"></div>';
+  h+='<div class="ls-iconrow">'
+    +'<button type="button" class="ls-iconbtn'+(shuffleOn?' on':'')+'" aria-pressed="'+shuffleOn+'" aria-label="シャッフル" onclick="lsShuffleTap()"><span class="ls-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg></span><span class="ls-cap">シャッフル</span></button>'
+    +'<button type="button" class="ls-iconbtn'+(orderOn?' on':'')+'" aria-pressed="'+orderOn+'" aria-label="順番を決める" onclick="lsOrderTap()"><span class="ls-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h11M10 12h11M10 18h11"/><path d="M4 5v3M3.2 6.2L4 5l.8 1.2" stroke-width="1.6"/><path d="M3.4 10.6h1.4l-1.4 1.6h1.4" stroke-width="1.6"/><path d="M3.4 16.6h1.4l-1.4 1.6h1.4" stroke-width="1.6"/></svg></span><span class="ls-cap">順番を決める</span></button></div>';
+  if(lsOrderEditing){
+    h+='<div class="ls-row" style="margin:8px 2px 0">'
+      +'<span style="flex:1;min-width:0;font-size:12px;line-height:1.35;color:var(--sub)">曲を押した順に並ぶよ'+(lsQueue.length?'（'+lsQueue.length+'曲）':'')+'。もう一度押すと外れる</span>'
+      +'<button type="button" style="font-size:13px;'+lsBtnStyle()+'" onclick="lsOrderClear()">全部消す</button>'
+      +'<button type="button" style="font-size:13px;'+lsSegStyle(true)+'" onclick="lsOrderPlay()">この順で流す</button></div>';
+  }
+  if(loadingRow) h+='<div role="status" aria-live="polite" style="display:flex;align-items:center;gap:7px;padding:8px 4px 0;font-size:13px;line-height:1.35;color:var(--sub)"><span>「'+esc(loadingRow.title)+'」'+(loadingRow.kind==='inst'?'（インスト）':'（通常）')+'を読み込み中…</span></div>';
+  h+='<div id="lsListWrap" style="margin:2px 2px 0">'+lsListHTML()+'</div>';
+  h+='<div style="padding:4px 6px 5px;font-size:12px;color:var(--sub);min-height:15px">'+esc(lsNote)+'</div>';
   h+='<div style="height:92px"></div>';
   h+='<div id="lsbar"></div>';
   el.innerHTML=h;
