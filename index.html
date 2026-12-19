@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.266">
+<meta name="app-version" content="3.267">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -600,6 +600,71 @@ body.public #row-sync,body.public #panel-sync,body.public #row-data,body.public 
 .lsbtn{ width:38px; height:38px; border:0; display:flex; align-items:center; justify-content:center; }
 .lsbtn svg{ width:22px; height:22px; }
 .lsbtn.ls-play svg{ width:26px; height:26px; }
+
+/* v3.267: full-screen now-playing (Apple Music form, black+gold)
+   + playlists. */
+#lsbar{ cursor:pointer; -webkit-touch-callout:none; user-select:none; }
+#lsfull{ position:fixed; inset:0; z-index:60; display:none; flex-direction:column;
+  background:linear-gradient(180deg,#1d1812 0%,var(--bg) 55%); color:var(--tx);
+  padding:calc(env(safe-area-inset-top,0px) + 10px) 26px calc(env(safe-area-inset-bottom,0px) + 18px);
+  box-sizing:border-box; overflow:hidden; touch-action:none; }
+#lsfull.on{ display:flex; animation:lsFullUp .3s var(--ease); }
+@keyframes lsFullUp{ from{ transform:translateY(6%); opacity:.4; } to{ transform:none; opacity:1; } }
+.lsf-grab{ flex:none; align-self:center; width:120px; height:26px; border:0; background:none;
+  cursor:pointer; -webkit-touch-callout:none; user-select:none; touch-action:manipulation;
+  display:flex; align-items:flex-start; justify-content:center; padding-top:2px; }
+.lsf-grab i{ display:block; width:44px; height:5px; border-radius:999px; background:rgba(236,229,216,.35); }
+.lsf-jacket{ flex:none; align-self:center; width:min(78vw,340px); aspect-ratio:1/1; margin-top:4vh;
+  border-radius:14px; overflow:hidden; position:relative; background:rgba(255,255,255,.07);
+  border:1px solid var(--line); display:flex; align-items:center; justify-content:center;
+  color:var(--acc); font-size:84px; box-shadow:0 18px 44px rgba(0,0,0,.5); }
+.lsf-jacket img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.lsf-meta{ flex:none; margin-top:4.5vh; display:flex; align-items:center; gap:10px; }
+.lsf-title{ font-size:21px; font-weight:700; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lsf-author{ font-size:17px; color:var(--acc); line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lsf-vo{ flex:0 0 40px; width:40px; height:40px; min-width:40px; }
+.lsf-add{ flex:none; width:40px; height:40px; border-radius:50%; border:1px solid var(--line);
+  background:var(--panel); color:var(--sub); font-size:20px; line-height:1; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
+.lsf-seek{ flex:none; margin-top:3vh; }
+.lsf-seek input{ width:100%; margin:0; accent-color:var(--acc); height:28px; touch-action:pan-y; }
+.lsf-times{ display:flex; justify-content:space-between; font-size:12.5px; color:var(--sub);
+  font-variant-numeric:tabular-nums; margin-top:-2px; }
+.lsf-ctl{ flex:none; margin-top:2.6vh; display:flex; align-items:center; justify-content:center; gap:44px; }
+.lsf-ctl button{ border:0; background:none; color:var(--tx); cursor:pointer; padding:6px;
+  display:flex; align-items:center; justify-content:center;
+  -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
+.lsf-ctl svg{ width:38px; height:38px; }
+.lsf-ctl .lsf-play svg{ width:58px; height:58px; }
+.lsf-vol{ flex:none; margin-top:3.2vh; display:flex; align-items:center; gap:12px; color:var(--sub); }
+.lsf-vol svg{ width:17px; height:17px; flex:none; }
+.lsf-vol input{ flex:1; margin:0; accent-color:var(--acc); height:26px; touch-action:pan-y; }
+.ls-plrow{ display:flex; align-items:center; gap:10px; width:100%; text-align:left;
+  padding:12px 4px; background:none; border:0; border-bottom:1px solid var(--line);
+  color:var(--tx); font-family:inherit; font-size:15.5px; cursor:pointer;
+  -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
+.ls-plrow .ls-plcount{ font-size:12.5px; color:var(--sub); }
+.ls-pldel{ flex:none; width:32px; height:32px; border-radius:50%; border:1px solid var(--line);
+  background:var(--panel); color:var(--sub); font-size:15px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
+.ls-pladd{ flex:none; width:30px; height:30px; border-radius:50%; border:1px solid var(--line);
+  background:var(--panel); color:var(--sub); font-size:16px; line-height:1; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; margin-left:2px;
+  -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
+.ls-plmove{ flex:none; display:flex; flex-direction:column; gap:2px; }
+.ls-plmove button{ width:30px; height:22px; border:1px solid var(--line); border-radius:7px;
+  background:var(--panel); color:var(--sub); font-size:11px; cursor:pointer; padding:0;
+  -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
+#lsplpick{ position:fixed; inset:0; z-index:70; display:none; align-items:flex-end;
+  background:rgba(0,0,0,.55); }
+#lsplpick.on{ display:flex; }
+.lsplpick-card{ width:100%; max-height:72vh; overflow:auto; background:var(--panel);
+  border-top:1px solid var(--line); border-radius:18px 18px 0 0;
+  padding:14px 18px calc(env(safe-area-inset-bottom,0px) + 16px); box-sizing:border-box;
+  animation:sheetUp .24s var(--ease); }
+.lsplpick-ttl{ font-size:15px; font-weight:700; margin:2px 0 6px; }
 
 
 /* v7.288 (Shoma 2026-12-18 12:41): settings rows had grown
@@ -2782,7 +2847,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.266';
+const APP_VERSION='3.267';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -6834,6 +6899,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.267','2026-12-19','再生バーを押すと全画面の再生画面になる：大きなジャケット、シークバー、音量、Vo.切替付き。下にスワイプか上のつまみで戻る\n♫にプレイリストが付いた：名前を付けて作り、曲を入れて並べ替えて、その順やシャッフルで流せる\nその他の開発者モードの行がそのまま切り替えになった：開発者モード中は押すと公開用モードになる\n♫の設定から音量スライダーを消した（音量はスマホのボタンで）'],
  ['3.266','2026-12-19','電卓のキー音を直した：押すたびにレジスターのクリック音が鳴る\nPink Floyd『狂気』全10曲を♫の普通に入れた：公開用でも開発者用でも出て、押すとApple Musicの曲へ飛ぶ'],
  ['3.265','2026-12-19','公開用の♫にYesを足した：Owner of a Lonely HeartとSouth Side of the Sky\n開発者モード電卓の色をアプリの黒地＋金に合わせた（白い数字キーはそのまま）'],
  ['3.264','2026-12-19','公開用の♫は久保田早紀と岩崎宏美だけにした'],
@@ -8027,7 +8093,11 @@ const LS_CACHE='music-listen-v2';
 let lsSearch='', lsExpanded={}, lsMode=storeGet('music.listen.mode')||'loop';
 let lsQueue=[]; try{ lsQueue=JSON.parse(storeGet('music.listen.queue')||'[]'); }catch(e){}
 let lsOrderEditing=false, lsSoundOpen=false, lsNote='';
-let lsVol=parseFloat(storeGet('music.listen.vol')); if(!(lsVol>=0&&lsVol<=1)) lsVol=0.8;
+let lsFullOpen=false, lsFullSeeking=false;
+let lsPlaylists=[]; try{ lsPlaylists=JSON.parse(storeGet('music.listen.playlists')||'[]'); if(!Array.isArray(lsPlaylists)) lsPlaylists=[]; }catch(e){ lsPlaylists=[]; }
+let lsPlView=null, lsPlPickKey=null;
+function lsPlSave(){ storeSet('music.listen.playlists', JSON.stringify(lsPlaylists)); }
+let lsVol=1; /* v3.267: no volume slider; phone buttons own volume */
 /* background playback always on (2026-12-19): no visibility pause */
 let lsSndOn=storeGet('music.listen.snd')!=='0';
 let lsManner=storeGet('music.listen.manner')!=='0';
@@ -8102,6 +8172,17 @@ function listenRows(){
   return rows;
 }
 function listenSetTab(t){ listenTab=(t==='normal')? 'normal' : 'inst'; renderListen(); }
+function lsRowByKey(key){
+  if(!key) return null;
+  const i=key.lastIndexOf('::'); if(i<0) return null;
+  const id=key.slice(0,i), kind=key.slice(i+2);
+  const t=LISTEN_TRACKS.find(function(x){ return x.id===id; }); if(!t) return null;
+  const v=(kind==='inst')? t.inst : t.normal;
+  if(!v || !v.file) return null;
+  const other=(kind==='inst')? t.normal : t.inst;
+  return {key:key, id:t.id, kind:kind, title:t.title, author:t.author, sub:t.sub, file:v.file,
+    instOnly:!!t.instOnly, both:!!(other && other.file && (devMode() || !other.devOnly)), jacket:LS_JACKETS[t.id]||''};
+}
 function lsB64ToBlob(b64){
   return new Promise(function(resolve,reject){
     const parts=[]; let i=0; const SLICE=1048576;
@@ -8164,11 +8245,14 @@ function lsEnsureAudio(){
   lsAudio.addEventListener('ended', function(){ listenNext(); });
   lsAudio.addEventListener('play', renderListenBar);
   lsAudio.addEventListener('pause', renderListenBar);
+  lsAudio.addEventListener('timeupdate', lsFullTick);
+  lsAudio.addEventListener('loadedmetadata', lsFullTick);
+  lsAudio.addEventListener('durationchange', lsFullTick);
   lsApplyAudioSettings();
   return lsAudio;
 }
 async function listenPlay(key){
-  const row=lsList.find(function(r){ return r.key===key; }) || listenRows().find(function(r){ return r.key===key; });
+  const row=lsList.find(function(r){ return r.key===key; }) || listenRows().find(function(r){ return r.key===key; }) || lsRowByKey(key);
   if(!row) return;
   if(row.am){ amGo(row.am); return; }
   const a=lsEnsureAudio(); lsEnsureEq(); lsApplyAudioSettings();
@@ -8210,14 +8294,20 @@ function listenNext(){
   if(next) listenPlay(next.key);
 }
 function listenPrev(){
-  const i=lsList.findIndex(function(r){ return r.key===lsKey; });
-  const prev=lsList[i-1] || lsList[lsList.length-1];
+  if(lsMode==='order' && lsQueue.length){
+    const qi=lsQueue.indexOf(lsKey);
+    const pk=lsQueue[qi-1] || lsQueue[lsQueue.length-1];
+    if(pk){ listenPlay(pk); return; }
+  }
+  const rows=lsPlayableRows();
+  const i=rows.findIndex(function(r){ return r.key===lsKey; });
+  const prev=rows[i-1] || rows[rows.length-1];
   if(prev) listenPlay(prev.key);
 }
 function renderListenBar(){
   const bar=$('lsbar'); if(!bar) return;
-  const row=lsList.find(function(r){ return r.key===lsKey; });
-  if(!row || !lsKey){ bar.style.display='none'; bar.innerHTML=''; return; }
+  const row=lsList.find(function(r){ return r.key===lsKey; }) || lsRowByKey(lsKey);
+  if(!row || !lsKey){ bar.style.display='none'; bar.innerHTML=''; if(lsFullOpen) lsFullClose(); return; }
   const playing=lsAudio && !lsAudio.paused;
   bar.style.display='flex';
   const icPlay='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>';
@@ -8227,9 +8317,251 @@ function renderListenBar(){
   bar.innerHTML='<span class="ls-jacket">'+(row.jacket? '<img alt="" src="'+row.jacket+'" onerror="this.style.display=\'none\'">' : '♫')+'</span>'
     +'<div style="flex:1;min-width:0"><div class="ls-tt" style="font-size:14.5px;font-weight:600">'+esc(row.title)+'</div>'
     +'<div class="ls-ta">'+esc(row.author||'')+'</div></div>'
-    +'<button class="lsbtn" onclick="listenPrev()" aria-label="前の曲">'+icPrev+'</button>'
-    +'<button class="lsbtn ls-play" onclick="listenToggle()" aria-label="再生／一時停止">'+(lsLoading? '…' : (playing? icPause : icPlay))+'</button>'
-    +'<button class="lsbtn" onclick="listenNext()" aria-label="次の曲">'+icNext+'</button>';
+    +'<button class="lsbtn" onclick="event.stopPropagation();listenPrev()" aria-label="前の曲">'+icPrev+'</button>'
+    +'<button class="lsbtn ls-play" onclick="event.stopPropagation();listenToggle()" aria-label="再生／一時停止">'+(lsLoading? '…' : (playing? icPause : icPlay))+'</button>'
+    +'<button class="lsbtn" onclick="event.stopPropagation();listenNext()" aria-label="次の曲">'+icNext+'</button>';
+  bar.onclick=function(){ lsFullOpen_(); };
+  if(lsFullOpen) renderListenFull();
+}
+
+/* v3.267: full-screen now-playing. Tap the mini player to
+   open; swipe down or tap the grabber to close. Follows
+   track changes through renderListenBar. */
+function lsFmtTime(sec){
+  if(!isFinite(sec) || sec<0) sec=0;
+  const m=Math.floor(sec/60), s2=Math.floor(sec%60);
+  return m+':'+(s2<10?'0':'')+s2;
+}
+function lsEnsureFull(){
+  let el=$('lsfull');
+  if(el) return el;
+  el=document.createElement('div'); el.id='lsfull'; el.setAttribute('role','dialog');
+  el.setAttribute('aria-label','再生画面');
+  document.body.appendChild(el);
+  let startY=null, dy=0;
+  el.addEventListener('touchstart', function(e){
+    if(e.target.closest('input,button')){ startY=null; return; }
+    startY=e.touches[0].clientY; dy=0; el.style.transition='none';
+  }, {passive:true});
+  el.addEventListener('touchmove', function(e){
+    if(startY==null) return;
+    dy=Math.max(0, e.touches[0].clientY-startY);
+    el.style.transform='translateY('+dy+'px)';
+  }, {passive:true});
+  el.addEventListener('touchend', function(){
+    if(startY==null) return;
+    startY=null;
+    el.style.transition='transform .25s var(--ease)';
+    if(dy>90){ lsFullClose(); }
+    else el.style.transform='';
+    dy=0;
+  });
+  return el;
+}
+function lsFullOpen_(){
+  if(!lsKey) return;
+  lsFullOpen=true;
+  const el=lsEnsureFull();
+  el.style.transform=''; el.style.transition='';
+  el.classList.add('on');
+  renderListenFull(); lsFullTick();
+}
+function lsFullClose(){
+  lsFullOpen=false;
+  const el=$('lsfull'); if(!el) return;
+  el.classList.remove('on'); el.style.transform=''; el.style.transition='';
+}
+function lsFullTick(){
+  if(!lsFullOpen || lsFullSeeking) return;
+  const a=lsAudio; if(!a) return;
+  const seek=$('lsfSeek'), cur=$('lsfCur'), rem=$('lsfRem');
+  const dur=isFinite(a.duration)? a.duration : 0;
+  if(seek && dur>0) seek.value=Math.round(a.currentTime/dur*1000);
+  if(cur) cur.textContent=lsFmtTime(a.currentTime);
+  if(rem) rem.textContent='-'+lsFmtTime(Math.max(0,dur-a.currentTime));
+}
+function lsFullSeekInput(el){
+  lsFullSeeking=true;
+  const a=lsAudio; if(!a || !isFinite(a.duration) || a.duration<=0) return;
+  const t=(+el.value||0)/1000*a.duration;
+  const cur=$('lsfCur'), rem=$('lsfRem');
+  if(cur) cur.textContent=lsFmtTime(t);
+  if(rem) rem.textContent='-'+lsFmtTime(Math.max(0,a.duration-t));
+}
+function lsFullSeekCommit(el){
+  const a=lsAudio;
+  if(a && isFinite(a.duration) && a.duration>0) a.currentTime=(+el.value||0)/1000*a.duration;
+  lsFullSeeking=false; lsFullTick();
+}
+function lsFullVolInput(el){
+  lsVol=Math.min(100,Math.max(0,+el.value||0))/100;
+  storeSet('music.listen.vol', String(lsVol)); lsApplyAudioSettings();
+  const v=$('lsVolVal'); if(v) v.textContent=Math.round(lsVol*100)+'%';
+}
+function renderListenFull(){
+  if(!lsFullOpen) return;
+  const el=lsEnsureFull();
+  const row=lsList.find(function(r){ return r.key===lsKey; }) || lsRowByKey(lsKey);
+  if(!row){ lsFullClose(); return; }
+  const playing=lsAudio && !lsAudio.paused;
+  const big=row.jacket? row.jacket.replace(/=w\d+$/,'=w600') : '';
+  const chosen=lsVariantPref[row.id] || row.kind;
+  const icPlay='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>';
+  const icPause='<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>';
+  const icNext='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5.5v13l9-6.5z"/><rect x="16" y="5.5" width="3" height="13" rx="1"/></svg>';
+  const icPrev='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 5.5v13l-9-6.5z"/><rect x="5" y="5.5" width="3" height="13" rx="1"/></svg>';
+  const spk='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/></svg>';
+  const spkL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>';
+  el.innerHTML='<button type="button" class="lsf-grab" aria-label="閉じる" onclick="lsFullClose()"><i></i></button>'
+    +'<div class="lsf-jacket">♫'+(big? '<img alt="" src="'+big+'" onerror="this.style.display=\'none\'">' : '')+'</div>'
+    +'<div class="lsf-meta"><div style="flex:1;min-width:0">'
+    +'<div class="lsf-title">'+esc(row.title)+'</div>'
+    +'<div class="lsf-author">'+esc(row.author||'')+'</div></div>'
+    +(row.both
+      ? '<button type="button" class="hv-bgm-vo-btn lsf-vo" aria-pressed="'+(chosen==='normal'?'true':'false')+'" '
+        +'aria-label="ボーカル'+(chosen==='normal'?'有り。押すと無しになる':'無し。押すと有りになる')+'" '
+        +'title="ボーカル有り／無し" onclick="lsVoTap(\''+escJs(row.id)+'\')">Vo.</button>'
+      : '')
+    +'<button type="button" class="lsf-add" aria-label="プレイリストに追加" title="プレイリストに追加" onclick="lsPlPickOpen(\''+escJs(row.key)+'\')">＋</button>'
+    +'</div>'
+    +'<div class="lsf-seek"><input id="lsfSeek" type="range" min="0" max="1000" step="1" value="0" aria-label="シーク" '
+    +'oninput="lsFullSeekInput(this)" onchange="lsFullSeekCommit(this)"></div>'
+    +'<div class="lsf-times"><span id="lsfCur">0:00</span><span id="lsfRem">-0:00</span></div>'
+    +'<div class="lsf-ctl">'
+    +'<button type="button" onclick="listenPrev()" aria-label="前の曲">'+icPrev+'</button>'
+    +'<button type="button" class="lsf-play" onclick="listenToggle()" aria-label="再生／一時停止">'+(lsLoading? '…' : (playing? icPause : icPlay))+'</button>'
+    +'<button type="button" onclick="listenNext()" aria-label="次の曲">'+icNext+'</button>'
+    +'</div>'
+    +'';
+  lsFullTick();
+}
+/* v3.267: playlists (device-local). Create / delete / add /
+   remove / reorder (up-down) / play in order or shuffled. */
+function lsPlById(id){ return lsPlaylists.find(function(p){ return p.id===id; }) || null; }
+function lsPlToggleView(){ lsPlView=(lsPlView==null)? 'list' : null; renderListen(); }
+function lsPlOpen(id){ lsPlView=id; renderListen(); }
+function lsPlBack(){ lsPlView=(lsPlView==='list')? null : 'list'; renderListen(); }
+function lsPlCreate(){
+  const inp=$('lsPlName'); const name=inp? inp.value.trim() : '';
+  if(!name){ lsNote='名前を入れてね'; renderListen(); return; }
+  const pl={id:'pl'+Date.now().toString(36), name:name, items:[]};
+  lsPlaylists.push(pl); lsPlSave(); lsNote='「'+name+'」を作ったよ';
+  if(lsPlPickKey){ lsPlAddTo(pl.id); return; }
+  lsPlView=pl.id; renderListen();
+}
+function lsPlDelete(id){
+  const pl=lsPlById(id); if(!pl) return;
+  lsPlaylists=lsPlaylists.filter(function(p){ return p.id!==id; });
+  lsPlSave(); lsNote='「'+pl.name+'」を消したよ';
+  if(lsPlView===id) lsPlView='list';
+  renderListen();
+}
+function lsPlPickOpen(key){
+  lsPlPickKey=key;
+  let el=$('lsplpick');
+  if(!el){
+    el=document.createElement('div'); el.id='lsplpick';
+    el.onclick=function(e){ if(e.target===el) lsPlPickClose(); };
+    document.body.appendChild(el);
+  }
+  const row=lsRowByKey(key);
+  let h='<div class="lsplpick-card"><div class="lsplpick-ttl">プレイリストに追加</div>'
+    +'<div style="font-size:13px;color:var(--sub);margin-bottom:8px">'+esc(row? row.title+' — '+row.author : '')+'</div>';
+  if(!lsPlaylists.length) h+='<div style="font-size:13.5px;color:var(--sub);padding:6px 0">まだプレイリストがないよ</div>';
+  lsPlaylists.forEach(function(pl){
+    const has=pl.items.indexOf(key)>=0;
+    h+='<button type="button" class="ls-plrow" onclick="lsPlAddTo(\''+escJs(pl.id)+'\')">'
+      +'<span style="flex:1;min-width:0">'+esc(pl.name)+' <span class="ls-plcount">'+pl.items.length+'曲</span></span>'
+      +(has? '<span style="color:var(--acc);font-size:13px">入ってる</span>' : '<span style="color:var(--sub)">＋</span>')
+      +'</button>';
+  });
+  h+='<div class="ls-row" style="margin-top:12px"><input id="lsPlName" class="ls-search" style="flex:1;min-width:0;padding:9px 12px;border-radius:999px" type="text" placeholder="新しいプレイリストの名前" autocomplete="off">'
+    +'<button type="button" style="flex:none;font-size:13px;padding:8px 14px;'+lsSegStyle(true)+'" onclick="lsPlCreate()">作って入れる</button></div>';
+  h+='</div>';
+  el.innerHTML=h; el.classList.add('on');
+}
+function lsPlPickClose(){
+  lsPlPickKey=null;
+  const el=$('lsplpick'); if(el){ el.classList.remove('on'); el.innerHTML=''; }
+}
+function lsPlAddTo(id){
+  const pl=lsPlById(id); if(!pl || !lsPlPickKey) return;
+  if(pl.items.indexOf(lsPlPickKey)<0){ pl.items.push(lsPlPickKey); lsPlSave(); lsNote='「'+pl.name+'」に入れたよ'; }
+  else lsNote='もう「'+pl.name+'」に入ってるよ';
+  lsPlPickClose(); renderListen();
+}
+function lsPlRemove(id, idx){
+  const pl=lsPlById(id); if(!pl) return;
+  pl.items.splice(idx,1); lsPlSave(); renderListen();
+}
+function lsPlMove(id, idx, dir){
+  const pl=lsPlById(id); if(!pl) return;
+  const j=idx+dir; if(j<0 || j>=pl.items.length) return;
+  const t=pl.items[idx]; pl.items[idx]=pl.items[j]; pl.items[j]=t;
+  lsPlSave(); renderListen();
+}
+function lsPlPlay(id, shuffle){
+  const pl=lsPlById(id); if(!pl || !pl.items.length){ lsNote='曲が入ってないよ'; renderListen(); return; }
+  let items=pl.items.filter(function(k){ return !!lsRowByKey(k); });
+  if(!items.length){ lsNote='流せる曲がないよ'; renderListen(); return; }
+  if(shuffle){
+    items=items.slice();
+    for(let i=items.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=items[i]; items[i]=items[j]; items[j]=t; }
+  }
+  lsQueue=items; lsMode='order'; lsOrderEditing=false; lsSaveMode();
+  lsNote='「'+pl.name+'」を'+(shuffle?'シャッフルで':'順番に')+'流すよ';
+  listenPlay(items[0]);
+}
+function lsPlaylistHTML(){
+  let h='';
+  if(lsPlView==='list'){
+    h+='<div class="ls-head" style="margin-top:6px"><button type="button" class="ls-gear" aria-label="戻る" onclick="lsPlBack()">‹</button>'
+      +'<div class="secttl">プレイリスト</div></div>';
+    if(!lsPlaylists.length) h+='<div style="padding:10px 8px;font-size:14px;color:var(--sub)">まだないよ。下で名前を付けて作ってね</div>';
+    lsPlaylists.forEach(function(pl){
+      h+='<div class="ls-row"><button type="button" class="ls-plrow" style="flex:1;min-width:0" onclick="lsPlOpen(\''+escJs(pl.id)+'\')">'
+        +'<span style="flex:1;min-width:0">'+esc(pl.name)+' <span class="ls-plcount">'+pl.items.length+'曲</span></span><span class="lschev" style="color:var(--sub)">▸</span></button>'
+        +'<button type="button" class="ls-pldel" aria-label="'+esc(pl.name)+' を消す" title="消す" onclick="lsPlDelete(\''+escJs(pl.id)+'\')">✕</button></div>';
+    });
+    h+='<div class="ls-row" style="margin-top:14px"><input id="lsPlName" class="ls-search" style="flex:1;min-width:0;padding:9px 12px;border-radius:999px" type="text" placeholder="新しいプレイリストの名前" autocomplete="off">'
+      +'<button type="button" style="flex:none;font-size:13px;padding:8px 14px;'+lsSegStyle(true)+'" onclick="lsPlCreate()">作る</button></div>';
+    return h;
+  }
+  const pl=lsPlById(lsPlView);
+  if(!pl){ lsPlView='list'; return lsPlaylistHTML(); }
+  const playing=lsAudio && !lsAudio.paused;
+  h+='<div class="ls-head" style="margin-top:6px"><button type="button" class="ls-gear" aria-label="プレイリスト一覧へ戻る" onclick="lsPlBack()">‹</button>'
+    +'<div class="secttl" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(pl.name)+'</div>'
+    +'<button type="button" class="ls-pldel" aria-label="このプレイリストを消す" title="消す" onclick="lsPlDelete(\''+escJs(pl.id)+'\')">✕</button></div>';
+  h+='<div class="ls-row" style="margin:2px 2px 8px">'
+    +'<button type="button" style="flex:1;font-size:13.5px;padding:9px 12px;'+lsSegStyle(true)+'" onclick="lsPlPlay(\''+escJs(pl.id)+'\',false)">▶ 順番に流す</button>'
+    +'<button type="button" style="flex:1;font-size:13.5px;padding:9px 12px;'+lsBtnStyle()+'" onclick="lsPlPlay(\''+escJs(pl.id)+'\',true)">シャッフル</button></div>';
+  if(!pl.items.length) h+='<div style="padding:10px 8px;font-size:14px;color:var(--sub)">曲が入ってないよ。曲リストの＋から入れてね</div>';
+  pl.items.forEach(function(key, idx){
+    const t=lsRowByKey(key);
+    if(!t) return;
+    const cur=(key===lsKey);
+    h+='<div class="hv-bgm-track-card'+(cur?' is-current':'')+'">'
+      +'<div class="hv-bgm-track-body">'
+      +'<button type="button" class="hv-bgm-track-main" onclick="lsPlPlayFrom(\''+escJs(pl.id)+'\','+idx+')">'
+      +'<span class="ls-jacket">♫'+(t.jacket? '<img alt="" loading="lazy" width="44" height="44" src="'+t.jacket+'" onerror="this.style.display=\'none\'">' : '')+'</span>'
+      +'<span style="flex:1;min-width:0"><span class="ls-tt">'+esc(t.title)
+      +(cur&&playing? '<span class="ls-eqbars" aria-hidden="true"><i></i><i></i><i></i></span>' : '')
+      +'</span><span class="ls-ta">'+esc(t.author)+'</span></span>'
+      +'</button></div>'
+      +'<span class="ls-plmove"><button type="button" aria-label="上へ" onclick="lsPlMove(\''+escJs(pl.id)+'\','+idx+',-1)">▲</button>'
+      +'<button type="button" aria-label="下へ" onclick="lsPlMove(\''+escJs(pl.id)+'\','+idx+',1)">▼</button></span>'
+      +'<button type="button" class="ls-pldel" aria-label="この曲を外す" title="外す" onclick="lsPlRemove(\''+escJs(pl.id)+'\','+idx+')">✕</button>'
+      +'</div>';
+  });
+  return h;
+}
+function lsPlPlayFrom(id, idx){
+  const pl=lsPlById(id); if(!pl) return;
+  const items=pl.items.filter(function(k){ return !!lsRowByKey(k); });
+  const key=pl.items[idx]; if(!key) return;
+  lsQueue=items; lsMode='order'; lsOrderEditing=false; lsSaveMode();
+  listenPlay(key);
 }
 function lsSegStyle(on){
   return 'padding:8px 14px;font-family:inherit;font-size:14px;cursor:pointer;border-radius:999px;'
@@ -8289,7 +8621,7 @@ function lsOrderPlay(){
   lsMode='order'; lsOrderEditing=false; lsSaveMode();
   listenPlay(lsQueue[0]);
 }
-function lsStop(){ if(lsAudio) lsAudio.pause(); lsKey=null; lsLoading=null; renderListen(); }
+function lsStop(){ if(lsAudio) lsAudio.pause(); lsKey=null; lsLoading=null; lsFullClose(); renderListen(); }
 function lsVolInput(el){
   lsVol=Math.min(100,Math.max(0,+el.value||0))/100;
   storeSet('music.listen.vol', String(lsVol)); lsApplyAudioSettings();
@@ -8356,6 +8688,7 @@ function lsListHTML(){
             +'aria-label="'+esc(t.title)+' のボーカル'+(chosen==='normal'?'有り。押すと無しになる':'無し。押すと有りになる')+'" '
             +'title="ボーカル有り／無し" onclick="lsVoTap(\''+escJs(t.id)+'\')">Vo.</button>'
           : '')
+        +(t.file? '<button type="button" class="ls-pladd" aria-label="'+esc(t.title)+' をプレイリストに追加" title="プレイリストに追加" onclick="lsPlPickOpen(\''+escJs(t.key)+'\')">＋</button>' : '')
         +'</div>';
     });
   });
@@ -8377,8 +8710,6 @@ function renderListen(){
     +'<button type="button" class="'+(listenTab==='normal'?'on':'')+'" onclick="listenSetTab(\'normal\')">普通</button></div>';
   if(lsSoundOpen){
     h+='<div class="ls-setcard">';
-    h+='<div class="ls-row"><span class="ls-lbl ls-lbl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>音量</span><span id="lsVolVal" style="color:var(--sub);font-size:13px">'+Math.round(lsVol*100)+'%</span></div>'
-      +'<input class="ls-range" type="range" min="0" max="100" step="1" value="'+Math.round(lsVol*100)+'" aria-label="音量" oninput="lsVolInput(this)" style="height:26px">';
     h+='<div style="padding:6px 0 0"><div style="font-size:13.5px;padding:2px 0">イコライザー</div>';
     LS_EQ_BANDS.forEach(function(b,i){
       h+='<div><div class="ls-row"><span class="ls-lbl" style="font-size:12.5px;color:var(--sub)">'+b.label+'</span><span id="lsEqVal'+i+'" style="color:var(--sub);font-size:12.5px">'+(lsEq[i]>0?'+':'')+Math.round(lsEq[i])+'dB</span></div>'
@@ -8395,6 +8726,7 @@ function renderListen(){
   }
   h+='<div class="ls-tools"><input class="ls-search" type="search" placeholder="曲名・アーティストで検索" autocomplete="off" value="'+esc(lsSearch)+'" oninput="lsSearchInput(this)">'
     +'<button type="button" class="ls-toolbtn'+(shuffleOn?' on':'')+'" aria-pressed="'+shuffleOn+'" aria-label="シャッフル" title="シャッフル" onclick="lsShuffleTap()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg></button>'
+    +'<button type="button" class="ls-toolbtn'+(lsPlView!=null?' on':'')+'" aria-pressed="'+(lsPlView!=null)+'" aria-label="プレイリスト" title="プレイリスト" onclick="lsPlToggleView()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></button>'
     +'<button type="button" class="ls-toolbtn'+(orderOn?' on':'')+'" aria-pressed="'+orderOn+'" aria-label="順番を決める" title="順番を決める" onclick="lsOrderTap()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h11M10 12h11M10 18h11"/><path d="M4 5v3M3.2 6.2L4 5l.8 1.2" stroke-width="1.6"/><path d="M3.4 10.6h1.4l-1.4 1.6h1.4" stroke-width="1.6"/><path d="M3.4 16.6h1.4l-1.4 1.6h1.4" stroke-width="1.6"/></svg></button></div>';
   if(lsOrderEditing){
     h+='<div class="ls-row" style="margin:6px 2px 0">'
@@ -8403,7 +8735,7 @@ function renderListen(){
       +'<button type="button" style="font-size:12.5px;padding:5px 12px;'+lsSegStyle(true)+'" onclick="lsOrderPlay()">この順で流す</button></div>';
   }
   if(loadingRow) h+='<div role="status" aria-live="polite" style="padding:6px 4px 0;font-size:12.5px;color:var(--sub)">「'+esc(loadingRow.title)+'」'+(loadingRow.kind==='inst'?'（インスト）':'（通常）')+'を読み込み中…</div>';
-  h+='<div id="lsListWrap" style="margin:0 2px">'+lsListHTML()+'</div>';
+  h+='<div id="lsListWrap" style="margin:0 2px">'+(lsPlView!=null? lsPlaylistHTML() : lsListHTML())+'</div>';
   h+='<div style="padding:4px 6px 5px;font-size:12px;color:var(--sub);min-height:15px">'+esc(lsNote)+'</div>';
   h+='<div style="height:92px"></div>';
   h+='<div id="lsbar"></div>';
@@ -8453,9 +8785,7 @@ function renderSet(){
   /* v3.261: 開発者モード入口はその他の一番下（本人指示） */
   h+='<div class="setgroup">'
     + (devMode()
-      ? setRow('dev','開発者モード', 'オン（全部入り）',
-          '<div class="note" id="devstat">開発者モードです。弾く・コード・修練まで全部表示しています。</div>'
-          +'<div class="btnrow"><button class="btn" onclick="devLock()">公開用に戻す</button></div>')
+      ? '<button class="setrow" id="row-dev" onclick="devLock()"><span>公開用モードにする</span><span class="val">開発者モード中</span><span class="chev">›</span></button>'
       : '<button class="setrow" id="row-dev" onclick="devCalcOpen()"><span>開発者モード</span><span class="val">オフ（公開用）</span><span class="chev">›</span></button>')
     +'</div>';
   $('v-set').innerHTML=h;
