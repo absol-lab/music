@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.272">
+<meta name="app-version" content="3.273">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -687,22 +687,32 @@ body.public #row-sync,body.public #panel-sync,body.public #row-data,body.public 
 .lsf-seek input::-moz-range-thumb{ width:0; height:7px; border:0; background:transparent; }
 .lsf-times{ display:flex; justify-content:space-between; font-size:12.5px; color:var(--sub);
   font-variant-numeric:tabular-nums; margin-top:7px; }
-/* v3.271: lyrics in the full-screen player (Apple Music
-   form): the quote button bottom-left swaps the jacket for
-   the lyric lines; with lineTimes the current line lights
-   up and auto-scrolls to the middle, without them the
-   lines simply sit there to scroll by hand. */
-.lsf-lyrics{ flex:1; min-height:0; overflow-y:auto; margin-top:3vh;
+/* v3.271/v3.273: lyrics in the full-screen player, Apple
+   Music's form (his screenshot, 2026-12-19): a small jacket
+   with title and artist pinned at the top, the lyric lines
+   large and bold — the current line white, the lines before
+   and after dark grey — auto-scrolling so the current line
+   sits near the middle, and the seek bar plus prev/play/next
+   staying at the bottom. Without lineTimes there is no
+   current line, so every line stays readable to scroll by
+   hand. */
+.lsf-lyrhead{ flex:none; display:flex; align-items:center; gap:12px; margin-top:1vh; }
+.lsf-lyrhead .lsf-jacket{ width:52px; margin-top:0; border-radius:8px; font-size:22px;
+  box-shadow:0 6px 18px rgba(0,0,0,.45); }
+.lsf-lyrhead .lsf-title{ font-size:17px; }
+.lsf-lyrhead .lsf-author{ font-size:15px; }
+.lsf-lyrics{ flex:1; min-height:0; overflow-y:auto; margin-top:2.5vh;
   padding:0 2px; box-sizing:border-box; scrollbar-width:none;
   -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
 .lsf-lyrics::-webkit-scrollbar{ display:none; }
-.lsf-lyr{ font-size:21px; font-weight:700; line-height:1.45; color:rgba(236,229,216,.38);
-  padding:7px 0; transition:color .35s var(--ease); }
-.lsf-lyr .tr{ display:block; font-size:13px; font-weight:400; color:rgba(236,229,216,.45); }
-.lsf-lyr.on{ color:var(--tx); }
-.lsf-lyr.gap{ color:rgba(236,229,216,.3); font-size:16px; }
-.lsf-lyrics .lsf-lyr:first-child{ margin-top:36vh; }
-.lsf-lyrics .lsf-lyr:last-child{ margin-bottom:36vh; }
+.lsf-lyr{ font-size:29px; font-weight:800; line-height:1.32; letter-spacing:-.01em;
+  color:rgba(236,229,216,.30); padding:9px 0; transition:color .35s var(--ease); }
+.lsf-lyrics.static .lsf-lyr{ color:rgba(236,229,216,.82); }
+.lsf-lyr .tr{ display:block; font-size:14px; font-weight:400; color:rgba(236,229,216,.45); }
+.lsf-lyr.on{ color:#fff; }
+.lsf-lyr.gap{ color:rgba(236,229,216,.25); font-size:18px; }
+.lsf-lyrics .lsf-lyr:first-child{ margin-top:32vh; }
+.lsf-lyrics .lsf-lyr:last-child{ margin-bottom:32vh; }
 .lsf-lyrnone{ flex:1; min-height:0; display:flex; align-items:center; justify-content:center;
   color:var(--sub); font-size:15px; text-align:center; line-height:1.8; }
 .lsf-bottom{ flex:none; margin-top:auto; padding-top:2.2vh; display:flex; align-items:center; }
@@ -2927,7 +2937,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.272';
+const APP_VERSION='3.273';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -6987,6 +6997,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.273','2026-12-19','開いている間は勝手に再起動しないようにした：新しい版が出ても、曲を聞いている最中にアプリが落ちることはない。更新はアプリを再起動した時に取り込まれる\n歌詞画面をApple Musicの形にした：上に小さいジャケットと曲名、歌詞は大きな太字で今の行だけ白く、前後は暗い灰色。再生バーと操作は下に残る'],
  ['3.272','2026-12-19','♫の検索を読み仮名で引けるようにした：「い」で岩崎宏美が出る。ひらがな・カタカナ・ローマ字のどれで打っても当たり、全曲に読みを付けた。図鑑のアルバム検索もカナで当たるようにした\nスライダーのつまみを白くして、掴むと大きく透明なガラス状になり、離すと滑らかに元の白いつまみに戻るようにした（iPhoneの明るさバーの形）'],
  ['3.271','2026-12-19','通知と更新内容に分けた：通知では追加された曲・アルバム・アーティストが分かるようにし、更新内容ではアプリの変更を版ごとに読める\n♫のインスト／普通の切替をなくした：曲は1つのリストに並び、両版ある曲はVo.ボタンで切り替える\nリクエストの入力欄を「タイトル」にして、送った履歴がシートの下に残るようにした：曲が追加されると履歴に金色のチェックが付く\nベルの右にフィードバックを付けた：Damplowと同じ形で、写真も付けて送れる。送った内容は下に残る\n♫のジャケットを綺麗な高解像度に差し替えた：曲行・下の再生バー・全画面すべて\n全画面の再生バーをApple Musicと同じ形にした：太い灰色のバーで、つまみなし\n全画面の左下に歌詞ボタンを付けた：押すと歌詞に切り替わり、同期のある曲は今の行が真ん中に来て光る\nリクエストで追加された曲は、リクエストした人にだけ見えるようにした：今ある曲は全員共通、開発者モードでは全部見える'],
  ['3.270','2026-12-19','通知ベルを設定の左に置いた'],
@@ -8697,7 +8708,7 @@ function lsLyricsHtml(row){
   lsLyrTimes=lyr? lyr.times : null;
   lsLyrCur=-1;
   if(!lyr) return '<div class="lsf-lyrnone">この曲の歌詞は<br>まだ入っていない</div>';
-  return '<div class="lsf-lyrics" id="lsfLyrics">'
+  return '<div class="lsf-lyrics'+(lyr.times? '' : ' static')+'" id="lsfLyrics">'
     +lyr.lines.map(function(l,i){
       if(!l.text) return '<div class="lsf-lyr gap" data-li="'+i+'">♪</div>';
       return '<div class="lsf-lyr" data-li="'+i+'">'
@@ -8785,19 +8796,20 @@ function renderListenFull(){
   const spk='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/></svg>';
   const spkL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>';
   const icLyr='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z"/><path d="M8.2 9.2c-.9.4-1.5 1.2-1.5 2.3v.3h2.4V9.4H8.2z" fill="currentColor" stroke="none"/><path d="M13.4 9.2c-.9.4-1.5 1.2-1.5 2.3v.3h2.4V9.4h-.9z" fill="currentColor" stroke="none"/><path d="M7.5 15.5h9M7.5 18h6"/></svg>';
-  el.innerHTML='<button type="button" class="lsf-grab" aria-label="閉じる" onclick="lsFullClose()"><i></i></button>'
-    +(lsFullLyrics? lsLyricsHtml(row)
-      : '<div class="lsf-jacket">♫'+(big? '<img alt="" src="'+big+'" onerror="this.style.display=\'none\'">' : '')+'</div>')
-    +'<div class="lsf-meta"><div style="flex:1;min-width:0">'
-    +'<div class="lsf-title">'+esc(row.title)+'</div>'
-    +'<div class="lsf-author">'+esc(row.author||'')+'</div></div>'
-    +(row.both
+  const voBtn=row.both
       ? '<button type="button" class="hv-bgm-vo-btn lsf-vo" aria-pressed="'+(chosen==='normal'?'true':'false')+'" '
         +'aria-label="ボーカル'+(chosen==='normal'?'有り。押すと無しになる':'無し。押すと有りになる')+'" '
         +'title="ボーカル有り／無し" onclick="lsVoTap(\''+escJs(row.id)+'\')">Vo.</button>'
-      : '')
-    +'<button type="button" class="lsf-add" aria-label="プレイリストに追加" title="プレイリストに追加" onclick="lsPlPickOpen(\''+escJs(row.key)+'\')">＋</button>'
-    +'</div>'
+      : '';
+  const addBtn='<button type="button" class="lsf-add" aria-label="プレイリストに追加" title="プレイリストに追加" onclick="lsPlPickOpen(\''+escJs(row.key)+'\')">＋</button>';
+  const metaText='<div style="flex:1;min-width:0">'
+    +'<div class="lsf-title">'+esc(row.title)+'</div>'
+    +'<div class="lsf-author">'+esc(row.author||'')+'</div></div>';
+  const jacketHtml='<div class="lsf-jacket">♫'+(big? '<img alt="" src="'+big+'" onerror="this.style.display=\'none\'">' : '')+'</div>';
+  el.innerHTML='<button type="button" class="lsf-grab" aria-label="閉じる" onclick="lsFullClose()"><i></i></button>'
+    +(lsFullLyrics
+      ? '<div class="lsf-lyrhead">'+jacketHtml+metaText+voBtn+addBtn+'</div>'+lsLyricsHtml(row)
+      : jacketHtml+'<div class="lsf-meta">'+metaText+voBtn+addBtn+'</div>')
     +'<div class="lsf-seek"><input id="lsfSeek" type="range" min="0" max="1000" step="1" value="0" aria-label="シーク" '
     +'oninput="lsFullSeekInput(this)" onchange="lsFullSeekCommit(this)"></div>'
     +'<div class="lsf-times"><span id="lsfCur">0:00</span><span id="lsfRem">-0:00</span></div>'
@@ -30435,18 +30447,19 @@ function initSheetSwipe(){
   sh.addEventListener('pointercancel', end);
 }
 /* ================= boot ================= */
-/* v3.42: updates apply automatically even while the app sits open in the
-   background. The reload is NEVER suppressed — the v3.23 overlay suppression
-   meant a user parked in a song (the song screen is an overlay) never
-   received updates at all. Before reloading we stash the current place; on
-   the next boot a fresh stash is restored (tab + open song) whether or not
-   the version actually advanced (a stale CDN is not the user's fault).
-   v3.231: the musicUpdTo state no longer caps a target at one reload — if
-   the reload lands on the old version again (stale cache), the check
-   retries through a cache-busting URL, up to 3 tries per target per
-   session, and boot clears the state once the target is running. A
-   periodic check (3 min, visible only) also runs while the app stays in
-   the foreground, so a mid-session shipment is picked up on its own. */
+/* v3.273: updates NEVER apply while the app is open. His order
+   (2026-12-19): a friend listening to a song must not have the app
+   drop out from under them because a new version shipped — the
+   update lands on the next restart (a fresh load naturally gets
+   the new file). The old v3.42/v3.231 auto-reload (periodic check,
+   foreground/pageshow check, retry through a cache-busting URL) is
+   gone. All that remains is ONE check at boot that only annotates
+   the version badge when a newer version exists; tapping the
+   badge then is the user's own choice to reload now. Nothing runs
+   while the app sits open, and playback is never interrupted.
+   stashPlaceBeforeReload / restorePlaceAfterUpdate stay: the
+   YouTube sign-in jump uses the same stash, and the badge tap
+   uses it too. */
 const UPD_PLACE_KEY='musicUpdPlace';
 function stashPlaceBeforeReload(target){
   try{
@@ -30511,7 +30524,10 @@ function restorePlaceAfterUpdate(){
     window.scrollTo(0, 0);
   }
 }
-function selfUpdate(fromFg){
+let updAvailable=null;
+function selfUpdate(){
+  /* Boot-time only, notify-only: record that a newer version
+     exists and mark the badge. NEVER reloads on its own. */
   try{
     const base=location.href.split('#')[0].split('?')[0];
     fetch(base+'?upd='+Date.now(), {cache:'no-store', headers:{'Range':'bytes=0-4095'}}).then(r=>r.text()).then(tx=>{
@@ -30519,27 +30535,19 @@ function selfUpdate(fromFg){
       if(!m) return;
       const fetched=m[1];
       if(verCmp(fetched, APP_VERSION)<=0) return;
-      /* v3.129: never reload out from under a text edit in
-         progress — the check runs again on the next foreground
-         or pageshow and applies the update then. (Checked
-         BEFORE the retry state below is set, so the update
-         is deferred, not swallowed.) */
-      if(isTextEditing()) return;
-      /* v3.231: if a reload for this same target already ran in
-         this session and we are STILL on the old version, the
-         reloaded page came from a stale cache — retry through a
-         cache-busting URL instead of giving up (the old one-shot
-         guard swallowed the update in exactly that case). Three
-         tries at most, so an unreachable update cannot loop. */
-      let to=null, tries=0;
-      try{ to=sessionStorage.getItem('musicUpdTo'); tries=+sessionStorage.getItem('musicUpdTry')||0; }catch(e){}
-      if(to===fetched && tries>=3) return;
-      try{ sessionStorage.setItem('musicUpdTo', fetched); sessionStorage.setItem('musicUpdTry', String(to===fetched? tries+1 : 1)); }catch(e){}
-      stashPlaceBeforeReload(fetched);
-      if(to===fetched) location.replace(base+'?uv='+fetched+'&try='+(tries+1));
-      else location.reload();
+      updAvailable=fetched;
+      const b=$('verBadge');
+      if(b){ b.textContent='v'+APP_VERSION+'（更新あり）'; b.title='新しい版があります。再起動で更新されます（押すと今すぐ更新）'; b.style.cursor='pointer'; }
     }).catch(()=>{});
   }catch(e){}
+}
+function updBadgeTap(){
+  /* Only reachable by the user's own tap on the badge, and only
+     when a newer version is known — this is a manual restart. */
+  if(!updAvailable) return;
+  stashPlaceBeforeReload(updAvailable);
+  const base=location.href.split('#')[0].split('?')[0];
+  location.replace(base+'?uv='+updAvailable);
 }
 function boot(){
   /* v3.123: re-anchor the document before anything renders —
@@ -30550,6 +30558,7 @@ function boot(){
   /* v3.103: the version badge sits in the header title row and
      stays — no fade-out timer (see the #verBadge CSS note). */
   $('verBadge').textContent='v'+APP_VERSION;
+  $('verBadge').onclick=updBadgeTap; /* v3.273: manual update only */
   initHeaderFit(); /* v3.107: publish --hdrh (the fixed header's height) from the first frame */
   applyUi(); renderBell(); initSwipe(); initSheetSwipe(); initChordDrag(); initSimChips(); initFbSlide(); initTextEditGuard();
   applyDevMode(); renderRec(); renderListen(); renderSet(); renderArtists(); renderSyncStatus(); try{ renderPlay(); }catch(e){} try{ renderTrain(); }catch(e){}
@@ -30559,11 +30568,11 @@ function boot(){
   const veil=$('veil'); if(veil){ veil.style.opacity='0'; setTimeout(()=>veil.remove(), 700); }
   if(relayReady()) syncNow('startup');
   restorePlaceAfterUpdate();
-  /* v3.231: once the target version is actually the running one,
-     clear the update retry state; and keep checking while the app
-     stays open (see the boot comment above). */
-  try{ const updTo=sessionStorage.getItem('musicUpdTo'); if(updTo && verCmp(APP_VERSION, updTo)>=0){ sessionStorage.removeItem('musicUpdTo'); sessionStorage.removeItem('musicUpdTry'); } }catch(e){}
-  setInterval(()=>{ if(!document.hidden) selfUpdate(true); }, 3*60*1000);
+  /* v3.273: clear any leftover auto-update retry state from
+     older versions, then run the single boot-time notify-only
+     check. No periodic check, no foreground check: while the app
+     is open, nothing reloads it. */
+  try{ sessionStorage.removeItem('musicUpdTo'); sessionStorage.removeItem('musicUpdTry'); }catch(e){}
   selfUpdate();
 }
 document.addEventListener('click', e=>{ if(e.target && e.target.closest && e.target.closest('button, a.btn, .tagchip, .atile, .ptile, .gchip, .grid figure.work')) playTap(); });
@@ -30578,8 +30587,8 @@ document.addEventListener('click', e=>{
   e.stopPropagation();
 }, true);
 document.addEventListener('DOMContentLoaded', boot);
-document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' || !document.hidden) selfUpdate(true); });
-window.addEventListener('pageshow', ()=>{ selfUpdate(true); });
+/* v3.273: no visibilitychange/pageshow update check — coming
+   back to the app must not reload it either. */
 
 </script>
 </body>
