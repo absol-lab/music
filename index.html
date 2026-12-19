@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.274">
+<meta name="app-version" content="3.275">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2967,8 +2967,8 @@ button, #nav, #nav *, .fretboard, .fretboard *,
   <button data-v="rec" onclick="go('rec')" aria-label="おすすめ" title="おすすめ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg></button>
   <button data-v="art" onclick="go('art')" aria-label="図鑑" title="図鑑"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></button>
   <button data-v="listen" onclick="go('listen')" aria-label="曲を聞く"><span class="listenmark">♫</span></button>
-  <button data-v="play" class="on" onclick="go('play')" aria-label="弾く" title="弾く"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11.8 9.4 18.4 2.8l2.8 2.8-6.6 6.6"/><path d="M15.4 5.8l2.8 2.8M13.6 7.6l2.8 2.8"/><ellipse cx="8.8" cy="15.4" rx="6.6" ry="5.4" transform="rotate(-38 8.8 15.4)"/><circle cx="9.8" cy="14.2" r="1.7"/></svg></button>
-  <button data-v="code" onclick="go('code')" aria-label="コード" title="コード"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v18M10 3v18M14 3v18M18 3v18M3 8h18M3 13h18M3 18h18"/><circle cx="8" cy="10.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="15.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="16" cy="10.5" r="1.6" fill="currentColor" stroke="none"/></svg></button>
+  <button data-v="play" class="on" onclick="go('play')" aria-label="弾く" title="弾く"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(13 11) scale(1.22) rotate(38) translate(-12 -12)"><path d="M10.4 2h3.4l-.6 3.4h-2.4z"/><path d="M11.1 5.4v5.2M12.9 5.4v5.2"/><path d="M9 9.8C8.2 12 8.8 13.5 10.2 14.2 8 14.8 6.2 16.4 6.4 18.8 6.6 21.2 9 22.7 12.2 22.7 15.8 22.7 18.2 21 17.9 18.6 17.6 16.4 15.8 15.2 14 14.6 15.2 13.8 15.6 12.2 15 10.6"/><path d="M9.9 16.9h4.2M9.9 19.5h4.2"/></g></svg></button>
+  <button data-v="code" onclick="go('code')" aria-label="コード" title="コード"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 6.5A8 8 0 1 0 17.5 17.5"/></svg></button>
   <button data-v="train" onclick="go('train')" aria-label="修練" title="修練"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5M7.5 6.5v11M16.5 6.5v11M20 9.5v5M7.5 12h9"/></svg></button>
 </nav>
 <script>
@@ -3008,7 +3008,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.274';
+const APP_VERSION='3.275';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7315,6 +7315,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.275','2026-12-20','コードタブのアイコンを「C」にした\n弾くタブのアイコンをエレキギターにした'],
  ['3.274','2026-12-19','♫のボーカル切替をマイクのアイコンにした：金色ならボーカル有り、斜線が入っていたらインスト\n下のタブを全部アイコンにした：おすすめ・図鑑・♫・ギター・コード・修練\n曲を押したらすぐ流れ始めるようにした：音源をmp3のまま置いて、ダウンロードしながら再生する形に全曲移行（公開用・開発者用とも）\nPink Floyd『狂気』10曲がアプリ内で再生できるようになった（通常版／インスト版、Apple Musicには飛ばない）\n岩崎宏美「聖母たちのララバイ」のインストを、通常盤と同じ録音のボーカル抜きに揃えた\n曲の途中でボーカル有り／無しを切り替えても、同じ再生位置のまま音だけ差し替わる\n♫のアーティスト見出しに丸いアー写を付け、開けるのは1人だけにした。末尾の「止める」は消した\n歌詞の行をタップしたらその時刻に飛び、歌詞の上下端は暗くフェードする\n全画面再生の右下にリストマーク：押すと再生キューが出て、並べ替え・シャッフル・リピートができる\n曲間を被せてつなぐようにした：曲の終わりと次の始まりを解析して、被せるタイミングと長さを曲ごとに決める\nアーティストページにMVタブ：その人のMVをまとめて押したら再生できる\n図鑑検索に外部検索の試作：登録済みの外もApple Musicから引いて出る\n通知・更新内容のカードは全体タップで開く。更新履歴は開発者用だけに表示\nフィードバック画面をMusilaboの黒地＋金に合わせた\n入力欄の文字を16px以上にして、iOSの自動拡大を防いだ'],
  ['3.273','2026-12-19','開いている間は勝手に再起動しないようにした：新しい版が出ても、曲を聞いている最中にアプリが落ちることはない。更新はアプリを再起動した時に取り込まれる\n歌詞画面をApple Musicの形にした：上に小さいジャケットと曲名、歌詞は大きな太字で今の行だけ白く、前後は暗い灰色。再生バーと操作は下に残る'],
  ['3.272','2026-12-19','♫の検索を読み仮名で引けるようにした：「い」で岩崎宏美が出る。ひらがな・カタカナ・ローマ字のどれで打っても当たり、全曲に読みを付けた。図鑑のアルバム検索もカナで当たるようにした\nスライダーのつまみを白くして、掴むと大きく透明なガラス状になり、離すと滑らかに元の白いつまみに戻るようにした（iPhoneの明るさバーの形）'],
