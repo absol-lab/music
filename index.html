@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.268">
+<meta name="app-version" content="3.269">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -555,6 +555,11 @@ body.public #row-sync,body.public #panel-sync,body.public #row-data,body.public 
   cursor:pointer; -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
 .ls-gear svg{ width:18px; height:18px; }
 .ls-gear.on{ color:var(--acc); border-color:rgba(216,162,74,.55); background:rgba(216,162,74,.16); }
+.ls-reqbtn{ flex:none; height:36px; padding:0 13px; border-radius:999px;
+  display:flex; align-items:center; gap:5px; font-family:inherit; font-size:12.5px;
+  border:1px solid rgba(216,162,74,.55); background:rgba(216,162,74,.14); color:var(--acc);
+  cursor:pointer; -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
+.ls-reqbtn svg{ width:15px; height:15px; }
 .ls-seg{ display:flex; gap:2px; margin:0 2px 8px; padding:2px;
   background:rgba(255,255,255,.06); border:1px solid var(--line); border-radius:999px; }
 .ls-seg button{ flex:1; padding:6px 0; border:0; border-radius:999px;
@@ -2847,7 +2852,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.268';
+const APP_VERSION='3.269';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -6899,6 +6904,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.269','2026-12-19','♫に曲のリクエストボタンを付けた：右上のつまみの左から、聞きたい曲をリクエストできる（公開用でも送れる）'],
  ['3.268','2026-12-19','♫の曲の読み込みを速くした：次の曲を先読みし、聞いた曲はすぐ鳴る。保存を待たずに再生が始まる\n♫の音を素の音に戻した：Damplowのくぐもりを外したので高音がそのまま出る（荒さが気になる曲はイコライザーの高音で下げられる）\n公開用モードでは同期の緑マークを出さないようにした'],
  ['3.267','2026-12-19','再生バーを押すと全画面の再生画面になる：大きなジャケット、シークバー、音量、Vo.切替付き。下にスワイプか上のつまみで戻る\n♫にプレイリストが付いた：名前を付けて作り、曲を入れて並べ替えて、その順やシャッフルで流せる\nその他の開発者モードの行がそのまま切り替えになった：開発者モード中は押すと公開用モードになる\n♫の設定から音量スライダーを消した（音量はスマホのボタンで）'],
  ['3.266','2026-12-19','電卓のキー音を直した：押すたびにレジスターのクリック音が鳴る\nPink Floyd『狂気』全10曲を♫の普通に入れた：公開用でも開発者用でも出て、押すとApple Musicの曲へ飛ぶ'],
@@ -8724,6 +8730,52 @@ function lsListHTML(){
   return h;
 }
 function lsRenderList(){ const w=$('lsListWrap'); if(w) w.innerHTML=lsListHTML(); }
+/* v3.269: 曲リクエスト — the pill left of the sliders mark opens an
+   input sheet (曲名 / アーティスト名 / 一言). On the owner's device it
+   goes through the existing submitRequestEntry path (music-requests.json,
+   type:'song'). A public device holds no relay secret and its outbox
+   would never flush, so it posts to the public Worker's request-only
+   op instead; the Worker appends the same entry shape server-side. */
+function lsReqOpen(){
+  const h='<div style="padding:4px 2px 2px">'
+    +'<div style="font-size:17px;font-weight:700;margin-bottom:4px">曲をリクエスト</div>'
+    +'<div class="note" style="margin-bottom:12px">聞きたい曲を教えて。入ったらこの一覧に並ぶよ。</div>'
+    +'<input class="textin" id="ls-req-title" type="text" maxlength="120" autocomplete="off" placeholder="曲名">'
+    +'<div style="margin-top:8px"><input class="textin" id="ls-req-artist" type="text" maxlength="120" autocomplete="off" placeholder="アーティスト名"></div>'
+    +'<div style="margin-top:8px"><input class="textin" id="ls-req-note" type="text" maxlength="300" autocomplete="off" placeholder="一言（任意）"></div>'
+    +'<div class="note" id="ls-req-err" style="margin-top:8px;color:#e08a7a"></div>'
+    +'<div class="btnrow" style="margin-top:10px"><button class="btn primary" id="ls-req-send" onclick="lsReqSend()">リクエストする</button>'
+    +'<button class="btn" onclick="closeDetail()">やめる</button></div></div>';
+  openSheet(h);
+  setTimeout(function(){ const t=$('ls-req-title'); if(t) t.focus(); }, 60);
+}
+let lsReqSending=false;
+async function lsReqSend(){
+  if(lsReqSending) return;
+  const title=($('ls-req-title').value||'').trim();
+  const artist=($('ls-req-artist').value||'').trim();
+  const note=($('ls-req-note').value||'').trim();
+  const err=$('ls-req-err');
+  if(!title){ if(err) err.textContent='曲名を入れてね。'; return; }
+  lsReqSending=true;
+  const btn=$('ls-req-send'); if(btn){ btn.disabled=true; btn.textContent='送信中…'; }
+  try{
+    if(relayReady()){
+      await submitRequestEntry('song', title, note, artist? {artist:artist} : null);
+    }else{
+      const res=await fetch(PUBLIC_DATA_URL,{method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body:JSON.stringify({op:'request', title:title, artist:artist, note:note})});
+      const j=JSON.parse(await res.text());
+      if(!res.ok || !j || !j.ok) throw new Error((j&&j.error)||('HTTP '+res.status));
+      toast('リクエスト済み');
+    }
+    closeDetail();
+  }catch(e){
+    if(err) err.textContent='送れなかった。少し待って、もう一度試してね。';
+    if(btn){ btn.disabled=false; btn.textContent='リクエストする'; }
+  }
+  lsReqSending=false;
+}
 function renderListen(){
   const el=$('v-listen'); if(!el) return;
   lsList=listenRows();
@@ -8732,6 +8784,7 @@ function renderListen(){
   const orderOn=(lsOrderEditing || lsMode==='order');
   const sliders='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>';
   let h='<div class="ls-head"><div class="secttl">曲を聞く</div>'
+    +'<button type="button" class="ls-reqbtn" aria-label="曲をリクエストする" onclick="lsReqOpen()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>リクエスト</button>'
     +'<button type="button" class="ls-gear'+(lsSoundOpen?' on':'')+'" aria-expanded="'+lsSoundOpen+'" aria-label="音量・音質の設定" onclick="lsSoundToggle()">'+sliders+'</button></div>';
   h+='<div class="ls-seg">'
     +'<button type="button" class="'+(listenTab==='inst'?'on':'')+'" onclick="listenSetTab(\'inst\')">インスト</button>'
