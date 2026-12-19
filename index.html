@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.276">
+<meta name="app-version" content="3.277">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2971,7 +2971,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 <div id="veil"></div>
 <header>
   <div class="verline"><span id="verBadge"></span></div>
-  <div class="hrow"><h1>Musilabo<span id="syncdot" onclick="syncBarTap()" title="同期"></span><span class="en">MUSIC ATLAS</span></h1><button id="bell" onclick="openHistory()" aria-label="通知"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span id="bellbdg"></span></button><button id="setbtn" onclick="go('set')" aria-label="その他"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.2v2.7M12 18.1v2.7M3.2 12h2.7M18.1 12h2.7M5.8 5.8l1.9 1.9M16.3 16.3l1.9 1.9M18.2 5.8l-1.9 1.9M7.7 16.3l-1.9 1.9"/></svg></button></div>
+  <div class="hrow"><h1>Musilabo<span id="syncdot" onclick="syncBarTap()" title="同期"></span><span class="en">MUSIC ATLAS</span></h1><button id="bell" onclick="openHistory()" aria-label="通知"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span id="bellbdg"></span></button><button id="setbtn" onclick="go('set')" aria-label="その他"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18.47 9.32L18.73 10.07L21.38 10.51L21.38 13.49L18.73 13.93L18.47 14.68L18.12 15.39L19.69 17.58L17.58 19.69L15.39 18.12L14.68 18.47L13.93 18.73L13.49 21.38L10.51 21.38L10.07 18.73L9.32 18.47L8.61 18.12L6.42 19.69L4.31 17.58L5.88 15.39L5.53 14.68L5.27 13.93L2.62 13.49L2.62 10.51L5.27 10.07L5.53 9.32L5.88 8.61L4.31 6.42L6.42 4.31L8.61 5.88L9.32 5.53L10.07 5.27L10.51 2.62L13.49 2.62L13.93 5.27L14.68 5.53L15.39 5.88L17.58 4.31L19.69 6.42L18.12 8.61Z"/><circle cx="12" cy="12" r="2.7"/></svg></button></div>
 </header>
 <main>
   <section class="view" id="v-rec"></section>
@@ -3027,7 +3027,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.276';
+const APP_VERSION='3.277';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7334,6 +7334,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.277','2026-12-20','設定のマークを太陽みたいな形から歯車にした'],
  ['3.276','2026-12-20','♫の曲行の右を「…」にした：押すとお気に入りに追加・プレイリストに追加・次に再生・あとに再生のメニューが出る（全画面再生画面も同じ）'],
  ['3.275','2026-12-20','コードタブのアイコンを「C」にした\n弾くタブのアイコンをエレキギターにした'],
  ['3.274','2026-12-19','♫のボーカル切替をマイクのアイコンにした：金色ならボーカル有り、斜線が入っていたらインスト\n下のタブを全部アイコンにした：おすすめ・図鑑・♫・ギター・コード・修練\n曲を押したらすぐ流れ始めるようにした：音源をmp3のまま置いて、ダウンロードしながら再生する形に全曲移行（公開用・開発者用とも）\nPink Floyd『狂気』10曲がアプリ内で再生できるようになった（通常版／インスト版、Apple Musicには飛ばない）\n岩崎宏美「聖母たちのララバイ」のインストを、通常盤と同じ録音のボーカル抜きに揃えた\n曲の途中でボーカル有り／無しを切り替えても、同じ再生位置のまま音だけ差し替わる\n♫のアーティスト見出しに丸いアー写を付け、開けるのは1人だけにした。末尾の「止める」は消した\n歌詞の行をタップしたらその時刻に飛び、歌詞の上下端は暗くフェードする\n全画面再生の右下にリストマーク：押すと再生キューが出て、並べ替え・シャッフル・リピートができる\n曲間を被せてつなぐようにした：曲の終わりと次の始まりを解析して、被せるタイミングと長さを曲ごとに決める\nアーティストページにMVタブ：その人のMVをまとめて押したら再生できる\n図鑑検索に外部検索の試作：登録済みの外もApple Musicから引いて出る\n通知・更新内容のカードは全体タップで開く。更新履歴は開発者用だけに表示\nフィードバック画面をMusilaboの黒地＋金に合わせた\n入力欄の文字を16px以上にして、iOSの自動拡大を防いだ'],
