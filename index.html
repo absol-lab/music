@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.251">
+<meta name="app-version" content="3.252">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2516,7 +2516,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.251';
+const APP_VERSION='3.252';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -6562,6 +6562,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.252','2026-12-19','ネック表示でもっと拡大できるようにした：フレット数個分が画面いっぱいになるまで寄れる'],
  ['3.251','2026-12-19','ネック表示のギターの向きを直した：弾く本人が見下ろす向き（1弦が上側、6弦が下側）になり、上のtab譜の並びと合う。二本指でなぞると視点が移動する'],
  ['3.250','2026-12-19','ネック表示を本物の3Dモデルにした：立体のギターを指でドラッグして角度を変え、ピンチで拡大できる。ベンドでは弦そのものが横へ引っ張られて動く。ダブルタップで元の角度に戻る'],
  ['3.249','2026-12-19','ネック表示を立体にした：透視投影でヘッドは遠く小さくボディは近く大きく、ネックの厚みと側面、ペグ6個のヘッド、ダブルカッタウェイのボディにピックガード・ピックアップ3つ・ブリッジ・ノブまで描いた。弦は右利きの正面視（6弦が上、1弦が下）'],
@@ -10427,7 +10428,7 @@ function tsNeckGlInit(){
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.12;
   const scene=new THREE.Scene();
-  const camera=new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+  const camera=new THREE.PerspectiveCamera(38, 1, 0.05, 100);
   scene.add(new THREE.HemisphereLight(0xdfe8d8, 0x1a2418, 0.55));
   const key=new THREE.DirectionalLight(0xfff2dd, 1.55);
   key.position.set(2.5,-3.5,7); key.castShadow=true;
@@ -10744,7 +10745,7 @@ function tsGlBindTouch(cv){
       const cent={ x:(ps[0].x+ps[1].x)/2, y:(ps[0].y+ps[1].y)/2 };
       if(lastPinch>0 && d>0){
         tsGl.cam.dist*=lastPinch/d;
-        tsGl.cam.dist=Math.max(5.5, Math.min(20, tsGl.cam.dist));
+        tsGl.cam.dist=Math.max(1.7, Math.min(20, tsGl.cam.dist));
       }
       if(lastCent){
         const mdx=cent.x-lastCent.x, mdy=cent.y-lastCent.y;
@@ -10759,7 +10760,7 @@ function tsGlBindTouch(cv){
         tsGl.cam.tx+=me[4]*mdy*k; tsGl.cam.ty+=me[5]*mdy*k; tsGl.cam.tz+=me[6]*mdy*k;
         /* keep the guitar findable */
         const rr=Math.hypot(tsGl.cam.tx, tsGl.cam.ty, tsGl.cam.tz);
-        if(rr>3.4){ const f=3.4/rr; tsGl.cam.tx*=f; tsGl.cam.ty*=f; tsGl.cam.tz*=f; }
+        if(rr>4.6){ const f=4.6/rr; tsGl.cam.tx*=f; tsGl.cam.ty*=f; tsGl.cam.tz*=f; }
       }
       lastPinch=d; lastCent=cent;
     }
@@ -10773,7 +10774,7 @@ function tsGlBindTouch(cv){
   cv.addEventListener('wheel', function(e){
     e.preventDefault();
     tsGl.cam.dist*= (e.deltaY>0)? 1.09 : 0.92;
-    tsGl.cam.dist=Math.max(5.5, Math.min(20, tsGl.cam.dist));
+    tsGl.cam.dist=Math.max(1.7, Math.min(20, tsGl.cam.dist));
   }, { passive:false });
 }
 function tsGlBendAmt(tech){
