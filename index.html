@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.258">
+<meta name="app-version" content="3.259">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2715,7 +2715,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.258';
+const APP_VERSION='3.259';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -6766,6 +6766,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.259','2026-12-19','♫の音のノイズを直した：Damplowと同じくぐもりを通して鳴らすようにし、途中で切れた曲データは取り直してから再生する'],
  ['3.258','2026-12-19','開発者モードの入口を電卓にした：その他で開発者モードを押すとDamplowと同じ電卓が出て、数字コードを入れて＝で全部入りになる\n♫タブをDamplowの音楽パネルと同じ形にした：アーティストの青いバーを押すと曲が開き、ジャケットとVo.切替付き。検索・シャッフル・順番を決める・音量・バックグラウンド再生・音質も付いた\n再生バーを下に固定：タブバーの上に常に見える形にした'],
  ['3.257','2026-12-19','リンクを開くだけで公開用が使えるようにした：初めて開く端末でも図鑑・おすすめの新着・♫の曲がそのまま届いて再生できる'],
  ['3.256','2026-12-19','公開用と開発者用に分けた：最初に開く端末はおすすめ・図鑑・♫だけの公開用で、その他の中の開発者モード（パスワード）で全部入りになる\n♫タブを追加：図鑑の右の♫で、インストと普通に分けて曲を並べ、タップでそのまま再生できる。普通にはPink Floyd『The Dark Side of the Moon』全曲も入れた\nその他を右上へ：下のタブから外して、通知ベルの右に移した'],
@@ -7752,7 +7753,7 @@ const LISTEN_TRACKS=[{"id":"danube","title":"Danube Incident","author":"Le 4 Mai
 const LISTEN_DSOTM=[{"title": "Speak to Me", "url": "https://music.apple.com/jp/album/the-dark-side-of-the-moon/1065973699?i=1065973702"}, {"title": "Breathe (In the Air)", "url": "https://music.apple.com/jp/album/the-dark-side-of-the-moon/1065973699?i=1065973704"}, {"title": "On the Run", "url": "https://music.apple.com/jp/album/the-dark-side-of-the-moon/1065973699?i=1065973705"}, {"title": "Time", "url": "https://music.apple.com/jp/album/the-dark-side-of-the-moon/1065973699?i=1065973706"}, {"title": "The Great Gig In the Sky", "url": "https://music.apple.com/jp/album/the-dark-side-of-the-moon/1065973699?i=1065973707"}, {"title": "Money", "url": "https://music.apple.com/jp/album/the-dark-side-of-the-moon/1065973699?i=1065973708"}, {"title": "Us and Them", "url": "https://music.apple.com/jp/album/the-dark-side-of-the-moon/1065973699?i=1065973709"}, {"title": "Any Colour You Like", "url": "https://music.apple.com/jp/album/the-dark-side-of-the-moon/1065973699?i=1065973710"}, {"title": "Brain Damage", "url": "https://music.apple.com/jp/album/the-dark-side-of-the-moon/1065973699?i=1065973711"}, {"title": "Eclipse", "url": "https://music.apple.com/jp/album/the-dark-side-of-the-moon/1065973699?i=1065973712"}];
 let listenTab='inst';
 let lsAudio=null, lsKey=null, lsLoading=null, lsList=[];
-const LS_CACHE='music-listen-v1';
+const LS_CACHE='music-listen-v2';
   const LS_JACKETS = {
     "aimee-mann-save-me": "https://lh3.googleusercontent.com/d/1S9q_dwaWC0UFS1NUw4LYOxT8UP8be9k3=w72",
     "alberto-balsalm": "https://lh3.googleusercontent.com/d/1lvb54aSqcCzJOHm5EgXqYwaXfwdDZ9fv=w72",
@@ -7928,8 +7929,24 @@ function lsApplyAudioSettings(){
   const a=lsAudio; if(a){ a.volume=lsVol; a.muted=!lsSndOn; }
   if(navigator.audioSession){ try{ navigator.audioSession.type=lsManner? 'playback' : 'ambient'; }catch(e){} }
 }
+function lsEraCurve(drive){
+  const n=1024, curve=new Float32Array(n), steps=512;
+  for(let i=0;i<n;i++){
+    const x=i/(n-1)*2-1;
+    const y=Math.tanh(drive*x)/Math.tanh(drive);
+    curve[i]=Math.round(y*steps)/steps;
+  }
+  return curve;
+}
 function lsEnsureEq(){
-  if(lsEqCtx || !lsAudio) return;
+  /* v3.259 noise fix: Damplow plays these tracks through its
+     era muffle chain (soft-clip shaper -> 3.6kHz lowpass ->
+     90Hz highpass -> 0.92 gain); the Musilabo port dropped
+     that stage, so 64kbps vocal-removed tracks played raw
+     and hissy. Port the chain after the EQ, same values. */
+  if(lsEqCtx){ if(lsEqCtx.state==='suspended') lsEqCtx.resume().catch(function(){}); return; }
+  if(!lsAudio) return;
+  if(!lsAudio.paused) return; /* never capture mid-play (iOS raw leak) */
   try{
     lsEqCtx=new (window.AudioContext||window.webkitAudioContext)();
     const src=lsEqCtx.createMediaElementSource(lsAudio);
@@ -7938,7 +7955,12 @@ function lsEnsureEq(){
       const f=lsEqCtx.createBiquadFilter(); f.type=b.type; f.frequency.value=b.freq; f.Q.value=b.q; f.gain.value=lsEq[i];
       node.connect(f); node=f; lsEqFilters.push(f);
     });
-    node.connect(lsEqCtx.destination);
+    const shaper=lsEqCtx.createWaveShaper(); shaper.curve=lsEraCurve(1.15); shaper.oversample='2x';
+    const lp=lsEqCtx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=3600; lp.Q.value=0.3;
+    const hp=lsEqCtx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=90; hp.Q.value=0.4;
+    const out=lsEqCtx.createGain(); out.gain.value=0.92;
+    node.connect(shaper); shaper.connect(lp); lp.connect(hp); hp.connect(out);
+    out.connect(lsEqCtx.destination);
   }catch(e){ lsEqCtx=null; }
   if(lsEqCtx && lsEqCtx.state==='suspended') lsEqCtx.resume().catch(function(){});
 }
@@ -7990,16 +8012,31 @@ async function lsFetchUrl(file){
       if(hit) return URL.createObjectURL(await hit.blob());
     }catch(e){}
   }
-  const got=relayReady()? await relayCall('get', file) : await publicGet(file);
-  const c=got.content||'';
-  let b64=null;
-  const m=c.indexOf('"b64"');
-  const q1=m>=0? c.indexOf('"', c.indexOf(':',m)+1) : -1;
-  const q2=q1>=0? c.indexOf('"', q1+1) : -1;
-  if(q1>=0 && q2>q1) b64=c.slice(q1+1,q2);
-  if(!b64){ try{ b64=JSON.parse(c).b64; }catch(e){} }
-  if(!b64) throw new Error('empty');
-  const blob=await lsB64ToBlob(b64);
+  /* v3.259: a truncated relay response decodes into a
+     corrupt mp3 that plays as noise, and caching it made
+     the noise permanent. Validate (base64 shape + mp3
+     frame sync / ID3 header + sane size) and retry once,
+     like Damplow's checkBlob + retry. */
+  let blob=null, lastErr=null;
+  for(let attempt=0; attempt<2 && !blob; attempt++){
+    try{
+      const got=relayReady()? await relayCall('get', file) : await publicGet(file);
+      const c=got.content||'';
+      let b64=null;
+      const m=c.indexOf('"b64"');
+      const q1=m>=0? c.indexOf('"', c.indexOf(':',m)+1) : -1;
+      const q2=q1>=0? c.indexOf('"', q1+1) : -1;
+      if(q1>=0 && q2>q1) b64=c.slice(q1+1,q2);
+      if(!b64){ try{ b64=JSON.parse(c).b64; }catch(e){} }
+      if(!b64 || b64.length%4!==0) throw new Error('empty');
+      const cand=await lsB64ToBlob(b64);
+      const head=new Uint8Array(await cand.slice(0,3).arrayBuffer());
+      const okHead=(head[0]===0x49&&head[1]===0x44&&head[2]===0x33)||(head[0]===0xff&&(head[1]&0xe0)===0xe0);
+      if(!okHead || cand.size<65536) throw new Error('corrupt');
+      blob=cand;
+    }catch(e){ lastErr=e; }
+  }
+  if(!blob) throw lastErr||new Error('empty');
   if(window.caches){
     try{ const cc=await lsTimeout(caches.open(LS_CACHE),1500); if(cc) await lsTimeout(cc.put(file, new Response(blob,{headers:{'Content-Type':'audio/mpeg'}})),3000); }catch(e){}
   }
