@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.249">
+<meta name="app-version" content="3.250">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2516,7 +2516,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.249';
+const APP_VERSION='3.250';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -6562,6 +6562,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.250','2026-12-19','ネック表示を本物の3Dモデルにした：立体のギターを指でドラッグして角度を変え、ピンチで拡大できる。ベンドでは弦そのものが横へ引っ張られて動く。ダブルタップで元の角度に戻る'],
  ['3.249','2026-12-19','ネック表示を立体にした：透視投影でヘッドは遠く小さくボディは近く大きく、ネックの厚みと側面、ペグ6個のヘッド、ダブルカッタウェイのボディにピックガード・ピックアップ3つ・ブリッジ・ノブまで描いた。弦は右利きの正面視（6弦が上、1弦が下）'],
  ['3.248','2026-12-19','tab譜にネック表示を追加：斜めの指板の上で今弾く音が光り、上ではtab数字が流れて再生線を通過する。流れ表示と切り替えられる'],
  ['3.247','2026-12-19','ジャケは拡大に戻した：おすすめのジャケットを押すと拡大表示、名前を押すとApple Musicのその盤へ、下の詳細部分は詳細画面。盤の直リンクも補充した'],
@@ -10365,6 +10366,463 @@ function tsNeckLoopStart(){
 function tsNeckLoopStop(){
   if(tsNeckRaf){ cancelAnimationFrame(tsNeckRaf); tsNeckRaf=0; }
 }
+/* v3.250: real 3D guitar (Three.js, lazy-loaded from CDN).
+   Geometry is built in code so fret/string coordinates are
+   exact and strings can bend. Model space: x nut(0)->bridge
+   (6.48 = 25.5in scale, 1 unit = 10cm), y across the board
+   (+y = 6th-string side, right-handed front view), z up off
+   the fretboard face (board top z=0). Falls back to the
+   canvas painting when Three.js or WebGL is unavailable. */
+let tsGl=null;
+let tsGlState='idle'; /* idle|loading|ready|failed */
+const TS_GL_CDN='https://cdnjs.cloudflare.com/ajax/libs/three.js/0.158.0/three.min.js';
+function tsNeckGlEnsure(){
+  if(tsGlState!=='idle') return;
+  tsGlState='loading';
+  const sc=document.createElement('script');
+  sc.src=TS_GL_CDN;
+  sc.onload=function(){
+    try{ tsNeckGlInit(); tsGlState='ready'; }
+    catch(e){ tsGlState='failed'; }
+    if(tsView==='neck') tsNeckDraw(tsNeckNow());
+  };
+  sc.onerror=function(){ tsGlState='failed'; };
+  document.head.appendChild(sc);
+}
+function tsGlFretX(f){ return 6.48*(1-Math.pow(2,-f/12)); }
+function tsGlStringY(s, x){ /* s: 0=1st string .. 5=6th */
+  const nutY=-0.175+s*0.07, brY=-0.26+s*0.104;
+  const t=Math.max(0, Math.min(1, x/6.48));
+  return nutY+(brY-nutY)*t;
+}
+function tsGlShapeMesh(THREE, pts, depth, mat, bevel){
+  const sh=new THREE.Shape();
+  pts.forEach(function(p,i){
+    if(p.length===2){ if(i===0) sh.moveTo(p[0],p[1]); else sh.lineTo(p[0],p[1]); }
+    else sh.bezierCurveTo(p[0],p[1],p[2],p[3],p[4],p[5]);
+  });
+  const geo=new THREE.ExtrudeGeometry(sh, { depth:depth, bevelEnabled:!!bevel,
+    bevelThickness:bevel||0, bevelSize:bevel||0, bevelSegments:3, curveSegments:24 });
+  const m=new THREE.Mesh(geo, mat);
+  m.castShadow=true; m.receiveShadow=true;
+  return m;
+}
+function tsNeckGlInit(){
+  const THREE=window.THREE;
+  const box=$('tsNeck'); if(!box || !THREE) throw new Error('no box/three');
+  let cv=$('tsNeckGl');
+  if(!cv){
+    cv=document.createElement('canvas'); cv.id='tsNeckGl';
+    cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;';
+    box.insertBefore(cv, box.firstChild);
+    const band=$('tsNeckCanvas');
+    if(band) band.style.pointerEvents='none';
+  }
+  const renderer=new THREE.WebGLRenderer({ canvas:cv, antialias:true, alpha:true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio||1));
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.outputEncoding=THREE.sRGBEncoding;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.12;
+  const scene=new THREE.Scene();
+  const camera=new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+  scene.add(new THREE.HemisphereLight(0xdfe8d8, 0x1a2418, 0.55));
+  const key=new THREE.DirectionalLight(0xfff2dd, 1.55);
+  key.position.set(2.5,-3.5,7); key.castShadow=true;
+  key.shadow.mapSize.set(1024,1024);
+  key.shadow.camera.left=-7; key.shadow.camera.right=7;
+  key.shadow.camera.top=7; key.shadow.camera.bottom=-7;
+  key.shadow.bias=-0.002; key.shadow.normalBias=0.03;
+  scene.add(key);
+  const rim=new THREE.DirectionalLight(0xbcd6ff, 0.5);
+  rim.position.set(-5,4,3); scene.add(rim);
+  const fill=new THREE.PointLight(0xffe6bb, 0.35, 30);
+  fill.position.set(6,-4,4); scene.add(fill);
+  const M={
+    body:new THREE.MeshPhysicalMaterial({ color:0x17603a, roughness:0.32, metalness:0.05, clearcoat:0.85, clearcoatRoughness:0.25 }),
+    guard:new THREE.MeshStandardMaterial({ color:0x17130f, roughness:0.55, metalness:0.1 }),
+    maple:new THREE.MeshStandardMaterial({ color:0xd9a860, roughness:0.62 }),
+    mapleDark:new THREE.MeshStandardMaterial({ color:0xb07f3e, roughness:0.7 }),
+    board:new THREE.MeshStandardMaterial({ color:0xdca95c, roughness:0.55 }),
+    metal:new THREE.MeshStandardMaterial({ color:0xc9ccd2, roughness:0.28, metalness:0.92 }),
+    darkMetal:new THREE.MeshStandardMaterial({ color:0x555a60, roughness:0.4, metalness:0.85 }),
+    plastic:new THREE.MeshStandardMaterial({ color:0xf2ead8, roughness:0.45 }),
+    black:new THREE.MeshStandardMaterial({ color:0x111111, roughness:0.5 }),
+    dot:new THREE.MeshStandardMaterial({ color:0x2a1c10, roughness:0.6 })
+  };
+  const g=new THREE.Group();
+  const tilt=new THREE.Group(); g.position.x=-3.35; tilt.add(g); scene.add(tilt);
+  tilt.rotation.z=-0.82; /* DeepFret diagonal: head TL, body BR */
+  const bodyPts=[
+    [4.32,0.30],
+    [4.55,0.95, 4.95,1.42, 5.55,1.52],
+    [5.95,1.58, 6.05,1.30, 5.85,1.05],
+    [5.55,0.72, 5.35,0.62, 5.30,0.40],
+    [5.60,0.30, 6.30,0.55, 6.95,0.95],
+    [7.75,1.45, 8.55,1.35, 8.72,0.55],
+    [8.85,-0.35, 8.45,-1.30, 7.55,-1.58],
+    [6.70,-1.85, 5.75,-1.55, 5.45,-0.95],
+    [5.25,-0.55, 5.05,-0.42, 4.95,-0.30],
+    [4.70,-0.18, 4.45,-0.28, 4.32,-0.30]
+  ];
+  const body=tsGlShapeMesh(THREE, bodyPts, 0.40, M.body, 0.055);
+  body.position.z=-0.52; g.add(body);
+  const guardPts=[
+    [4.45,0.30],
+    [4.75,0.80, 5.05,1.12, 5.42,1.18],
+    [5.70,1.20, 5.72,0.95, 5.50,0.70],
+    [5.30,0.45, 5.45,0.32, 5.90,0.38],
+    [6.55,0.55, 7.15,0.85, 7.55,0.75],
+    [7.95,0.62, 8.05,-0.05, 7.85,-0.75],
+    [7.60,-1.35, 6.85,-1.55, 6.15,-1.30],
+    [5.70,-1.12, 5.35,-0.80, 5.15,-0.42],
+    [4.95,-0.28, 4.62,-0.30, 4.45,-0.30]
+  ];
+  const guard=tsGlShapeMesh(THREE, guardPts, 0.025, M.guard, 0.008);
+  guard.position.z=-0.095; g.add(guard);
+  const neckPts=[[-0.02,0.235],[4.62,0.30],[4.62,-0.30],[-0.02,-0.235]];
+  const neck=tsGlShapeMesh(THREE, neckPts, 0.17, M.mapleDark, 0.03);
+  neck.position.z=-0.245; g.add(neck);
+  const heel=new THREE.Mesh(new THREE.BoxGeometry(0.85,0.60,0.34), M.mapleDark);
+  heel.position.set(4.35,0,-0.28); heel.castShadow=true; g.add(heel);
+  const boardPts=[[0,0.22],[4.78,0.295],[4.78,-0.295],[0,-0.22]];
+  const board=tsGlShapeMesh(THREE, boardPts, 0.055, M.board, 0.006);
+  board.position.z=-0.055; g.add(board);
+  const fretGeo=new THREE.CylinderGeometry(0.014,0.014,1,8);
+  for(let f=1;f<=22;f++){
+    const x=tsGlFretX(f);
+    const w=0.44+(0.59-0.44)*(x/4.78);
+    const wire=new THREE.Mesh(fretGeo, M.metal);
+    wire.scale.y=w;
+    wire.position.set(x,0,0.008); g.add(wire);
+  }
+  [3,5,7,9,15,17,19,21].forEach(function(f){
+    const x=(tsGlFretX(f)+tsGlFretX(f-1))/2;
+    const d=new THREE.Mesh(new THREE.CylinderGeometry(0.032,0.032,0.012,20), M.dot);
+    d.rotation.x=Math.PI/2; d.position.set(x,0,0.002); g.add(d);
+  });
+  const x12=(tsGlFretX(12)+tsGlFretX(11))/2;
+  [-0.11,0.11].forEach(function(y){
+    const d=new THREE.Mesh(new THREE.CylinderGeometry(0.032,0.032,0.012,20), M.dot);
+    d.rotation.x=Math.PI/2; d.position.set(x12,y,0.002); g.add(d);
+  });
+  const nut=new THREE.Mesh(new THREE.BoxGeometry(0.045,0.45,0.05), M.plastic);
+  nut.position.set(-0.01,0,0.012); g.add(nut);
+  const headPts=[
+    [0.02,0.235],
+    [-0.55,0.34, -1.25,0.42, -1.62,0.30],
+    [-1.86,0.20, -1.88,-0.05, -1.70,-0.22],
+    [-1.35,-0.42, -0.85,-0.34, -0.45,-0.28],
+    [-0.18,-0.24, 0.0,-0.235, 0.02,-0.235]
+  ];
+  const head=tsGlShapeMesh(THREE, headPts, 0.13, M.maple, 0.02);
+  head.position.z=-0.20; g.add(head);
+  const tunerPos=[];
+  for(let i=0;i<6;i++){
+    const x=-0.28-i*0.26, y=0.16-i*0.012;
+    tunerPos.push([x,y]);
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(0.032,0.032,0.16,14), M.metal);
+    post.rotation.x=Math.PI/2; post.position.set(x,y,-0.02); post.castShadow=true; g.add(post);
+    const washer=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.055,0.015,18), M.metal);
+    washer.rotation.x=Math.PI/2; washer.position.set(x,y,-0.062); g.add(washer);
+    const btn=new THREE.Mesh(new THREE.SphereGeometry(0.075,14,10), M.plastic);
+    btn.scale.set(1.25,0.72,0.32);
+    btn.position.set(x,y+0.24,-0.20); btn.castShadow=true; g.add(btn);
+    const shaft=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,0.24,8), M.darkMetal);
+    shaft.rotation.x=Math.PI/2; shaft.position.set(x,y+0.12,-0.20); g.add(shaft);
+  }
+  const tree=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,0.02,14), M.metal);
+  tree.rotation.x=Math.PI/2; tree.position.set(-0.72,-0.05,0.02); g.add(tree);
+  function pickup(x, slant){
+    const grp=new THREE.Group();
+    const cover=new THREE.Mesh(new THREE.BoxGeometry(0.20,0.70,0.075), M.plastic);
+    cover.castShadow=true; grp.add(cover);
+    for(let s=0;s<6;s++){
+      const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.020,0.020,0.02,10), M.darkMetal);
+      pole.rotation.x=Math.PI/2;
+      pole.position.set(0, tsGlStringY(s,6.48), 0.045);
+      grp.add(pole);
+    }
+    grp.position.set(x,0,-0.035);
+    grp.rotation.z=slant||0;
+    g.add(grp);
+  }
+  pickup(5.18,0); pickup(5.78,0); pickup(6.18,-0.16);
+  const bridge=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.78,0.05), M.metal);
+  bridge.position.set(6.52,0,-0.045); bridge.castShadow=true; g.add(bridge);
+  for(let s=0;s<6;s++){
+    const saddle=new THREE.Mesh(new THREE.BoxGeometry(0.09,0.075,0.055), M.darkMetal);
+    saddle.position.set(6.48, tsGlStringY(s,6.48), 0.0); g.add(saddle);
+  }
+  [[7.05,-0.85],[7.45,-1.12],[7.88,-1.02]].forEach(function(p){
+    const knob=new THREE.Mesh(new THREE.CylinderGeometry(0.115,0.13,0.11,24), M.plastic);
+    knob.rotation.x=Math.PI/2; knob.position.set(p[0],p[1],-0.02);
+    knob.castShadow=true; g.add(knob);
+  });
+  const sel=new THREE.Mesh(new THREE.BoxGeometry(0.30,0.045,0.03), M.black);
+  sel.position.set(6.72,-0.62,-0.05); sel.rotation.z=-0.5; g.add(sel);
+  const selTip=new THREE.Mesh(new THREE.SphereGeometry(0.045,12,10), M.plastic);
+  selTip.position.set(6.60,-0.55,0.0); g.add(selTip);
+  const jack=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,0.025,24), M.metal);
+  jack.rotation.x=Math.PI/2; jack.position.set(7.55,-0.55,-0.06);
+  jack.scale.set(1.5,1,1); jack.rotation.z=0.4; g.add(jack);
+  /* strings: segmented tubes, bendable */
+  const strings=[];
+  const SEG=42, RAD=6;
+  for(let s=0;s<6;s++){
+    const wound=s>=3;
+    const mat=new THREE.MeshStandardMaterial({
+      color: wound? 0xb08d57 : 0xd8dce2,
+      roughness: wound? 0.5 : 0.3, metalness:0.9 });
+    const geo=new THREE.BufferGeometry();
+    const verts=new Float32Array((SEG+1)*RAD*3);
+    const idx=[];
+    for(let i=0;i<SEG;i++) for(let j=0;j<RAD;j++){
+      const a=i*RAD+j, b=i*RAD+(j+1)%RAD, c=(i+1)*RAD+j, d=(i+1)*RAD+(j+1)%RAD;
+      idx.push(a,c,b, b,c,d);
+    }
+    geo.setIndex(idx);
+    geo.setAttribute('position', new THREE.BufferAttribute(verts,3));
+    const mesh=new THREE.Mesh(geo, mat);
+    mesh.frustumCulled=false; mesh.castShadow=false;
+    g.add(mesh);
+    strings.push({ mesh:mesh, geo:geo, radius:0.0052+s*0.0018 });
+  }
+  const lightPool=[];
+  const glowTex=tsGlGlowTexture(THREE);
+  for(let i=0;i<14;i++){
+    const grp=new THREE.Group();
+    const ball=new THREE.Mesh(new THREE.SphereGeometry(0.10,20,16),
+      new THREE.MeshStandardMaterial({ color:0xffd98a, emissive:0xd8a24a,
+        emissiveIntensity:1.6, roughness:0.25, transparent:true }));
+    grp.add(ball);
+    const spr=new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTex,
+      color:0xffc46b, transparent:true, opacity:0.85, depthWrite:false }));
+    spr.scale.set(0.8,0.8,1); grp.add(spr);
+    const num=new THREE.Sprite(new THREE.SpriteMaterial({ transparent:true, depthWrite:false }));
+    num.scale.set(0.17,0.17,1); num.position.z=0.10; grp.add(num);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(0.105,0.012,10,32),
+      new THREE.MeshBasicMaterial({ color:0xece5d8, transparent:true, opacity:0.7 }));
+    grp.add(ring);
+    grp.visible=false; g.add(grp);
+    lightPool.push({ grp:grp, ball:ball, spr:spr, num:num, ring:ring });
+  }
+  const shadowPlane=new THREE.Mesh(new THREE.PlaneGeometry(30,30),
+    new THREE.ShadowMaterial({ opacity:0.28 }));
+  shadowPlane.position.z=-1.15; shadowPlane.receiveShadow=true;
+  tilt.add(shadowPlane);
+  tsGl={ THREE:THREE, renderer:renderer, scene:scene, camera:camera,
+    tilt:tilt, group:g, strings:strings, lightPool:lightPool,
+    tunerPos:tunerPos, numTexCache:{},
+    cam:{ az:0.32, pol:0.62, dist:13.2, tx:0, ty:0, tz:0 },
+    camHome:{ az:0.32, pol:0.62, dist:13.2 } };
+  tsGlBindTouch(cv);
+  tsGlUpdateStrings(null);
+}
+function tsGlGlowTexture(THREE){
+  const c=document.createElement('canvas'); c.width=c.height=128;
+  const x=c.getContext('2d');
+  const gr=x.createRadialGradient(64,64,2,64,64,64);
+  gr.addColorStop(0,'rgba(255,240,200,1)');
+  gr.addColorStop(0.35,'rgba(255,205,110,.55)');
+  gr.addColorStop(1,'rgba(255,180,80,0)');
+  x.fillStyle=gr; x.fillRect(0,0,128,128);
+  return new THREE.CanvasTexture(c);
+}
+function tsGlNumTexture(label){
+  const cache=tsGl.numTexCache;
+  if(cache[label]) return cache[label];
+  const c=document.createElement('canvas'); c.width=c.height=96;
+  const x=c.getContext('2d');
+  x.font='700 52px sans-serif'; x.textAlign='center'; x.textBaseline='middle';
+  x.fillStyle='#3a2a10'; x.fillText(label,48,50);
+  const t=new tsGl.THREE.CanvasTexture(c);
+  cache[label]=t; return t;
+}
+function tsGlStringPoints(s, bend){
+  const pts=[];
+  const tp=tsGl.tunerPos[5-s];
+  pts.push([tp[0], tp[1], 0.03]);
+  pts.push([0, tsGlStringY(s,0), 0.045]);
+  const N=30;
+  for(let i=1;i<=N;i++){
+    const x=6.48*i/N;
+    let y=tsGlStringY(s,x);
+    let z=0.045+(0.035-0.045)*(i/N);
+    if(bend && bend.s===s && bend.amt>0){
+      const fx=tsGlFretX(bend.fret-0.5);
+      const dir=(s<=2)? 1 : -1;
+      const peak=dir*Math.min(0.30, 0.16*bend.amt);
+      let k;
+      if(x<=fx) k=x/fx;
+      else k=Math.max(0, 1-(x-fx)/(6.48-fx));
+      y+=peak*k;
+      z+=0.012*k;
+    }
+    pts.push([x,y,z]);
+  }
+  pts.push([6.72, tsGlStringY(s,6.48), -0.01]);
+  return pts;
+}
+function tsGlUpdateStrings(bendByString){
+  if(!tsGl) return;
+  for(let s=0;s<6;s++){
+    const bend=bendByString? bendByString[s] : null;
+    const pts=tsGlStringPoints(s, bend);
+    const st=tsGl.strings[s];
+    const pos=st.geo.attributes.position.array;
+    const SEG=42, RAD=6;
+    const total=pts.length-1;
+    for(let i=0;i<=SEG;i++){
+      const ft=i/SEG*total, i0=Math.min(total-1, Math.floor(ft)), fr=ft-i0;
+      const a=pts[i0], b=pts[i0+1];
+      const px=a[0]+(b[0]-a[0])*fr, py=a[1]+(b[1]-a[1])*fr, pz=a[2]+(b[2]-a[2])*fr;
+      let dx=b[0]-a[0], dy=b[1]-a[1], dz=b[2]-a[2];
+      const dl=Math.hypot(dx,dy,dz)||1; dx/=dl; dy/=dl; dz/=dl;
+      let n1x=-dy, n1y=dx;
+      const n1l=Math.hypot(n1x,n1y)||1; n1x/=n1l; n1y/=n1l;
+      const n2x=-dz*n1y, n2y=dz*n1x, n2z=dx*n1y-dy*n1x;
+      for(let j=0;j<RAD;j++){
+        const th=j/RAD*Math.PI*2, co=Math.cos(th)*st.radius, si=Math.sin(th)*st.radius;
+        const o=(i*RAD+j)*3;
+        pos[o]=px+n1x*co+n2x*si;
+        pos[o+1]=py+n1y*co+n2y*si;
+        pos[o+2]=pz+n2z*si;
+      }
+    }
+    st.geo.attributes.position.needsUpdate=true;
+    st.geo.computeVertexNormals();
+  }
+}
+function tsGlBindTouch(cv){
+  const pointers=new Map();
+  let lastPinch=0, lastTap=0;
+  cv.addEventListener('pointerdown', function(e){
+    pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+    const now=Date.now();
+    if(now-lastTap<320){
+      tsGl.cam.az=tsGl.camHome.az; tsGl.cam.pol=tsGl.camHome.pol;
+      tsGl.cam.dist=tsGl.camHome.dist;
+    }
+    lastTap=now;
+  });
+  cv.addEventListener('pointermove', function(e){
+    if(!pointers.has(e.pointerId)) return;
+    const prev=pointers.get(e.pointerId);
+    const dx=e.clientX-prev.x, dy=e.clientY-prev.y;
+    pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    if(pointers.size===1){
+      tsGl.cam.az-=dx*0.008;
+      tsGl.cam.pol-=dy*0.008;
+      tsGl.cam.az=Math.max(-1.25, Math.min(1.25, tsGl.cam.az));
+      tsGl.cam.pol=Math.max(0.08, Math.min(1.45, tsGl.cam.pol));
+    }else if(pointers.size===2){
+      const ps=Array.from(pointers.values());
+      const d=Math.hypot(ps[0].x-ps[1].x, ps[0].y-ps[1].y);
+      if(lastPinch>0){
+        tsGl.cam.dist*=lastPinch/d;
+        tsGl.cam.dist=Math.max(5.5, Math.min(20, tsGl.cam.dist));
+      }
+      lastPinch=d;
+    }
+  });
+  function up(e){ pointers.delete(e.pointerId); if(pointers.size<2) lastPinch=0; }
+  cv.addEventListener('pointerup', up);
+  cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', function(e){
+    e.preventDefault();
+    tsGl.cam.dist*= (e.deltaY>0)? 1.09 : 0.92;
+    tsGl.cam.dist=Math.max(5.5, Math.min(20, tsGl.cam.dist));
+  }, { passive:false });
+}
+function tsGlBendAmt(tech){
+  if(!tech || !tech.bend) return 0;
+  const v=parseFloat(tech.bend);
+  return isFinite(v)? v : 1;
+}
+function tsGlRender(now, cur, next){
+  if(!tsGl) return;
+  const box=$('tsNeck'); if(!box) return;
+  const W=box.clientWidth, H=box.clientHeight;
+  if(!(W>40) || !(H>40)) return;
+  const bandH=Math.min(112, H*0.28);
+  tsGl.renderer.setSize(W, H, false);
+  tsGl.camera.aspect=W/H;
+  tsGl.camera.setViewOffset(W, H, 0, -bandH*0.42, W, H);
+  tsGl.camera.updateProjectionMatrix();
+  const c=tsGl.cam;
+  const sp=Math.sin(c.pol), cp=Math.cos(c.pol);
+  tsGl.camera.position.set(
+    c.tx + c.dist*sp*Math.sin(c.az),
+    c.ty - c.dist*sp*Math.cos(c.az)*0.55,
+    c.tz + c.dist*cp);
+  tsGl.camera.lookAt(c.tx, c.ty, c.tz);
+  const atks=tsNeckAtks;
+  const bendByString=[null,null,null,null,null,null];
+  let li=0;
+  function placeLight(n, alpha, big, bendAmtNow, slideFret){
+    if(li>=tsGl.lightPool.length) return;
+    const L=tsGl.lightPool[li++];
+    const isX=n.f==='x';
+    const fret=(slideFret!=null)? slideFret : n.f;
+    const fx=isX? tsGlFretX(0.5) : (fret===0? -0.06 : tsGlFretX(fret-0.5));
+    let y=tsGlStringY(n.s, Math.max(0,fx));
+    if(bendAmtNow>0){
+      const dir=(n.s<=2)? 1 : -1;
+      y+=dir*Math.min(0.30, 0.16*bendAmtNow);
+    }
+    L.grp.position.set(fx, y, 0.10);
+    L.grp.visible=true;
+    L.ball.visible=big; L.spr.visible=big; L.ring.visible=!big;
+    L.ball.material.opacity=alpha;
+    L.spr.material.opacity=0.85*alpha;
+    L.ring.material.opacity=0.7*alpha;
+    L.num.material.map=tsGlNumTexture(isX? '×' : String(n.f));
+    L.num.material.opacity=big? 1 : 0.9*alpha;
+    L.num.visible=true;
+    const sc=big? 1 : 0.8;
+    L.grp.scale.set(sc,sc,sc);
+  }
+  if(cur>=0){
+    const a=atks[cur];
+    const age=now-a.t;
+    const nextT=next? next.t : a.t+1.2;
+    a.notes.forEach(function(n){
+      let amt=0;
+      const target=tsGlBendAmt(n.tech);
+      if(target>0 && n.f!=='x' && n.f>0){
+        const up=Math.min(1, age/0.28);
+        const relStart=Math.max(0.28, (nextT-a.t)-0.16);
+        const down=(age>relStart)? Math.max(0, 1-(age-relStart)/0.16) : 1;
+        amt=target*(up*up*(3-2*up))*down;
+        if(amt>0.01) bendByString[n.s]={ s:n.s, fret:n.f, amt:amt };
+      }
+      /* slide: light glides from previous fret on same string */
+      let slideFret=null;
+      if(n.tech && n.tech.slide && cur>0 && n.f!=='x'){
+        for(let j=cur-1;j>=0;j--){
+          const prev=atks[j].notes.find(function(m){ return m.s===n.s && m.f!=='x'; });
+          if(prev){
+            const k=Math.min(1, age/0.22);
+            slideFret=prev.f+(n.f-prev.f)*(k*k*(3-2*k));
+            break;
+          }
+        }
+      }
+      placeLight(n, 1, true, amt, slideFret);
+    });
+  }
+  if(next && next.t-now<1.4){
+    const a=Math.max(0.15, 1-(next.t-now)/1.4);
+    next.notes.forEach(function(n){ placeLight(n, a, false, 0, null); });
+  }
+  for(let i=li;i<tsGl.lightPool.length;i++) tsGl.lightPool[i].grp.visible=false;
+  tsGlUpdateStrings(bendByString);
+  tsGl.renderer.render(tsGl.scene, tsGl.camera);
+}
+
 /* v3.249: the neck redrawn as a solid guitar — perspective
    projection (head far and small, body near and large),
    neck thickness with a shaded side face, a shaped
@@ -10394,9 +10852,15 @@ function tsNeckDraw(now){
   for(let i=0;i<atks.length;i++){ if(atks[i].t<=now+1e-9) cur=i; else break; }
   const next=(cur+1<atks.length)? atks[cur+1] : null;
   const bandH=Math.min(112, H*0.28);
+  tsNeckGlEnsure();
+  const glOn=(tsGlState==='ready' && !!tsGl);
+  if(glOn){
+    g.clearRect(0,0,W,H);
+    tsGlRender(now, cur, next);
+  }
   /* static guitar layer, rebuilt only when the box changes */
   const key=W+'x'+H+'@'+dpr;
-  if(!tsNeckLayer || tsNeckLayerKey!==key){
+  if(!glOn && (!tsNeckLayer || tsNeckLayerKey!==key)){
     tsNeckLayer=document.createElement('canvas');
     tsNeckLayer.width=Math.round(W*dpr); tsNeckLayer.height=Math.round(H*dpr);
     const lg=tsNeckLayer.getContext('2d');
@@ -10404,7 +10868,7 @@ function tsNeckDraw(now){
     tsNeckPaintGuitar(lg, W, H, bandH);
     tsNeckLayerKey=key;
   }
-  g.drawImage(tsNeckLayer, 0, 0, W, H);
+  if(!glOn) g.drawImage(tsNeckLayer, 0, 0, W, H);
   /* ---- tab band (unchanged from v3.248) ---- */
   const y0=26, dy=(bandH-38)/5;
   const phX=Math.round(W*0.22), pps=112;
@@ -10457,7 +10921,8 @@ function tsNeckDraw(now){
   });
   g.strokeStyle='#d8a24a'; g.lineWidth=2;
   g.beginPath(); g.moveTo(phX,4); g.lineTo(phX,bandH+2); g.stroke();
-  /* ---- note lights on the solid neck ---- */
+  /* ---- note lights on the solid neck (canvas fallback) ---- */
+  if(glOn) return;
   const geo=tsNeckGeo(W,H,bandH);
   function light(n, alpha, big){
     const isX=n.f==='x';
