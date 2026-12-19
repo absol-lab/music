@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.260">
+<meta name="app-version" content="3.261">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2724,7 +2724,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.260';
+const APP_VERSION='3.261';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -6776,6 +6776,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.261','2026-12-19','開発者モードをその他の一番下に移した'],
  ['3.260','2026-12-19','♫タブをMusilaboの見た目にした：古いWindows風のパネルをやめて、黒地に金のいつもの画面に合わせた\n公開用は♫だけにした：おすすめと図鑑も公開用からは消して、開いたらすぐ曲が聞ける形にした'],
  ['3.259','2026-12-19','♫の音のノイズを直した：Damplowと同じくぐもりを通して鳴らすようにし、途中で切れた曲データは取り直してから再生する'],
  ['3.258','2026-12-19','開発者モードの入口を電卓にした：その他で開発者モードを押すとDamplowと同じ電卓が出て、数字コードを入れて＝で全部入りになる\n♫タブをDamplowの音楽パネルと同じ形にした：アーティストの青いバーを押すと曲が開き、ジャケットとVo.切替付き。検索・シャッフル・順番を決める・音量・バックグラウンド再生・音質も付いた\n再生バーを下に固定：タブバーの上に常に見える形にした'],
@@ -8316,13 +8317,6 @@ function renderSet(){
   const secVal=(relayDraft && relayDraft.secret!=null)? relayDraft.secret : (rc? rc.secret : '');
   let h='<div class="secttl">その他</div>';
   h+='<div class="setgroup">'
-    + (devMode()
-      ? setRow('dev','開発者モード', 'オン（全部入り）',
-          '<div class="note" id="devstat">開発者モードです。弾く・コード・修練まで全部表示しています。</div>'
-          +'<div class="btnrow"><button class="btn" onclick="devLock()">公開用に戻す</button></div>')
-      : '<button class="setrow" id="row-dev" onclick="devCalcOpen()"><span>開発者モード</span><span class="val">オフ（公開用）</span><span class="chev">›</span></button>')
-    +'</div>';
-  h+='<div class="setgroup">'
     + setRow('sync','Google Drive 同期', esc(syncValText()),
       '<div class="note">URL は初期値のまま、シークレットだけ貼ってください。</div>'
       +'<div style="margin-top:8px"><input class="textin" id="relay-url-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="中継の URL" value="'+escA(urlVal)+'"></div>'
@@ -8356,6 +8350,14 @@ function renderSet(){
       +'<div class="note" style="margin-top:6px">動画と同期の再生で Premium を効かせるためのサインインです。終わったら、ホーム画面からアプリを開き直してください。</div>')
     + setRow('about','このアプリについて', 'v'+APP_VERSION,
       '<div class="note">Musilabo v'+APP_VERSION+'</div>')
+    +'</div>';
+  /* v3.261: 開発者モード入口はその他の一番下（本人指示） */
+  h+='<div class="setgroup">'
+    + (devMode()
+      ? setRow('dev','開発者モード', 'オン（全部入り）',
+          '<div class="note" id="devstat">開発者モードです。弾く・コード・修練まで全部表示しています。</div>'
+          +'<div class="btnrow"><button class="btn" onclick="devLock()">公開用に戻す</button></div>')
+      : '<button class="setrow" id="row-dev" onclick="devCalcOpen()"><span>開発者モード</span><span class="val">オフ（公開用）</span><span class="chev">›</span></button>')
     +'</div>';
   $('v-set').innerHTML=h;
 }
