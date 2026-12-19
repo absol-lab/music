@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.247">
+<meta name="app-version" content="3.248">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -2462,6 +2462,20 @@ button, #nav, #nav *, .fretboard, .fretboard *,
     .tsroot:has(> .tsflow) .tsov{ grid-column:2 / -1; }
   }
 }
+/* v3.248: neck view seat — same place as the flow strip,
+   taller in portrait so the board reads; the view switch
+   rides the top-right corner of either surface. */
+.tsneck{ position:relative; height:min(54vh,540px); flex:none; overflow:hidden; background:#10160f; border:1px solid #453b2f; border-radius:8px; margin-bottom:10px; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+.tsneck canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+.tsviewsw{ position:absolute; top:6px; right:6px; z-index:7; display:flex; gap:4px; }
+.tsviewsw .ppill{ min-height:26px; padding:2px 10px; font-size:.74em; background:rgba(30,26,23,.82); }
+.tsviewsw .ppill.on{ border-color:var(--acc); color:var(--acc); font-weight:700; }
+@media (orientation: landscape) and (max-height: 560px){
+  .tsroot:has(> .tsflow) .tsneck{ grid-column:2; grid-row:2; height:auto; margin-bottom:0; }
+}
+@media (orientation: landscape) and (max-height: 350px){
+  .tsroot:has(> .tsflow) .tsneck{ grid-row:3; }
+}
 </style>
 </head>
 <body>
@@ -2502,7 +2516,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.247';
+const APP_VERSION='3.248';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -6548,6 +6562,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.248','2026-12-19','tab譜にネック表示を追加：斜めの指板の上で今弾く音が光り、上ではtab数字が流れて再生線を通過する。流れ表示と切り替えられる'],
  ['3.247','2026-12-19','ジャケは拡大に戻した：おすすめのジャケットを押すと拡大表示、名前を押すとApple Musicのその盤へ、下の詳細部分は詳細画面。盤の直リンクも補充した'],
  ['3.246','2026-12-19','ジャケでApple Musicへ・iPhone 12でも飛べる形に：おすすめのジャケットと名前を押すとApple Musicのその盤へ。下の詳細部分は詳細画面のまま。飛び方を本物のリンクと直接遷移に替えた'],
  ['3.245','2026-12-19','おすすめのジャケは拡大・名前はApple Musicへ：フィードのアルバムカードと詳細で、ジャケットを押すと拡大表示、アルバム名・アーティスト名を押すとApple Musicのその盤へ飛ぶ'],
@@ -9866,6 +9881,7 @@ function tsYtSignIn(){
   location.href='https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F';
 }
 function tsStopSync(){
+  tsNeckLoopStop();
   if(tsTickTimer){ clearInterval(tsTickTimer); tsTickTimer=null; }
   if(tsPlayer){ try{ tsPlayer.destroy(); }catch(e){} tsPlayer=null; }
   tsCurEv=-1; tsCurEvEl=null; tsFlowEvEl=null; tsOvKey=''; tsFlowW=0; tsYtState=-1; tsLastNow=-1; tsFollowKey=''; tsFlowLastTx=null;
@@ -9917,7 +9933,9 @@ function renderTabSync(){
   if(tsMode==='flow'){
     const fl=tabFlowSVG(ts, r.model);
     tsFlowW=fl.width;
-    h+='<div class="tsflow" id="tsFlow"><div class="tsflow-in" id="tsFlowIn">'+fl.svg+'</div><div class="tsflow-line" id="tsFlowLine"></div></div>';
+    h+='<div class="tsflow" id="tsFlow"'+(tsView==='neck'?' style="display:none"':'')+'><div class="tsflow-in" id="tsFlowIn">'+fl.svg+'</div><div class="tsflow-line" id="tsFlowLine"></div>'+tsViewSwitchHtml()+'</div>';
+    tsNeckAtks=tsNeckBuild(ts, r.model);
+    h+='<div class="tsneck" id="tsNeck"'+(tsView==='neck'?'':' style="display:none"')+'><canvas id="tsNeckCanvas"></canvas>'+tsViewSwitchHtml()+'</div>';
     /* v3.195: the overview's systems ride in one inner
        box — a plain block upright (the column and its
        centre-follow are exactly as before), the
@@ -9935,7 +9953,7 @@ function renderTabSync(){
   el.innerHTML=h;
   /* v3.178: park the strip where the rebuild will pick
      the song up (the pocketed place), not at 0. */
-  if(tsMode==='flow') tsFlowFollow(tsRestoreT>0? tsRestoreT : 0);
+  if(tsMode==='flow'){ tsFlowFollow(tsRestoreT>0? tsRestoreT : 0); tsNeckClock(tsRestoreT>0? tsRestoreT : 0); if(tsView==='neck'){ tsNeckDraw(tsNeckNow()); tsNeckLoopStart(); } }
   tsInitPlayer(ts.video);
   /* v3.197: one settle pass once the opening layout
      has landed — if the tile was still on its way to
@@ -10212,6 +10230,7 @@ function tsSyncTick(){
        as they did. The overview's mark walks the same
        clock (tsOvFollowClock). */
     tsFlowFollow(now);
+    tsNeckClock(now);
     tsOvFollowClock(now);
     return;
   }
@@ -10251,6 +10270,297 @@ function tsFlowFollow(now){
   if(tsFlowLastTx!=null && Math.abs(tx-tsFlowLastTx)<0.5) return;
   tsFlowLastTx=tx;
   inner.style.transform='translateX('+tx+'px)';
+}
+/* v3.248: NECK view — a DeepFret-style diagonal fretboard
+   beside the flow staff (his request, from a reel he sent:
+   the mechanism only, drawn from scratch — no borrowed
+   artwork). The tab numbers stream right-to-left over six
+   lines at the top and cross a fixed playhead; below, a
+   drawn neck lies diagonally and the sounding notes light
+   on their string/fret, the next attack previewed faint.
+   Same clock as the flow: attacks carry the model's own
+   event times (tabSyncTimeAtBarPos over the anchors, adj
+   included), the tick hands the neck its base time and a
+   rAF loop interpolates between ticks while playing. The
+   ad freeze holds the neck too — the tick simply stops
+   handing it new times. View choice persists like the
+   other place-keeping. */
+const LS_TS_VIEW='music.tabsync.view.v1';
+let tsView=(storeGet(LS_TS_VIEW)==='neck')? 'neck' : 'flow';
+let tsNeckAtks=[], tsNeckRaf=0, tsNeckBaseT=0, tsNeckBaseStamp=0;
+function tsViewSwitchHtml(){
+  return '<div class="tsviewsw"><button class="ppill'+(tsView==='flow'?' on':'')+'" onclick="tsSetView(\'flow\')">流れ</button>'
+    +'<button class="ppill'+(tsView==='neck'?' on':'')+'" onclick="tsSetView(\'neck\')">ネック</button></div>';
+}
+function tsSetView(v){
+  tsView=(v==='neck')? 'neck' : 'flow';
+  storeSet(LS_TS_VIEW, tsView);
+  const fl=$('tsFlow'), nk=$('tsNeck');
+  if(fl) fl.style.display=(tsView==='flow')? '' : 'none';
+  if(nk) nk.style.display=(tsView==='neck')? '' : 'none';
+  document.querySelectorAll('.tsviewsw .ppill').forEach((b,i)=>{
+    b.classList.toggle('on', (i%2===0) === (tsView==='flow'));
+  });
+  if(tsView==='neck'){ tsNeckDraw(tsNeckNow()); tsNeckLoopStart(); }
+  else tsNeckLoopStop();
+}
+/* attacks for the neck, read off the sync model: each
+   model event's notes from the engraver's parse (string
+   row 0 = 1st string, fret = the number), technique tags
+   merged in from the notation layer when the system
+   carries it (bend / hammer / pull / slide / vib / harm /
+   ghost). Time is the model's own. */
+function tsNeckBuild(ts, model){
+  const out=[];
+  if(!ts || !model || !model.flowSys) return out;
+  (model.events||[]).forEach(ev=>{
+    const fs=model.flowSys[ev.bi+':'+ev.si];
+    if(!fs || !fs.notes) return;
+    const notes=[];
+    fs.notes.forEach((row, sIdx)=>{
+      (row||[]).forEach(t=>{
+        if(t.col!==ev.col) return;
+        if(t.kind==='num'){
+          const f=parseInt(t.text, 10);
+          if(isFinite(f)) notes.push({ s:sIdx, f:f, tech:null });
+        } else if(t.kind==='mute'){
+          notes.push({ s:sIdx, f:'x', tech:null });
+        }
+      });
+    });
+    if(!notes.length) return;
+    const nt=(fs.note && fs.segs && fs.segs.length===1 && Array.isArray(fs.note.atks))? fs.note : null;
+    if(nt){
+      const atk=nt.atks.find(a=> !a.rest && fs.segs[0].st+1+a.c===ev.col);
+      if(atk) (atk.notes||[]).forEach(n=>{
+        const mine=notes.find(m=> m.s===n.s-1 && String(m.f)===String(n.f));
+        if(mine && n.t) mine.tech=n.t;
+      });
+    }
+    out.push({ t: tabSyncTimeAtBarPos(model, ev.barPos), notes: notes });
+  });
+  out.sort((a,b)=> a.t-b.t);
+  return out;
+}
+function tsNeckClock(now){
+  tsNeckBaseT=now;
+  tsNeckBaseStamp=(typeof performance!=='undefined' && performance.now)? performance.now() : Date.now();
+}
+function tsNeckNow(){
+  if(tsYtState!==1) return tsNeckBaseT;
+  const stamp=(typeof performance!=='undefined' && performance.now)? performance.now() : Date.now();
+  return tsNeckBaseT + Math.max(0, (stamp-tsNeckBaseStamp)/1000);
+}
+function tsNeckLoopStart(){
+  if(tsNeckRaf) return;
+  const step=()=>{
+    tsNeckRaf=0;
+    if(playState.mode!=='tabsync' || tsView!=='neck' || !$('tsNeckCanvas')) return;
+    tsNeckDraw(tsNeckNow());
+    tsNeckRaf=requestAnimationFrame(step);
+  };
+  tsNeckRaf=requestAnimationFrame(step);
+}
+function tsNeckLoopStop(){
+  if(tsNeckRaf){ cancelAnimationFrame(tsNeckRaf); tsNeckRaf=0; }
+}
+function tsNeckDraw(now){
+  const cv=$('tsNeckCanvas'); if(!cv) return;
+  const box=cv.parentElement;
+  const W=box? box.clientWidth : 0, H=box? box.clientHeight : 0;
+  if(!(W>40) || !(H>40)) return;
+  const dpr=Math.min(2, window.devicePixelRatio||1);
+  if(cv.width!==Math.round(W*dpr) || cv.height!==Math.round(H*dpr)){
+    cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  }
+  const g=cv.getContext('2d');
+  g.setTransform(dpr,0,0,dpr,0,0);
+  /* ground */
+  const bg=g.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#16211a'); bg.addColorStop(0.55,'#10160f'); bg.addColorStop(1,'#0b0e0a');
+  g.fillStyle=bg; g.fillRect(0,0,W,H);
+  const atks=tsNeckAtks;
+  /* current / next attack */
+  let cur=-1;
+  for(let i=0;i<atks.length;i++){ if(atks[i].t<=now+1e-9) cur=i; else break; }
+  const next=(cur+1<atks.length)? atks[cur+1] : null;
+  /* ---- tab band ---- */
+  const bandH=Math.min(112, H*0.28), y0=26, dy=(bandH-38)/5;
+  const phX=Math.round(W*0.22), pps=112;
+  g.strokeStyle='rgba(236,229,216,.34)'; g.lineWidth=1;
+  for(let i=0;i<6;i++){ g.beginPath(); g.moveTo(0,y0+i*dy); g.lineTo(W,y0+i*dy); g.stroke(); }
+  const tFrom=now-phX/pps-0.3, tTo=now+(W-phX)/pps+0.3;
+  g.textAlign='center'; g.textBaseline='middle';
+  atks.forEach((a, ai)=>{
+    if(a.t<tFrom || a.t>tTo) return;
+    const x=phX+(a.t-now)*pps;
+    const past=a.t<now-0.02;
+    a.notes.forEach(n=>{
+      const y=y0+n.s*dy;
+      const label=(n.f==='x')? '×' : String(n.f);
+      g.font='700 13px sans-serif';
+      const wdt=g.measureText(label).width+7;
+      g.fillStyle='#121a13'; g.fillRect(x-wdt/2, y-8, wdt, 16);
+      g.fillStyle=past? 'rgba(236,229,216,.38)' : (ai===cur? '#ffd98a' : '#ece5d8');
+      g.fillText(label, x, y+0.5);
+      const tech=n.tech;
+      if(tech && tech.bend){
+        const amt=tech.bend==='1/2'? '½' : tech.bend==='1'? 'full' : String(tech.bend);
+        g.strokeStyle='#d8a24a'; g.lineWidth=1.3;
+        g.beginPath(); g.moveTo(x+5,y-6); g.quadraticCurveTo(x+7,y-16,x+14,y-17); g.stroke();
+        g.beginPath(); g.moveTo(x+14,y-17); g.lineTo(x+9.5,y-16.4); g.moveTo(x+14,y-17); g.lineTo(x+13,y-12.6); g.stroke();
+        g.fillStyle='#d8a24a'; g.font='700 9px sans-serif'; g.textAlign='left';
+        g.fillText(amt, x+16, y-17); g.textAlign='center';
+      }
+      if(tech && (tech.hammer || tech.pull)){
+        /* arc to the next note on the same string */
+        for(let j=ai+1;j<atks.length;j++){
+          if(atks[j].notes.some(m=> m.s===n.s)){
+            const x2=phX+(atks[j].t-now)*pps;
+            if(x2<W+40){
+              g.strokeStyle='rgba(236,229,216,.75)'; g.lineWidth=1.1;
+              g.beginPath(); g.moveTo(x+4,y+8);
+              g.quadraticCurveTo((x+x2)/2, y+17, x2-4, y+8); g.stroke();
+              g.fillStyle='rgba(236,229,216,.85)'; g.font='700 9px sans-serif';
+              g.fillText(tech.hammer? 'h' : 'p', (x+x2)/2, y+16);
+            }
+            break;
+          }
+        }
+      }
+      if(tech && tech.slide){
+        g.strokeStyle='rgba(236,229,216,.8)'; g.lineWidth=1.2;
+        const dyv=tech.slide==='up'? -3 : 3;
+        g.beginPath(); g.moveTo(x+8,y-dyv); g.lineTo(x+22,y+dyv); g.stroke();
+      }
+    });
+  });
+  /* playhead */
+  g.strokeStyle='#d8a24a'; g.lineWidth=2;
+  g.beginPath(); g.moveTo(phX,4); g.lineTo(phX,bandH+2); g.stroke();
+  /* ---- the neck ---- */
+  const top=bandH+8, availH=H-top-6;
+  const ang=Math.atan2(availH*0.94, W*0.92);
+  const L=Math.hypot(W*0.92, availH*0.94);
+  const ox=W*0.045, oy=top+availH*0.03;
+  g.save();
+  g.translate(ox,oy); g.rotate(ang);
+  const nutX=L*0.13, endX=L*0.99;
+  const scale=(endX-nutX)/(1-Math.pow(2,-22/12));
+  const fretX=f=> nutX + scale*(1-Math.pow(2,-f/12));
+  const wNut=Math.min(52, availH*0.135), wEnd=wNut*1.5;
+  const halfW=x=> (wNut + (wEnd-wNut)*((x-nutX)/Math.max(1,endX-nutX)))/2;
+  /* body hint behind the heel */
+  g.fillStyle='#1d3a28';
+  g.beginPath();
+  g.ellipse(endX+L*0.02, wEnd*0.55, L*0.16, wEnd*1.5, 0.5, 0, Math.PI*2);
+  g.fill();
+  g.fillStyle='#16281d';
+  g.beginPath();
+  g.ellipse(endX+L*0.05, -wEnd*0.5, L*0.11, wEnd*1.05, 0.5, 0, Math.PI*2);
+  g.fill();
+  /* headstock */
+  g.fillStyle='#b57f3e';
+  g.beginPath();
+  g.moveTo(nutX, -halfW(nutX));
+  g.lineTo(L*0.015, -wNut*0.62);
+  g.quadraticCurveTo(-L*0.012, -wNut*0.2, L*0.01, wNut*0.34);
+  g.lineTo(nutX, halfW(nutX));
+  g.closePath(); g.fill();
+  g.fillStyle='#8a5a26';
+  for(let i=0;i<6;i++){
+    const hx=L*0.02+i*(nutX-L*0.03)/6, hy=-wNut*0.52+i*wNut*0.055;
+    g.beginPath(); g.arc(hx,hy,3.1,0,Math.PI*2); g.fill();
+    g.fillStyle='#d9d2c4'; g.beginPath(); g.arc(hx,hy,1.5,0,Math.PI*2); g.fill();
+    g.fillStyle='#8a5a26';
+  }
+  /* board */
+  const wood=g.createLinearGradient(0,-wEnd/2,0,wEnd/2);
+  wood.addColorStop(0,'#d29a55'); wood.addColorStop(0.5,'#c0863f'); wood.addColorStop(1,'#a56c2e');
+  g.fillStyle=wood;
+  g.beginPath();
+  g.moveTo(nutX,-halfW(nutX)); g.lineTo(endX,-halfW(endX));
+  g.lineTo(endX,halfW(endX)); g.lineTo(nutX,halfW(nutX));
+  g.closePath(); g.fill();
+  /* grain */
+  g.strokeStyle='rgba(90,55,18,.28)'; g.lineWidth=1;
+  for(let i=0;i<9;i++){
+    const gy=-wEnd/2 + (i+0.5)*(wEnd/9) + ((i*37)%5-2);
+    g.beginPath(); g.moveTo(nutX,gy*0.72);
+    g.bezierCurveTo(L*0.4,gy+((i*13)%7-3), L*0.7,gy-((i*17)%7-3), endX,gy);
+    g.stroke();
+  }
+  /* position markers */
+  g.fillStyle='rgba(40,26,12,.85)';
+  [3,5,7,9,15,17,19,21].forEach(f=>{
+    const x=(fretX(f-1)+fretX(f))/2;
+    g.beginPath(); g.arc(x,0,Math.max(2.4,halfW(x)*0.13),0,Math.PI*2); g.fill();
+  });
+  { const x=(fretX(11)+fretX(12))/2, hw=halfW(x);
+    [-0.42,0.42].forEach(k=>{ g.beginPath(); g.arc(x,hw*k,Math.max(2.4,hw*0.13),0,Math.PI*2); g.fill(); }); }
+  /* frets */
+  g.strokeStyle='rgba(70,48,20,.9)'; g.lineWidth=1.6;
+  for(let f=1;f<=22;f++){
+    const x=fretX(f), hw=halfW(x);
+    g.beginPath(); g.moveTo(x,-hw); g.lineTo(x,hw); g.stroke();
+  }
+  /* nut */
+  g.strokeStyle='#ece5d8'; g.lineWidth=3.4;
+  g.beginPath(); g.moveTo(nutX,-halfW(nutX)); g.lineTo(nutX,halfW(nutX)); g.stroke();
+  /* pickups near the heel */
+  g.fillStyle='#241d16';
+  [0.86,0.945].forEach(k=>{
+    const x=nutX+(endX-nutX)*k, hw=halfW(x)*1.04;
+    g.save(); g.translate(x,0); g.rotate(0.06);
+    g.fillRect(-4.5,-hw,9,hw*2); g.restore();
+  });
+  /* strings: row 0 (1st string) on the lower edge */
+  const sY=(s,x)=> halfW(x)*0.82*((5-s)/5*2-1);
+  for(let s=0;s<6;s++){
+    g.strokeStyle=s<3? 'rgba(240,236,226,.85)' : 'rgba(200,185,160,.9)';
+    g.lineWidth=s<2? 0.9 : s<4? 1.3 : 1.8;
+    g.beginPath();
+    g.moveTo(L*0.02, sY(s,nutX)*0.8);
+    g.lineTo(nutX, sY(s,nutX));
+    g.lineTo(endX, sY(s,endX));
+    g.stroke();
+  }
+  /* note lights */
+  function light(n, alpha, big){
+    const isX=n.f==='x';
+    const fx=isX? (fretX(0)+fretX(1))/2 : (n.f===0? nutX-9 : (fretX(n.f-1)+fretX(n.f))/2);
+    const y=sY(n.s, Math.max(nutX,fx));
+    const r=big? Math.max(10,halfW(fx)*0.34) : Math.max(7,halfW(fx)*0.24);
+    if(big){
+      const glow=g.createRadialGradient(fx,y,0,fx,y,r*2.6);
+      glow.addColorStop(0,'rgba(255,205,110,'+(0.85*alpha)+')');
+      glow.addColorStop(0.45,'rgba(216,162,74,'+(0.4*alpha)+')');
+      glow.addColorStop(1,'rgba(216,162,74,0)');
+      g.fillStyle=glow;
+      g.beginPath(); g.arc(fx,y,r*2.6,0,Math.PI*2); g.fill();
+    }
+    g.fillStyle=big? 'rgba(255,224,160,'+alpha+')' : 'rgba(236,229,216,'+(0.28*alpha)+')';
+    g.strokeStyle=big? 'rgba(216,162,74,'+alpha+')' : 'rgba(236,229,216,'+(0.55*alpha)+')';
+    g.lineWidth=1.6;
+    g.beginPath(); g.arc(fx,y,r,0,Math.PI*2); g.fill(); g.stroke();
+    g.fillStyle=big? '#3a2a10' : 'rgba(236,229,216,'+(0.8*alpha)+')';
+    g.font='700 '+Math.round(r*1.05)+'px sans-serif';
+    g.fillText(isX? '×' : String(n.f), fx, y+0.5);
+    if(big && n.tech && n.tech.bend){
+      const amt=n.tech.bend==='1/2'? '½' : n.tech.bend==='1'? 'full' : String(n.tech.bend);
+      g.strokeStyle='#ffd98a'; g.lineWidth=2;
+      g.beginPath(); g.moveTo(fx+r*0.5,y-r*0.6);
+      g.quadraticCurveTo(fx+r*0.9,y-r*1.7,fx+r*1.7,y-r*1.8); g.stroke();
+      g.fillStyle='#ffd98a'; g.font='700 10px sans-serif'; g.textAlign='left';
+      g.fillText(amt, fx+r*1.85, y-r*1.8); g.textAlign='center';
+    }
+  }
+  if(next && next.t-now<1.4){
+    const a=Math.max(0.15, 1-(next.t-now)/1.4);
+    next.notes.forEach(n=> light(n, a, false));
+  }
+  if(cur>=0) atks[cur].notes.forEach(n=> light(n, 1, true));
+  g.restore();
 }
 /* v3.227: the system the clock is inside at a video
    time — the last system whose first bar the playhead
@@ -10832,6 +11142,9 @@ function tsAdjApplyLive(){
     let now=0;
     if(tsPlayer && typeof tsPlayer.getCurrentTime==='function'){ try{ now=tsPlayer.getCurrentTime()||0; }catch(e){} }
     tsFlowFollow(now);
+    tsNeckAtks=tsNeckBuild(ts, r.model);
+    tsNeckClock(now);
+    if(tsView==='neck') tsNeckDraw(now);
     tsOvFollowClock(now);
   }
 }
