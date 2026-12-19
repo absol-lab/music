@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.277">
+<meta name="app-version" content="3.278">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -190,6 +190,11 @@ a.extmain{ display:flex; gap:10px; align-items:center; flex:1; min-width:0; text
 .extreq{ flex:none; appearance:none; border:1px solid var(--line); background:var(--panel); color:var(--sub); border-radius:999px; padding:6px 11px; min-height:36px; font-size:.76em; font-family:inherit; cursor:pointer; }
 .extreq:disabled{ border-color:var(--sky); color:var(--sky); cursor:default; }
 .extmore{ display:block; margin:12px auto 4px; appearance:none; border:1px solid var(--line); background:var(--panel); color:var(--tx); border-radius:999px; padding:9px 22px; min-height:44px; font-size:.85em; font-family:inherit; cursor:pointer; }
+/* v3.278: the same external frame under the listen search
+   results — rows keep the track-row form (44px jacket,
+   title over artist) so the two lists read as one. */
+.lsextrow{ font-size:15px; line-height:1.3; }
+a.lsextmain{ gap:11px; padding:2px 0; }
 .chiprow{ display:flex; gap:7px; flex-wrap:wrap; margin:8px 0 4px; }
 /* v3.76: slim filter rows — one horizontally scrolling line of small
    chips instead of several wrapped rows of 44px pills, so the first
@@ -3027,7 +3032,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.277';
+const APP_VERSION='3.278';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7334,6 +7339,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.278','2026-12-20','♫の検索にも外部検索を付けた：曲名・アーティストで検索すると、入っている曲の下にApple Musicの曲も並ぶ。聞きたい曲はその場でリクエストできる（入ったら一覧に並ぶ）'],
  ['3.277','2026-12-20','設定のマークを太陽みたいな形から歯車にした'],
  ['3.276','2026-12-20','♫の曲行の右を「…」にした：押すとお気に入りに追加・プレイリストに追加・次に再生・あとに再生のメニューが出る（全画面再生画面も同じ）'],
  ['3.275','2026-12-20','コードタブのアイコンを「C」にした\n弾くタブのアイコンをエレキギターにした'],
@@ -9817,7 +9823,7 @@ function lsArtistToggle(el){
   else lsExpanded={[a]:true};
   lsRenderList();
 }
-function lsSearchInput(el){ lsSearch=el.value; lsRenderList(); }
+function lsSearchInput(el){ lsSearch=el.value; lsRenderList(); lsExtSchedule(); }
 /* v3.272: ♫ search uses the same folding as the 図鑑 search
    (normSearch + romaji->kana variants): hiragana/katakana,
    case and width stop mattering, and the haystack carries
@@ -9852,6 +9858,162 @@ function lsSearchRows(rows){
     if(nat.length) matched=nat;
   }
   return matched;
+}
+/* ===== v3.278: infinite search in the listen tab =====
+   The listen search also asks the iTunes Search API for
+   songs, shown under the tracks already in the list in the
+   same track-row form. There is no instant vocal-less
+   playback for a song found this way (the owner agreed to
+   that limit), so a row opens Apple Music and the pill
+   files the existing song request (type:'song', with this
+   device's user id; public devices go through the Worker's
+   request-only op, exactly like lsReqSend). Songs already
+   in LISTEN_TRACKS are filtered out. Debounced, aborted
+   when the query moves on, and ANY failure renders
+   nothing — the local search is never slowed or broken. */
+let lsExtQ='', lsExtState='idle', lsExtSongs=[], lsExtShow=10;
+let lsExtTimer=null, lsExtAbort=null, lsExtSeq=0;
+const lsExtSending=new Set();
+function lsExtClear(){
+  lsExtSeq++; lsExtQ=''; lsExtState='idle'; lsExtSongs=[];
+  if(lsExtTimer){ clearTimeout(lsExtTimer); lsExtTimer=null; }
+  if(lsExtAbort){ try{ lsExtAbort.abort(); }catch(e){} lsExtAbort=null; }
+  const el=$('lsExtWrap'); if(el) el.innerHTML='';
+}
+function lsExtSchedule(){
+  if(lsPlView!=null){ const el=$('lsExtWrap'); if(el) el.innerHTML=''; return; }
+  const q=String(lsSearch||'').trim();
+  /* one kana / latin letter is an initial search locally;
+     externally it is noise. One kanji can be a title. */
+  if(!q || (q.length<2 && !/^[一-鿿]$/.test(q))){ lsExtClear(); return; }
+  if(q===lsExtQ && (lsExtState==='loading' || lsExtState==='done' || lsExtState==='error')){ lsExtRender(); return; }
+  lsExtQ=q; lsExtState='waiting'; lsExtSongs=[]; lsExtShow=10;
+  lsExtRender();
+  if(lsExtTimer) clearTimeout(lsExtTimer);
+  lsExtTimer=setTimeout(function(){ lsExtTimer=null; lsExtFetch(q); }, 450);
+}
+async function lsExtFetch(q){
+  if(q!==lsExtQ) return;
+  const seq=++lsExtSeq;
+  if(lsExtAbort){ try{ lsExtAbort.abort(); }catch(e){} }
+  lsExtAbort=(typeof AbortController!=='undefined')? new AbortController() : null;
+  const sig=lsExtAbort? lsExtAbort.signal : undefined;
+  const killer=setTimeout(function(){ if(lsExtAbort){ try{ lsExtAbort.abort(); }catch(e){} } }, 9000);
+  lsExtState='loading'; lsExtRender();
+  let results=null;
+  try{
+    const r=await fetch('https://itunes.apple.com/search?term='+encodeURIComponent(q)+'&country=JP&entity=song&limit=25', {signal:sig});
+    if(!r.ok) throw new Error(r.status);
+    const j=await r.json();
+    results=(j && j.results) || [];
+  }catch(e){ results=null; }
+  clearTimeout(killer);
+  if(seq!==lsExtSeq || q!==lsExtQ) return; /* a newer query owns the frame */
+  if(!results){ lsExtState='error'; lsExtRender(); return; }
+  lsExtSongs=lsExtFilter(results);
+  lsExtState='done'; lsExtRender();
+}
+function lsExtTitleBase(t){
+  let x=String(t||'').trim();
+  for(let i=0;i<3;i++){
+    const y=x.replace(/\s*[（(\[].*[）)\]]\s*$/,'').trim();
+    if(y===x) break; x=y;
+  }
+  return x;
+}
+/* every title+artist spelling a track already in the list
+   can arrive under: the JP store returns kana artist names
+   (ピンク・フロイド for Pink Floyd), so the kana readings
+   are keys too, and version suffixes are stripped from
+   titles (Breathe = Breathe (In the Air)). */
+function lsExtExistingKeys(){
+  const set=new Set();
+  LISTEN_TRACKS.forEach(function(t){
+    const r=LS_READINGS[t.id]||[];
+    const titles=[t.title, lsExtTitleBase(t.title)];
+    if(r[1]) titles.push(r[1]);
+    const artists=[t.author];
+    if(r[0]){ artists.push(r[0]); r[0].split(/\s+/).forEach(function(w){ if(w) artists.push(w); }); }
+    titles.forEach(function(ti){
+      artists.forEach(function(ar){ set.add(normText(ti)+'|'+normText(ar)); });
+    });
+  });
+  return set;
+}
+function lsExtFilter(results){
+  const have=lsExtExistingKeys();
+  const seen=new Set(), seenTA=new Set();
+  return results.filter(function(x){
+    if(!x || !x.trackName || !x.artistName || !x.trackViewUrl) return false;
+    if(x.trackId && seen.has(x.trackId)) return false;
+    if(x.trackId) seen.add(x.trackId);
+    const ta=normText(lsExtTitleBase(x.trackName))+'|'+normText(x.artistName);
+    if(seenTA.has(ta)) return false; seenTA.add(ta);
+    if(have.has(ta)) return false;
+    if(have.has(normText(x.trackName)+'|'+normText(x.artistName))) return false;
+    return true;
+  });
+}
+function lsExtRequested(x){
+  if(reqSongPendingFor(x.trackName, x.artistName)) return true;
+  return lsReqHistory().some(function(h){
+    return normText(h.title)===normText(x.trackName)
+      && normText(h.artist)===normText(x.artistName);
+  });
+}
+async function lsExtRequest(i, ev){
+  if(ev){ ev.preventDefault(); ev.stopPropagation(); }
+  const x=lsExtSongs[i]; if(!x) return;
+  const key=String(x.trackId || (x.trackName+'|'+x.artistName));
+  if(lsExtSending.has(key) || lsExtRequested(x)){ lsExtRender(); return; }
+  lsExtSending.add(key); lsExtRender();
+  try{
+    if(relayReady()){
+      await submitRequestEntry('song', x.trackName, 'Apple Music検索から',
+        {userId:lsUserId(), artist:x.artistName});
+    }else{
+      const res=await fetch(PUBLIC_DATA_URL,{method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body:JSON.stringify({op:'request', title:x.trackName, artist:x.artistName, note:'Apple Music検索から', userId:lsUserId()})});
+      const j=JSON.parse(await res.text());
+      if(!res.ok || !j || !j.ok) throw new Error((j&&j.error)||('HTTP '+res.status));
+      toast('リクエスト済み');
+    }
+    lsReqHistoryAdd(x.trackName, x.artistName);
+  }catch(e){
+    toast('送れなかった。少し待って、もう一度試してね');
+  }
+  lsExtSending.delete(key); lsExtRender();
+}
+function lsExtMore(){ lsExtShow+=15; lsExtRender(); }
+function lsExtRender(){
+  const el=$('lsExtWrap'); if(!el) return;
+  if(lsPlView!=null || !lsExtQ || lsExtState==='idle' || lsExtState==='error'){ el.innerHTML=''; return; }
+  let h='<div class="gseclbl">Apple Musicから</div>'
+    +'<div class="extnote">まだ入っていない曲です。行を押すとApple Musicで開きます。聞きたい曲はリクエストしてね（入ったらこの一覧に並ぶよ）</div>';
+  if(lsExtState==='waiting' || lsExtState==='loading'){
+    el.innerHTML=h+'<div class="extnote">探しています…</div>'; return;
+  }
+  if(!lsExtSongs.length){ el.innerHTML=''; return; }
+  h+=lsExtSongs.slice(0, lsExtShow).map(function(x, i){
+    const art=String(x.artworkUrl100||'').replace('100x100bb', '200x200bb');
+    const meta=[x.artistName, x.collectionName].filter(Boolean).join(' ・ ');
+    const key=String(x.trackId || (x.trackName+'|'+x.artistName));
+    const btn=lsExtSending.has(key)
+      ? '<button type="button" class="extreq" disabled>送信中…</button>'
+      : lsExtRequested(x)
+        ? '<button type="button" class="extreq" disabled>依頼済み</button>'
+        : '<button type="button" class="extreq" onclick="lsExtRequest('+i+',event)">リクエスト</button>';
+    return '<div class="hv-bgm-track-card lsextrow">'
+      +'<a class="extmain lsextmain" href="'+esc(x.trackViewUrl)+'">'
+      +'<span class="ls-jacket">♫'
+      +(art? '<img alt="" loading="lazy" width="44" height="44" src="'+esc(art)+'" onerror="this.style.display=\'none\'">' : '')
+      +'</span>'
+      +'<span style="flex:1;min-width:0"><span class="ls-tt">'+esc(x.trackName)+'</span>'
+      +'<span class="ls-ta">'+esc(meta)+'</span></span></a>'
+      +btn+'</div>';
+  }).join('');
+  if(lsExtSongs.length>lsExtShow) h+='<button type="button" class="extmore" onclick="lsExtMore()">もっと見る（あと'+(lsExtSongs.length-lsExtShow)+'件）</button>';
+  el.innerHTML=h;
 }
 /* v3.272: glass slider knob. A real element rides over the
    native thumb so the grow / go-transparent / shrink-back
@@ -10221,11 +10383,13 @@ function renderListen(){
   }
   if(loadingRow) h+='<div role="status" aria-live="polite" style="padding:6px 4px 0;font-size:12.5px;color:var(--sub)">「'+esc(loadingRow.title)+'」'+(loadingRow.kind==='inst'?'（インスト）':'（通常）')+'を読み込み中…</div>';
   h+='<div id="lsListWrap" style="margin:0 2px">'+(lsPlView!=null? lsPlaylistHTML() : lsListHTML())+'</div>';
+  h+='<div id="lsExtWrap" style="margin:0 2px"></div>';
   h+='<div style="padding:4px 6px 5px;font-size:12px;color:var(--sub);min-height:15px">'+esc(lsNote)+'</div>';
   h+='<div style="height:92px"></div>';
   h+='<div id="lsbar"></div>';
   el.innerHTML=h;
   renderListenBar();
+  lsExtRender(); lsExtSchedule();
 }
 function renderSet(){
   const rc=relayCfg();
