@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.255">
+<meta name="app-version" content="3.256">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -423,6 +423,28 @@ svg .node.sel text{ fill:#141210; font-weight:700; }
 #bell svg{ width:20px; height:20px; }
 #bellbdg{ position:absolute; top:-3px; right:-3px; min-width:18px; height:18px; border-radius:9px; background:var(--red); color:#fff; font-size:10px; font-weight:700; display:none; align-items:center; justify-content:center; padding:0 5px; }
 #bellbdg.on{ display:flex; }
+/* v3.256: その他 (settings) lives top-right, right of the bell
+   (Damplow form); same round button as the bell. */
+#setbtn{ position:relative; flex:none; width:42px; height:42px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--tx); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
+#setbtn svg{ width:20px; height:20px; }
+#setbtn.on{ color:var(--tx); background:rgba(216,162,74,.22); box-shadow:inset 0 0 0 1px rgba(216,162,74,.55); }
+/* v3.256: public mode (first-open device) keeps おすすめ・図鑑・♫;
+   弾く・コード・修練, the bell (requests/history), request/edit
+   buttons and the developer settings rows are hidden until
+   開発者モード is unlocked in その他. */
+body.public #nav button[data-v="play"],body.public #nav button[data-v="code"],body.public #nav button[data-v="train"]{ display:none; }
+body.public #bell{ display:none; }
+body.public .reqbtn,body.public .reqiconbtn,body.public [data-endreq],body.public .fixreq-open,body.public .fixreq-form{ display:none !important; }
+body.public #row-sync,body.public #panel-sync,body.public #row-data,body.public #panel-data,body.public #row-youtube,body.public #panel-youtube{ display:none; }
+#nav button .listenmark{ font-size:24px; line-height:1; }
+.lstrack{ display:flex; align-items:center; gap:10px; padding:9px 4px; border-bottom:1px solid var(--line); cursor:pointer; }
+.lstrack:last-child{ border-bottom:none; }
+.lstrack .lsno{ color:var(--sub); font-size:.82em; width:22px; text-align:right; flex:none; }
+.lstrack .lstitle{ flex:1; min-width:0; }
+.lstrack .lsnote{ color:var(--gold,#d8a24a); flex:none; width:22px; text-align:center; }
+.lstrack.cur .lstitle{ color:var(--gold,#d8a24a); font-weight:700; }
+#lsbar{ position:sticky; bottom:76px; display:none; align-items:center; gap:8px; margin-top:10px; padding:8px 12px; background:var(--panel); border:1px solid var(--line); border-radius:16px; }
+.lsbtn{ flex:none; width:40px; height:40px; border-radius:50%; border:1px solid var(--line); background:none; color:var(--tx); font-size:16px; cursor:pointer; }
 .setgroup{ background:var(--panel); border:1px solid var(--line); border-radius:18px; overflow:hidden; margin-bottom:12px; }
 .setgroup>*:last-child{ border-bottom:none; }
 .setrow{ display:flex; align-items:center; gap:10px; width:100%; background:none; border:none; border-bottom:1px solid var(--line); padding:13px 14px; color:var(--tx); font-size:.95em; font-family:inherit; cursor:pointer; text-align:left; min-height:52px; }
@@ -2487,11 +2509,12 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 <div id="veil"></div>
 <header>
   <div class="verline"><span id="verBadge"></span></div>
-  <div class="hrow"><h1>Musilabo<span id="syncdot" onclick="syncBarTap()" title="同期"></span><span class="en">MUSIC ATLAS</span></h1><button id="bell" onclick="openHistory()" aria-label="通知"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span id="bellbdg"></span></button></div>
+  <div class="hrow"><h1>Musilabo<span id="syncdot" onclick="syncBarTap()" title="同期"></span><span class="en">MUSIC ATLAS</span></h1><button id="bell" onclick="openHistory()" aria-label="通知"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span id="bellbdg"></span></button><button id="setbtn" onclick="go('set')" aria-label="その他"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.2v2.7M12 18.1v2.7M3.2 12h2.7M18.1 12h2.7M5.8 5.8l1.9 1.9M16.3 16.3l1.9 1.9M18.2 5.8l-1.9 1.9M7.7 16.3l-1.9 1.9"/></svg></button></div>
 </header>
 <main>
   <section class="view" id="v-rec"></section>
   <section class="view" id="v-art"></section>
+  <section class="view" id="v-listen"></section>
   <section class="view on" id="v-play"></section>
   <section class="view" id="v-code"></section>
   <section class="view" id="v-train"></section>
@@ -2500,11 +2523,32 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 <nav id="nav">
   <button data-v="rec" onclick="go('rec')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg><span>おすすめ</span></button>
   <button data-v="art" onclick="go('art')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span>図鑑</span></button>
+  <button data-v="listen" onclick="go('listen')" aria-label="曲を聞く"><span class="listenmark">♫</span></button>
   <button data-v="play" class="on" onclick="go('play')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span>弾く</span></button>
   <button data-v="code" onclick="go('code')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v18M10 3v18M14 3v18M18 3v18M3 8h18M3 13h18M3 18h18"/><circle cx="8" cy="10.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="15.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="16" cy="10.5" r="1.6" fill="currentColor" stroke="none"/></svg><span>コード</span></button>
   <button data-v="train" onclick="go('train')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5M7.5 6.5v11M16.5 6.5v11M20 9.5v5M7.5 12h9"/></svg><span>修練</span></button>
-  <button data-v="set" onclick="go('set')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.2v2.7M12 18.1v2.7M3.2 12h2.7M18.1 12h2.7M5.8 5.8l1.9 1.9M16.3 16.3l1.9 1.9M18.2 5.8l-1.9 1.9M7.7 16.3l-1.9 1.9"/></svg><span>その他</span></button>
 </nav>
+<script>
+/* v3.256: decide public/developer before first paint. A device
+   that already holds the relay secret (the owner's) or has the
+   developer flag stored opens in full; a fresh device opens in
+   public mode on おすすめ. */
+(function(){
+  var dev=false;
+  try{
+    var flag=localStorage.getItem('music.dev.v1');
+    dev = flag==='1';
+    if(flag!=='0' && !dev){ var r=JSON.parse(localStorage.getItem('music.relay')||'null'); dev=!!(r&&r.secret); }
+  }catch(e){}
+  window.__musicDev=dev;
+  if(!dev){
+    document.body.classList.add('public');
+    var play=document.getElementById('v-play'); if(play) play.classList.remove('on');
+    var rec=document.getElementById('v-rec'); if(rec) rec.classList.add('on');
+    document.querySelectorAll('#nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.v==='rec'); });
+  }
+})();
+</script>
 <div id="dsheet" onclick="if(event.target===this) closeDetail()"><div id="dcard"></div></div>
 <div id="bellpage"></div>
 <div id="feedpage"></div>
@@ -2521,7 +2565,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.255';
+const APP_VERSION='3.256';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -2683,7 +2727,7 @@ let dataGen=0;
    restorePlaceAfterUpdate still wins over it. The static
    HTML carries the matching 'on' classes (v-play section,
    play nav button) so the first frame agrees. */
-const HOME_VIEW='play';
+const HOME_VIEW=(typeof window!=='undefined' && window.__musicDev===false)? 'rec' : 'play';
 let curView=HOME_VIEW;
 function blankData(){ return { version:1, updatedAt:0, ratings:{}, custom:{}, criteria:null, criteriaUpdatedAt:0, artists:{}, world:{nodes:[], edges:[]}, jazz:{nodes:[], edges:[]}, songs:{}, songMeta:{}, lyrics:{}, wordfolders:{}, songLyrics:{}, relInfo:{}, favs:{artists:{}, albums:{}, songs:{}} }; }
 function normalizeData(d){
@@ -3119,7 +3163,7 @@ function scoreOf(c, t){
   return Math.round(s/AXES.length*100);
 }
 /* ================= views ================= */
-const VIEW_ORDER=['rec','art','play','code','train','set'];
+const VIEW_ORDER=['rec','art','listen','play','code','train','set'];
 let tabHist=[];
 /* v3.123: set by restorePlaceAfterUpdate while it navigates —
    a place restore after the update reload is not a user
@@ -3127,6 +3171,7 @@ let tabHist=[];
    top of whatever the reload itself is still settling. */
 let suppressViewAnim=false;
 function go(v, isBack){
+  if(!devMode() && (v==='play'||v==='code'||v==='train')) v='rec'; /* v3.256: public mode has no 弾く・コード・修練 */
   if(v==='lib') v='art'; /* v3.40: マイ記録 merged into 図鑑 — stale state/callers land on art */
   if(v==='read') v='rec'; /* v3.75: 読む merged into おすすめ (as its Pitchfork × RYM tab) — stale state/callers land on rec */
   /* v3.51: an open notification page closes first, whatever the target */
@@ -3164,9 +3209,11 @@ function go(v, isBack){
   el.classList.add('on');
   if(!suppressViewAnim) el.classList.add((isBack || VIEW_ORDER.indexOf(v)<VIEW_ORDER.indexOf(prev))? 'bwd':'fwd');
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
+  const sb=$('setbtn'); if(sb) sb.classList.toggle('on', v==='set');
   viewScrollTo(0);
   if(v==='art'){ loadRequests(); if(typeof wireArtMarquees==='function'){ wireArtMarquees(); scheduleArtMarquees(); } }
   if(v==='rec') loadFeed();
+  if(v==='listen'){ renderListen(); }
   /* v3.111: the code view renders lazily on first entry and then
      KEEPS its DOM (board session, drill state) across tab switches,
      exactly like the other views — and #v-play is never touched by
@@ -3267,10 +3314,10 @@ let recTab=(storeGet(LS_REC_TAB)==='feed')? 'feed' : 'mine';
    icon pill per outlet; recFeedSrc picks which outlet's items the
    feed shows (an item listed by several outlets appears under each). */
 const LS_REC_SRC='music.rec.src.v1';
-const REC_FEED_SRCS=[['pitchfork','Pitchfork'],['rym','RYM'],['gorillavsbear','Gorilla vs. Bear'],['x','X'],['inst','インスト'],['damplow','Damplow']];
-let recFeedSrc=(function(){ const s=storeGet(LS_REC_SRC); return (s==='rym'||s==='gorillavsbear'||s==='x'||s==='inst'||s==='damplow')? s : 'pitchfork'; })();
+const REC_FEED_SRCS=[['pitchfork','Pitchfork'],['rym','RYM'],['gorillavsbear','Gorilla vs. Bear'],['x','X'],['inst','インスト']];
+let recFeedSrc=(function(){ const s=storeGet(LS_REC_SRC); return (s==='rym'||s==='gorillavsbear'||s==='x'||s==='inst')? s : 'pitchfork'; })();
 function recSetTab(t, src){
-  if(t==='feed' && src){ recFeedSrc=(src==='rym'||src==='gorillavsbear'||src==='x'||src==='inst'||src==='damplow')? src : 'pitchfork'; storeSet(LS_REC_SRC, recFeedSrc); }
+  if(t==='feed' && src){ recFeedSrc=(src==='rym'||src==='gorillavsbear'||src==='x'||src==='inst')? src : 'pitchfork'; storeSet(LS_REC_SRC, recFeedSrc); }
   recTab=(t==='feed')? 'feed' : 'mine';
   storeSet(LS_REC_TAB, recTab);
   renderRec();
@@ -6276,8 +6323,7 @@ const FEED_ICON_GVB='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHgAAAB4CAIAA
    drawn as an SVG data URI in the same round-cropped slot. */
 const FEED_ICON_X='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><rect width=%2224%22 height=%2224%22 fill=%22%23000%22/><path transform=%22translate(4.2 4.2) scale(0.65)%22 fill=%22%23fff%22 d=%22M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z%22/></svg>';
 const FEED_ICON_INST='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><rect width=%2224%22 height=%2224%22 fill=%22%231a1712%22/><path fill=%22%23d9a441%22 d=%22M9 18.5A2.5 2.5 0 1 1 6.5 16c.54 0 1.04.17 1.44.47V5l10-2v11.5a2.5 2.5 0 1 1-1.5-2.3V6.4L9 8.1z%22/></svg>';
-const FEED_ICON_DAMPLOW='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><rect width=%2224%22 height=%2224%22 fill=%22%231a1712%22/><path fill=%22%23d9a441%22 d=%22M12 4l8 7h-2.5v8h-4v-5h-3v5h-4v-8H4z%22/></svg>';
-function feedSrcIcon(src){ return '<img class="srcico" src="'+(src==='rym'? FEED_ICON_RYM : (src==='gorillavsbear'? FEED_ICON_GVB : (src==='x'? FEED_ICON_X : (src==='inst'? FEED_ICON_INST : (src==='damplow'? FEED_ICON_DAMPLOW : FEED_ICON_PF)))))+'" alt="">'; }
+function feedSrcIcon(src){ return '<img class="srcico" src="'+(src==='rym'? FEED_ICON_RYM : (src==='gorillavsbear'? FEED_ICON_GVB : (src==='x'? FEED_ICON_X : (src==='inst'? FEED_ICON_INST : FEED_ICON_PF))))+'" alt="">'; }
 /* Card tap opens the detail page (v3.77); taps that land on a link
    chip are left to the anchor itself, which still jumps to source. */
 function feedTap(e, i){
@@ -6409,7 +6455,6 @@ function feedAlbumHtml(it, idx){
   if(links.gorillavsbear) chips.push('<a class="fchip" href="'+escA(links.gorillavsbear)+'" target="_blank" rel="noopener">'+feedSrcIcon('gorillavsbear')+'Gorilla vs. Bear</a>');
   if(links.x) chips.push('<a class="fchip" href="'+escA(links.x)+'" target="_blank" rel="noopener">'+feedSrcIcon('x')+'X</a>');
   if(feedItemSources(it).indexOf('inst')>=0) chips.push('<span class="fchip">'+feedSrcIcon('inst')+'インスト</span>');
-  if(feedItemSources(it).indexOf('damplow')>=0) chips.push('<span class="fchip">'+feedSrcIcon('damplow')+'Damplow</span>');
   if(chips.length) h+='<div class="feedlinks">'+chips.join('')+'</div>';
   h+='</div>';
   return h;
@@ -6571,7 +6616,8 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
- ['3.255','2026-12-19','おすすめにDamplow枠を追加：DamplowのBGM曲の盤を集めた枠（試作）'],
+ ['3.256','2026-12-19','公開用と開発者用に分けた：最初に開く端末はおすすめ・図鑑・♫だけの公開用で、その他の中の開発者モード（パスワード）で全部入りになる\n♫タブを追加：図鑑の右の♫で、インストと普通に分けて曲を並べ、タップでそのまま再生できる。普通にはPink Floyd『The Dark Side of the Moon』全曲も入れた\nその他を右上へ：下のタブから外して、通知ベルの右に移した'],
+ ['3.255','2026-12-19','おすすめの枠を整理した'],
  ['3.254','2026-12-19','おすすめにインスト枠を追加：歌のない盤だけを集めた枠で、ジャズから映画音楽まで27枚'],
  ['3.253','2026-12-19','ネック表示に左手が出るようにした：tab譜に合わせて指が弦を押さえ、ベンドでは手も一緒に動く。左上の「手」で消せる'],
  ['3.252','2026-12-19','ネック表示でもっと拡大できるようにした：フレット数個分が画面いっぱいになるまで寄れる'],
@@ -7297,11 +7343,205 @@ function setFs(k){ captureRelayDraft(); uiSet.fs=k; saveUi(); applyUi(); renderS
 function setLh(k){ captureRelayDraft(); uiSet.lh=k; saveUi(); applyUi(); renderSet(); openPanelOnly('lh'); }
 function setSnd(on){ captureRelayDraft(); uiSet.sndOn=on; saveUi(); renderSet(); openPanelOnly('sound'); }
 function setSndVol(v){ uiSet.sndVol=+v; saveUi(); const s=$('sndvolv'); if(s) s.textContent=v+'%'; const val=$('val-sound'); if(val) val.textContent=uiSet.sndOn? 'オン '+v+'%':'オフ'; }
+
+/* ================= v3.256: 公開用 / 開発者モード =================
+   A fresh device opens in public mode （おすすめ・図鑑・♫ only).
+   開発者モード is unlocked with a password in その他 and stored
+   on the device; a device already holding the relay secret (the
+   owner's) counts as developer from the start, so his phone
+   never loses the full app. This only gates the display: the
+   data itself still arrives through the relay secret, which is
+   never embedded. */
+const LS_DEV='music.dev.v1';
+const DEV_PASS='lowpressure';
+function devMode(){
+  const flag=storeGet(LS_DEV);
+  if(flag==='1') return true;
+  if(flag==='0') return false; /* explicitly back to public, even on the owner's device */
+  try{ const r=JSON.parse(storeGet('music.relay')||'null'); return !!(r && r.secret); }catch(e){ return false; }
+}
+function applyDevMode(){
+  document.body.classList.toggle('public', !devMode());
+  if(!devMode() && (curView==='play'||curView==='code'||curView==='train')) go('rec', true);
+}
+function devUnlock(){
+  const inp=$('dev-pass-in'); const st=$('devstat');
+  if(inp && inp.value===DEV_PASS){
+    storeSet(LS_DEV,'1'); applyDevMode(); renderSet(); openPanelOnly('dev');
+    const nst=$('devstat'); if(nst) nst.textContent='開発者モードです。全部入りで表示しています。';
+    toast('開発者モードになりました');
+  }else if(st){ st.textContent='パスワードが違います。'; }
+}
+function devLock(){
+  storeSet(LS_DEV,'0'); applyDevMode(); renderSet(); openPanelOnly('dev');
+  toast('公開用に戻しました');
+}
+/* ================= v3.256: ♫ 曲を聞く =================
+   A plain track list that plays in the app. The audio itself
+   lives only in the private Drive store as base64 JSON files
+   (one per track version); a tap fetches it through the relay
+   with the device-held secret, caches the blob in Cache
+   Storage, and plays it — the same path the other app uses.
+   No audio is embedded in this public file, and a device
+   without the secret cannot fetch tracks (it sees the list
+   and a note). インスト = instrumental-only songs plus the
+   instrumental version of switchable songs; 普通 = the normal
+   version. Developer-only songs stay hidden in public mode. */
+const LISTEN_TRACKS=[{"id":"danube","title":"Danube Incident","author":"Le 4 Mains","sub":"","instOnly":true,"devOnly":false,"normal":null,"inst":null},{"id":"twinpeaks","title":"Twin Peaks Theme","author":"Angelo Badalamenti","sub":"Instrumental","instOnly":true,"devOnly":false,"normal":null,"inst":{"file":"damplow-bgm-twinpeaks.json","devOnly":false}},{"id":"every27","title":"Every 27 Years","author":"Benjamin Wallfisch","sub":"","instOnly":true,"devOnly":false,"normal":null,"inst":{"file":"damplow-bgm-every27.json","devOnly":false}},{"id":"laura-palmer","title":"Laura Palmer's Theme","author":"Angelo Badalamenti","sub":"Instrumental","instOnly":true,"devOnly":false,"normal":null,"inst":{"file":"damplow-bgm-laura-palmer.json","devOnly":false}},{"id":"alberto-balsalm","title":"Alberto Balsalm","author":"Aphex Twin","sub":"","instOnly":true,"devOnly":false,"normal":null,"inst":{"file":"damplow-bgm-alberto-balsalm.json","devOnly":false}},{"id":"linda-scott-star","title":"I've Told Every Little Star","author":"Linda Scott","sub":"","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-linda-scott-star.json","devOnly":false},"inst":{"file":"damplow-bgm-linda-scott-star-instrumental.json","devOnly":false}},{"id":"aimee-mann-save-me","title":"Save Me","author":"Aimee Mann","sub":"Live 2014","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-aimee-mann-save-me.json","devOnly":false},"inst":{"file":"damplow-bgm-aimee-mann-save-me-instrumental.json","devOnly":true}},{"id":"bookhouse-boys","title":"The Bookhouse Boys","author":"Angelo Badalamenti","sub":"","instOnly":true,"devOnly":false,"normal":null,"inst":{"file":"damplow-bgm-bookhouse-boys.json","devOnly":false}},{"id":"dance-dream-man","title":"Dance of the Dream Man","author":"Angelo Badalamenti","sub":"","instOnly":true,"devOnly":false,"normal":null,"inst":{"file":"damplow-bgm-dance-dream-man.json","devOnly":false}},{"id":"into-the-night","title":"Into the Night","author":"Angelo Badalamenti","sub":"","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-into-the-night.json","devOnly":false},"inst":{"file":"damplow-bgm-into-the-night-instrumental.json","devOnly":false}},{"id":"audreys-dance","title":"Audrey's Dance","author":"Angelo Badalamenti","sub":"","instOnly":true,"devOnly":false,"normal":null,"inst":{"file":"damplow-bgm-audreys-dance.json","devOnly":false}},{"id":"killer-queen-instrumental","title":"Killer Queen","author":"Queen","sub":"Instrumental","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-killer-queen-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-killer-queen-instrumental.json","devOnly":false}},{"id":"pink-panther-theme","title":"The Pink Panther Theme","author":"Henry Mancini","sub":"","instOnly":true,"devOnly":false,"normal":null,"inst":{"file":"damplow-bgm-pink-panther-theme.json","devOnly":false}},{"id":"the-swan","title":"The Swan","author":"Julee Cruise","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-the-swan-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-the-swan-instrumental.json","devOnly":true}},{"id":"over-the-rainbow-instrumental","title":"Over the Rainbow","author":"Judy Garland","sub":"Instrumental","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-over-the-rainbow-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-over-the-rainbow-instrumental.json","devOnly":false}},{"id":"criminal-instrumental","title":"Criminal","author":"Fiona Apple","sub":"Instrumental","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-criminal-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-criminal-instrumental.json","devOnly":false}},{"id":"i-want-you-to-love-me-instrumental","title":"I Want You To Love Me","author":"Fiona Apple","sub":"Instrumental","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-i-want-you-to-love-me-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-i-want-you-to-love-me-instrumental.json","devOnly":false}},{"id":"hallelujah-instrumental","title":"Hallelujah","author":"Jeff Buckley","sub":"Instrumental","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-hallelujah-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-hallelujah-instrumental.json","devOnly":false}},{"id":"so-real-instrumental","title":"So Real","author":"Jeff Buckley","sub":"Instrumental","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-so-real-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-so-real-instrumental.json","devOnly":false}},{"id":"funny-how-time-slips-away-instrumental","title":"Funny How Time Slips Away","author":"Elvis Presley","sub":"Instrumental","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-funny-how-time-slips-away-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-funny-how-time-slips-away-instrumental.json","devOnly":false}},{"id":"forever-instrumental","title":"Forever","author":"The Little Dippers","sub":"Instrumental","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-forever-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-forever-instrumental.json","devOnly":false}},{"id":"august-10-instrumental","title":"August 10","author":"Julie Doiron","sub":"Instrumental","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-august-10-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-august-10-instrumental.json","devOnly":false}},{"id":"good-old-fashioned-lover-boy-instrumental","title":"Good Old-Fashioned Lover Boy","author":"Queen","sub":"Instrumental","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-good-old-fashioned-lover-boy-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-good-old-fashioned-lover-boy-instrumental.json","devOnly":false}},{"id":"where-is-my-mind-instrumental","title":"Where Is My Mind?","author":"Pixies","sub":"Instrumental","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-where-is-my-mind-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-where-is-my-mind-instrumental.json","devOnly":false}},{"id":"bathroom-girl-instrumental","title":"Bathroom Girl","author":"Air","sub":"Instrumental","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-bathroom-girl-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-bathroom-girl-instrumental.json","devOnly":false}},{"id":"long-may-you-burn-instrumental","title":"Long May You Burn","author":"Papa M","sub":"Instrumental","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-long-may-you-burn-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-long-may-you-burn-instrumental.json","devOnly":false}},{"id":"blue-velvet","title":"Blue Velvet","author":"Bobby Vinton","sub":"","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-blue-velvet.json","devOnly":false},"inst":{"file":"damplow-bgm-blue-velvet-instrumental.json","devOnly":false}},{"id":"blue-velvet-main-title","title":"Blue Velvet","author":"Angelo Badalamenti","sub":"Main Title","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-blue-velvet-main-title.json","devOnly":true}},{"id":"creepin-towards-the-door","title":"Creepin' Towards the Door","author":"Griffinilla","sub":"Instrumental","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-creepin-towards-the-door-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-creepin-towards-the-door.json","devOnly":false}},{"id":"seibo-tachi-no-lullaby-instrumental","title":"聖母たちのララバイ","author":"岩崎宏美","sub":"Instrumental","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-seibo-tachi-no-lullaby-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-seibo-tachi-no-lullaby-instrumental.json","devOnly":false}},{"id":"guitar-hiki-instrumental","title":"ギター弾きを見ませんか","author":"久保田早紀","sub":"Instrumental","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-guitar-hiki-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-guitar-hiki-instrumental.json","devOnly":false}},{"id":"ai-no-hana-saku-toki-instrumental","title":"愛の花咲く時","author":"Engelbert Humperdinck","sub":"Instrumental","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-ai-no-hana-saku-toki-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-ai-no-hana-saku-toki-instrumental.json","devOnly":false}},{"id":"leisure-suit-preben","title":"Leisure Suit Preben","author":"Todd Terje","sub":"","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-leisure-suit-preben.json","devOnly":false},"inst":{"file":"damplow-bgm-leisure-suit-preben-instrumental.json","devOnly":false}},{"id":"betcover-yurei-instrumental","title":"幽霊","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-yurei-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-yurei-instrumental.json","devOnly":false}},{"id":"betcover-shima-instrumental","title":"島","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-shima-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-shima-instrumental.json","devOnly":false}},{"id":"betcover-aidoru-instrumental","title":"あいどる","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-aidoru-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-aidoru-instrumental.json","devOnly":false}},{"id":"betcover-kaiten-tenshi-instrumental","title":"回転・天使","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-kaiten-tenshi-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-kaiten-tenshi-instrumental.json","devOnly":false}},{"id":"betcover-enten-no-hi-instrumental","title":"炎天の日","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-enten-no-hi-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-enten-no-hi-instrumental.json","devOnly":false}},{"id":"betcover-aijin-instrumental","title":"愛人","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-aijin-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-aijin-instrumental.json","devOnly":false}},{"id":"betcover-wasureru-onna-instrumental","title":"忘れる女","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-wasureru-onna-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-wasureru-onna-instrumental.json","devOnly":false}},{"id":"betcover-yaen-instrumental","title":"野猿","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-yaen-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-yaen-instrumental.json","devOnly":false}},{"id":"betcover-bosen-instrumental","title":"母船","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-bosen-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-bosen-instrumental.json","devOnly":false}},{"id":"betcover-tooi-tooi-shinseki-instrumental","title":"遠い遠い親戚","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-tooi-tooi-shinseki-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-tooi-tooi-shinseki-instrumental.json","devOnly":false}},{"id":"betcover-heiwa-no-taishi-instrumental","title":"平和の大使","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-heiwa-no-taishi-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-heiwa-no-taishi-instrumental.json","devOnly":false}},{"id":"betcover-kumo-no-ue-instrumental","title":"雲の上","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-kumo-no-ue-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-kumo-no-ue-instrumental.json","devOnly":false}},{"id":"betcover-nigen-no-mado-instrumental","title":"二限の窓","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-nigen-no-mado-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-nigen-no-mado-instrumental.json","devOnly":false}},{"id":"betcover-h-instrumental","title":"H","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-h-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-h-instrumental.json","devOnly":false}},{"id":"betcover-iseijin-instrumental","title":"異星人","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-iseijin-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-iseijin-instrumental.json","devOnly":false}},{"id":"betcover-summerland-instrumental","title":"サマーランド","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-summerland-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-summerland-instrumental.json","devOnly":false}},{"id":"nirvana-heart-shaped-box-instrumental","title":"Heart-Shaped Box","author":"Nirvana","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-nirvana-heart-shaped-box-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-nirvana-heart-shaped-box-instrumental.json","devOnly":false}},{"id":"nirvana-rape-me-instrumental","title":"Rape Me","author":"Nirvana","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-nirvana-rape-me-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-nirvana-rape-me-instrumental.json","devOnly":false}},{"id":"nirvana-all-apologies-instrumental","title":"All Apologies","author":"Nirvana","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-nirvana-all-apologies-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-nirvana-all-apologies-instrumental.json","devOnly":false}},{"id":"blood-on-the-rooftops-instrumental","title":"Blood on the Rooftops","author":"Genesis","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-blood-on-the-rooftops-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-blood-on-the-rooftops-instrumental.json","devOnly":false}},{"id":"something-in-the-way-instrumental","title":"Something in the Way","author":"Nirvana","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-something-in-the-way-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-something-in-the-way-instrumental.json","devOnly":false}},{"id":"nirvana-come-as-you-are-instrumental","title":"Come As You Are","author":"Nirvana","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-nirvana-come-as-you-are-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-nirvana-come-as-you-are-instrumental.json","devOnly":false}},{"id":"fiona-apple-drumset-instrumental","title":"Drumset","author":"Fiona Apple","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-fiona-apple-drumset-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-fiona-apple-drumset-instrumental.json","devOnly":false}},{"id":"fiona-apple-get-gone-instrumental","title":"Get Gone","author":"Fiona Apple","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-fiona-apple-get-gone-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-fiona-apple-get-gone-instrumental.json","devOnly":false}},{"id":"fiona-apple-fast-as-you-can-instrumental","title":"Fast As You Can","author":"Fiona Apple","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-fiona-apple-fast-as-you-can-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-fiona-apple-fast-as-you-can-instrumental.json","devOnly":false}},{"id":"fiona-apple-a-mistake-instrumental","title":"A Mistake","author":"Fiona Apple","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-fiona-apple-a-mistake-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-fiona-apple-a-mistake-instrumental.json","devOnly":false}},{"id":"aimee-mann-momentum-instrumental","title":"Momentum","author":"Aimee Mann","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-aimee-mann-momentum-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-aimee-mann-momentum-instrumental.json","devOnly":false}},{"id":"aimee-mann-driving-sideways-instrumental","title":"Driving Sideways","author":"Aimee Mann","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-aimee-mann-driving-sideways-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-aimee-mann-driving-sideways-instrumental.json","devOnly":false}},{"id":"the-police-o-my-god-instrumental","title":"O My God","author":"The Police","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-the-police-o-my-god-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-the-police-o-my-god-instrumental.json","devOnly":false}},{"id":"nirvana-lithium-instrumental","title":"Lithium","author":"Nirvana","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-nirvana-lithium-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-nirvana-lithium-instrumental.json","devOnly":false}},{"id":"yes-owner-of-a-lonely-heart-instrumental","title":"Owner of a Lonely Heart","author":"Yes","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-yes-owner-of-a-lonely-heart-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-yes-owner-of-a-lonely-heart-instrumental.json","devOnly":false}},{"id":"yes-south-side-of-the-sky-instrumental","title":"South Side of the Sky","author":"Yes","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-yes-south-side-of-the-sky-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-yes-south-side-of-the-sky-instrumental.json","devOnly":false}},{"id":"jeff-buckley-lover-you-shouldve-come-over-instrumental","title":"Lover, You Should've Come Over","author":"Jeff Buckley","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-jeff-buckley-lover-you-shouldve-come-over-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-jeff-buckley-lover-you-shouldve-come-over-instrumental.json","devOnly":false}},{"id":"childish-gambino-sweatpants-instrumental","title":"Sweatpants","author":"Childish Gambino","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-childish-gambino-sweatpants-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-childish-gambino-sweatpants-instrumental.json","devOnly":false}},{"id":"danny-brown-really-doe-instrumental","title":"Really Doe","author":"Danny Brown","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-danny-brown-really-doe-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-danny-brown-really-doe-instrumental.json","devOnly":false}},{"id":"the-marias-love-you-anyway-instrumental","title":"Love You Anyway","author":"The Marías","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-the-marias-love-you-anyway-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-the-marias-love-you-anyway-instrumental.json","devOnly":false}},{"id":"the-marias-baby-one-more-time-instrumental","title":"...Baby One More Time","author":"The Marías","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-the-marias-baby-one-more-time-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-the-marias-baby-one-more-time-instrumental.json","devOnly":false}},{"id":"jack-harlow-trade-places-instrumental","title":"Trade Places","author":"Jack Harlow","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-jack-harlow-trade-places-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-jack-harlow-trade-places-instrumental.json","devOnly":false}},{"id":"king-crimson-red-instrumental","title":"Red","author":"King Crimson","sub":"Instrumental","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-king-crimson-red-instrumental.json","devOnly":true}},{"id":"geordie-greep-as-if-waltz-instrumental","title":"As If Waltz","author":"Geordie Greep","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-geordie-greep-as-if-waltz-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-geordie-greep-as-if-waltz-instrumental.json","devOnly":false}},{"id":"c418-mellohi","title":"Mellohi","author":"C418","sub":"","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-c418-mellohi.json","devOnly":true}},{"id":"momoe-yamaguchi-playback-part2-instrumental","title":"プレイバックPart2","author":"山口百恵","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-momoe-yamaguchi-playback-part2-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-momoe-yamaguchi-playback-part2-instrumental.json","devOnly":true}},{"id":"jackie-gleason-you-ve-changed-instrumental","title":"You've Changed","author":"Jackie Gleason","sub":"Instrumental","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-jackie-gleason-you-ve-changed-instrumental.json","devOnly":true}},{"id":"jackie-gleason-coquette-instrumental","title":"Coquette","author":"Jackie Gleason","sub":"Instrumental","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-jackie-gleason-coquette-instrumental.json","devOnly":true}},{"id":"jackie-gleason-did-i-remember-instrumental","title":"Did I Remember","author":"Jackie Gleason","sub":"Instrumental","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-jackie-gleason-did-i-remember-instrumental.json","devOnly":true}},{"id":"jackie-gleason-guilty-instrumental","title":"Guilty","author":"Jackie Gleason","sub":"Instrumental","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-jackie-gleason-guilty-instrumental.json","devOnly":true}},{"id":"jackie-gleason-it-s-the-talk-of-the-town-instrumental","title":"It's The Talk Of The Town","author":"Jackie Gleason","sub":"Instrumental","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-jackie-gleason-it-s-the-talk-of-the-town-instrumental.json","devOnly":true}},{"id":"jackie-gleason-my-sin-instrumental","title":"My Sin","author":"Jackie Gleason","sub":"Instrumental","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-jackie-gleason-my-sin-instrumental.json","devOnly":true}},{"id":"jackie-gleason-it-was-so-beautiful-instrumental","title":"It Was So Beautiful","author":"Jackie Gleason","sub":"Instrumental","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-jackie-gleason-it-was-so-beautiful-instrumental.json","devOnly":true}},{"id":"jackie-gleason-you-re-my-greatest-love-instrumental","title":"You're My Greatest Love","author":"Jackie Gleason","sub":"Instrumental","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-jackie-gleason-you-re-my-greatest-love-instrumental.json","devOnly":true}},{"id":"jackie-gleason-she-s-funny-that-way-instrumental","title":"She's Funny That Way","author":"Jackie Gleason","sub":"Instrumental","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-jackie-gleason-she-s-funny-that-way-instrumental.json","devOnly":true}},{"id":"jackie-gleason-all-by-myself-instrumental","title":"All By Myself","author":"Jackie Gleason","sub":"Instrumental","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-jackie-gleason-all-by-myself-instrumental.json","devOnly":true}},{"id":"jackie-gleason-i-m-glad-there-is-you-instrumental","title":"I'm Glad There Is You","author":"Jackie Gleason","sub":"Instrumental","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-jackie-gleason-i-m-glad-there-is-you-instrumental.json","devOnly":true}},{"id":"jackie-gleason-you-and-the-night-and-the-music-instrumental","title":"You And The Night And The Music","author":"Jackie Gleason","sub":"Instrumental","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-jackie-gleason-you-and-the-night-and-the-music-instrumental.json","devOnly":true}},{"id":"jackie-gleason-dancing-in-the-dark-instrumental","title":"Dancing In The Dark","author":"Jackie Gleason","sub":"Instrumental","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-jackie-gleason-dancing-in-the-dark-instrumental.json","devOnly":true}},{"id":"jackie-gleason-you-call-it-madness-but-i-call-it-love-instrumental","title":"You Call It Madness (But I Call It Love)","author":"Jackie Gleason","sub":"Instrumental","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-jackie-gleason-you-call-it-madness-but-i-call-it-love-instrumental.json","devOnly":true}},{"id":"jackie-gleason-take-me-in-your-arms-instrumental","title":"Take Me In Your Arms","author":"Jackie Gleason","sub":"Instrumental","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-jackie-gleason-take-me-in-your-arms-instrumental.json","devOnly":true}},{"id":"jackie-gleason-autumn-leaves-instrumental","title":"Autumn Leaves","author":"Jackie Gleason","sub":"Instrumental","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-jackie-gleason-autumn-leaves-instrumental.json","devOnly":true}},{"id":"jackie-gleason-oo-what-you-do-to-me-instrumental","title":"Oo! What You Do To Me","author":"Jackie Gleason","sub":"Instrumental","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-jackie-gleason-oo-what-you-do-to-me-instrumental.json","devOnly":true}},{"id":"jackie-gleason-lullaby-of-the-leaves-instrumental","title":"Lullaby Of The Leaves","author":"Jackie Gleason","sub":"Instrumental","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-jackie-gleason-lullaby-of-the-leaves-instrumental.json","devOnly":true}},{"id":"jackie-gleason-i-ve-got-my-love-to-keep-me-warm-instrumental","title":"I've Got My Love To Keep Me Warm","author":"Jackie Gleason","sub":"Instrumental","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-jackie-gleason-i-ve-got-my-love-to-keep-me-warm-instrumental.json","devOnly":true}},{"id":"jackie-gleason-the-third-man-theme-instrumental","title":"The Third Man Theme","author":"Jackie Gleason","sub":"Instrumental","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-jackie-gleason-the-third-man-theme-instrumental.json","devOnly":true}},{"id":"jackie-gleason-sweet-georgia-brown-instrumental","title":"Sweet Georgia Brown","author":"Jackie Gleason","sub":"Instrumental","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-jackie-gleason-sweet-georgia-brown-instrumental.json","devOnly":true}},{"id":"jackie-gleason-five-foot-two-eyes-of-blue-has-anybody-seen-my-girl-instrumental","title":"Five Foot Two, Eyes Of Blue (Has Anybody Seen My Girl)","author":"Jackie Gleason","sub":"Instrumental","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-jackie-gleason-five-foot-two-eyes-of-blue-has-anybody-seen-my-girl-instrumental.json","devOnly":true}},{"id":"jackie-gleason-september-song-instrumental","title":"September Song","author":"Jackie Gleason","sub":"Instrumental","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-jackie-gleason-september-song-instrumental.json","devOnly":true}},{"id":"jackie-gleason-i-can-t-believe-that-you-re-in-love-with-me-instrumental","title":"I Can't Believe That You're In Love With Me","author":"Jackie Gleason","sub":"Instrumental","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-jackie-gleason-i-can-t-believe-that-you-re-in-love-with-me-instrumental.json","devOnly":true}},{"id":"the-ultraworld-instrumental","title":"The Ultraworld","author":"Wendy Eisenberg","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-the-ultraworld-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-the-ultraworld-instrumental.json","devOnly":false}},{"id":"nirvana-the-man-who-sold-the-world-instrumental","title":"The Man Who Sold the World","author":"Nirvana","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-nirvana-the-man-who-sold-the-world-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-nirvana-the-man-who-sold-the-world-instrumental.json","devOnly":true}},{"id":"joy-crookes-feet-dont-fail-me-now-instrumental","title":"Feet Don't Fail Me Now","author":"Joy Crookes","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-joy-crookes-feet-dont-fail-me-now-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-joy-crookes-feet-dont-fail-me-now-instrumental.json","devOnly":true}},{"id":"sault-why-why-why-why-why-instrumental","title":"Why Why Why Why Why","author":"Sault","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-sault-why-why-why-why-why-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-sault-why-why-why-why-why-instrumental.json","devOnly":true}},{"id":"daniel-caesar-get-you-instrumental","title":"Get You (feat. Kali Uchis)","author":"Daniel Caesar","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-daniel-caesar-get-you-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-daniel-caesar-get-you-instrumental.json","devOnly":true}},{"id":"jodeci-freekn-you-instrumental","title":"Freek'n You","author":"Jodeci","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-jodeci-freekn-you-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-jodeci-freekn-you-instrumental.json","devOnly":true}},{"id":"boz-scaggs-lowdown-instrumental","title":"Lowdown","author":"Boz Scaggs","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-boz-scaggs-lowdown-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-boz-scaggs-lowdown-instrumental.json","devOnly":true}},{"id":"alex-isley-westside-instrumental","title":"Westside","author":"Alex Isley & Snoop Dogg","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-alex-isley-westside-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-alex-isley-westside-instrumental-v2.json","devOnly":true}},{"id":"sumireiro-no-namida-instrumental","title":"すみれ色の涙","author":"岩崎宏美","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-sumireiro-no-namida-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-sumireiro-no-namida-instrumental.json","devOnly":true}},{"id":"murder-by-numbers-instrumental","title":"Murder by Numbers","author":"The Police","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-murder-by-numbers-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-murder-by-numbers-instrumental.json","devOnly":true}},{"id":"jockstrap-acid-instrumental","title":"Acid","author":"Jockstrap","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-jockstrap-acid-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-jockstrap-acid-instrumental.json","devOnly":false}},{"id":"jockstrap-the-city-instrumental","title":"The City","author":"Jockstrap","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-jockstrap-the-city-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-jockstrap-the-city-instrumental.json","devOnly":false}},{"id":"jeff-buckley-grace-instrumental","title":"Grace","author":"Jeff Buckley","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-jeff-buckley-grace-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-jeff-buckley-grace-instrumental.json","devOnly":true}},{"id":"second-waltz-telepath-girl-instrumental","title":"テレパスガール","author":"セカンドワルツ","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-second-waltz-telepath-girl-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-second-waltz-telepath-girl-instrumental.json","devOnly":true}},{"id":"second-waltz-telepath-2-instrumental","title":"テレパス2","author":"セカンドワルツ","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-second-waltz-telepath-2-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-second-waltz-telepath-2-instrumental.json","devOnly":true}},{"id":"second-waltz-yurei-ni-natta-tomodachi-instrumental","title":"幽霊になった友達","author":"セカンドワルツ","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-second-waltz-yurei-ni-natta-tomodachi-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-second-waltz-yurei-ni-natta-tomodachi-instrumental.json","devOnly":true}},{"id":"second-waltz-good-morning-mademoiselle-instrumental","title":"グッドモーニング・マドモアゼル","author":"セカンドワルツ","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-second-waltz-good-morning-mademoiselle-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-second-waltz-good-morning-mademoiselle-instrumental.json","devOnly":true}},{"id":"second-waltz-hachigatsu-no-koibito-instrumental","title":"八月の恋人","author":"セカンドワルツ","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-second-waltz-hachigatsu-no-koibito-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-second-waltz-hachigatsu-no-koibito-instrumental.json","devOnly":true}},{"id":"second-waltz-lily-e-no-kimochi-instrumental","title":"リリィへの気もち","author":"セカンドワルツ","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-second-waltz-lily-e-no-kimochi-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-second-waltz-lily-e-no-kimochi-instrumental.json","devOnly":true}},{"id":"second-waltz-city-instrumental","title":"city","author":"セカンドワルツ","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-second-waltz-city-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-second-waltz-city-instrumental.json","devOnly":true}},{"id":"second-waltz-tv-instrumental","title":"テレビ","author":"セカンドワルツ","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-second-waltz-tv-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-second-waltz-tv-instrumental.json","devOnly":true}},{"id":"second-waltz-telepath-mirai-instrumental","title":"テレパス未来","author":"セカンドワルツ","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-second-waltz-telepath-mirai-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-second-waltz-telepath-mirai-instrumental.json","devOnly":true}},{"id":"second-waltz-suki-ni-nacchatta-instrumental","title":"好きになっちゃった","author":"セカンドワルツ","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-second-waltz-suki-ni-nacchatta-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-second-waltz-suki-ni-nacchatta-instrumental.json","devOnly":true}},{"id":"second-waltz-bokutachi-no-seizon-senryaku-instrumental","title":"僕たちの生存戦略","author":"セカンドワルツ","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-second-waltz-bokutachi-no-seizon-senryaku-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-second-waltz-bokutachi-no-seizon-senryaku-instrumental.json","devOnly":true}},{"id":"second-waltz-yume-wa-kanawanai-instrumental","title":"夢は叶わない","author":"セカンドワルツ","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-second-waltz-yume-wa-kanawanai-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-second-waltz-yume-wa-kanawanai-instrumental.json","devOnly":true}},{"id":"kruder-dorfmeister-swallowed-the-moon","title":"Swallowed the Moon","author":"Kruder & Dorfmeister","sub":"Instrumental","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-kruder-dorfmeister-swallowed-the-moon-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-kruder-dorfmeister-swallowed-the-moon-instrumental.json","devOnly":false}},{"id":"roy-budd-main-theme-carter-takes-a-train","title":"Main Theme - Carter Takes a Train","author":"Roy Budd","sub":"Instrumental","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-roy-budd-main-theme-carter-takes-a-train-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-roy-budd-main-theme-carter-takes-a-train-instrumental.json","devOnly":false}},{"id":"tosca-suzuki","title":"Suzuki","author":"Tosca","sub":"Instrumental","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-tosca-suzuki-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-tosca-suzuki-instrumental.json","devOnly":false}},{"id":"tosca-ocean-beat","title":"Ocean Beat","author":"Tosca","sub":"Instrumental","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-tosca-ocean-beat-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-tosca-ocean-beat-instrumental.json","devOnly":false}},{"id":"portishead-all-mine","title":"All Mine","author":"Portishead","sub":"Instrumental","instOnly":false,"devOnly":false,"normal":{"file":"damplow-bgm-portishead-all-mine-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-portishead-all-mine-instrumental.json","devOnly":false}},{"id":"betcover-iruka-shonen-instrumental","title":"海豚少年","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-iruka-shonen-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-iruka-shonen-instrumental.json","devOnly":false}},{"id":"betcover-himatsuri-no-odori-instrumental","title":"火祭りの踊り","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-himatsuri-no-odori-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-himatsuri-no-odori-instrumental.json","devOnly":false}},{"id":"betcover-fumei-no-kuni-instrumental","title":"不滅の国","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-fumei-no-kuni-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-fumei-no-kuni-instrumental.json","devOnly":false}},{"id":"betcover-mexican-papa-instrumental","title":"メキシカンパパ","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-mexican-papa-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-mexican-papa-instrumental.json","devOnly":false}},{"id":"betcover-noboru-instrumental","title":"NOBORU","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-noboru-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-noboru-instrumental.json","devOnly":false}},{"id":"betcover-tokyo-instrumental","title":"Tokyo","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-tokyo-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-tokyo-instrumental.json","devOnly":false}},{"id":"betcover-toge-wo-nuite-aruku-instrumental","title":"棘を抜いて歩く","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-toge-wo-nuite-aruku-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-toge-wo-nuite-aruku-instrumental.json","devOnly":false}},{"id":"betcover-popo-instrumental","title":"ポポ","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-popo-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-popo-instrumental.json","devOnly":false}},{"id":"betcover-chojin-instrumental","title":"超人","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-chojin-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-chojin-instrumental.json","devOnly":false}},{"id":"betcover-kabe-instrumental","title":"壁","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-kabe-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-kabe-instrumental.json","devOnly":false}},{"id":"betcover-ika-to-tako-no-samba-instrumental","title":"イカと蛸のサンバ","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-ika-to-tako-no-samba-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-ika-to-tako-no-samba-instrumental.json","devOnly":false}},{"id":"betcover-barabara-instrumental","title":"ばらばら","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-barabara-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-barabara-instrumental.json","devOnly":false}},{"id":"betcover-hane-instrumental","title":"羽","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-hane-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-hane-instrumental.json","devOnly":false}},{"id":"betcover-suiei-kyoshitsu-instrumental","title":"水泳教室","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-suiei-kyoshitsu-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-suiei-kyoshitsu-instrumental.json","devOnly":false}},{"id":"betcover-sekai-wa-hiroi-yo-instrumental","title":"世界は広いよ","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-sekai-wa-hiroi-yo-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-sekai-wa-hiroi-yo-instrumental.json","devOnly":false}},{"id":"betcover-yumemichatta-instrumental","title":"ゆめみちゃった (アルバムバージョン)","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-yumemichatta-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-yumemichatta-instrumental.json","devOnly":false}},{"id":"betcover-chugakusei-instrumental","title":"中学生","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-chugakusei-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-chugakusei-instrumental.json","devOnly":false}},{"id":"betcover-cosmo-instrumental","title":"COSMO","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-cosmo-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-cosmo-instrumental.json","devOnly":false}},{"id":"betcover-dance-no-wakusei-instrumental","title":"ダンスの惑星","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-dance-no-wakusei-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-dance-no-wakusei-instrumental.json","devOnly":false}},{"id":"betcover-umi-made-ikouze-instrumental","title":"海まで行こうぜ","author":"betcover!!","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-betcover-umi-made-ikouze-normal.json","devOnly":false},"inst":{"file":"damplow-bgm-betcover-umi-made-ikouze-instrumental.json","devOnly":false}},{"id":"magnolia-instrumental","title":"Magnolia","author":"Jon Brion","sub":"Instrumental","instOnly":true,"devOnly":true,"normal":null,"inst":{"file":"damplow-bgm-magnolia-instrumental.json","devOnly":true}},{"id":"julee-cruise-floating-instrumental","title":"Floating","author":"Julee Cruise","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-julee-cruise-floating-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-julee-cruise-floating-instrumental.json","devOnly":true}},{"id":"julee-cruise-i-remember-instrumental","title":"I Remember","author":"Julee Cruise","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-julee-cruise-i-remember-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-julee-cruise-i-remember-instrumental.json","devOnly":true}},{"id":"julee-cruise-mysteries-of-love-instrumental","title":"Mysteries of Love","author":"Julee Cruise","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-julee-cruise-mysteries-of-love-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-julee-cruise-mysteries-of-love-instrumental.json","devOnly":true}},{"id":"julee-cruise-i-float-alone-instrumental","title":"I Float Alone","author":"Julee Cruise","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-julee-cruise-i-float-alone-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-julee-cruise-i-float-alone-instrumental.json","devOnly":true}},{"id":"julee-cruise-the-nightingale-instrumental","title":"The Nightingale","author":"Julee Cruise","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-julee-cruise-the-nightingale-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-julee-cruise-the-nightingale-instrumental.json","devOnly":true}},{"id":"julee-cruise-the-world-spins-instrumental","title":"The World Spins","author":"Julee Cruise","sub":"Instrumental","instOnly":false,"devOnly":true,"normal":{"file":"damplow-bgm-julee-cruise-the-world-spins-normal.json","devOnly":true},"inst":{"file":"damplow-bgm-julee-cruise-the-world-spins-instrumental.json","devOnly":true}}];
+const LISTEN_DSOTM=[{"title": "Speak to Me", "url": "https://music.apple.com/jp/album/the-dark-side-of-the-moon/1065973699?i=1065973702"}, {"title": "Breathe (In the Air)", "url": "https://music.apple.com/jp/album/the-dark-side-of-the-moon/1065973699?i=1065973704"}, {"title": "On the Run", "url": "https://music.apple.com/jp/album/the-dark-side-of-the-moon/1065973699?i=1065973705"}, {"title": "Time", "url": "https://music.apple.com/jp/album/the-dark-side-of-the-moon/1065973699?i=1065973706"}, {"title": "The Great Gig In the Sky", "url": "https://music.apple.com/jp/album/the-dark-side-of-the-moon/1065973699?i=1065973707"}, {"title": "Money", "url": "https://music.apple.com/jp/album/the-dark-side-of-the-moon/1065973699?i=1065973708"}, {"title": "Us and Them", "url": "https://music.apple.com/jp/album/the-dark-side-of-the-moon/1065973699?i=1065973709"}, {"title": "Any Colour You Like", "url": "https://music.apple.com/jp/album/the-dark-side-of-the-moon/1065973699?i=1065973710"}, {"title": "Brain Damage", "url": "https://music.apple.com/jp/album/the-dark-side-of-the-moon/1065973699?i=1065973711"}, {"title": "Eclipse", "url": "https://music.apple.com/jp/album/the-dark-side-of-the-moon/1065973699?i=1065973712"}];
+let listenTab='inst';
+let lsAudio=null, lsKey=null, lsLoading=null, lsList=[];
+const LS_CACHE='music-listen-v1';
+function listenVisible(t){ return devMode() || !t.devOnly; }
+function listenRows(){
+  const rows=[];
+  LISTEN_TRACKS.forEach(function(t){
+    if(!listenVisible(t)) return;
+    const v=(listenTab==='inst')? t.inst : t.normal;
+    if(!v || !v.file) return;
+    if(!devMode() && v.devOnly) return;
+    rows.push({key:t.id+'::'+listenTab, title:t.title, author:t.author, sub:t.sub, file:v.file});
+  });
+  if(listenTab==='normal'){
+    LISTEN_DSOTM.forEach(function(t,i){
+      rows.push({key:'dsotm::'+i, title:t.title, author:'Pink Floyd', sub:'The Dark Side of the Moon', am:t.url});
+    });
+  }
+  return rows;
+}
+function listenSetTab(t){ listenTab=(t==='normal')? 'normal' : 'inst'; renderListen(); }
+function lsB64ToBlob(b64){
+  return new Promise(function(resolve,reject){
+    const parts=[]; let i=0; const SLICE=1048576;
+    (function step(){
+      try{
+        const end=Math.min(b64.length,i+SLICE);
+        const bin=atob(b64.slice(i,end));
+        const bytes=new Uint8Array(bin.length);
+        for(let k=0;k<bin.length;k++) bytes[k]=bin.charCodeAt(k);
+        parts.push(bytes); i=end;
+        if(i<b64.length){ setTimeout(step,0); return; }
+        resolve(new Blob(parts,{type:'audio/mpeg'}));
+      }catch(e){ reject(e); }
+    })();
+  });
+}
+function lsTimeout(p,ms){ return Promise.race([p, new Promise(function(res){ setTimeout(function(){ res(null); },ms); })]); }
+async function lsFetchUrl(file){
+  if(window.caches){
+    try{
+      const c=await lsTimeout(caches.open(LS_CACHE),1500);
+      const hit=c? await lsTimeout(c.match(file),1500) : null;
+      if(hit) return URL.createObjectURL(await hit.blob());
+    }catch(e){}
+  }
+  if(!relayReady()) throw new Error('no-relay');
+  const got=await relayCall('get', file);
+  const c=got.content||'';
+  let b64=null;
+  const m=c.indexOf('"b64"');
+  const q1=m>=0? c.indexOf('"', c.indexOf(':',m)+1) : -1;
+  const q2=q1>=0? c.indexOf('"', q1+1) : -1;
+  if(q1>=0 && q2>q1) b64=c.slice(q1+1,q2);
+  if(!b64){ try{ b64=JSON.parse(c).b64; }catch(e){} }
+  if(!b64) throw new Error('empty');
+  const blob=await lsB64ToBlob(b64);
+  if(window.caches){
+    try{ const cc=await lsTimeout(caches.open(LS_CACHE),1500); if(cc) await lsTimeout(cc.put(file, new Response(blob,{headers:{'Content-Type':'audio/mpeg'}})),3000); }catch(e){}
+  }
+  return URL.createObjectURL(blob);
+}
+function lsEnsureAudio(){
+  if(lsAudio) return lsAudio;
+  lsAudio=new Audio();
+  lsAudio.preload='auto';
+  lsAudio.addEventListener('ended', function(){ listenNext(); });
+  lsAudio.addEventListener('play', renderListenBar);
+  lsAudio.addEventListener('pause', renderListenBar);
+  return lsAudio;
+}
+async function listenPlay(key){
+  const row=lsList.find(function(r){ return r.key===key; }) || listenRows().find(function(r){ return r.key===key; });
+  if(!row) return;
+  if(row.am){ amGo(row.am); return; }
+  const a=lsEnsureAudio();
+  if(lsKey===key && a.src){ if(a.paused) a.play().catch(function(){}); else a.pause(); renderListen(); return; }
+  lsKey=key; lsLoading=key; renderListen();
+  try{
+    const url=await lsFetchUrl(row.file);
+    if(lsKey!==key) return;
+    if(a.src && a.src.indexOf('blob:')===0) URL.revokeObjectURL(a.src);
+    a.src=url;
+    await a.play();
+  }catch(e){
+    if(lsKey===key){ lsKey=null; toast(e && e.message==='no-relay' ? 'この端末では曲を取りに行けません（同期の設定が要ります）' : '曲を読み込めませんでした'); }
+  }
+  lsLoading=null; renderListen();
+}
+function listenToggle(){
+  if(!lsAudio || !lsKey) return;
+  if(lsAudio.paused) lsAudio.play().catch(function(){}); else lsAudio.pause();
+  renderListen();
+}
+function listenNext(){
+  const i=lsList.findIndex(function(r){ return r.key===lsKey; });
+  const next=lsList[i+1] || lsList[0];
+  if(next) listenPlay(next.key);
+}
+function listenPrev(){
+  const i=lsList.findIndex(function(r){ return r.key===lsKey; });
+  const prev=lsList[i-1] || lsList[lsList.length-1];
+  if(prev) listenPlay(prev.key);
+}
+function renderListenBar(){
+  const bar=$('lsbar'); if(!bar) return;
+  const row=lsList.find(function(r){ return r.key===lsKey; });
+  if(!row || !lsKey){ bar.style.display='none'; bar.innerHTML=''; return; }
+  const playing=lsAudio && !lsAudio.paused;
+  bar.style.display='flex';
+  bar.innerHTML='<button class="lsbtn" onclick="listenPrev()" aria-label="前の曲">⏮</button>'
+    +'<button class="lsbtn" onclick="listenToggle()" aria-label="再生／一時停止">'+(lsLoading? '…' : (playing? '⏸' : '▶'))+'</button>'
+    +'<button class="lsbtn" onclick="listenNext()" aria-label="次の曲">⏭</button>'
+    +'<div style="flex:1;min-width:0"><div class="lstitle" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(row.title)+'</div>'
+    +'<div class="ameta" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(row.author||'')+'</div></div>';
+}
+function renderListen(){
+  const el=$('v-listen'); if(!el) return;
+  lsList=listenRows();
+  let h='<div class="rechead"><div class="secttl" style="margin:0 2px 6px">曲を聞く</div>'
+    +'<div class="cetabs" style="margin:0">'
+    +'<button class="cetab'+(listenTab==='inst'?' on':'')+'" onclick="listenSetTab(\'inst\')">インスト</button>'
+    +'<button class="cetab'+(listenTab==='normal'?' on':'')+'" onclick="listenSetTab(\'normal\')">普通</button>'
+    +'</div></div>';
+  if(!relayReady()) h+='<div class="note" style="margin:8px 2px">この端末では曲の再生ができません（同期の設定がある端末で再生できます）。Pink Floydの曲は名前を押すとApple Musicで聞けます。</div>';
+  h+='<div class="card" style="padding:4px 14px">'+lsList.map(function(r){
+    const cur=(r.key===lsKey);
+    const mark=lsLoading===r.key? '…' : (cur && lsAudio && !lsAudio.paused? '⏸' : '▶');
+    return '<div class="lstrack'+(cur?' cur':'')+'" onclick="listenPlay(\''+escJs(r.key)+'\')">'
+      +'<span class="lsnote">'+mark+'</span>'
+      +'<span class="lstitle">'+esc(r.title)+(r.sub? ' <span class="ameta">'+esc(r.sub)+'</span>' : '')+'</span>'
+      +'<span class="ameta" style="flex:none;max-width:38%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(r.author||'')+'</span>'
+      +'</div>';
+  }).join('')+'</div>';
+  h+='<div id="lsbar"></div>';
+  el.innerHTML=h;
+  renderListenBar();
+}
 function renderSet(){
   const rc=relayCfg();
   const urlVal=(relayDraft && relayDraft.url!=null)? relayDraft.url : (rc? rc.url : RELAY_URL_DEFAULT);
   const secVal=(relayDraft && relayDraft.secret!=null)? relayDraft.secret : (rc? rc.secret : '');
   let h='<div class="secttl">その他</div>';
+  h+='<div class="setgroup">'
+    + setRow('dev','開発者モード', devMode()? 'オン（全部入り）' : 'オフ（公開用）',
+      devMode()
+        ? '<div class="note" id="devstat">開発者モードです。弾く・コード・修練まで全部表示しています。</div>'
+          +'<div class="btnrow"><button class="btn" onclick="devLock()">公開用に戻す</button></div>'
+        : '<div class="note">いまは公開用です（おすすめ・図鑑・♫だけ）。パスワードを入れると全部入りになります。</div>'
+          +'<div style="margin-top:8px"><input class="textin" id="dev-pass-in" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="パスワード"></div>'
+          +'<div class="btnrow"><button class="btn primary" onclick="devUnlock()">開発者モードにする</button></div>'
+          +'<div class="note" id="devstat" style="margin-top:6px"></div>')
+    +'</div>';
   h+='<div class="setgroup">'
     + setRow('sync','Google Drive 同期', esc(syncValText()),
       '<div class="note">URL は初期値のまま、シークレットだけ貼ってください。</div>'
@@ -28545,7 +28785,7 @@ function boot(){
   $('verBadge').textContent='v'+APP_VERSION;
   initHeaderFit(); /* v3.107: publish --hdrh (the fixed header's height) from the first frame */
   applyUi(); renderBell(); initSwipe(); initSheetSwipe(); initChordDrag(); initSimChips(); initFbSlide(); initTextEditGuard();
-  renderRec(); renderSet(); renderArtists(); renderSyncStatus(); try{ renderPlay(); }catch(e){} try{ renderTrain(); }catch(e){}
+  applyDevMode(); renderRec(); renderListen(); renderSet(); renderArtists(); renderSyncStatus(); try{ renderPlay(); }catch(e){} try{ renderTrain(); }catch(e){}
   loadRequests(); /* v3.47: fetch requests at boot too, so the bell badge/panel can show completions (zukan-style notifications) */
   loadFeed(); /* v3.66: same cache-first pattern for the 読む feed */
   const veil=$('veil'); if(veil){ veil.style.opacity='0'; setTimeout(()=>veil.remove(), 700); }
