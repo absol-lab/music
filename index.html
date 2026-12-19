@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.275">
+<meta name="app-version" content="3.276">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -689,9 +689,9 @@ body.public #row-sync,body.public #panel-sync,body.public #row-data,body.public 
 .lsf-title{ font-size:21px; font-weight:700; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .lsf-author{ font-size:17px; color:var(--acc); line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .lsf-vo{ flex:0 0 40px; width:40px; height:40px; min-width:40px; }
-.lsf-add{ flex:none; width:40px; height:40px; border-radius:50%; border:1px solid var(--line);
-  background:var(--panel); color:var(--sub); font-size:20px; line-height:1; cursor:pointer;
-  display:flex; align-items:center; justify-content:center;
+.lsf-add{ flex:none; width:40px; height:40px; border:0; background:none;
+  color:var(--sub); font-size:19px; font-weight:700; letter-spacing:1px; line-height:1; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; padding:0;
   -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
 /* v3.271: seek bar in Apple Music's form — a thick grey
    track, the played part light grey, no round thumb; the
@@ -803,9 +803,9 @@ body.public #row-sync,body.public #panel-sync,body.public #row-data,body.public 
   background:var(--panel); color:var(--sub); font-size:15px; cursor:pointer;
   display:flex; align-items:center; justify-content:center;
   -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
-.ls-pladd{ flex:none; width:30px; height:30px; border-radius:50%; border:1px solid var(--line);
-  background:var(--panel); color:var(--sub); font-size:16px; line-height:1; cursor:pointer;
-  display:flex; align-items:center; justify-content:center; margin-left:2px;
+.ls-pladd{ flex:none; width:34px; height:44px; border:0; background:none;
+  color:var(--sub); font-size:17px; font-weight:700; letter-spacing:1px; line-height:1; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; margin-left:0; padding:0;
   -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
 .ls-plmove{ flex:none; display:flex; flex-direction:column; gap:2px; }
 .ls-plmove button{ width:30px; height:22px; border:1px solid var(--line); border-radius:7px;
@@ -819,6 +819,25 @@ body.public #row-sync,body.public #panel-sync,body.public #row-data,body.public 
   padding:14px 18px calc(env(safe-area-inset-bottom,0px) + 16px); box-sizing:border-box;
   animation:sheetUp .24s var(--ease); }
 .lsplpick-ttl{ font-size:15px; font-weight:700; margin:2px 0 6px; }
+/* v3.276: track … menu — floating rounded panel, icon+label
+   rows with dividers, black+gold (Apple Music form) */
+#lsmenu{ position:fixed; inset:0; z-index:72; display:none; align-items:flex-end;
+  justify-content:center; background:rgba(0,0,0,.55); padding:0 10px; box-sizing:border-box; }
+#lsmenu.on{ display:flex; }
+.lsmenu-card{ width:min(430px,100%); margin-bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
+  background:rgba(30,26,20,.97); border:1px solid var(--line); border-radius:18px;
+  box-shadow:0 18px 44px rgba(0,0,0,.55); overflow:hidden; animation:sheetUp .24s var(--ease); }
+.lsmenu-head{ display:flex; align-items:center; gap:11px; padding:13px 16px 11px; }
+.lsmenu-head .ls-jacket{ flex-basis:42px; width:42px; height:42px; }
+.lsmenu-ttl{ font-size:15.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lsmenu-sub{ font-size:12.5px; color:var(--sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lsmenu-row{ display:flex; align-items:center; gap:13px; width:100%; box-sizing:border-box;
+  padding:14px 16px; background:none; border:0; border-top:1px solid var(--line);
+  color:var(--tx); font-family:inherit; font-size:15px; text-align:left; cursor:pointer;
+  -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
+.lsmenu-row svg{ width:21px; height:21px; flex:none; color:var(--sub); }
+.lsmenu-row .lsmenu-on{ margin-left:auto; color:var(--acc); font-size:13px; }
+.lsmenu-row:active{ background:rgba(216,162,74,.12); }
 
 
 /* v7.288 (Shoma 2026-12-18 12:41): settings rows had grown
@@ -3008,7 +3027,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.275';
+const APP_VERSION='3.276';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7315,6 +7334,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.276','2026-12-20','♫の曲行の右を「…」にした：押すとお気に入りに追加・プレイリストに追加・次に再生・あとに再生のメニューが出る（全画面再生画面も同じ）'],
  ['3.275','2026-12-20','コードタブのアイコンを「C」にした\n弾くタブのアイコンをエレキギターにした'],
  ['3.274','2026-12-19','♫のボーカル切替をマイクのアイコンにした：金色ならボーカル有り、斜線が入っていたらインスト\n下のタブを全部アイコンにした：おすすめ・図鑑・♫・ギター・コード・修練\n曲を押したらすぐ流れ始めるようにした：音源をmp3のまま置いて、ダウンロードしながら再生する形に全曲移行（公開用・開発者用とも）\nPink Floyd『狂気』10曲がアプリ内で再生できるようになった（通常版／インスト版、Apple Musicには飛ばない）\n岩崎宏美「聖母たちのララバイ」のインストを、通常盤と同じ録音のボーカル抜きに揃えた\n曲の途中でボーカル有り／無しを切り替えても、同じ再生位置のまま音だけ差し替わる\n♫のアーティスト見出しに丸いアー写を付け、開けるのは1人だけにした。末尾の「止める」は消した\n歌詞の行をタップしたらその時刻に飛び、歌詞の上下端は暗くフェードする\n全画面再生の右下にリストマーク：押すと再生キューが出て、並べ替え・シャッフル・リピートができる\n曲間を被せてつなぐようにした：曲の終わりと次の始まりを解析して、被せるタイミングと長さを曲ごとに決める\nアーティストページにMVタブ：その人のMVをまとめて押したら再生できる\n図鑑検索に外部検索の試作：登録済みの外もApple Musicから引いて出る\n通知・更新内容のカードは全体タップで開く。更新履歴は開発者用だけに表示\nフィードバック画面をMusilaboの黒地＋金に合わせた\n入力欄の文字を16px以上にして、iOSの自動拡大を防いだ'],
  ['3.273','2026-12-19','開いている間は勝手に再起動しないようにした：新しい版が出ても、曲を聞いている最中にアプリが落ちることはない。更新はアプリを再起動した時に取り込まれる\n歌詞画面をApple Musicの形にした：上に小さいジャケットと曲名、歌詞は大きな太字で今の行だけ白く、前後は暗い灰色。再生バーと操作は下に残る'],
@@ -9551,7 +9571,7 @@ function renderListenFull(){
         +'aria-label="ボーカル'+(chosen==='normal'?'有り。押すと無しになる':'無し。押すと有りになる')+'" '
         +'title="ボーカル有り／無し" onclick="lsVoTap(\''+escJs(row.id)+'\')">'+LS_VO_ICON+'</button>'
       : '';
-  const addBtn='<button type="button" class="lsf-add" aria-label="プレイリストに追加" title="プレイリストに追加" onclick="lsPlPickOpen(\''+escJs(row.key)+'\')">＋</button>';
+  const addBtn='<button type="button" class="lsf-add" aria-label="メニュー" title="メニュー" onclick="lsMenuOpen(\''+escJs(row.key)+'\')">…</button>';
   const metaText='<div style="flex:1;min-width:0">'
     +'<div class="lsf-title">'+esc(row.title)+'</div>'
     +'<div class="lsf-author">'+esc(row.author||'')+'</div></div>';
@@ -9600,6 +9620,71 @@ function lsPlDelete(id){
   lsPlSave(); lsNote='「'+pl.name+'」を消したよ';
   if(lsPlView===id) lsPlView='list';
   renderListen();
+}
+/* v3.276: track … menu — exactly four actions (his word):
+   お気に入りに追加 / プレイリストに追加 / 次に再生 /
+   あとに再生. Vo. stays on the row / full screen. */
+let lsMenuKey=null;
+function lsFavKey(row){
+  try{
+    const hit=allPlaySongs().find(function(x){
+      return normText(x.title||'')===normText(row.title)
+        && normText(x.artist||x.author||'')===normText(row.author||'');
+    });
+    if(hit) return hit.id;
+  }catch(e){}
+  return 'listen:'+row.id;
+}
+function lsMenuOpen(key){
+  const row=lsRowByKey(key); if(!row) return;
+  lsMenuKey=key;
+  let el=$('lsmenu');
+  if(!el){
+    el=document.createElement('div'); el.id='lsmenu';
+    el.onclick=function(e){ if(e.target===el) lsMenuClose(); };
+    document.body.appendChild(el);
+  }
+  const favOn=isFav('song', lsFavKey(row));
+  const ic=function(d){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>'; };
+  const rowBtn=function(act, icon, label, extra){
+    return '<button type="button" class="lsmenu-row" onclick="lsMenuAct(\''+act+'\')">'+icon+'<span>'+label+'</span>'+(extra||'')+'</button>';
+  };
+  el.innerHTML='<div class="lsmenu-card" role="menu">'
+    +'<div class="lsmenu-head"><span class="ls-jacket">♫'
+    +(row.jacket? '<img alt="" src="'+row.jacket+'" onerror="this.style.display=\'none\'">' : '')
+    +'</span><span style="flex:1;min-width:0"><span class="lsmenu-ttl" style="display:block">'+esc(row.title)+'</span>'
+    +'<span class="lsmenu-sub" style="display:block">'+esc(row.author||'')+'</span></span></div>'
+    +rowBtn('fav', ic('<path d="M12 3.6l2.6 5.4 5.9.8-4.3 4.1 1.05 5.85L12 16.95l-5.25 2.8L7.8 13.9 3.5 9.8l5.9-.8z"/>'),
+        favOn? 'お気に入りから外す' : 'お気に入りに追加',
+        favOn? '<span class="lsmenu-on">★</span>' : '')
+    +rowBtn('playlist', ic('<path d="M4 6h13M4 11h13M4 16h7"/><path d="M17 14v7M13.5 17.5h7"/>'), 'プレイリストに追加')
+    +rowBtn('next', ic('<path d="M5 5.5v13l9-6.5z"/><path d="M17.5 5.5v13"/>'), '次に再生')
+    +rowBtn('later', ic('<path d="M4 6h16M4 11h16M4 16h9"/><path d="M16.5 15.5l5 3-5 3z"/>'), 'あとに再生')
+    +'</div>';
+  el.classList.add('on');
+}
+function lsMenuClose(){
+  lsMenuKey=null;
+  const el=$('lsmenu'); if(el){ el.classList.remove('on'); el.innerHTML=''; }
+}
+function lsMenuAct(act){
+  const key=lsMenuKey; const row=key? lsRowByKey(key) : null;
+  lsMenuClose();
+  if(!row) return;
+  if(act==='fav'){
+    toggleFav('song', lsFavKey(row));
+    lsNote=isFav('song', lsFavKey(row))? 'お気に入りに入れたよ' : 'お気に入りから外したよ';
+    renderListen(); return;
+  }
+  if(act==='playlist'){ lsPlPickOpen(key); return; }
+  if(act==='next' || act==='later'){
+    if(key===lsKey){ lsNote='今流れてる曲だよ'; renderListen(); return; }
+    let up=lsQueueUpcomingKeys().filter(function(k){ return k!==key; });
+    if(act==='next') up.unshift(key); else up.push(key);
+    lsQueueApplyUpcoming(up);
+    lsNote=(act==='next')? '次に流れるよ' : 'あとに流れるよ';
+    renderListen(); return;
+  }
 }
 function lsPlPickOpen(key){
   lsPlPickKey=key;
@@ -9682,7 +9767,7 @@ function lsPlaylistHTML(){
   h+='<div class="ls-row" style="margin:2px 2px 8px">'
     +'<button type="button" style="flex:1;font-size:13.5px;padding:9px 12px;'+lsSegStyle(true)+'" onclick="lsPlPlay(\''+escJs(pl.id)+'\',false)">▶ 順番に流す</button>'
     +'<button type="button" style="flex:1;font-size:13.5px;padding:9px 12px;'+lsBtnStyle()+'" onclick="lsPlPlay(\''+escJs(pl.id)+'\',true)">シャッフル</button></div>';
-  if(!pl.items.length) h+='<div style="padding:10px 8px;font-size:14px;color:var(--sub)">曲が入ってないよ。曲リストの＋から入れてね</div>';
+  if(!pl.items.length) h+='<div style="padding:10px 8px;font-size:14px;color:var(--sub)">曲が入ってないよ。曲リストの…から入れてね</div>';
   pl.items.forEach(function(key, idx){
     const t=lsRowByKey(key);
     if(!t) return;
@@ -10003,7 +10088,7 @@ function lsListHTML(){
             +'aria-label="'+esc(t.title)+' のボーカル'+(chosen==='normal'?'有り。押すと無しになる':'無し。押すと有りになる')+'" '
             +'title="ボーカル有り／無し" onclick="lsVoTap(\''+escJs(t.id)+'\')">'+LS_VO_ICON+'</button>'
           : '')
-        +(t.file? '<button type="button" class="ls-pladd" aria-label="'+esc(t.title)+' をプレイリストに追加" title="プレイリストに追加" onclick="lsPlPickOpen(\''+escJs(t.key)+'\')">＋</button>' : '')
+        +(t.file? '<button type="button" class="ls-pladd" aria-label="'+esc(t.title)+' のメニュー" title="メニュー" onclick="lsMenuOpen(\''+escJs(t.key)+'\')">…</button>' : '')
         +'</div>';
     });
   });
