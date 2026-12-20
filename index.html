@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.304">
+<meta name="app-version" content="3.305">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -16,6 +16,28 @@
 :root{ --bg:#141210; --panel:#1e1a17; --panel2:#262019; --line:#3a332a; --tx:#ece5d8; --sub:#a99e8c; --acc:#d8a24a; --acc2:#7fb0a5; --sky:#64b2d8; --red:#e5484d; --green:#46a758; --ease:cubic-bezier(.22,.9,.28,1); --mot:.2s; --cell:60px; }
 *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 html,body{ margin:0; padding:0; background:var(--bg); color:var(--tx); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; touch-action:manipulation; overscroll-behavior:none; overflow-x:clip; }
+/* v3.305: no sideways slide anywhere (Shoma 2026-12-20,
+   screenshot of the add-to-playlist sheet shifted left with
+   empty space on the right). overflow-x:clip on html/body
+   alone was not enough: a vertical scroller left at
+   overflow-x:visible computes to auto, and the playlist
+   sheets used plain overflow:auto, so any content wider
+   than the screen made the sheet itself scroll sideways.
+   Every vertical scroller now seals its x axis explicitly
+   and takes pan-y only. Intentional horizontal scrollers
+   (chip/tab rows, fretboard, section chips, the tab-flow
+   overview) are not listed and keep scrolling sideways;
+   they only gain overscroll containment so their swipe
+   cannot chain into the page. */
+html,body{ max-width:100%; overscroll-behavior-x:none; }
+main,.view{ overflow-x:clip; overscroll-behavior-x:none; }
+#dcard,.lsf-lyrics,.lsf-queue,.lsplpick-card,.lsplsheet-card,
+.lspladd-card,.tsscroll,.tsov,.csscroll,.ascroll,
+#intvreader .irbody,#lyrreader .irbody,.facetpanel,.ltwheel,
+.fbcands,.sheetwrap,.guidewrap,.tsinfo,#devcalc-ov{
+  overflow-x:hidden; touch-action:pan-y; overscroll-behavior-x:none; }
+.chiprow.slim,.secprog,.codetabs,.worksreq .seg,.shelfrows .seg,
+.prow,.fretboard,.secchips,.gtwrap{ overscroll-behavior-x:contain; }
 /* overflow-x:clip (v3.123): the document itself never holds a
    horizontal scroll offset — every horizontal scroller in the
    app is an inner container. clip (not hidden) creates no
@@ -956,7 +978,7 @@ button.lsf-author{ display:block; max-width:100%; background:none; border:0;
 #lsplpick{ position:fixed; inset:0; z-index:70; display:none; align-items:flex-end;
   background:rgba(0,0,0,.55); }
 #lsplpick.on{ display:flex; }
-.lsplpick-card{ width:100%; max-height:72vh; overflow:auto; background:var(--panel);
+.lsplpick-card{ width:100%; max-height:72vh; overflow-y:auto; overflow-x:hidden; background:var(--panel);
   border-top:1px solid var(--line); border-radius:18px 18px 0 0;
   padding:14px 18px calc(env(safe-area-inset-bottom,0px) + 16px); box-sizing:border-box;
   animation:sheetUp .24s var(--ease); }
@@ -991,7 +1013,8 @@ button.lsf-author{ display:block; max-width:100%; background:none; border:0;
 #lsplsheet.on{ display:flex; }
 #lsplsheet.pop{ align-items:center; padding:24px; box-sizing:border-box; }
 .lsplsheet-card{ width:min(560px,100%); height:calc(100dvh - 46px - env(safe-area-inset-top,0px));
-  max-height:calc(100dvh - 46px - env(safe-area-inset-top,0px)); overflow:auto;
+  max-height:calc(100dvh - 46px - env(safe-area-inset-top,0px));
+  overflow-y:auto; overflow-x:hidden;
   background:linear-gradient(180deg,#2a241d,var(--panel));
   border-top:1px solid var(--line); border-radius:22px 22px 0 0;
   padding:14px 18px calc(env(safe-area-inset-bottom,0px) + 20px); box-sizing:border-box;
@@ -1131,7 +1154,7 @@ button.lsf-author{ display:block; max-width:100%; background:none; border:0;
 .lspladd-card{ width:min(560px,100%);
   height:calc(100dvh - 46px - env(safe-area-inset-top,0px));
   max-height:calc(100dvh - 46px - env(safe-area-inset-top,0px));
-  overflow:auto; -webkit-overflow-scrolling:touch;
+  overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch;
   overscroll-behavior:contain;
   background:linear-gradient(180deg,#2a241d,var(--panel));
   border-top:1px solid var(--line); border-radius:22px 22px 0 0;
@@ -3374,7 +3397,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.304';
+const APP_VERSION='3.305';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7688,6 +7711,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.305','2026-12-20','横にスライドできてしまうのを止めた。曲の右の順番の数字を消した。曲を押すと順番がリセットされて、そのアーティストの曲だけを繰り返し流すようにした'],
  ['3.304','2026-12-20','表示と流れている曲がずれることがあったのを直した：次の曲の準備が終わる前に次へ進んでも、表示の曲がそのまま鳴る'],
  ['3.303','2026-12-20','曲の切り替わりを速くし、終わったら次の曲へ進むようにした。次の曲は小さい音量から段々大きくなる。生成タブを消した'],
  ['3.302','2026-12-20','音源を登録した端末だけが聞けるようにした：翔万と秀太の端末だけ登録できて、それ以外の端末では曲が鳴らない。その他の「音源の端末登録」から登録する'],
@@ -12912,6 +12936,25 @@ function lsTrackTap(key){
     if(i>=0) lsQueue.splice(i,1); else lsQueue.push(key);
     lsSaveMode(); renderListen(); return;
   }
+  /* v3.305: tapping a track resets the whole order to that
+     artist's tracks and repeats them (Shoma 2026-12-20:
+     Owner of a Lonely Heartを押したら順番全部リセット
+     されてYesの曲をリピートして欲しい). The queue becomes
+     the artist's playable rows in list order, shuffle off,
+     repeat all — so next/prev/auto-advance stay inside the
+     artist and wrap. Playlist taps (lsPlPlayFrom) and queue
+     taps keep their own queue; only the track list does
+     this. A track with no file keeps the old behaviour. */
+  if(row && row.file){
+    const items=lsPlayableRows()
+      .filter(function(r){ return r.author===row.author; })
+      .map(function(r){ return r.key; });
+    if(items.length){
+      lsQueue=items; lsMode='order'; lsShuffle=false;
+      lsShuffleNextKey=null; lsPreShuffleQueue=null;
+      lsRepeat='all'; lsSaveMode();
+    }
+  }
   listenPlay(key);
 }
 function lsVoTap(id){
@@ -13095,27 +13138,22 @@ function lsListHTML(){
     const hasCurrent=byAuthor[a].some(function(t){ return t.key===lsKey; });
     const hasLoading=byAuthor[a].some(function(t){ return t.key===lsLoading; });
     const artistOpen=hasLoading || !!String(lsSearch||'').trim() || !!lsExpanded[a];
-    const queuedHere=byAuthor[a].filter(function(t){ return lsQueue.indexOf(t.key)>=0; }).length;
     h+='<button type="button" class="ls-artist'+(artistOpen?' open':'')+'" data-artist="'+encodeURIComponent(a)+'" aria-expanded="'+(artistOpen?'true':'false')+'" onclick="lsArtistToggle(this)">'
       +lsArtistPhotoHtml(a, byAuthor[a])
       +'<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(a)+(hasCurrent&&playing&&!artistOpen?' <span style="color:var(--acc)">▶</span>':'')
-      +(((lsOrderEditing||(!devMode()&&lsMode==='order')))&&queuedHere&&!artistOpen? ' <span style="font-size:12px;font-weight:normal;color:var(--sub)">（'+queuedHere+'曲）</span>':'')
       +' <span class="ls-count">'+byAuthor[a].length+'曲</span></span><span class="lschev" aria-hidden="true">'+(artistOpen?'▾':'▸')+'</span></button>';
     if(!artistOpen) return;
     byAuthor[a].forEach(function(t){
       const cur=(t.key===lsKey);
       const qIndex=lsQueue.indexOf(t.key);
-      /* v3.300: the number at a track's right was its queue
-         position, shown whenever order mode was on — and
-         shuffle materialises a queue too, so unexplained
-         numbers (54, 32…) sat on every row. In dev mode it
-         now shows only while actually editing the order,
-         which is the one time the number means something
-         to act on. Public mode keeps the old badge. */
-      const queued=qIndex>=0 && (lsOrderEditing||lsMode==='order');
+      /* v3.305: the queue-position number at a track's right
+         is gone entirely (Shoma 2026-12-20: 順番の表示いら
+         ない). v3.300 had already limited it to order-editing
+         in dev mode, but public mode still showed it on every
+         row (90, 91… in his screenshot), and the artist header
+         repeated the count as （10曲） 10曲. Order editing
+         still marks chosen rows with is-current. */
       const chosen=t.kind;
-      const badge=(lsOrderEditing&&qIndex>=0)? '<span style="color:var(--acc);font-weight:700">'+(qIndex+1)+'</span>'
-        : (!devMode() && queued)? '<span style="color:var(--acc);font-weight:700">'+(qIndex+1)+'</span>' : '';
       h+='<div class="hv-bgm-track-card'+((cur||(lsOrderEditing&&qIndex>=0))?' is-current':'')+'">'
         +'<div class="hv-bgm-track-body">'
         +'<button type="button" class="hv-bgm-track-main" onclick="lsTrackTap(\''+escJs(t.key)+'\')"'+(lsLoading===t.key?' aria-busy="true"':'')+'>'
@@ -13126,7 +13164,6 @@ function lsListHTML(){
         +'<span style="flex:1;min-width:0"><span class="ls-tt">'+esc(t.title)
         +(cur&&playing? '<span class="ls-eqbars" aria-hidden="true"><i></i><i></i><i></i></span>' : '')
         +'</span><span class="ls-ta">'+esc(t.author)+'</span></span>'
-        +(badge? '<span style="flex:none;font-size:13px">'+badge+'</span>' : '')
         +'</button></div>'
         +(t.both
           ? '<button type="button" class="hv-bgm-vo-btn" aria-pressed="'+(chosen==='normal'?'true':'false')+'" '
