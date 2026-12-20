@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.302">
+<meta name="app-version" content="3.303">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -3374,7 +3374,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.302';
+const APP_VERSION='3.303';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7688,6 +7688,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.303','2026-12-20','曲の切り替わりを速くし、終わったら次の曲へ進むようにした。次の曲は小さい音量から段々大きくなる。生成タブを消した'],
  ['3.302','2026-12-20','音源を登録した端末だけが聞けるようにした：翔万と秀太の端末だけ登録できて、それ以外の端末では曲が鳴らない。その他の「音源の端末登録」から登録する'],
  ['3.301','2026-12-20','Kucwiny Theatre Industry『Luo Sound of the Alur』を図鑑と♫に入れた：5曲全部、開発者モードだけ。着地先はApple Musicに盤が無いのでBandcamp'],
  ['3.300','2026-12-20','開発者モードでは通常版とインスト版で音量が違わないようにした：両版ある曲を全部測って、大きい方を小さい方に合わせてから鳴らす。プレイバックPart2は8.9dB違っていた\n開発者モードでは曲が鳴っている間、下のピルタブの場所に再生バーが来てピルタブは消えるようにした：再生バーを上にスライドすると下にピルタブが出てきて、下にスライドするとしまわれる。止まっている時はピルタブが出る\n和訳は一旦開発者モードだけにした：ボタンはApple Musicと同じ左下に移し、和訳は原文の下に出る形にした。日本語の曲にはボタンを出さない\n緑の同期マークをバージョンの右に移した\n曲の右に出ていた数字は再生キューの順番で、順番を決めている時だけ出すようにした\n和訳を硬い直訳調から人間味のある意訳に書き直した（入っている1曲分）\n開発者モードでは全画面の再生画面を少し下にスライドしただけでは閉じないようにした：ちゃんと下にフリックするか、長く引いた時だけ閉じる\n開発者モードでは全画面を閉じる時、大きなジャケットが下の再生バーの小さいジャケットへ吸い込まれていくようにした'],
@@ -9761,6 +9762,29 @@ function lsSetGainNow(el, v){
       g.gain.setValueAtTime(v, lsEqCtx.currentTime); }catch(e){}
   }else { try{ el.volume=Math.max(0,Math.min(1,lsVol*v)); }catch(e){} }
 }
+function lsFadeInEl(el){
+  /* v3.303: grow from small to full over ~2.5s (auto-advance
+     only; a manual tap stays instant). Gain-node path ramps
+     smoothly; element-volume path steps. Any later lsSetGain
+     (pause/stop/transition) overrides by design. */
+  try{
+    const g=lsGainOf(el);
+    if(g && lsEqCtx){
+      const t=lsEqCtx.currentTime, full=lsElBase(el);
+      g.gain.cancelScheduledValues(t);
+      g.gain.setValueAtTime(full*0.04, t);
+      g.gain.linearRampToValueAtTime(full, t+2.5);
+    }else{
+      let v=0.04; lsSetGainNow(el, v);
+      const iv=setInterval(function(){
+        v=Math.min(1, v+0.04);
+        if(el!==lsAudio || el.paused){ clearInterval(iv); return; }
+        lsSetGainNow(el, v);
+        if(v>=1) clearInterval(iv);
+      },100);
+    }
+  }catch(e){}
+}
 function lsCancelTransition(){
   /* Invalidate any in-flight crossfade/gapless work and
      silence the idle element. The main element is left
@@ -9866,9 +9890,37 @@ async function listenPlay(key, seekTo, keepPaused){
     else { lsCancelTransition(); lsApplyAudioSettings(); a.muted=false; a.play().catch(function(){ toast('再生できなかった。もう一度曲を押してね'); }); }
     renderListen(); return;
   }
+  /* v3.303: if the idle element already holds this track
+     (lsPrepareNext), hand over to it instead of starting a
+     cold load on the main element — manual next / tap on the
+     prepared track and the auto-advance all start instantly.
+     The fade-in flag is consumed here either way. */
+  const fadeIn=lsFadeInNext && devMode() && !keepPaused && !(seekTo>0);
+  lsFadeInNext=false;
+  if(!keepPaused && !(seekTo>0) && lsPrepKey===key && lsPrepEl && lsPrepEl!==a
+     && lsPrepEl.src && lsPrepEl.readyState>=2){
+    const fromEl=a, toEl=lsPrepEl;
+    lsCancelTransition();
+    lsPrepToken++; lsPrepKey=null; lsPrepEl=null; lsPrepReady=false;
+    lsAudio=toEl; lsAudioB=fromEl; toEl._lsKey=key;
+    lsKey=key; lsLoading=null; lsSaveResume(true, key, 0); lsMediaSession(row);
+    try{ fromEl.pause(); }catch(e){}
+    lsSetGain(fromEl,1);
+    lsApplyAudioSettings(); toEl.muted=false;
+    try{ if(toEl.currentTime>0.05) toEl.currentTime=0; }catch(e){}
+    if(fadeIn) lsFadeInEl(toEl); else lsSetGainNow(toEl,1);
+    const pr2=toEl.play();
+    if(pr2 && pr2.catch) pr2.catch(function(){
+      if(lsKey===key) toast('再生できなかった。もう一度曲を押してね');
+      renderListen();
+    });
+    renderListen(); lsPrefetchNext(key);
+    return;
+  }
   lsCancelTransition();
   lsPrepToken++; lsPrepKey=null; lsPrepEl=null; lsPrepReady=false;
   lsKey=key; a._lsKey=key; lsLoading=key; lsSaveResume(true, key, seekTo||0); lsMediaSession(row); renderListen();
+  if(fadeIn) lsFadeInEl(a);
   /* v3.284: when the URL is already known (public track, or
      a warmed signature), set src and call play() right here,
      synchronously inside the tap — no await between the
@@ -10226,9 +10278,18 @@ function lsNextKeyAuto(){
     return (nk && nk!==lsKey)? nk : null;
   }
   if(lsMode==='shuffle'){
-    /* shuffle order is materialised into lsQueue by the queue
-       UI; without it the pick is random, so no preparation */
-    return null;
+    /* v3.303: pick the shuffle next once and remember it, so
+       lsPrepareNext can load it ahead and the advance lands
+       on the prepared element. Before, shuffle returned null
+       here and listenNext picked cold at the end: a network-
+       sized gap, or no advance at all when that cold start
+       was refused outside a gesture. */
+    if(lsShuffleNextKey && lsShuffleNextKey!==lsKey && lsRowByKey(lsShuffleNextKey))
+      return lsShuffleNextKey;
+    const pool=rows.filter(function(r){ return r.key!==lsKey; });
+    if(!pool.length) return null;
+    lsShuffleNextKey=pool[Math.floor(Math.random()*pool.length)].key;
+    return lsShuffleNextKey;
   }
   const nk=lsAdjacentKey(1, lsRepeat!=='off');
   return (nk && nk!==lsKey)? nk : null;
@@ -10365,6 +10426,8 @@ function lsXfPlan(curRow, nextRow){
   return {overlap:overlap, startAt:startAt};
 }
 let lsXfBusy=false;
+let lsShuffleNextKey=null; /* v3.303: remembered shuffle next */
+let lsFadeInNext=false; /* v3.303: auto-advance fades the next track in */
 function lsXfCheck(){
   if(lsXfBusy || !lsAudio || lsAudio.paused || !lsKey) return;
   const dur=lsAudio.duration;
@@ -10460,7 +10523,9 @@ async function lsXfStart(nk, nextRow, plan){
       const t=Math.min(1,(performance.now()-state.t0)/ov);
       const ang=t*Math.PI/2;
       lsSetGain(fromEl, Math.cos(ang));
-      lsSetGain(toEl, Math.sin(ang));
+      /* v3.303: the next track used to enter too suddenly;
+         sin^2 keeps it small longer, then grows to full */
+      lsSetGain(toEl, devMode()? Math.pow(Math.sin(ang),2) : Math.sin(ang));
       if(t<1 && !fromEl.ended){ lsXfTimer=setTimeout(step,50); return; }
       lsFinalizeCrossfade(state);
     };
@@ -10510,7 +10575,14 @@ function lsOnEnded(){
       hasNext=lsPlayableRows().length>1;
     }else{
       const rows=lsPlayableRows();
-      const i=rows.findIndex(function(r){ return r.key===lsKey; });
+      let i=rows.findIndex(function(r){ return r.key===lsKey; });
+      if(i<0){ /* v3.303: after a Vo. switch the playing key is
+         absent from rows (only the preferred version is listed);
+         resolve by track id like lsAdjacentKey, or playback
+         stopped at the end of every Vo.-switched track */
+        const cur=lsRowByKey(lsKey);
+        if(cur) i=rows.findIndex(function(r){ return r.id===cur.id; });
+      }
       hasNext=(i>=0 && i<rows.length-1);
     }
     if(!hasNext){ renderListen(); return; }
@@ -10523,6 +10595,7 @@ function lsOnEnded(){
     const curRow=lsRowByKey(lsKey), nextRow=lsRowByKey(nk2);
     if(lsSeamlessPair(curRow, nextRow) && lsGaplessSwitch(nk2, nextRow)) return;
   }
+  lsFadeInNext=true; /* v3.303: next track grows from small */
   listenNext();
 }
 function listenNext(){
@@ -10534,6 +10607,9 @@ function listenNext(){
     if(nk===lsKey && lsQueue.length===1){ listenPlay(nk); return; }
   }
   if(lsMode==='shuffle'){
+    const nk=lsNextKeyAuto();
+    lsShuffleNextKey=null;
+    if(nk){ listenPlay(nk); return; }
     const pool=rows.filter(function(r){ return r.key!==lsKey; });
     const pick=pool[Math.floor(Math.random()*pool.length)] || rows[0];
     if(pick) listenPlay(pick.key);
@@ -23827,7 +23903,7 @@ function renderPlay(){
      v3.207: 生成 (the 日本語生成エンジン, v3.205) leaves the
      作詞 list and stands as its own tab between 曲リスト
      and 作詞 — 曲リスト / 生成 / 作詞 / 作曲 / 辞書 / 遊び. */
-  if(playTab==='gen'){ el.innerHTML=playHeadWrap('')+lyricGenHtml(); genWorldMount(); return; }
+  if(playTab==='gen') playTab='list'; /* v3.303: 生成タブ削除 (Shoma 2026-12-20) */
   if(playTab==='lyrics'){ el.innerHTML=playHeadWrap('')+lyricsTabHtml(); if(typeof wireArtMarqueesIn==='function') wireArtMarqueesIn(el); return; }
   if(playTab==='compose'){ el.innerHTML=playHeadWrap('')+composeTabHtml(); return; }
   if(playTab==='dict'){ el.innerHTML=playHeadWrap('')+dictTabHtml(); return; }
@@ -24168,7 +24244,7 @@ function backToPlayList(){ stopPlayFx(); if(typeof fbStopPlayback==='function') 
 let playTab='list';
 function playTabsHtml(){
   return '<div class="secttl">弾く</div>'
-    +'<div class="cetabs prow"><button class="cetab'+(playTab==='list'?' on':'')+'" onclick="playSetTab(\'list\')">曲リスト</button><button class="cetab'+(playTab==='gen'?' on':'')+'" onclick="playSetTab(\'gen\')">生成</button><button class="cetab'+(playTab==='lyrics'?' on':'')+'" onclick="playSetTab(\'lyrics\')">作詞</button><button class="cetab'+(playTab==='compose'?' on':'')+'" onclick="playSetTab(\'compose\')">作曲</button><button class="cetab'+(playTab==='dict'?' on':'')+'" onclick="playSetTab(\'dict\')">辞書</button><button class="cetab'+(playTab==='fun'?' on':'')+'" onclick="playSetTab(\'fun\')">遊び</button></div>';
+    +'<div class="cetabs prow"><button class="cetab'+(playTab==='list'?' on':'')+'" onclick="playSetTab(\'list\')">曲リスト</button><button class="cetab'+(playTab==='lyrics'?' on':'')+'" onclick="playSetTab(\'lyrics\')">作詞</button><button class="cetab'+(playTab==='compose'?' on':'')+'" onclick="playSetTab(\'compose\')">作曲</button><button class="cetab'+(playTab==='dict'?' on':'')+'" onclick="playSetTab(\'dict\')">辞書</button><button class="cetab'+(playTab==='fun'?' on':'')+'" onclick="playSetTab(\'fun\')">遊び</button></div>';
 }
 /* v3.162: the play view's head block (見出し + pills + the
    list tab's operation row) rides in one sticky .viewhead,
@@ -24177,6 +24253,7 @@ function playHeadWrap(extra){
   return '<div class="viewhead">'+playTabsHtml()+(extra||'')+'</div>';
 }
 function playSetTab(t){
+  if(t==='gen') t='list'; /* v3.303: 生成タブ削除 */
   if(t===playTab) return;
   compStop();
   flowStop();
