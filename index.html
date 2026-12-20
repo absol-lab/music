@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.303">
+<meta name="app-version" content="3.304">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -3374,7 +3374,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.303';
+const APP_VERSION='3.304';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7688,6 +7688,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.304','2026-12-20','表示と流れている曲がずれることがあったのを直した：次の曲の準備が終わる前に次へ進んでも、表示の曲がそのまま鳴る'],
  ['3.303','2026-12-20','曲の切り替わりを速くし、終わったら次の曲へ進むようにした。次の曲は小さい音量から段々大きくなる。生成タブを消した'],
  ['3.302','2026-12-20','音源を登録した端末だけが聞けるようにした：翔万と秀太の端末だけ登録できて、それ以外の端末では曲が鳴らない。その他の「音源の端末登録」から登録する'],
  ['3.301','2026-12-20','Kucwiny Theatre Industry『Luo Sound of the Alur』を図鑑と♫に入れた：5曲全部、開発者モードだけ。着地先はApple Musicに盤が無いのでBandcamp'],
@@ -9655,6 +9656,7 @@ let lsAudioB=null, lsGainA=null, lsGainB=null, lsXfTimer=null, lsXfNextKey=null;
    same-album pair butt-joins at the exact end instead of
    crossfading. lsPrep* describes that prepared element. */
 let lsPrepKey=null, lsPrepEl=null, lsPrepReady=false, lsPrepToken=0, lsGapTimer=null;
+let lsPrepStartedAt=0; /* v3.304: when the current preparation began (stall retry) */
 /* v3.286 playback-state invariant: lsAudio is the one
    sounding element, lsAudioB is idle and paused, except
    during a crossfade/gapless handover described by
@@ -9859,7 +9861,7 @@ function lsForegroundWatch(){
       if(fromEnded && lsKey===state.fromKey) lsOnEnded();
     }
   }else if(lsAudioB && lsAudioB!==lsAudio && !lsAudioB.paused && !lsAudioB.ended){
-    if(lsAudio && lsAudio.ended && lsPrepEl===lsAudioB && lsPrepKey){
+    if(lsAudio && lsAudio.ended && lsPrepEl===lsAudioB && lsPrepKey && lsPrepEl._lsSrcKey===lsPrepKey){
       /* the prepared next track is already sounding and
          the main element finished: adopt it in place
          (no currentTime reset, so no replay) */
@@ -9885,7 +9887,7 @@ async function listenPlay(key, seekTo, keepPaused){
   if(!row) return;
   if(row.am){ amGo(row.am); return; }
   const a=lsEnsureAudio(); lsEnsureEq(); lsApplyAudioSettings();
-  if(lsKey===key && a.src && seekTo==null){ a._lsKey=key;
+  if(lsKey===key && a.src && a._lsSrcKey===key && seekTo==null){ a._lsKey=key;
     if(lsAnyPlaying()) lsPauseAll();
     else { lsCancelTransition(); lsApplyAudioSettings(); a.muted=false; a.play().catch(function(){ toast('再生できなかった。もう一度曲を押してね'); }); }
     renderListen(); return;
@@ -9897,8 +9899,17 @@ async function listenPlay(key, seekTo, keepPaused){
      The fade-in flag is consumed here either way. */
   const fadeIn=lsFadeInNext && devMode() && !keepPaused && !(seekTo>0);
   lsFadeInNext=false;
+  /* v3.304: lsPrepKey is set when preparation STARTS, but a
+     seamless pair is fetched whole as a blob first — during
+     that fetch the idle element still holds the PREVIOUS
+     track (readyState>=2 and all). Handing over on lsPrepKey
+     alone played that old track under the new track's
+     display (reported 2026-12-20: next in a セカンドワルツ
+     album sounded betcover!!, then the track from two
+     presses ago). _lsSrcKey records what src was actually
+     assigned; the handover requires it to match. */
   if(!keepPaused && !(seekTo>0) && lsPrepKey===key && lsPrepEl && lsPrepEl!==a
-     && lsPrepEl.src && lsPrepEl.readyState>=2){
+     && lsPrepEl._lsSrcKey===key && lsPrepEl.src && lsPrepEl.readyState>=2){
     const fromEl=a, toEl=lsPrepEl;
     lsCancelTransition();
     lsPrepToken++; lsPrepKey=null; lsPrepEl=null; lsPrepReady=false;
@@ -9930,7 +9941,7 @@ async function listenPlay(key, seekTo, keepPaused){
   const syncUrl=lsStreamUrlSync(row);
   let playP=null;
   if(syncUrl){
-    a.src=syncUrl;
+    a.src=syncUrl; a._lsSrcKey=key;
     if(!keepPaused && !(seekTo!=null && seekTo>0)){
       lsApplyAudioSettings();
       try{ playP=a.play(); }catch(e){ playP=Promise.reject(e); }
@@ -9942,7 +9953,7 @@ async function listenPlay(key, seekTo, keepPaused){
       try{ url=await lsStreamUrl(row); }
       catch(e){ url=await lsFetchUrl(row.file); }
       if(lsKey!==key) return;
-      a.src=url;
+      a.src=url; a._lsSrcKey=key;
     }
     if(seekTo!=null && seekTo>0){
       /* Vo. switch mid-song: land at the same position (Range
@@ -9970,7 +9981,7 @@ async function listenPlay(key, seekTo, keepPaused){
     try{
       const url=await lsFetchUrl(row.file);
       if(lsKey!==key) return;
-      a.src=url;
+      a.src=url; a._lsSrcKey=key;
       if(seekTo!=null && seekTo>0){
         await new Promise(function(res){
           const done=function(){ a.removeEventListener('loadedmetadata',done); res(); };
@@ -10064,6 +10075,7 @@ async function lsVoSwitch(to, resume){
       toEl.preload='auto'; toEl.muted=false; toEl.volume=0;
       toEl.playbackRate=1; lsSetGainNow(toEl,0);
       if(toEl.src!==url) toEl.src=url;
+      toEl._lsSrcKey=to;
       if(!(await waitFor(function(){ return toEl.readyState>=1; }, 5000)))
         throw new Error('metadata timeout');
       if(fromEl.paused || fromEl.ended) throw new Error('stale');
@@ -10323,20 +10335,25 @@ function lsPrepareNext(){
     if(!nk){ lsPrepKey=null; lsPrepEl=null; lsPrepReady=false; return; }
     if(lsPrepKey===nk && lsPrepEl && lsPrepEl!==lsAudio){
       if(!lsPrepEl.paused && !lsPrepEl.ended){ try{ lsPrepEl.pause(); }catch(e){} }
-      return;
+      /* v3.304: a preparation whose blob fetch stalled never
+         arms, and this early return used to keep it stalled
+         forever (the element kept the previous track while
+         lsPrepKey claimed the next one). Retry after 15s. */
+      if(lsPrepEl._lsSrcKey===nk || Date.now()-lsPrepStartedAt<15000) return;
     }
     const nextRow=lsRowByKey(nk); if(!nextRow || !nextRow.file) return;
     const toEl=lsOtherAudio(); if(!toEl || toEl===lsAudio) return;
     const curRow=lsRowByKey(lsKey);
     const seamless=lsSeamlessPair(curRow, nextRow);
     const token=++lsPrepToken;
-    lsPrepKey=nk; lsPrepEl=toEl; lsPrepReady=false;
+    lsPrepKey=nk; lsPrepEl=toEl; lsPrepReady=false; lsPrepStartedAt=Date.now();
     const arm=function(url){
       if(token!==lsPrepToken || lsPrepKey!==nk) return;
       try{
         toEl._lsKey=nk;
         toEl.pause();
         if(toEl.src!==url) toEl.src=url;
+        toEl._lsSrcKey=nk;
         toEl.preload='auto'; toEl.muted=false;
         lsSetGain(toEl, 1);
         try{ toEl.currentTime=0; }catch(e){}
@@ -10381,7 +10398,7 @@ function lsGaplessSwitch(nk, nextRow){
      caller can fall back to the ordinary advance. */
   const fromEl=lsAudio, toEl=lsPrepEl;
   if(!fromEl || !toEl || toEl===fromEl) return false;
-  if(lsPrepKey!==nk || !toEl.src || toEl.readyState<2) return false;
+  if(lsPrepKey!==nk || toEl._lsSrcKey!==nk || !toEl.src || toEl.readyState<2) return false;
   if(lsGapTimer){ clearTimeout(lsGapTimer); lsGapTimer=null; }
   lsXfBusy=true;
   lsXfState={kind:'gapless', gen:++lsTransitionGen, fromEl:fromEl, toEl:toEl,
@@ -10436,7 +10453,7 @@ function lsXfCheck(){
   const nk=lsNextKeyAuto(); if(!nk) return;
   /* keep the prepared element pointing at the real next
      track (queue edits, repeat changes, Vo. switches) */
-  if(lsPrepKey!==nk && remain<75) lsPrepareNext();
+  if(remain<75 && (lsPrepKey!==nk || (lsPrepEl && lsPrepEl._lsSrcKey!==nk && Date.now()-lsPrepStartedAt>=15000))) lsPrepareNext();
   const curRow=lsRowByKey(lsKey), nextRow=lsRowByKey(nk);
   if(lsSeamlessPair(curRow, nextRow)){
     /* no crossfade: schedule the butt-join for the exact
@@ -10482,11 +10499,11 @@ async function lsXfStart(nk, nextRow, plan){
        on a slow connection that load used to finish after
        the current track had ended, so the advance and the
        crossfade raced each other. */
-    const prepared=(lsPrepKey===nk && lsPrepEl===toEl && toEl.src && toEl.readyState>=2);
+    const prepared=(lsPrepKey===nk && lsPrepEl===toEl && toEl._lsSrcKey===nk && toEl.src && toEl.readyState>=2);
     if(!prepared){
       const url=await lsStreamUrl(nextRow).catch(function(){ return lsFetchUrl(nextRow.file); });
       if(!live() || fromEl.paused){ if(lsXfState===state) lsCancelTransition(); return; }
-      toEl.src=url;
+      toEl.src=url; toEl._lsSrcKey=nk;
     }
     toEl._lsKey=nk; toEl.muted=false;
     lsSetGain(toEl, 0);
