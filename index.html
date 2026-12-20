@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.307">
+<meta name="app-version" content="3.308">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -3402,7 +3402,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.307';
+const APP_VERSION='3.308';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7796,6 +7796,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.308','2026-12-20','Pink Floyd『狂気』のような、曲と曲がつながっているアルバムの境目を綺麗につなぐようにした：次の曲を先に構えて、境目の前後で重ねて切り替えるので、ばつっと変わらない'],
  ['3.307','2026-12-20','収録曲の右端を「…」1つにまとめた：押すと「Apple Musicで開く」「歌詞を読む／歌詞をリクエスト」「弾くに追加をリクエスト」が文字で出て、リクエスト済み・登録済み・U-FRETに譜面ありも文字で分かる\n登録曲の歌詞にも和訳を付けられるようにした：和訳が入った曲は歌詞画面で原文の下に出る\nアプリを開いた時のトップを、公開用・開発者用どちらも「曲を聞く」にした'],
  ['3.306','2026-12-20','歌詞を押すとその行のところへ飛ぶようにし、インスト盤でも通常版と同じ歌詞が進むようにした'],
  ['3.305','2026-12-20','横にスライドできてしまうのを止めた。曲の右の順番の数字を消した。曲を押すと順番がリセットされて、そのアーティストの曲だけを繰り返し流すようにした'],
@@ -9960,7 +9961,10 @@ function lsForegroundWatch(){
     }
   }else if(state){
     const elapsed=performance.now()-state.t0;
-    if(state.started && (state.fromEl.ended || elapsed>state.overlapMs+250)){
+    /* v3.308: a segue blend's source ending is the plan,
+       not a reason to finalize mid-blend and step the
+       incoming gain to full; only an elapsed blend does */
+    if(state.started && ((state.kind!=='gapless' && state.fromEl.ended) || elapsed>state.overlapMs+250)){
       lsFinalizeCrossfade(state);
     }else if(!state.started && (state.fromEl.ended || elapsed>state.overlapMs+1000)){
       /* a crossfade start suspended in the background
@@ -10476,11 +10480,44 @@ function lsPrepareNext(){
       toEl.addEventListener('canplay', mark, {once:true});
       toEl.addEventListener('canplaythrough', mark, {once:true});
       mark();
+      /* v3.308: prime a seamless next element once, muted
+         and at gain 0, then pause it back at 0. A second
+         element that has never sounded can take a long,
+         variable time to actually start on iOS, and that
+         latency landed exactly on the album join as a
+         gap/click (reported 2026-12-20: Pink Floyd joins
+         change with a ばつっ). A primed decoder resumes
+         far more predictably. The idle-play guard pauses
+         it on the spot anyway; the token check keeps a
+         late prime completion from pausing the element
+         after a real handover has taken it over. */
+      if(seamless){
+        try{
+          toEl.muted=true; lsSetGainNow(toEl, 0);
+          const done=function(){
+            if(token!==lsPrepToken || lsPrepKey!==nk) return;
+            try{ toEl.pause(); toEl.currentTime=0; }catch(e){}
+            toEl.muted=false; lsSetGain(toEl, 1);
+          };
+          const pr=toEl.play();
+          if(pr && pr.then) pr.then(done).catch(done); else done();
+        }catch(e){ toEl.muted=false; lsSetGain(toEl, 1); }
+      }
     };
     if(seamless && lsBlobCache[nextRow.file]){ arm(lsBlobCache[nextRow.file]); return; }
     lsStreamUrl(nextRow).then(function(url){
       if(token!==lsPrepToken) return null;
-      if(!seamless){ arm(url); return null; }
+      /* v3.308: arm the stream at once even for a seamless
+         pair. Waiting for the whole-file blob before the
+         element held anything meant a slow fetch (or a
+         seek/resume near the end) left nothing prepared,
+         so the join fell back to a cold start. The blob
+         still replaces the stream when it lands, unless
+         the boundary is already close — resetting the
+         element then would un-prepare it at the worst
+         moment, and the buffered stream head is enough. */
+      arm(url);
+      if(!seamless) return null;
       return fetch(url).then(function(res){
         if(!res.ok) throw new Error('http '+res.status);
         return res.blob();
@@ -10492,7 +10529,9 @@ function lsPrepareNext(){
         if(old && old!==lsBlobCache[nextRow.file]){
           try{ URL.revokeObjectURL(old); }catch(e){}
         }
-        arm(lsBlobCache[nextRow.file]);
+        const remain=(lsAudio && isFinite(lsAudio.duration))
+          ? lsAudio.duration-lsAudio.currentTime : 99;
+        if(remain>2 && toEl.paused) arm(lsBlobCache[nextRow.file]);
       });
     }).catch(function(){
       /* preparation failed: fall back to pointing the idle
@@ -10504,34 +10543,79 @@ function lsPrepareNext(){
   }catch(e){}
 }
 function lsGaplessSwitch(nk, nextRow){
-  /* Butt-join: start the prepared element and hand over.
-     Returns false when nothing usable is prepared, so the
-     caller can fall back to the ordinary advance. */
+  /* Album segue join. Returns false when nothing usable
+     is prepared, so the caller can fall back to the
+     ordinary advance.
+     v3.308: the old butt-join started the next element
+     ~40ms before the end and paused the current one in
+     the same instant. Whatever play() latency the device
+     had became a hole, and the current track's last
+     instants were chopped — on a segue the files already
+     made (『狂気』 measured: exact-length mp3s, no silent
+     head/tail at any join) that is exactly the abrupt
+     ばつっ reported 2026-12-20. Now the next element
+     starts ~120ms before the boundary and the two gains
+     cross over 240ms centred on it; the old element is
+     never paused early, it plays its tail out under the
+     blend and is silenced by the finalize. The blend
+     also smooths the per-track volume-align step
+     (dev mode) instead of stepping it at the join.
+     Where element volume is not settable (iOS, flat EQ)
+     the gains cannot move, and the short full-volume
+     overlap alone still covers the start latency.
+     Called after the source already ended (throttled
+     timer / background), there is nothing to blend with:
+     start at full gain at once, never fade in. */
   const fromEl=lsAudio, toEl=lsPrepEl;
   if(!fromEl || !toEl || toEl===fromEl) return false;
   if(lsPrepKey!==nk || toEl._lsSrcKey!==nk || !toEl.src || toEl.readyState<2) return false;
   if(lsGapTimer){ clearTimeout(lsGapTimer); lsGapTimer=null; }
+  const remain=(isFinite(fromEl.duration) && fromEl.duration>0)
+    ? fromEl.duration-fromEl.currentTime : 0;
+  const blendMs=(!fromEl.ended && remain>0.03)? 240 : 0;
   lsXfBusy=true;
-  lsXfState={kind:'gapless', gen:++lsTransitionGen, fromEl:fromEl, toEl:toEl,
-    fromKey:lsKey, nk:nk, nextRow:nextRow, t0:performance.now(), overlapMs:0, started:true};
+  const state={kind:'gapless', gen:++lsTransitionGen, fromEl:fromEl, toEl:toEl,
+    fromKey:lsKey, nk:nk, nextRow:nextRow, t0:performance.now(),
+    overlapMs:blendMs, started:true};
+  lsXfState=state;
   try{ if(toEl.currentTime>0.05) toEl.currentTime=0; }catch(e){}
-  toEl._lsKey=nk; toEl.muted=false; lsSetGain(toEl, 1);
+  toEl._lsKey=nk; toEl.muted=false;
+  lsSetGainNow(toEl, blendMs? 0 : 1);
+  if(blendMs) lsSetGainNow(fromEl, 1);
   lsApplyAudioSettings();
   const pr=toEl.play();
-  /* hand over immediately: fromEl's 'ended' (if it fires
-     after this) is ignored because it is no longer lsAudio */
+  /* hand the display/key over immediately: fromEl's
+     'ended' is ignored because it is no longer lsAudio,
+     but it keeps sounding its tail under the blend */
   lsAudio=toEl; lsAudioB=fromEl;
   lsKey=nk; lsLoading=null; lsSaveResume(true);
   lsPrepKey=null; lsPrepEl=null; lsPrepReady=false; lsPrepToken++;
   lsMediaSession(nextRow);
-  try{ fromEl.pause(); }catch(e){}
-  lsSetGain(fromEl, 1);
-  lsXfBusy=false; lsXfState=null;
   if(pr && pr.catch) pr.catch(function(){
     if(lsKey===nk) toast('再生できなかった。もう一度曲を押してね');
     renderListen();
   });
-  renderListen(); lsPrefetchNext(nk);
+  renderListen();
+  if(!blendMs){
+    try{ fromEl.pause(); }catch(e){}
+    lsSetGain(fromEl, 1);
+    lsXfBusy=false; lsXfState=null;
+    lsPrefetchNext(nk);
+    return true;
+  }
+  /* prefetching the following track waits for the
+     finalize: lsPrepareNext would arm the old element
+     and pause its tail mid-blend */
+  const step=function(){
+    if(lsXfState!==state) return;
+    const t=Math.min(1,(performance.now()-state.t0)/blendMs);
+    const ang=t*Math.PI/2;
+    lsSetGainNow(fromEl, Math.cos(ang));
+    lsSetGainNow(toEl, Math.sin(ang));
+    if(t<1){ lsXfTimer=setTimeout(step,30); return; }
+    lsFinalizeCrossfade(state);
+  };
+  step();
   return true;
 }
 function lsXfPlan(curRow, nextRow){
@@ -10567,22 +10651,29 @@ function lsXfCheck(){
   if(remain<75 && (lsPrepKey!==nk || (lsPrepEl && lsPrepEl._lsSrcKey!==nk && Date.now()-lsPrepStartedAt>=15000))) lsPrepareNext();
   const curRow=lsRowByKey(lsKey), nextRow=lsRowByKey(nk);
   if(lsSeamlessPair(curRow, nextRow)){
-    /* no crossfade: schedule the butt-join for the exact
-       end. timeupdate fires ~4x/s, so inside the last
-       0.4s a timer takes over; it starts the prepared
-       element ~40ms early to cover play() latency, which
-       is inaudible next to a network-sized gap. If the
+    /* v3.308: schedule the segue blend to start ~120ms
+       before the boundary (240ms gain cross centred on
+       it, in lsGaplessSwitch). timeupdate fires ~4x/s,
+       so inside the last 0.6s a timer takes over. If the
        timer is throttled (background), the 'ended' handler
-       performs the same switch the moment the track ends. */
-    if(remain>0.4 || lsGapTimer) return;
+       performs the same switch the moment the track ends,
+       at full gain. A failed switch falls back plainly —
+       never with the auto-advance fade-in, whose 2.5s
+       swell from near-silence is itself an abrupt dip
+       in the middle of a segue. The timer is armed from
+       2.5s out, not from the last timeupdate inside
+       0.6s: timeupdate granularity alone could otherwise
+       eat the whole 120ms lead. */
+    if(remain>2.5 || lsGapTimer) return;
     const fromKey=lsKey;
     lsGapTimer=setTimeout(function(){
       lsGapTimer=null;
       if(lsKey!==fromKey || !lsAudio || lsAudio.paused || lsXfBusy) return;
+      if(lsNextKeyAuto()!==nk) return; /* queue/repeat changed under the timer */
       const d2=lsAudio.duration;
       if(d2 && isFinite(d2) && d2-lsAudio.currentTime>0.5) return; /* seeked back */
-      if(!lsGaplessSwitch(nk, nextRow)) listenNext();
-    }, Math.max(0, remain*1000-40));
+      if(!lsGaplessSwitch(nk, nextRow)){ lsFadeInNext=false; listenNext(); }
+    }, Math.max(0, remain*1000-120));
     return;
   }
   if(!lsAutomix) return; /* automix off: no overlap, the
@@ -10721,7 +10812,12 @@ function lsOnEnded(){
   const nk2=lsNextKeyAuto();
   if(nk2){
     const curRow=lsRowByKey(lsKey), nextRow=lsRowByKey(nk2);
-    if(lsSeamlessPair(curRow, nextRow) && lsGaplessSwitch(nk2, nextRow)) return;
+    if(lsSeamlessPair(curRow, nextRow)){
+      if(lsGaplessSwitch(nk2, nextRow)) return;
+      /* v3.308: a segue fallback starts at full level;
+         the fade-in swell would dip the join */
+      lsFadeInNext=false; listenNext(); return;
+    }
   }
   lsFadeInNext=true; /* v3.303: next track grows from small */
   listenNext();
