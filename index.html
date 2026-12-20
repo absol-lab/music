@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.283">
+<meta name="app-version" content="3.284">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -3182,7 +3182,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.283';
+const APP_VERSION='3.284';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7496,6 +7496,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.284','2026-12-20','曲が鳴らない不具合を直した：イコライザーを触っていると曲は進むのに無音になっていたのと、サウンド設定がオフだと全曲ミュートになっていたのを直し、サウンドのオン／オフ自体を消した。曲を押した瞬間に再生が始まる形にして、再生に失敗したら画面に理由が出るようにした'],
  ['3.283','2026-12-20','プレイリストを作る画面をシートの形にした：大きなジャケット枠を押すと端末の写真を選んで表紙にでき、一覧・グリッドでその写真が出る。タイトルは中央の大きな入力欄、右上の✓で作成\n新規フォルダはポップアップで作る：名前を入れるまで作成ボタンは薄く無効\nプレイリスト画面右上の…の位置を直した：＋と並んで丸の中央に来るようにした'],
  ['3.282','2026-12-20','下のタブにプレイリストを足した：♫の右のリスト＋音符のマークから、プレイリスト一覧へすぐ行ける（公開用でも♫とプレイリストの2つ）\nプレイリスト画面をApple Musicの形にした：大きな見出し、プレイリスト検索、ジャケット4分割の行、右上の＋から新規プレイリスト／新規フォルダを作成。フォルダにプレイリストをまとめて入れられる\n右上の…でグリッド／リスト表示の切替と並び替えができる：タイトル順・追加日（新しい順）・最後に再生した日・更新日・プレイリストタイプ順'],
  ['3.281','2026-12-20','♫のアーティスト写真の欠けを直した：Yes・Pixies・Childish Gambinoなど、写真の置き場が移って表示できなくなっていた分を直し、写真が読めない時はジャケットに切り替わるようにした\n曲はマナーモードでも鳴るようにした：消音スイッチを無視して再生し、設定のマナーモード項目は消した\n別アプリを開いても・画面をロックしても曲が止まらないようにした：ロック画面に曲名とジャケットが出て、そこで再生・停止・曲送りもできる\n歌詞が入っていなかった曲に歌詞を入れた：49曲分（うち46曲は行ごとに光ってスクロールする同期付き）'],
@@ -8924,7 +8925,13 @@ function lsPlSave(){
 }
 let lsVol=1; /* v3.267: no volume slider; phone buttons own volume */
 /* background playback always on (2026-12-19): no visibility pause */
-let lsSndOn=storeGet('music.listen.snd')!=='0';
+/* v3.284: no sound on/off for tracks. The old サウンド
+   toggle muted the track element itself, and a stored
+   'off' made every track play silently while the bar
+   showed it playing. A track always sounds (same call
+   as the manner toggle in v3.281); the toggle is gone
+   and any stored value is ignored. */
+let lsSndOn=true;
 let lsVariantPref={}; try{ lsVariantPref=JSON.parse(storeGet('music.listen.variant')||'{}'); }catch(e){}
 const LS_EQ_BANDS=[{type:'lowshelf',freq:100,q:0.7,label:'低音'},{type:'peaking',freq:350,q:0.9,label:'中低音'},{type:'peaking',freq:1000,q:0.9,label:'中音'},{type:'peaking',freq:2200,q:0.9,label:'中高音'},{type:'highshelf',freq:3000,q:0.7,label:'高音'}];
 let lsEq=[0,0,0,0,0]; try{ const sv=JSON.parse(storeGet('music.listen.eq')||'null'); if(Array.isArray(sv)) for(let i=0;i<5;i++) if(isFinite(sv[i])) lsEq[i]=Math.min(12,Math.max(-12,+sv[i])); }catch(e){}
@@ -8932,7 +8939,7 @@ let lsEqCtx=null, lsEqFilters=null;
 function lsSaveMode(){ storeSet('music.listen.mode',lsMode); storeSet('music.listen.queue',JSON.stringify(lsQueue));
   storeSet('music.listen.repeat',lsRepeat); }
 function lsApplyAudioSettings(){
-  const a=lsAudio; if(a){ a.volume=lsVol; a.muted=!lsSndOn; }
+  const a=lsAudio; if(a){ a.volume=lsVol; a.muted=false; }
   /* v3.281 (his call 2026-12-20): a track always sounds,
      silent switch or not - the session is fixed to
      'playback' and the manner toggle is gone. Sound
@@ -9135,30 +9142,92 @@ async function lsFetchUrlInner(file){
    as a fallback if streaming fails. New tracks follow the same
    route (see public-worker/README.md). */
 const LS_XFADE={"ai-no-hana-saku-toki-instrumental":[205.1,0.7,8.2,56.2,2,1],"ai-no-hana-saku-toki-normal":[205.0,1.3,8.2,56.2,2,1],"aimee-mann-driving-sideways-instrumental":[231.9,5.0,4.9,43.1,3,1],"aimee-mann-driving-sideways-normal":[229.7,0.4,7.6,43.1,7,0],"aimee-mann-momentum-instrumental":[207.1,1.2,16.9,51.7,9,0],"aimee-mann-momentum-normal":[207.5,15.8,10.3,129.2,9,0],"aimee-mann-save-me-instrumental":[274.5,0.5,5.4,47.9,7,0],"aimee-mann-save-me":[287.7,0.3,4.0,47.9,10,1],"alberto-balsalm":[310.7,7.5,2.0,92.3,10,1],"alex-isley-westside-instrumental-v2":[180.0,10.4,3.6,43.1,9,0],"alex-isley-westside-normal":[180.0,10.4,3.6,43.1,9,0],"audreys-dance":[317.6,0.5,11.5,76.0,7,1],"august-10-instrumental":[178.0,2.2,6.4,58.7,9,0],"august-10-normal":[178.0,2.2,6.5,56.2,7,1],"bathroom-girl-instrumental":[145.9,43.9,8.9,68.0,7,0],"bathroom-girl-normal":[145.5,44.0,8.4,68.0,7,0],"betcover-aidoru-instrumental":[217.7,0.3,9.7,143.6,7,1],"betcover-aidoru-normal":[217.7,0.3,9.7,71.8,7,1],"betcover-aijin-instrumental":[227.8,6.6,0.7,71.8,2,1],"betcover-aijin-normal":[230.5,7.9,2.1,143.6,2,1],"betcover-barabara-instrumental":[249.3,1.7,7.5,143.6,2,1],"betcover-barabara-normal":[249.3,1.7,7.6,71.8,2,1],"betcover-bosen-instrumental":[238.5,0.2,2.8,161.5,10,0],"betcover-bosen-normal":[241.0,0.4,5.1,161.5,10,0],"betcover-chojin-instrumental":[554.3,1.6,4.6,47.9,4,0],"betcover-chojin-normal":[554.3,1.6,4.6,47.9,4,0],"betcover-chugakusei-instrumental":[739.5,0.5,9.1,61.5,6,1],"betcover-chugakusei-normal":[739.5,0.5,9.1,61.5,6,1],"betcover-cosmo-instrumental":[254.5,0.6,10.5,80.7,4,1],"betcover-cosmo-normal":[254.5,0.6,10.5,80.7,4,1],"betcover-dance-no-wakusei-instrumental":[302.8,0.6,7.1,117.5,8,0],"betcover-dance-no-wakusei-normal":[302.8,0.6,7.1,117.5,8,0],"betcover-enten-no-hi-instrumental":[318.3,33.9,4.7,46.1,8,0],"betcover-enten-no-hi-normal":[318.3,9.2,3.9,46.1,8,0],"betcover-fumei-no-kuni-instrumental":[211.0,0.5,3.8,86.1,9,0],"betcover-fumei-no-kuni-normal":[211.0,5.4,3.8,86.1,4,0],"betcover-h-instrumental":[266.3,1.6,2.6,64.6,9,0],"betcover-h-normal":[266.3,1.6,2.6,64.6,9,0],"betcover-hane-instrumental":[269.9,0.6,4.4,86.1,2,1],"betcover-hane-normal":[269.9,0.6,4.4,86.1,9,1],"betcover-heiwa-no-taishi-instrumental":[241.4,2.1,13.3,71.8,9,1],"betcover-heiwa-no-taishi-normal":[241.4,2.1,13.4,71.8,9,1],"betcover-himatsuri-no-odori-instrumental":[226.2,0.5,3.8,49.7,11,0],"betcover-himatsuri-no-odori-normal":[226.2,0.5,3.8,49.7,11,0],"betcover-ika-to-tako-no-samba-instrumental":[211.0,1.1,3.4,64.6,2,1],"betcover-ika-to-tako-no-samba-normal":[211.0,1.1,3.4,64.6,9,1],"betcover-iruka-shonen-instrumental":[293.7,0.3,11.9,99.4,9,0],"betcover-iruka-shonen-normal":[293.7,0.3,11.9,99.4,9,0],"betcover-iseijin-instrumental":[361.5,10.7,14.4,161.5,5,0],"betcover-iseijin-normal":[361.5,10.7,14.4,161.5,5,0],"betcover-kabe-instrumental":[183.0,8.7,7.6,44.6,7,0],"betcover-kabe-normal":[183.0,2.3,7.6,44.6,7,0],"betcover-kaiten-tenshi-instrumental":[340.5,33.8,8.3,61.5,10,0],"betcover-kaiten-tenshi-normal":[340.5,33.8,8.3,184.6,10,0],"betcover-kumo-no-ue-instrumental":[251.7,2.3,4.6,47.9,9,0],"betcover-kumo-no-ue-normal":[251.7,2.3,4.5,47.9,9,0],"betcover-mexican-papa-instrumental":[190.8,1.0,9.6,107.7,2,1],"betcover-mexican-papa-normal":[190.8,1.0,9.2,107.7,2,1],"betcover-nigen-no-mado-instrumental":[253.4,0.5,4.0,61.5,10,0],"betcover-nigen-no-mado-normal":[253.4,0.5,4.0,61.5,10,1],"betcover-noboru-instrumental":[324.6,13.4,9.2,61.5,9,1],"betcover-noboru-normal":[324.6,13.4,9.3,61.5,4,1],"betcover-popo-instrumental":[306.4,10.7,9.3,46.1,4,1],"betcover-popo-normal":[306.4,10.7,9.3,46.1,4,1],"betcover-sekai-wa-hiroi-yo-instrumental":[313.3,10.1,11.7,68.0,6,1],"betcover-sekai-wa-hiroi-yo-normal":[313.3,10.1,11.7,68.0,11,1],"betcover-shima-instrumental":[216.7,0.1,7.8,58.7,7,1],"betcover-shima-normal":[216.7,0.1,7.8,58.7,4,0],"betcover-suiei-kyoshitsu-instrumental":[251.9,1.1,15.3,129.2,9,0],"betcover-suiei-kyoshitsu-normal":[251.9,1.1,15.3,129.2,9,0],"betcover-summerland-instrumental":[425.0,0.1,6.6,64.6,5,0],"betcover-summerland-normal":[425.0,0.1,6.7,61.5,7,0],"betcover-toge-wo-nuite-aruku-instrumental":[181.8,0.5,6.6,71.8,4,1],"betcover-toge-wo-nuite-aruku-normal":[181.8,0.5,6.6,68.0,4,1],"betcover-tokyo-instrumental":[185.9,0.1,1.6,117.5,2,0],"betcover-tokyo-normal":[185.9,0.1,1.6,117.5,5,1],"betcover-tooi-tooi-shinseki-instrumental":[228.2,2.9,12.2,61.5,7,0],"betcover-tooi-tooi-shinseki-normal":[228.2,2.9,12.2,64.6,7,0],"betcover-umi-made-ikouze-instrumental":[260.6,0.6,8.7,68.0,7,0],"betcover-umi-made-ikouze-normal":[260.6,0.6,8.7,68.0,7,0],"betcover-wasureru-onna-instrumental":[280.7,0.1,0.9,99.4,2,1],"betcover-wasureru-onna-normal":[282.1,0.5,2.0,129.2,9,1],"betcover-yaen-instrumental":[458.5,41.1,3.7,49.7,7,0],"betcover-yaen-normal":[459.2,26.1,4.5,80.7,7,0],"betcover-yumemichatta-instrumental":[598.2,15.8,7.4,58.7,9,1],"betcover-yumemichatta-normal":[598.2,15.8,7.4,58.7,9,1],"betcover-yurei-instrumental":[306.6,0.2,20.0,44.6,11,0],"betcover-yurei-normal":[306.6,0.2,20.3,44.6,11,0],"blood-on-the-rooftops-instrumental":[326.5,6.1,12.4,58.7,11,0],"blood-on-the-rooftops-normal":[327.6,88.4,22.3,58.7,4,1],"blue-velvet-instrumental":[168.0,0.2,3.6,80.7,2,0],"blue-velvet-main-title":[85.1,3.9,8.7,61.5,4,0],"blue-velvet":[168.0,10.6,10.7,80.7,5,1],"bookhouse-boys":[313.4,0.0,8.5,76.0,0,1],"boz-scaggs-lowdown-instrumental":[318.0,0.1,20.3,117.5,9,1],"boz-scaggs-lowdown-normal":[316.7,0.6,19.1,117.5,9,1],"c418-mellohi":[98.0,0.0,2.7,46.1,7,1],"childish-gambino-sweatpants-instrumental":[185.0,1.4,3.6,80.7,4,1],"childish-gambino-sweatpants-normal":[180.7,0.0,0.7,80.7,10,1],"creepin-towards-the-door-normal":[148.5,8.5,4.7,56.2,7,1],"creepin-towards-the-door":[148.6,23.5,4.8,56.2,7,1],"criminal-instrumental":[343.2,0.7,4.7,44.6,0,1],"criminal-normal":[342.6,0.3,4.1,44.6,0,0],"dance-dream-man":[217.6,0.0,8.4,107.7,7,0],"daniel-caesar-get-you-instrumental":[277.4,10.4,25.2,76.0,2,1],"daniel-caesar-get-you-normal":[278.2,10.3,8.3,76.0,6,0],"danny-brown-really-doe-instrumental":[319.5,0.3,3.5,76.0,9,0],"danny-brown-really-doe-normal":[319.9,0.6,3.1,76.0,9,0],"every27":[156.9,17.4,10.5,99.4,9,0],"fiona-apple-a-mistake-instrumental":[296.5,0.5,1.0,68.0,7,1],"fiona-apple-a-mistake-normal":[296.4,0.5,0.9,68.0,7,1],"fiona-apple-drumset-instrumental":[160.5,5.1,3.4,56.2,8,1],"fiona-apple-drumset-normal":[161.8,5.9,3.2,56.2,3,1],"fiona-apple-fast-as-you-can-instrumental":[280.0,6.0,8.3,46.1,7,1],"fiona-apple-fast-as-you-can-normal":[278.3,6.0,6.6,46.1,7,1],"fiona-apple-get-gone-instrumental":[247.6,58.7,1.6,129.2,10,1],"fiona-apple-get-gone-normal":[252.7,16.5,6.1,129.2,10,1],"forever-instrumental":[145.4,0.5,7.4,76.0,9,0],"forever-normal":[145.0,0.5,7.0,76.0,0,1],"funny-how-time-slips-away-instrumental":[271.8,0.1,4.2,64.6,5,1],"funny-how-time-slips-away-normal":[272.0,0.2,3.9,64.6,0,1],"geordie-greep-as-if-waltz-instrumental":[474.0,0.1,23.1,64.6,7,1],"geordie-greep-as-if-waltz-normal":[473.9,0.0,17.6,64.6,2,1],"good-old-fashioned-lover-boy-instrumental":[177.5,24.7,0.3,47.9,7,0],"good-old-fashioned-lover-boy-normal":[173.2,16.6,1.1,99.4,10,1],"guitar-hiki-instrumental":[187.1,0.4,9.0,64.6,9,0],"guitar-hiki-normal":[187.0,0.9,9.8,64.6,9,0],"hallelujah-instrumental":[329.6,0.3,8.6,71.8,1,1],"hallelujah-normal":[429.7,51.1,14.2,184.6,9,0],"i-want-you-to-love-me-instrumental":[239.3,20.6,3.9,46.1,2,1],"i-want-you-to-love-me-normal":[239.3,20.6,3.9,46.1,7,1],"into-the-night-instrumental":[284.0,2.0,16.1,99.4,1,0],"into-the-night":[284.2,0.2,16.6,99.4,1,0],"jack-harlow-trade-places-instrumental":[183.1,0.4,1.1,53.8,9,0],"jack-harlow-trade-places-normal":[183.0,0.4,1.0,53.8,9,0],"jackie-gleason-all-by-myself-instrumental":[222.3,2.1,7.7,107.7,7,1],"jackie-gleason-autumn-leaves-instrumental":[220.9,9.0,7.9,184.6,4,0],"jackie-gleason-coquette-instrumental":[192.5,5.4,8.1,56.2,3,1],"jackie-gleason-dancing-in-the-dark-instrumental":[200.6,1.5,8.0,58.7,3,1],"jackie-gleason-did-i-remember-instrumental":[212.0,0.8,7.9,58.7,7,0],"jackie-gleason-five-foot-two-eyes-of-blue-has-anybody-seen-my-girl-instrumental":[164.9,0.8,5.9,161.5,9,0],"jackie-gleason-guilty-instrumental":[219.1,1.3,7.5,76.0,5,1],"jackie-gleason-i-can-t-believe-that-you-re-in-love-with-me-instrumental":[180.1,3.7,18.9,143.6,0,1],"jackie-gleason-i-m-glad-there-is-you-instrumental":[204.8,1.8,8.7,80.7,0,1],"jackie-gleason-i-ve-got-my-love-to-keep-me-warm-instrumental":[209.0,8.4,5.4,117.5,10,1],"jackie-gleason-it-s-the-talk-of-the-town-instrumental":[171.5,5.0,6.7,99.4,9,0],"jackie-gleason-it-was-so-beautiful-instrumental":[183.1,4.9,5.5,107.7,2,0],"jackie-gleason-lullaby-of-the-leaves-instrumental":[235.6,6.4,7.6,117.5,7,1],"jackie-gleason-my-sin-instrumental":[199.9,1.0,8.1,184.6,9,0],"jackie-gleason-oo-what-you-do-to-me-instrumental":[218.8,9.8,8.6,56.2,7,1],"jackie-gleason-september-song-instrumental":[194.2,6.6,7.4,117.5,7,0],"jackie-gleason-she-s-funny-that-way-instrumental":[181.0,4.8,8.9,56.2,7,0],"jackie-gleason-sweet-georgia-brown-instrumental":[170.3,2.4,5.6,161.5,2,0],"jackie-gleason-take-me-in-your-arms-instrumental":[171.5,10.5,9.4,46.1,9,0],"jackie-gleason-the-third-man-theme-instrumental":[170.9,5.4,6.5,161.5,8,0],"jackie-gleason-you-and-the-night-and-the-music-instrumental":[267.8,3.6,8.8,76.0,0,0],"jackie-gleason-you-call-it-madness-but-i-call-it-love-instrumental":[177.6,3.9,8.7,49.7,7,1],"jackie-gleason-you-re-my-greatest-love-instrumental":[164.8,2.7,7.5,56.2,3,1],"jackie-gleason-you-ve-changed-instrumental":[229.5,1.8,6.2,53.8,10,1],"jeff-buckley-grace-instrumental":[320.4,7.9,1.7,64.6,4,1],"jeff-buckley-grace-normal":[320.4,7.9,1.2,64.6,4,1],"jeff-buckley-lover-you-shouldve-come-over-instrumental":[403.6,10.3,9.1,92.3,9,1],"jeff-buckley-lover-you-shouldve-come-over-normal":[404.8,11.0,10.3,117.5,9,1],"jockstrap-acid-instrumental":[230.4,0.2,6.8,53.8,0,1],"jockstrap-acid-normal":[230.4,0.2,6.8,53.8,0,1],"jockstrap-the-city-instrumental":[284.3,177.4,1.3,68.0,9,0],"jockstrap-the-city-normal":[284.3,17.9,1.3,86.1,7,0],"jodeci-freekn-you-instrumental":[379.0,0.2,0.6,68.0,10,1],"jodeci-freekn-you-normal":[378.8,0.4,0.1,68.0,10,1],"joy-crookes-feet-dont-fail-me-now-instrumental":[198.9,0.5,3.0,76.0,10,0],"joy-crookes-feet-dont-fail-me-now-normal":[199.1,0.2,3.5,76.0,10,0],"julee-cruise-floating-instrumental":[294.7,0.2,12.8,76.0,11,0],"julee-cruise-floating-normal":[294.7,0.2,14.3,76.0,11,0],"julee-cruise-i-float-alone-instrumental":[275.6,0.4,11.4,41.7,11,0],"julee-cruise-i-float-alone-normal":[275.6,0.4,12.6,41.7,11,0],"julee-cruise-i-remember-instrumental":[253.1,0.2,17.8,47.9,11,0],"julee-cruise-i-remember-normal":[253.1,0.2,16.0,47.9,11,0],"julee-cruise-mysteries-of-love-instrumental":[269.1,8.1,11.7,80.7,11,1],"julee-cruise-mysteries-of-love-normal":[269.1,17.2,12.0,143.6,11,1],"julee-cruise-the-nightingale-instrumental":[296.2,0.3,26.8,64.6,11,1],"julee-cruise-the-nightingale-normal":[296.2,0.3,26.8,64.6,11,1],"julee-cruise-the-world-spins-instrumental":[398.1,0.1,18.5,76.0,4,1],"julee-cruise-the-world-spins-normal":[398.1,0.1,21.8,99.4,4,1],"killer-queen-instrumental":[192.0,16.6,8.3,117.5,9,0],"killer-queen-normal":[179.9,10.8,5.1,58.7,5,1],"king-crimson-red-instrumental":[375.7,0.0,2.7,86.1,4,1],"kruder-dorfmeister-swallowed-the-moon-instrumental":[205.0,0.0,0.0,64.6,5,1],"kruder-dorfmeister-swallowed-the-moon-normal":[205.0,0.1,3.4,184.6,4,1],"laura-palmer":[292.0,1.0,10.9,68.0,0,1],"leisure-suit-preben-instrumental":[254.2,0.4,10.0,56.2,9,0],"leisure-suit-preben":[254.2,0.4,10.0,56.2,2,0],"linda-scott-star-instrumental":[137.0,0.8,6.3,58.7,10,1],"linda-scott-star":[137.0,0.3,6.1,58.7,7,0],"long-may-you-burn-instrumental":[327.0,24.0,0.0,68.0,2,1],"long-may-you-burn-normal":[327.0,24.0,0.0,68.0,2,1],"magnolia-instrumental":[132.9,2.7,7.5,76.0,8,1],"momoe-yamaguchi-playback-part2-instrumental":[203.9,0.5,5.6,64.6,0,0],"momoe-yamaguchi-playback-part2-normal":[204.1,1.6,4.6,129.2,0,0],"murder-by-numbers-instrumental":[276.1,0.7,8.7,47.9,2,1],"murder-by-numbers-normal":[276.1,0.7,10.2,47.9,9,1],"nirvana-all-apologies-instrumental":[228.0,0.4,3.3,76.0,8,0],"nirvana-all-apologies-normal":[233.4,5.8,10.3,117.5,8,1],"nirvana-come-as-you-are-instrumental":[219.4,4.8,6.0,117.5,2,1],"nirvana-come-as-you-are-normal":[224.2,5.4,9.9,117.5,2,1],"nirvana-heart-shaped-box-instrumental":[279.6,3.6,1.2,99.4,4,1],"nirvana-heart-shaped-box-normal":[282.6,10.3,5.1,99.4,8,0],"nirvana-lithium-instrumental":[256.0,0.2,3.8,61.5,7,1],"nirvana-lithium-normal":[255.3,7.8,3.1,61.5,5,1],"nirvana-rape-me-instrumental":[168.5,4.4,2.9,76.0,3,1],"nirvana-rape-me-normal":[169.8,28.2,1.8,76.0,3,0],"nirvana-the-man-who-sold-the-world-instrumental":[216.0,1.8,0.7,76.0,8,0],"nirvana-the-man-who-sold-the-world-normal":[260.9,1.7,3.2,76.0,8,0],"over-the-rainbow-instrumental":[186.0,6.2,15.2,184.6,8,1],"over-the-rainbow-normal":[165.2,33.0,11.2,99.4,8,1],"pink-panther-theme":[160.3,3.7,7.1,61.5,4,0],"portishead-all-mine-instrumental":[241.5,0.2,2.4,71.8,2,0],"portishead-all-mine-normal":[253.6,0.1,1.9,71.8,10,1],"roy-budd-main-theme-carter-takes-a-train-instrumental":[178.5,0.0,0.1,129.2,5,1],"roy-budd-main-theme-carter-takes-a-train-normal":[178.5,1.6,5.4,129.2,4,0],"sault-why-why-why-why-why-instrumental":[240.8,0.0,9.2,76.0,9,0],"sault-why-why-why-why-why-normal":[238.8,0.0,7.6,56.2,9,0],"second-waltz-bokutachi-no-seizon-senryaku-instrumental":[156.8,0.5,2.7,80.7,10,1],"second-waltz-bokutachi-no-seizon-senryaku-normal":[156.8,1.0,2.9,80.7,7,0],"second-waltz-city-instrumental":[204.7,2.2,9.4,99.4,9,1],"second-waltz-city-normal":[204.7,3.1,9.5,99.4,9,1],"second-waltz-good-morning-mademoiselle-instrumental":[158.3,1.0,4.9,64.6,4,1],"second-waltz-good-morning-mademoiselle-normal":[158.3,1.8,5.1,64.6,4,1],"second-waltz-hachigatsu-no-koibito-instrumental":[199.6,1.8,8.5,51.7,0,1],"second-waltz-hachigatsu-no-koibito-normal":[199.6,1.8,10.3,51.7,0,1],"second-waltz-lily-e-no-kimochi-instrumental":[255.4,1.0,3.7,47.9,0,1],"second-waltz-lily-e-no-kimochi-normal":[255.4,1.0,4.7,47.9,0,1],"second-waltz-suki-ni-nacchatta-instrumental":[224.2,0.3,5.2,129.2,2,0],"second-waltz-suki-ni-nacchatta-normal":[224.2,0.3,6.2,129.2,2,0],"second-waltz-telepath-2-instrumental":[228.3,1.8,5.0,129.2,7,0],"second-waltz-telepath-2-normal":[228.3,2.3,6.9,129.2,3,1],"second-waltz-telepath-girl-instrumental":[180.9,0.4,3.8,129.2,5,1],"second-waltz-telepath-girl-normal":[180.9,0.6,4.3,129.2,5,0],"second-waltz-telepath-mirai-instrumental":[92.3,12.1,1.7,46.1,11,0],"second-waltz-telepath-mirai-normal":[92.3,12.1,1.7,46.1,11,0],"second-waltz-tv-instrumental":[204.1,0.2,7.4,61.5,2,1],"second-waltz-tv-normal":[204.1,0.2,7.4,61.5,2,1],"second-waltz-yume-wa-kanawanai-instrumental":[468.2,0.3,6.8,117.5,2,1],"second-waltz-yume-wa-kanawanai-normal":[468.2,0.3,6.9,117.5,2,1],"second-waltz-yurei-ni-natta-tomodachi-instrumental":[214.3,2.1,4.1,117.5,2,1],"second-waltz-yurei-ni-natta-tomodachi-normal":[214.3,2.1,4.8,117.5,2,1],"seibo-tachi-no-lullaby-instrumental":[258.5,1.8,12.9,51.7,11,0],"seibo-tachi-no-lullaby-normal":[259.0,0.7,16.5,51.7,11,0],"so-real-instrumental":[278.6,14.1,2.9,76.0,9,0],"so-real-normal":[278.6,14.0,3.5,76.0,4,1],"something-in-the-way-instrumental":[228.2,0.3,4.1,53.8,0,0],"something-in-the-way-normal":[231.0,0.3,6.8,53.8,0,1],"sumireiro-no-namida-instrumental":[171.4,1.2,5.4,47.9,10,0],"sumireiro-no-namida-normal":[171.4,1.2,8.1,184.6,10,0],"the-marias-baby-one-more-time-instrumental":[126.3,2.3,6.0,44.6,0,1],"the-marias-baby-one-more-time-normal":[125.3,2.0,5.1,44.6,0,1],"the-marias-love-you-anyway-instrumental":[237.0,5.8,11.0,71.8,6,1],"the-marias-love-you-anyway-normal":[237.2,1.6,11.3,71.8,8,0],"the-police-o-my-god-instrumental":[242.2,5.3,7.6,68.0,4,0],"the-police-o-my-god-normal":[242.3,5.6,7.7,68.0,9,0],"the-swan-instrumental":[152.8,1.0,8.0,64.6,1,1],"the-swan-normal":[152.8,1.1,8.1,64.6,10,0],"the-ultraworld-instrumental":[309.3,0.3,5.7,61.5,7,1],"the-ultraworld-normal":[309.3,0.3,5.8,61.5,7,1],"tosca-ocean-beat-instrumental":[272.6,0.0,0.0,49.7,2,0],"tosca-ocean-beat-normal":[272.6,2.0,4.3,49.7,2,1],"tosca-suzuki-instrumental":[364.5,0.0,0.0,129.2,7,0],"tosca-suzuki-normal":[364.5,25.3,2.2,129.2,7,1],"twinpeaks":[310.1,5.0,36.4,117.5,5,1],"where-is-my-mind-instrumental":[226.9,15.0,11.8,161.5,8,0],"where-is-my-mind-normal":[229.2,15.1,8.7,161.5,4,1],"yes-owner-of-a-lonely-heart-instrumental":[276.3,0.7,2.9,61.5,2,1],"yes-owner-of-a-lonely-heart-normal":[267.3,8.2,9.3,61.5,9,1],"yes-south-side-of-the-sky-instrumental":[483.5,0.0,29.8,107.7,2,1],"yes-south-side-of-the-sky-normal":[478.1,0.2,25.4,161.5,2,1],"dsotm-any-colour-instrumental":[206.0,0.0,0.1,143.6,2,1],"dsotm-any-colour-normal":[206.0,0.0,0.1,143.6,2,1],"dsotm-brain-damage-instrumental":[230.0,0.0,0.0,68.0,2,1],"dsotm-brain-damage-normal":[230.0,0.0,0.0,68.0,2,1],"dsotm-breathe-instrumental":[166.0,0.0,0.2,64.6,4,0],"dsotm-breathe-normal":[166.0,0.0,0.4,64.6,9,1],"dsotm-eclipse-instrumental":[126.7,0.1,22.9,46.1,9,1],"dsotm-eclipse-normal":[126.7,0.1,41.9,46.1,9,1],"dsotm-great-gig-instrumental":[284.0,19.3,49.6,61.5,2,0],"dsotm-great-gig-normal":[284.0,36.1,49.6,61.5,7,0],"dsotm-money-instrumental":[389.0,27.0,11.9,129.2,11,0],"dsotm-money-normal":[389.0,27.0,6.0,129.2,11,0],"dsotm-on-the-run-instrumental":[213.0,0.0,1.5,80.7,2,1],"dsotm-on-the-run-normal":[213.0,0.0,1.5,80.7,2,1],"dsotm-speak-to-me-instrumental":[71.0,13.9,0.1,58.7,9,0],"dsotm-speak-to-me-normal":[71.0,13.9,0.1,58.7,9,0],"dsotm-time-instrumental":[425.0,20.9,4.4,64.6,4,1],"dsotm-time-normal":[425.0,20.9,4.4,64.6,4,1],"dsotm-us-and-them-instrumental":[465.0,31.2,0.0,71.8,2,1],"dsotm-us-and-them-normal":[465.0,65.4,0.0,71.8,6,0],"seibo-tachi-no-lullaby-instrumental-v2":[259.0,0.7,16.5,51.7,11,0]};
-async function lsStreamUrl(row){
+/* v3.284: signed URLs are cached (and warmed ahead, see
+   lsWarmStreamUrls) so a tap can set src and call play()
+   synchronously inside the tap gesture. iOS Safari can
+   refuse play() that only happens after an await (the
+   HMAC signing for developer-only tracks is a real async
+   step), and the refusal used to fall into the slow blob
+   fallback and fail there too, silently. */
+const lsSignedCache={}; /* file -> {url, exp} */
+let lsSignKeyP=null, lsSignKeySecret=null;
+function lsStreamUrlSync(row){
   const name=row.file.replace(/\.json$/,'.mp3');
-  let url=PUBLIC_DATA_URL+'/audio/'+encodeURIComponent(name);
-  if(row.devOnly){
-    const c=relayCfg(); if(!c) throw new Error('no secret');
-    const exp=Math.floor(Date.now()/1000)+6*3600;
-    const key=await crypto.subtle.importKey('raw', new TextEncoder().encode(c.secret),
+  if(!row.devOnly) return PUBLIC_DATA_URL+'/audio/'+encodeURIComponent(name);
+  const hit=lsSignedCache[row.file];
+  if(hit && hit.exp>Math.floor(Date.now()/1000)+300) return hit.url;
+  return null;
+}
+async function lsStreamUrl(row){
+  const sync=lsStreamUrlSync(row);
+  if(sync) return sync;
+  const name=row.file.replace(/\.json$/,'.mp3');
+  const c=relayCfg(); if(!c) throw new Error('no secret');
+  const exp=Math.floor(Date.now()/1000)+6*3600;
+  if(!lsSignKeyP || lsSignKeySecret!==c.secret){
+    lsSignKeySecret=c.secret;
+    lsSignKeyP=crypto.subtle.importKey('raw', new TextEncoder().encode(c.secret),
       {name:'HMAC',hash:'SHA-256'}, false, ['sign']);
-    const mac=await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(name+'.'+exp));
-    const sig=[...new Uint8Array(mac)].map(function(b){ return b.toString(16).padStart(2,'0'); }).join('');
-    url+='?exp='+exp+'&sig='+sig;
   }
+  const key=await lsSignKeyP;
+  const mac=await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(name+'.'+exp));
+  const sig=[...new Uint8Array(mac)].map(function(b){ return b.toString(16).padStart(2,'0'); }).join('');
+  const url=PUBLIC_DATA_URL+'/audio/'+encodeURIComponent(name)+'?exp='+exp+'&sig='+sig;
+  lsSignedCache[row.file]={url:url, exp:exp};
   return url;
+}
+let lsWarmFor=null;
+function lsWarmStreamUrls(){
+  /* sign every visible developer-only track ahead of the
+     tap, a few at a time so rendering never stalls.
+     Keyed by mode: warming in public mode (nothing to sign)
+     must not block warming after developer mode opens. */
+  const mode=devMode()? 'dev' : 'public';
+  if(lsWarmFor===mode) return; lsWarmFor=mode;
+  let rows;
+  try{ rows=listenRows().filter(function(r){ return r.devOnly && !lsStreamUrlSync(r); }); }
+  catch(e){ return; }
+  let i=0;
+  const step=function(){
+    const end=Math.min(rows.length, i+24);
+    for(; i<end; i++) lsStreamUrl(rows[i]).catch(function(){});
+    if(i<rows.length) setTimeout(step, 60);
+  };
+  setTimeout(step, 400);
 }
 let lsAudioB=null, lsGainA=null, lsGainB=null, lsXfTimer=null, lsXfNextKey=null;
 function lsBindAudio(el){
   el.preload='auto';
+  /* v3.284 ROOT CAUSE of the silent tracks: the stream is
+     cross-origin (workers.dev vs github.io). Once the EQ
+     captures the element into WebAudio
+     (createMediaElementSource), a non-CORS media element
+     feeds the graph pure silence — the track progresses,
+     the bar shows playing, nothing sounds. Measured in
+     headless Chrome: peak 0 with a non-flat EQ. The Worker
+     sends Access-Control-Allow-Origin: *, so CORS mode
+     makes the captured output real audio again. The blob
+     fallback is same-origin and unaffected. */
+  el.crossOrigin='anonymous';
   el.addEventListener('ended', function(){ if(el===lsAudio) lsOnEnded(); });
   el.addEventListener('play', function(){ renderListenBar(); lsMediaSession(lsRowByKey(lsKey)); });
   el.addEventListener('pause', function(){ renderListenBar(); lsMediaSession(lsRowByKey(lsKey)); });
   el.addEventListener('timeupdate', function(){ if(el===lsAudio){ lsFullTick(); lsXfCheck(); lsMediaPosition(); } });
   el.addEventListener('loadedmetadata', function(){ if(el===lsAudio) lsFullTick(); });
   el.addEventListener('durationchange', function(){ if(el===lsAudio) lsFullTick(); });
+  el.addEventListener('error', function(){
+    /* v3.284: a media error used to surface nowhere. Record
+       it for the play attempt's message, and if a track that
+       had already started dies mid-song, say so on screen. */
+    const code=el.error? el.error.code : 0;
+    lsLastMediaError={code:code, at:Date.now(), key:lsKey};
+    if(el===lsAudio && lsKey && !lsLoading && el.src){
+      toast('曲の読み込みで止まった（エラー'+code+'）');
+      renderListen();
+    }
+  });
 }
+let lsLastMediaError=null;
 function lsEnsureAudio(){
   if(lsAudio) return lsAudio;
   lsAudio=new Audio(); lsAudioB=new Audio();
@@ -9178,18 +9247,35 @@ async function listenPlay(key, seekTo, keepPaused){
   if(!row) return;
   if(row.am){ amGo(row.am); return; }
   const a=lsEnsureAudio(); lsEnsureEq(); lsApplyAudioSettings();
-  if(lsKey===key && a.src && seekTo==null){ if(a.paused) a.play().catch(function(){}); else a.pause(); renderListen(); return; }
+  if(lsKey===key && a.src && seekTo==null){ if(a.paused){ lsApplyAudioSettings(); a.muted=false; a.play().catch(function(){ toast('再生できなかった。もう一度曲を押してね'); }); } else a.pause(); renderListen(); return; }
   if(lsXfTimer){ clearTimeout(lsXfTimer); lsXfTimer=null; }
   lsXfBusy=false;
   if(lsAudioB && lsAudioB!==a){ try{ lsAudioB.pause(); }catch(e){} }
   lsSetGain(a,1); if(lsAudioB) lsSetGain(lsAudioB,1);
   lsKey=key; lsLoading=key; lsMediaSession(row); renderListen();
+  /* v3.284: when the URL is already known (public track, or
+     a warmed signature), set src and call play() right here,
+     synchronously inside the tap — no await between the
+     finger and play(). iOS can refuse a play() that arrives
+     after an async gap, and that refusal must not be
+     mistaken for a load failure. */
+  const syncUrl=lsStreamUrlSync(row);
+  let playP=null;
+  if(syncUrl){
+    a.src=syncUrl;
+    if(!keepPaused && !(seekTo!=null && seekTo>0)){
+      lsApplyAudioSettings();
+      try{ playP=a.play(); }catch(e){ playP=Promise.reject(e); }
+    }
+  }
   try{
-    let url;
-    try{ url=await lsStreamUrl(row); }
-    catch(e){ url=await lsFetchUrl(row.file); }
-    if(lsKey!==key) return;
-    a.src=url;
+    if(!syncUrl){
+      let url;
+      try{ url=await lsStreamUrl(row); }
+      catch(e){ url=await lsFetchUrl(row.file); }
+      if(lsKey!==key) return;
+      a.src=url;
+    }
     if(seekTo!=null && seekTo>0){
       /* Vo. switch mid-song: land at the same position (Range
          fetch makes this a small download, not a restart) */
@@ -9199,10 +9285,19 @@ async function listenPlay(key, seekTo, keepPaused){
         setTimeout(done,3000);
       });
       try{ a.currentTime=seekTo; }catch(e){}
+      if(!keepPaused){ lsApplyAudioSettings(); playP=a.play(); }
     }
-    if(!keepPaused){ lsApplyAudioSettings(); await a.play(); }
+    if(playP) await playP;
     lsPrefetchNext(key);
   }catch(e){
+    if(e && e.name==='NotAllowedError'){
+      /* the browser refused playback outside a gesture:
+         keep the track loaded and say what to do, instead
+         of downloading the blob and failing the same way */
+      if(lsKey===key) toast('再生できなかった。もう一度曲を押してね');
+      lsLoading=null; renderListen();
+      return;
+    }
     /* streaming failed: one retry through the old JSON path */
     try{
       const url=await lsFetchUrl(row.file);
@@ -9218,7 +9313,11 @@ async function listenPlay(key, seekTo, keepPaused){
       if(!keepPaused){ lsApplyAudioSettings(); await a.play(); }
       lsPrefetchNext(key);
     }catch(e3){
-      if(lsKey===key){ lsKey=null; toast('曲を読み込めませんでした'); }
+      if(lsKey===key){
+        lsKey=null;
+        const code=(lsLastMediaError && lsLastMediaError.key===key)? lsLastMediaError.code : 0;
+        toast('曲を読み込めませんでした'+(code? '（エラー'+code+'）' : ''));
+      }
     }
   }
   lsLoading=null; renderListen();
@@ -9243,7 +9342,9 @@ function lsPrefetchNext(key){
 }
 function listenToggle(){
   if(!lsAudio || !lsKey) return;
-  if(lsAudio.paused) lsAudio.play().catch(function(){}); else lsAudio.pause();
+  if(lsAudio.paused){ lsApplyAudioSettings(); lsAudio.muted=false;
+    lsAudio.play().catch(function(){ toast('再生できなかった。もう一度押してね'); }); }
+  else lsAudio.pause();
   renderListen();
 }
 /* v3.281: lock-screen / other-app playback surface. The
@@ -9361,7 +9462,7 @@ async function lsXfStart(nk, nextRow, plan){
   try{
     const url=await lsStreamUrl(nextRow).catch(function(){ return lsFetchUrl(nextRow.file); });
     if(lsAudio!==fromEl || fromEl.paused){ lsXfBusy=false; return; }
-    toEl.src=url; toEl.muted=!lsSndOn;
+    toEl.src=url; toEl.muted=false;
     lsSetGain(toEl, 0);
     await new Promise(function(res){
       const done=function(){ toEl.removeEventListener('loadedmetadata',done); res(); };
@@ -10968,7 +11069,6 @@ function lsVolInput(el){
   const v=$('lsVolVal'); if(v) v.textContent=Math.round(lsVol*100)+'%';
 }
 function lsSoundToggle(){ lsSoundOpen=!lsSoundOpen; renderListen(); }
-function lsSndSet(on){ lsSndOn=!!on; storeSet('music.listen.snd', lsSndOn?'1':'0'); lsApplyAudioSettings(); renderListen(); }
 function lsEqInput(i, el){
   lsEq[i]=Math.min(12,Math.max(-12,+el.value||0));
   storeSet('music.listen.eq', JSON.stringify(lsEq));
@@ -11209,6 +11309,7 @@ async function lsReqSend(){
 function renderListen(){
   const el=$('v-listen'); if(!el) return;
   lsList=listenRows();
+  lsWarmStreamUrls();
   const loadingRow=lsLoading? lsList.find(function(r){ return r.key===lsLoading; }) : null;
   const shuffleOn=((lsMode==='shuffle' || lsShuffle) && !lsOrderEditing);
   const orderOn=(lsOrderEditing || (lsMode==='order' && !lsShuffle));
@@ -11225,9 +11326,6 @@ function renderListen(){
         +'<input class="ls-range" type="range" min="-12" max="12" step="1" value="'+lsEq[i]+'" aria-label="イコライザー '+b.label+'" oninput="lsEqInput('+i+',this)" style="height:22px"></div>';
     });
     h+='<div style="padding:4px 0 4px"><button type="button" style="font-size:12.5px;padding:5px 12px;'+lsBtnStyle()+'" onclick="lsEqFlat()">フラットに戻す</button></div>';
-    h+='<div class="ls-row" style="padding:2px 0"><span class="ls-lbl">サウンド</span>'
-      +'<button type="button" style="padding:5px 12px;'+lsSegStyle(lsSndOn)+'" onclick="lsSndSet(true)">オン</button>'
-      +'<button type="button" style="padding:5px 12px;'+lsSegStyle(!lsSndOn)+'" onclick="lsSndSet(false)">オフ</button></div>';
     h+='</div></div>';
   }
   if(lsPlView==null) h+='<div class="ls-tools"><span class="ls-searchwrap"><input id="lsSearchInput" class="ls-search" type="search" placeholder="'+esc(lsSearchPlaceholder())+'" autocomplete="off" value="'+esc(lsSearch)+'" oninput="lsSearchInput(this)">'
