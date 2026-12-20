@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.289">
+<meta name="app-version" content="3.290">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Glory Box">
@@ -55,7 +55,7 @@ body{ padding-top:var(--hdrh, 0px); padding-bottom:108px; }
    Musilabo's own rows (verline + hrow) and padding kept. */
 header{ position:fixed; top:0; left:0; right:0; z-index:30; background:var(--bg); padding:calc(env(safe-area-inset-top, 0px) + 16px) 14px 8px; border-bottom:1px solid var(--line); }
 h1{ font-size:1.06em; margin:0; letter-spacing:.14em; font-weight:700; }
-h1 .en{ color:var(--acc); font-size:.72em; letter-spacing:.22em; margin-left:8px; }
+h1 .en{ color:var(--acc); font-size:.58em; letter-spacing:.2em; margin-left:8px; }
 /* sync dot in title line: 9px visual, ~29px hit area via padding + background-clip */
 #syncdot{ display:inline-block; width:8px; height:8px; border-radius:50%; margin-left:3px; background:#e5484d; vertical-align:2px; flex:none; cursor:pointer; }
 @keyframes syncpulse{0%,100%{opacity:1}50%{opacity:.3}}
@@ -3309,7 +3309,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.289';
+const APP_VERSION='3.290';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7623,6 +7623,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.290','2026-12-20','ヘッダーの「MUSIC ATLAS」の文字を少し小さくした'],
  ['3.289','2026-12-20','アプリの名前をGlory Boxに変えた\nアイコンを立方体の形のレコードにした'],
  ['3.288','2026-12-20','プレイリストを開いた画面をApple Musicの形にした：大きな表紙（曲がなければ灰色にリスト＋音符）、名前とアップデート日、「＋ ミュージックを追加」からシートが出て、検索・ライブラリ（アーティスト／アルバム／曲／プレイリスト／最近追加した項目）・おすすめの曲から選んで入れられる。✓で反映、×でやめる\n下のおすすめの曲は⊕でそのまま追加でき、更新ボタンで候補が入れ替わる\n表紙写真を選ばずに作ったプレイリストには、曲のジャケットからランダムな画像が表紙に付く：開くたびに変わらず固定で、後から写真に差し替えられる\nフォルダを開いた画面もApple Musicの形にした：大きなフォルダ名、「▶ 再生」「シャッフル」はフォルダ内の全曲が対象、中のプレイリスト一覧\nプレイリスト一覧もApple Musicの形にした：フォルダは中身の表紙モザイク＋「◯件のプレイリスト・◯個のフォルダ」、プレイリストは表紙＋名前（説明があれば下に）\nプレイリストを作った時の「作ったよ」の表示を消した'],
  ['3.287','2026-12-20','公開用のその他から同期まわりを消した：Google Drive同期・中継URL・シークレットの項目は開発者モードでだけ出る。公開用では開発者モードの入口はそのまま残る'],
