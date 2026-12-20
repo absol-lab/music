@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.294">
+<meta name="app-version" content="3.295">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -240,7 +240,12 @@ a.lsextmain{ gap:11px; padding:2px 0; }
 #lbox.on{ display:flex; }
 #lbox img{ max-width:min(88vw,560px); max-height:74vh; border-radius:10px; box-shadow:0 14px 48px rgba(0,0,0,.65); }
 #dsheet.on{ display:block; }
-#dcard{ position:absolute; left:0; right:0; bottom:0; max-height:88vh; overflow-y:auto; background:var(--panel); border-top:1px solid var(--line); border-radius:18px 18px 0 0; padding:12px 16px 20px; touch-action:pan-y; }
+/* v3.295: the sheet is its own scroller on iOS too — momentum
+   scrolling declared, scroll chaining contained (a swipe at
+   the sheet's end must not hand off to the locked page behind
+   it), and the height cap in dvh so it tracks the visible
+   viewport instead of the layout one. */
+#dcard{ position:absolute; left:0; right:0; bottom:0; max-height:88vh; max-height:88dvh; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; background:var(--panel); border-top:1px solid var(--line); border-radius:18px 18px 0 0; padding:12px 16px calc(20px + env(safe-area-inset-bottom, 0px)); touch-action:pan-y; }
 .agrid{ display:grid; grid-template-columns:repeat(3,1fr); gap:14px 10px; }
 .atile{ appearance:none; background:none; border:none; padding:0; cursor:pointer; text-align:center; }
 .atile img, .atile .aph{ width:100%; aspect-ratio:1/1; object-fit:cover; border-radius:12px; display:block; background:var(--panel2); border:1px solid var(--line); }
@@ -3309,7 +3314,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.294';
+const APP_VERSION='3.295';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7623,6 +7628,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.295','2026-12-20','曲リクエストのシートを下まで見れるようにした：シートの中でスクロールできて、送ったリクエストの履歴まで届く。履歴はホーム画面のショートカットを作り直しても残るようにした'],
  ['3.294','2026-12-20','ヘッダーのアプリ名を消した'],
  ['3.293','2026-12-20','アプリの名前を33RPMに変えた'],
  ['3.292','2026-12-20','アイコンを古いWindows風の立方体レコードにした'],
@@ -12299,11 +12305,35 @@ function lsReqArrived(h){
       && (!h.artist || normText(r.author)===normText(h.artist));
   });
 }
+/* v3.295: the history under the form. The local list alone
+   vanished whenever the home-screen shortcut was re-added
+   (its storage goes with it), leaving a short sheet with
+   nothing below the buttons — the user's 2026-12-20 report.
+   On the owner's device the server's song requests (reqCache,
+   restored by loadRequests) are merged in, deduped by
+   title+artist, so the history survives a re-add. A public
+   device holds no reqCache and keeps its local list only.
+   The section always renders, empty state included, so what
+   is below the form is never a blank guess. */
+function lsReqHistoryAll(){
+  const seen=new Set(), out=[];
+  const push=function(title, artist, at){
+    const k=normText(title||'')+'|'+normText(artist||'');
+    if(!title || seen.has(k)) return;
+    seen.add(k); out.push({title:title, artist:artist||'', at:at||0});
+  };
+  lsReqHistory().forEach(function(e){ push(e.title, e.artist, e.at); });
+  if(typeof relayReady==='function' && relayReady() && typeof reqCache!=='undefined'){
+    reqCache.filter(function(r){ return r && r.type==='song'; })
+      .forEach(function(r){ push(r.name, r.artist, r.createdAt); });
+  }
+  return out.sort(function(x,y){ return (y.at||0)-(x.at||0); }).slice(0,100);
+}
 function lsReqHistoryHtml(){
-  const a=lsReqHistory();
-  if(!a.length) return '';
+  const a=lsReqHistoryAll();
   let h='<div style="margin-top:20px;border-top:1px solid var(--line);padding-top:12px">'
-    +'<div style="font-size:14px;font-weight:700;margin-bottom:8px">送ったリクエスト</div>';
+    +'<div style="font-size:14px;font-weight:700;margin-bottom:8px">送ったリクエスト</div>'
+    +(a.length? '' : '<div class="note" style="padding:2px 0 6px">まだないよ。送るとここに残る。</div>');
   a.forEach(function(e){
     const arrived=lsReqArrived(e);
     h+='<div style="display:flex;align-items:flex-start;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line)">'
