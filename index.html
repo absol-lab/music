@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.298">
+<meta name="app-version" content="3.299">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -3357,7 +3357,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.298';
+const APP_VERSION='3.299';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7671,6 +7671,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.299','2026-12-20','開発者モードでは、アプリを開き直したら前聞いていた曲の続きのところで止まって出るようにした：曲・再生位置・キュー・ボーカルの版を覚えていて、再生ボタンを押すとそこから続く。勝手には鳴らない'],
  ['3.298','2026-12-20','歌詞画面に原文と和訳の切り替えを付けた：和訳が入っている曲は和訳で読めて、入っていない曲はその旨が出る\n開発者モードではリピートをオフ→全曲→1曲だけ（マークの中に1）→オフの順にした\n開発者モードでは再生キュー画面で左上のジャケットを押すと全画面の再生画面に戻り、下にスライドすると曲リストに戻るようにした\n開発者モードでは再生画面と再生キュー画面でアーティスト名を押すと図鑑のその人のページへ飛ぶようにした：公開用では飛ばない\n開発者モードではKiller Queenのボーカル有り版で歌詞の位置を音源に合わせ直した'],
  ['3.297','2026-12-20','再生キュー画面のシャッフルとリピートをアイコンだけにした：Apple Musicみたいにピルの中にマークだけ\n曲間の被せを「オートミックス」としてオンオフできるようにした：再生キュー画面の一番右のボタン。オフにすると曲は被せずに切り替わる。設定は保存される'],
  ['3.296','2026-12-20','曲の途中でボーカル有り／無しを切り替えた時のズレを直した：押した瞬間のところから音だけ差し替わるようにして、読み込みの間も曲は止まらず、聞いたところをもう一度聞くこともなくなった'],
@@ -8826,6 +8827,7 @@ async function devCalcSubmit(){
   devCalcErr=''; devCalcPin='';
   actressLockResult(true);
   storeSet(LS_DEV,'1'); applyDevMode();
+  if(typeof lsRestoreResume==='function') lsRestoreResume();
   devCalcClose(); renderSet(); openPanelOnly('dev');
   toast('開発者モードになりました');
 }
@@ -9137,7 +9139,91 @@ let lsEq=[0,0,0,0,0]; try{ const sv=JSON.parse(storeGet('music.listen.eq')||'nul
 let lsEqCtx=null, lsEqFilters=null;
 function lsSaveMode(){ storeSet('music.listen.mode',lsMode); storeSet('music.listen.queue',JSON.stringify(lsQueue));
   storeSet('music.listen.repeat',lsRepeat);
-  storeSet('music.listen.automix',lsAutomix?'1':'0'); }
+  storeSet('music.listen.automix',lsAutomix?'1':'0');
+  lsSaveResume(true); }
+/* v3.299: reopening the app lands paused where the last
+   track left off (his call 2026-12-20). Developer mode
+   only for now — public mode keeps the old behaviour
+   untouched (no save, no restore) until he says it
+   belongs there too. The saved state is the track key
+   (the ::kind half is the Vo. version), the position,
+   and the queue / mode / shuffle / repeat / automix
+   around it. Restore loads the track paused at the
+   saved spot; it never autoplays. */
+const LS_RESUME='music.listen.resume.v1';
+let lsResumeSavedAt=0, lsResumeRestored=false, lsResumeRestoring=false;
+function lsSaveResume(force, keyOverride, posOverride){
+  if(!devMode()) return;
+  if(lsResumeRestoring && posOverride==null) return;
+  if(!lsKey && !keyOverride){ storeDel(LS_RESUME); return; }
+  const now=Date.now();
+  if(!force && now-lsResumeSavedAt<2000) return;
+  lsResumeSavedAt=now;
+  let key=keyOverride || lsKey;
+  let pos=(posOverride!=null)? posOverride
+    : ((lsAudio && isFinite(lsAudio.currentTime))? lsAudio.currentTime : 0);
+  let dur=(lsAudio && isFinite(lsAudio.duration))? lsAudio.duration : 0;
+  if(!keyOverride){
+    /* mid-handover the incoming track is the one being
+       heard; a pending Vo. choice is the version he
+       last picked even if its load has not landed */
+    if(lsXfState && lsXfState.started && lsXfState.nk && lsXfState.toEl){
+      key=lsXfState.nk;
+      pos=isFinite(lsXfState.toEl.currentTime)? lsXfState.toEl.currentTime : pos;
+      dur=isFinite(lsXfState.toEl.duration)? lsXfState.toEl.duration : dur;
+    }else{
+      const pend=(typeof lsVoPendingKey==='function')? lsVoPendingKey() : null;
+      if(pend) key=pend;
+    }
+    if(lsAudio && lsAudio.ended && !(lsXfState && lsXfState.started)) pos=0;
+  }
+  if(!isFinite(pos) || pos<0) pos=0;
+  /* a pause event fired by the src swap itself reports
+     position 0 before the seek lands; the explicit save
+     at track start already recorded the real spot */
+  if(lsLoading && posOverride==null && pos===0) return;
+  if(dur>0 && pos>dur-0.25) pos=Math.max(0, dur-0.25);
+  storeSet(LS_RESUME, JSON.stringify({key:key,
+    pos:Math.round(pos*1000)/1000,
+    queue:lsQueue.slice(), mode:lsMode, shuffle:!!lsShuffle,
+    repeat:lsRepeat, automix:!!lsAutomix, at:now}));
+}
+function lsRestoreResume(){
+  if(lsResumeRestored || !devMode()) return;
+  lsResumeRestored=true;
+  if(lsKey) return;
+  let s=null;
+  try{ s=JSON.parse(storeGet(LS_RESUME)||'null'); }catch(e){}
+  if(!s || typeof s.key!=='string') return;
+  const row=lsRowByKey(s.key);
+  if(!row) return;
+  if(Array.isArray(s.queue))
+    lsQueue=s.queue.filter(function(k){
+      return typeof k==='string' && lsRowByKey(k);
+    }).slice(0,500);
+  if(['loop','shuffle','order'].indexOf(s.mode)>=0) lsMode=s.mode;
+  lsShuffle=!!s.shuffle || lsMode==='shuffle';
+  if(['off','all','one'].indexOf(s.repeat)>=0) lsRepeat=s.repeat;
+  if(typeof s.automix==='boolean') lsAutomix=s.automix;
+  lsVariantPref[row.id]=row.kind;
+  storeSet('music.listen.variant', JSON.stringify(lsVariantPref));
+  const pos=(isFinite(s.pos) && s.pos>0)? s.pos : 0;
+  lsResumeRestoring=true;
+  let pr=null;
+  try{ pr=listenPlay(s.key, pos, true); }catch(e){}
+  lsSaveMode();
+  Promise.resolve(pr).then(function(){
+    lsResumeRestoring=false;
+    lsSaveResume(true);
+    renderListen();
+  }, function(){
+    lsResumeRestoring=false;
+  });
+}
+window.addEventListener('pagehide', function(){ lsSaveResume(true); });
+document.addEventListener('visibilitychange', function(){
+  if(document.hidden) lsSaveResume(true);
+});
 function lsApplyAudioSettings(){
   const a=lsAudio; if(a){ a.volume=lsVol; a.muted=false; }
   /* v3.281 (his call 2026-12-20): a track always sounds,
@@ -9451,10 +9537,15 @@ function lsBindAudio(el){
        completing on return) is stopped on the spot
        instead of doubling over the main element. */
     if(el!==lsAudio && !lsXfBusy){ try{ el.pause(); }catch(e){} return; }
+    if(el===lsAudio) lsSaveResume(true);
     renderListenBar(); lsMediaSession(lsRowByKey(lsKey));
   });
-  el.addEventListener('pause', function(){ renderListenBar(); lsMediaSession(lsRowByKey(lsKey)); });
-  el.addEventListener('timeupdate', function(){ if(el===lsAudio){ lsFullTick(); lsXfCheck(); lsMediaPosition(); } });
+  el.addEventListener('pause', function(){
+    if(el===lsAudio) lsSaveResume(true);
+    renderListenBar(); lsMediaSession(lsRowByKey(lsKey));
+  });
+  el.addEventListener('seeked', function(){ if(el===lsAudio) lsSaveResume(true); });
+  el.addEventListener('timeupdate', function(){ if(el===lsAudio){ lsFullTick(); lsXfCheck(); lsMediaPosition(); lsSaveResume(false); } });
   el.addEventListener('loadedmetadata', function(){ if(el===lsAudio) lsFullTick(); });
   el.addEventListener('durationchange', function(){ if(el===lsAudio) lsFullTick(); });
   el.addEventListener('error', function(){
@@ -9523,7 +9614,7 @@ function lsFinalizeCrossfade(state){
   if(lsXfTimer){ clearTimeout(lsXfTimer); lsXfTimer=null; }
   lsXfState=null; lsXfBusy=false; lsTransitionGen++;
   lsAudio=toEl; lsAudioB=fromEl;
-  lsKey=state.nk; lsLoading=null;
+  lsKey=state.nk; lsLoading=null; lsSaveResume(true);
   lsPrepKey=null; lsPrepEl=null; lsPrepReady=false; lsPrepToken++;
   lsMediaSession(state.nextRow);
   try{ fromEl.pause(); fromEl.playbackRate=1; toEl.playbackRate=1; }catch(e){}
@@ -9598,7 +9689,7 @@ async function listenPlay(key, seekTo, keepPaused){
   }
   lsCancelTransition();
   lsPrepToken++; lsPrepKey=null; lsPrepEl=null; lsPrepReady=false;
-  lsKey=key; lsLoading=key; lsMediaSession(row); renderListen();
+  lsKey=key; lsLoading=key; lsSaveResume(true, key, seekTo||0); lsMediaSession(row); renderListen();
   /* v3.284: when the URL is already known (public track, or
      a warmed signature), set src and call play() right here,
      synchronously inside the tap — no await between the
@@ -9660,7 +9751,7 @@ async function listenPlay(key, seekTo, keepPaused){
       lsPrefetchNext(key);
     }catch(e3){
       if(lsKey===key){
-        lsKey=null;
+        lsKey=null; lsSaveResume(true);
         const code=(lsLastMediaError && lsLastMediaError.key===key)? lsLastMediaError.code : 0;
         toast('曲を読み込めませんでした'+(code? '（エラー'+code+'）' : ''));
       }
@@ -10058,7 +10149,7 @@ function lsGaplessSwitch(nk, nextRow){
   /* hand over immediately: fromEl's 'ended' (if it fires
      after this) is ignored because it is no longer lsAudio */
   lsAudio=toEl; lsAudioB=fromEl;
-  lsKey=nk; lsLoading=null;
+  lsKey=nk; lsLoading=null; lsSaveResume(true);
   lsPrepKey=null; lsPrepEl=null; lsPrepReady=false; lsPrepToken++;
   lsMediaSession(nextRow);
   try{ fromEl.pause(); }catch(e){}
@@ -12471,7 +12562,7 @@ function lsOrderPlay(){
   lsMode='order'; lsShuffle=false; lsOrderEditing=false; lsSaveMode();
   listenPlay(lsQueue[0]);
 }
-function lsStop(){ lsPauseAll(); lsPrepToken++; lsPrepKey=null; lsPrepEl=null; lsPrepReady=false; lsKey=null; lsLoading=null; lsFullClose(); renderListen(); }
+function lsStop(){ lsPauseAll(); lsPrepToken++; lsPrepKey=null; lsPrepEl=null; lsPrepReady=false; lsKey=null; lsLoading=null; lsSaveResume(true); lsFullClose(); renderListen(); }
 function lsVolInput(el){
   lsVol=Math.min(100,Math.max(0,+el.value||0))/100;
   storeSet('music.listen.vol', String(lsVol)); lsApplyAudioSettings();
@@ -34045,6 +34136,7 @@ function boot(){
   initHeaderFit(); /* v3.107: publish --hdrh (the fixed header's height) from the first frame */
   applyUi(); renderBell(); initSwipe(); initSheetSwipe(); initChordDrag(); initSimChips(); initFbSlide(); initTextEditGuard();
   applyDevMode(); renderRec(); renderListen(); renderSet(); renderArtists(); renderSyncStatus(); try{ renderPlay(); }catch(e){} try{ renderTrain(); }catch(e){}
+  lsRestoreResume(); /* v3.299: dev mode reopens paused at the last track's spot */
   loadRequests(); /* v3.47: fetch requests at boot too, so the bell badge/panel can show completions (zukan-style notifications) */
   loadFeed(); /* v3.66: same cache-first pattern for the 読む feed */
   loadPublicData(); /* v3.257: friend device (no secret) gets the public cut */
