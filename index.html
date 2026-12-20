@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.308">
+<meta name="app-version" content="3.309">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -1151,6 +1151,22 @@ button.lsf-author{ display:block; max-width:100%; background:none; border:0;
   display:flex; align-items:center; justify-content:center; color:var(--sub); }
 .lspld-plus svg{ width:25px; height:25px; display:block; }
 .lspld-plus.on{ color:var(--acc); }
+/* v3.309: ♫ album page (Apple Music form) */
+.ls-alb-artist{ margin-top:5px; text-align:center; font-size:18px; font-weight:700; color:var(--acc); overflow-wrap:anywhere; }
+.ls-alb-meta{ margin-top:5px; text-align:center; font-size:13px; color:var(--sub); }
+.ls-alb-row{ display:flex; align-items:center; gap:12px; width:100%; box-sizing:border-box;
+  padding:10px 2px; background:none; border:0; border-top:1px solid var(--line);
+  color:var(--tx); font-family:inherit; text-align:left; cursor:pointer;
+  -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
+.ls-alb-row:first-of-type{ border-top:0; }
+.ls-alb-num{ flex:none; width:26px; text-align:center; font-size:13px; color:var(--sub); }
+.ls-alb-row.missing{ color:var(--sub); }
+.ls-alb-req{ flex:none; font-size:12px; color:var(--sky); border:1px solid var(--line);
+  border-radius:999px; padding:5px 10px; }
+.ls-alb-complete{ display:block; width:100%; margin:14px 0 4px; padding:13px;
+  border:1px solid var(--line); border-radius:12px; background:var(--panel);
+  color:var(--tx); font-family:inherit; font-size:15px; font-weight:700; cursor:pointer;
+  -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
 #lspladd{ position:fixed; inset:0; z-index:74; display:none;
   align-items:flex-end; justify-content:center; background:rgba(0,0,0,.55); }
 #lspladd.on{ display:flex; }
@@ -3402,7 +3418,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.308';
+const APP_VERSION='3.309';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7029,8 +7045,8 @@ function albumTrackSectionHtml(artistName, albumTitle, tracks){
    were unreadable as glyphs, so the … opens the ♫ rows'
    own menu form (#lsmenu's card: head + icon-and-words
    rows) and every action and state is spelled out:
-   「Apple Musicで開く」, 「歌詞を読む」/「歌詞をリクエスト」/
-   「歌詞リクエスト済み」, 「弾くに追加をリクエスト」/
+   「Apple Musicで開く」, 「歌詞を読む」/「♫リクエスト」/
+   「♫リクエスト済み」, 「弾くに追加をリクエスト」/
    「弾くに追加をリクエスト済み」/「弾くに登録済み」, with
    U-FRET chart presence as words under the 弾く row (the
    old gold ＋). State rows are disabled — read, not tapped.
@@ -7062,14 +7078,14 @@ function trkMenuHtml(snap){
     'Apple Musicで開く', '', '');
   if(songLyricsOf(artist, album, t))
     h+=row('lyrics', trkMenuIcon('<path d="M5 5h14M5 10h14M5 15h9"/>', 'gold'), '歌詞を読む', '', '');
-  else if(reqLyricsPendingFor(t, artist, album))
-    h+=row('', check('sky'), '歌詞リクエスト済み', '', '');
+  else if(reqListenPendingFor(t, artist, album))
+    h+=row('', check('sky'), '♫リクエスト済み', '', '');
   else
-    h+=row('lyricsReq', trkMenuIcon('<path d="M5 5h14M5 10h14M5 15h9"/>'), '歌詞をリクエスト', '', '');
+    h+=row('listenReq', trkMenuIcon('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'), '♫リクエスト', '', '');
   const ufSub=ufret? 'U-FRETに譜面あり' : '';
   if(findPlaySongFor(t, artist))
     h+=row('', check('green'), '弾くに登録済み', ufSub, '');
-  else if(reqSongPendingFor(t, artist))
+  else if(reqPlayPendingFor(t, artist))
     h+=row('', check('sky'), '弾くに追加をリクエスト済み', ufSub, '');
   else
     h+=row('playReq', trkMenuIcon('<path d="M12 5v14M5 12h14"/>', ufret? 'gold' : ''),
@@ -7107,7 +7123,7 @@ function trkMenuAct(act){
   }
   if(act==='am') openTrackAM(i);
   else if(act==='lyrics') openTrackLyrics(i);
-  else if(act==='lyricsReq') sendLyricsRequest(i);
+  else if(act==='listenReq') sendListenRequest(i);
   else if(act==='playReq') sendTrackRequest(i);
 }
 /* v3.133: a registered song's key / BPM line on a track
@@ -7143,7 +7159,7 @@ function refreshTrackCtl(i){
 }
 async function sendTrackRequest(i){
   const t=albumTrackList[i]; if(!t) return;
-  if(findPlaySongFor(t, albumTrackCtx.artist) || reqSongPendingFor(t, albumTrackCtx.artist)){ refreshTrackCtl(i); return; }
+  if(findPlaySongFor(t, albumTrackCtx.artist) || reqPlayPendingFor(t, albumTrackCtx.artist)){ refreshTrackCtl(i); return; }
   const r=await submitRequestEntry('song', t, '', {artist:albumTrackCtx.artist, album:albumTrackCtx.album});
   if(r.ok) refreshTrackCtl(i);
 }
@@ -7170,10 +7186,13 @@ function songLyricsOf(artistName, albumTitle, trackTitle){
    neither) live as words in the … menu now (trkMenuHtml);
    the refresh twin of refreshTrackCtl above. */
 function refreshTrackLyricsCtl(i){ refreshTrackCtl(i); }
-async function sendLyricsRequest(i){
+/* v3.309 (his word 2026-12-21): the track menu's request is
+   a ♫ request — lyrics come inside it as a matter of course,
+   so there is no separate lyrics request any more. */
+async function sendListenRequest(i){
   const t=albumTrackList[i]; if(!t) return;
-  if(songLyricsOf(albumTrackCtx.artist, albumTrackCtx.album, t) || reqLyricsPendingFor(t, albumTrackCtx.artist, albumTrackCtx.album)){ refreshTrackLyricsCtl(i); return; }
-  const r=await submitRequestEntry('lyrics', t, '', {artist:albumTrackCtx.artist, album:albumTrackCtx.album});
+  if(songLyricsOf(albumTrackCtx.artist, albumTrackCtx.album, t) || reqListenPendingFor(t, albumTrackCtx.artist, albumTrackCtx.album)){ refreshTrackLyricsCtl(i); return; }
+  const r=await submitRequestEntry('song', t, '♫に追加（歌詞含む）', {artist:albumTrackCtx.artist, album:albumTrackCtx.album, userId:lsUserId()});
   if(r.ok) refreshTrackLyricsCtl(i);
 }
 function openTrackLyrics(i){
@@ -7385,6 +7404,26 @@ function reqLyricsPendingFor(title, artistName, albumTitle){
   return reqCache.find(r=>r && r.type==='lyrics' && String(r.name||'').trim().toLowerCase()===k
     && (!artistName || !r.artist || sameArtistName(r.artist, artistName))
     && (!albumTitle || !r.album || normText(r.album)===normText(albumTitle))
+    && (r.status==='pending' || r.status==='working' || !r.status)) || null;
+}
+/* v3.309: a ♫ request is a type:'song' entry whose note says
+   ♫に追加 (the old type:'lyrics' entries count as the same
+   wait); a 弾く request is a type:'song' entry without that
+   note, so the two waits never claim each other. */
+function reqIsListenReq(r){
+  return !!r && (r.type==='lyrics' || (r.type==='song' && String(r.note||'').indexOf('♫に追加')>=0));
+}
+function reqListenPendingFor(title, artistName, albumTitle){
+  const k=String(title||'').trim().toLowerCase(); if(!k) return null;
+  return reqCache.find(r=>reqIsListenReq(r) && String(r.name||'').trim().toLowerCase()===k
+    && (!artistName || !r.artist || sameArtistName(r.artist, artistName))
+    && (!albumTitle || !r.album || normText(r.album)===normText(albumTitle))
+    && (r.status==='pending' || r.status==='working' || !r.status)) || null;
+}
+function reqPlayPendingFor(title, artistName){
+  const k=String(title||'').trim().toLowerCase(); if(!k) return null;
+  return reqCache.find(r=>r && r.type==='song' && !reqIsListenReq(r) && String(r.name||'').trim().toLowerCase()===k
+    && (!artistName || !r.artist || sameArtistName(r.artist, artistName))
     && (r.status==='pending' || r.status==='working' || !r.status)) || null;
 }
 /* v3.233: the base of a title — trailing parenthesised version
@@ -7796,6 +7835,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.309','2026-12-21','♫でアルバムを開くとApple Musicのような表示にした：大きなジャケット、アルバム名、アーティスト名、再生とシャッフルのボタン、曲リスト。最初は♫に入っている曲だけ出てそのまま再生でき、下の「コンプリートアルバムを表示」を押すと全部の曲が出る。入っていない曲は押すと♫リクエストになる\n収録曲メニューの「歌詞をリクエスト」を「♫リクエスト」に変えた：歌詞はその中に含まれる'],
  ['3.308','2026-12-20','Pink Floyd『狂気』のような、曲と曲がつながっているアルバムの境目を綺麗につなぐようにした：次の曲を先に構えて、境目の前後で重ねて切り替えるので、ばつっと変わらない'],
  ['3.307','2026-12-20','収録曲の右端を「…」1つにまとめた：押すと「Apple Musicで開く」「歌詞を読む／歌詞をリクエスト」「弾くに追加をリクエスト」が文字で出て、リクエスト済み・登録済み・U-FRETに譜面ありも文字で分かる\n登録曲の歌詞にも和訳を付けられるようにした：和訳が入った曲は歌詞画面で原文の下に出る\nアプリを開いた時のトップを、公開用・開発者用どちらも「曲を聞く」にした'],
  ['3.306','2026-12-20','歌詞を押すとその行のところへ飛ぶようにし、インスト盤でも通常版と同じ歌詞が進むようにした'],
@@ -11934,6 +11974,8 @@ function lsMenuOpen(key){
     +rowBtn('playlist', ic('<path d="M4 6h13M4 11h13M4 16h7"/><path d="M17 14v7M13.5 17.5h7"/>'), 'プレイリストに追加')
     +rowBtn('next', ic('<path d="M5 5.5v13l9-6.5z"/><path d="M17.5 5.5v13"/>'), '次に再生')
     +rowBtn('later', ic('<path d="M4 6h16M4 11h16M4 16h9"/><path d="M16.5 15.5l5 3-5 3z"/>'), 'あとに再生')
+    +((typeof LS_ALBUMS!=='undefined' && LS_ALBUMS[row.id])
+      ? rowBtn('album', ic('<rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="12" cy="12" r="3.2"/>'), 'アルバムを開く') : '')
     +'</div>';
   el.classList.add('on');
 }
@@ -11951,6 +11993,7 @@ function lsMenuAct(act){
     renderListen(); return;
   }
   if(act==='playlist'){ lsPlPickOpen(key); return; }
+  if(act==='album'){ lsAlbumOpenByName(row.author, LS_ALBUMS[row.id], row.jacket); return; }
   if(act==='next' || act==='later'){
     if(key===lsKey){ lsNote='今流れてる曲だよ'; renderListen(); return; }
     let up=lsQueueUpcomingKeys().filter(function(k){ return k!==key; });
@@ -12849,6 +12892,7 @@ function lsExtClear(){
 }
 function lsExtSchedule(force){
   if(lsPlView!=null){ const el=$('lsExtWrap'); if(el) el.innerHTML=''; return; }
+  if(lsExtDrill && !force){ lsExtRender(); return; }
   const q=String(lsSearch||'').trim();
   /* one kana / latin letter is an initial search locally;
      externally it is noise. One kanji can be a title. */
@@ -12969,7 +13013,8 @@ function lsExtAlbumFilter(results){
   results.forEach(function(x){
     if(!x || !x.collectionName || !x.artistName || !x.collectionId) return;
     if(seen.has(x.collectionId)) return; seen.add(x.collectionId);
-    if(local.has(normText(x.collectionName)+'|'+normText(x.artistName))) return;
+    /* v3.309: an album already in ♫ opens as the album page,
+       so it stays in the results. */
     const key=normText(x.collectionName)+'|'+normText(x.artistName);
     if(!(key in best)){ best[key]=x; order.push(key); }
     else if(lsCollectionPenalty(x) < lsCollectionPenalty(best[key])) best[key]=x;
@@ -12992,6 +13037,32 @@ function lsExtArtistFilter(results){
    with the same request button; the × in the drill head
    closes back to the search results, and the × in the
    search field clears everything to the plain list. */
+/* v3.309: open the album page from a ♫ track's … menu —
+   resolve the album on the JP store, then the same drill. */
+async function lsAlbumOpenByName(artist, album, jacket){
+  if(!album) return;
+  const seq=++lsExtDrillSeq;
+  lsExtQ='album:'+album; lsExtState='done'; lsExtItems=[];
+  lsExtDrill={kind:'album', id:0, title:album, subtitle:artist||'',
+    artwork:jacket||'', state:'loading', songs:[], show:25, complete:false, year:'', genre:''};
+  renderListen();
+  let found=null;
+  try{
+    const r=await fetch('https://itunes.apple.com/search?term='+encodeURIComponent((artist||'')+' '+album)
+      +'&country=JP&media=music&entity=album&limit=10');
+    const j=await r.json();
+    const results=((j && j.results) || []).filter(function(y){ return y && y.collectionId; });
+    found=results.find(function(y){
+      return normText(y.collectionName)===normText(album)
+        && (!artist || normText(y.artistName)===normText(artist)
+          || normText(y.artistName).indexOf(normText(artist))>=0);
+    }) || results[0] || null;
+  }catch(e){ found=null; }
+  if(seq!==lsExtDrillSeq || !lsExtDrill) return;
+  if(!found){ lsExtDrill.state='error'; lsExtRender(); return; }
+  lsExtItems=[found];
+  lsExtOpenDrill('album', 0);
+}
 async function lsExtOpenDrill(kind, i){
   const x=lsExtItems[i]; if(!x) return;
   const id=kind==='album'? x.collectionId : x.artistId;
@@ -13000,7 +13071,9 @@ async function lsExtOpenDrill(kind, i){
   lsExtDrill={kind:kind, id:id,
     title:kind==='album'? x.collectionName : x.artistName,
     subtitle:kind==='album'? x.artistName : (x.primaryGenreName||''),
-    artwork:x.artworkUrl100||'', state:'loading', songs:[], show:25};
+    artwork:x.artworkUrl100||'', state:'loading', songs:[], show:25,
+    complete:false, year:String(x.releaseDate||'').slice(0,4),
+    genre:x.primaryGenreName||''};
   lsExtRender();
   let results=null;
   try{
@@ -13013,12 +13086,13 @@ async function lsExtOpenDrill(kind, i){
   if(seq!==lsExtDrillSeq || !lsExtDrill || lsExtDrill.id!==id) return;
   if(!results){ lsExtDrill.state='error'; lsExtRender(); return; }
   if(kind==='album'){
-    const have=lsExtExistingKeys();
-    lsExtDrill.songs=results.filter(function(y){
-      return y.trackViewUrl
-        && !have.has(normText(lsExtTitleBase(y.trackName))+'|'+normText(y.artistName))
-        && !have.has(normText(y.trackName)+'|'+normText(y.artistName));
-    });
+    /* v3.309: keep the whole album in track order; each song
+       carries the ♫ row key when it is already in ♫. */
+    lsExtDrill.songs=results.filter(function(y){ return y.trackViewUrl; })
+      .sort(function(a,b){
+        return ((a.discNumber||1)-(b.discNumber||1)) || ((a.trackNumber||0)-(b.trackNumber||0));
+      });
+    lsExtDrill.songs.forEach(function(y){ y._haveKey=lsAlbumHaveKey(y); });
   }else{
     lsExtDrill.songs=lsExtFilter(results);
   }
@@ -13035,11 +13109,11 @@ async function lsExtRequest(i, ev, src){
   lsExtSending.add(key); lsExtRender();
   try{
     if(relayReady()){
-      await submitRequestEntry('song', x.trackName, 'Apple Music検索から',
-        {userId:lsUserId(), artist:x.artistName});
+      await submitRequestEntry('song', x.trackName, '♫に追加（歌詞含む）',
+        {userId:lsUserId(), artist:x.artistName, album:x.collectionName||''});
     }else{
       const res=await fetch(PUBLIC_DATA_URL,{method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
-        body:JSON.stringify({op:'request', title:x.trackName, artist:x.artistName, note:'Apple Music検索から', userId:lsUserId()})});
+        body:JSON.stringify({op:'request', title:x.trackName, artist:x.artistName, note:'♫に追加（歌詞含む）', userId:lsUserId()})});
       const j=JSON.parse(await res.text());
       if(!res.ok || !j || !j.ok) throw new Error((j&&j.error)||('HTTP '+res.status));
       toast('リクエスト済み');
@@ -13069,11 +13143,86 @@ function lsExtSongRow(x, i, src){
     +'<span class="ls-ta">'+esc(meta)+'</span></span></a>'
     +btn+'</div>';
 }
+/* v3.309: the ♫ row key for an iTunes song already in ♫,
+   matched by title+artist spellings (kana readings too). */
+function lsAlbumHaveKey(y){
+  const rows=listenRows();
+  const yt=[normText(y.trackName), normText(lsExtTitleBase(y.trackName))];
+  const ya=normText(y.artistName);
+  for(const r of rows){
+    const rd=LS_READINGS[r.id]||[];
+    const titles=[normText(r.title), normText(lsExtTitleBase(r.title))];
+    if(rd[1]) titles.push(normText(rd[1]));
+    const artists=[normText(r.author)];
+    if(rd[0]){ artists.push(normText(rd[0])); rd[0].split(/\s+/).forEach(function(w){ if(w) artists.push(normText(w)); }); }
+    if(titles.some(function(t){ return yt.indexOf(t)>=0; }) && artists.indexOf(ya)>=0) return r.key;
+  }
+  return '';
+}
+function lsAlbumHaveKeys(){
+  if(!lsExtDrill) return [];
+  return lsExtDrill.songs.map(function(y){ return y._haveKey; }).filter(Boolean);
+}
+function lsAlbumPlay(shuffle, key){
+  const keys=lsAlbumHaveKeys();
+  if(!keys.length){ lsNote='♫に入っている曲がまだないよ'; renderListen(); return; }
+  let items=keys.slice();
+  if(shuffle){
+    for(let i=items.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=items[i]; items[i]=items[j]; items[j]=t; }
+  }
+  lsQueue=items; lsMode='order'; lsShuffle=!!shuffle; lsPreShuffleQueue=null;
+  lsOrderEditing=false; lsSaveMode();
+  listenPlay(key && items.indexOf(key)>=0? key : items[0]);
+}
+function lsAlbumComplete(){ if(lsExtDrill){ lsExtDrill.complete=true; lsExtRender(); } }
+function lsAlbumRow(y, i){
+  const num=y.trackNumber || (i+1);
+  const dur=y.trackTimeMillis? Math.floor(y.trackTimeMillis/60000)+':'+String(Math.floor(y.trackTimeMillis/1000)%60).padStart(2,'0') : '';
+  if(y._haveKey){
+    const playing=(y._haveKey===lsKey);
+    return '<button type="button" class="ls-alb-row" onclick="lsAlbumPlay(false,\''+escJs(y._haveKey)+'\')">'
+      +'<span class="ls-alb-num">'+num+'</span>'
+      +'<span style="flex:1;min-width:0"><span class="ls-tt"'+(playing?' style="color:var(--acc)"':'')+'>'+esc(y.trackName)+'</span></span>'
+      +(dur? '<span class="ls-alb-num" style="width:auto">'+dur+'</span>' : '')+'</button>';
+  }
+  const key=String(y.trackId || (y.trackName+'|'+y.artistName));
+  const state=lsExtSending.has(key)? '送信中…' : (lsExtRequested(y)? '♫リクエスト済み' : '♫リクエスト');
+  return '<button type="button" class="ls-alb-row missing" onclick="lsExtRequest('+i+',event,\'drill\')">'
+    +'<span class="ls-alb-num">'+num+'</span>'
+    +'<span style="flex:1;min-width:0"><span class="ls-tt">'+esc(y.trackName)+'</span></span>'
+    +'<span class="ls-alb-req">'+state+'</span></button>';
+}
+function lsAlbumHtml(d){
+  const art=String(d.artwork||'').replace('100x100bb', '600x600bb');
+  const have=d.songs.filter(function(y){ return y._haveKey; });
+  const shown=d.complete? d.songs : have;
+  const meta=[d.year, d.genre, d.songs.length? d.songs.length+'曲' : ''].filter(Boolean).join(' ・ ');
+  let h='<div class="lspld-top"><button type="button" class="lspld-round" aria-label="検索結果に戻る" title="戻る" onclick="lsExtDrillClose()">'
+    +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button></div>'
+    +'<div class="lspld-cover">'+(art? '<img alt="" src="'+esc(art)+'" onerror="this.style.display=\'none\'">' : '')+'</div>'
+    +'<div class="lspld-name">'+esc(d.title)+'</div>'
+    +'<div class="ls-alb-artist">'+esc(d.subtitle)+'</div>'
+    +(meta? '<div class="ls-alb-meta">'+esc(meta)+'</div>' : '')
+    +'<div class="lspld-playrow">'
+    +'<button type="button" class="lspld-play" onclick="lsAlbumPlay(false)"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>再生</button>'
+    +'<button type="button" class="lspld-shuffle" onclick="lsAlbumPlay(true)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>シャッフル</button>'
+    +'</div>';
+  if(d.state==='loading') h+='<div class="extnote">探しています…</div>';
+  else if(d.state==='error') h+='<div class="extnote">読み込めなかった。戻って、もう一度開いてね</div>';
+  else{
+    if(!shown.length) h+='<div class="extnote">♫に入っている曲はまだないよ</div>';
+    h+=shown.map(function(y){ return lsAlbumRow(y, d.songs.indexOf(y)); }).join('');
+    if(!d.complete && d.songs.length>have.length)
+      h+='<button type="button" class="ls-alb-complete" onclick="lsAlbumComplete()">コンプリートアルバムを表示</button>';
+  }
+  return h;
+}
 function lsExtRender(){
   const el=$('lsExtWrap'); if(!el) return;
   if(lsPlView!=null || !lsExtQ || lsExtState==='idle' || lsExtState==='error'){ el.innerHTML=''; return; }
   if(lsExtDrill){
     const d=lsExtDrill;
+    if(d.kind==='album'){ el.innerHTML=lsAlbumHtml(d); return; }
     const art=String(d.artwork||'').replace('100x100bb', '200x200bb');
     let h='<div class="ls-extdrillhead">'
       +(d.kind==='album'
@@ -13562,7 +13711,7 @@ function renderListen(){
       +'<button type="button" style="font-size:12.5px;padding:5px 12px;'+lsSegStyle(true)+'" onclick="lsOrderPlay()">この順で流す</button></div>';
   }
   if(loadingRow) h+='<div role="status" aria-live="polite" style="padding:6px 4px 0;font-size:12.5px;color:var(--sub)">「'+esc(loadingRow.title)+'」'+(loadingRow.kind==='inst'?'（インスト）':'（通常）')+'を読み込み中…</div>';
-  h+='<div id="lsListWrap" style="margin:0 2px">'+(lsPlView!=null? lsPlaylistHTML() : lsListHTML())+'</div>';
+  h+='<div id="lsListWrap" style="margin:0 2px">'+(lsPlView!=null? lsPlaylistHTML() : (lsExtDrill && lsExtDrill.kind==='album'? '' : lsListHTML()))+'</div>';
   h+='<div id="lsExtWrap" style="margin:0 2px"></div>';
   h+='<div style="padding:4px 6px 5px;font-size:12px;color:var(--sub);min-height:15px">'+esc(lsNote)+'</div>';
   h+='<div style="height:92px"></div>';
