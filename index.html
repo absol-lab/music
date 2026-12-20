@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.296">
+<meta name="app-version" content="3.297">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -798,12 +798,12 @@ button.extmain{ appearance:none; background:none; border:0; padding:2px 0;
    and the upcoming rows with a drag handle. The seek bar and
    controls stay below, exactly as in the lyrics view. */
 .lsf-qpills{ flex:none; display:flex; gap:10px; margin-top:14px; }
-.lsf-qpill{ flex:1; height:38px; border-radius:12px; border:1px solid var(--line);
+.lsf-qpill{ flex:1; height:38px; border-radius:999px; border:1px solid var(--line);
   background:rgba(255,255,255,.07); color:var(--sub); font-family:inherit;
   font-size:13.5px; font-weight:600; cursor:pointer;
   display:flex; align-items:center; justify-content:center; gap:7px;
   -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
-.lsf-qpill svg{ width:17px; height:17px; }
+.lsf-qpill svg{ width:19px; height:19px; }
 .lsf-qpill.on{ color:var(--acc); background:rgba(216,162,74,.16);
   border-color:rgba(216,162,74,.55); }
 .lsf-qpill .lsf-qone{ font-size:10px; font-weight:800; line-height:1;
@@ -3314,7 +3314,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.296';
+const APP_VERSION='3.297';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7628,6 +7628,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.297','2026-12-20','再生キュー画面のシャッフルとリピートをアイコンだけにした：Apple Musicみたいにピルの中にマークだけ\n曲間の被せを「オートミックス」としてオンオフできるようにした：再生キュー画面の一番右のボタン。オフにすると曲は被せずに切り替わる。設定は保存される'],
  ['3.296','2026-12-20','曲の途中でボーカル有り／無しを切り替えた時のズレを直した：押した瞬間のところから音だけ差し替わるようにして、読み込みの間も曲は止まらず、聞いたところをもう一度聞くこともなくなった'],
  ['3.295','2026-12-20','曲リクエストのシートを下まで見れるようにした：シートの中でスクロールできて、送ったリクエストの履歴まで届く。履歴はホーム画面のショートカットを作り直しても残るようにした'],
  ['3.294','2026-12-20','ヘッダーのアプリ名を消した'],
@@ -9043,6 +9044,13 @@ let lsFullQueue=false, lsLyrSuppressUntil=0;
 let lsShuffle=(lsMode==='shuffle');
 let lsRepeat=storeGet('music.listen.repeat')||'all';
 if(lsRepeat!=='one' && lsRepeat!=='off') lsRepeat='all';
+/* v3.297: automix = the crossfade (被せ) between tracks,
+   named after Apple Music's rightmost queue button.
+   On by default (the behaviour since v3.274); off means
+   tracks butt-join / advance plainly at the end. The
+   seamless same-album gapless join is not automix and
+   stays either way. */
+let lsAutomix=storeGet('music.listen.automix')!=='0';
 let lsPreShuffleQueue=null;
 let lsPlaylists=[]; try{ lsPlaylists=JSON.parse(storeGet('music.listen.playlists')||'[]'); if(!Array.isArray(lsPlaylists)) lsPlaylists=[]; }catch(e){ lsPlaylists=[]; }
 lsPlaylists=lsPlaylists.filter(function(p){ return p && p.id && typeof p.name==='string' && Array.isArray(p.items); });
@@ -9081,7 +9089,8 @@ const LS_EQ_BANDS=[{type:'lowshelf',freq:100,q:0.7,label:'低音'},{type:'peakin
 let lsEq=[0,0,0,0,0]; try{ const sv=JSON.parse(storeGet('music.listen.eq')||'null'); if(Array.isArray(sv)) for(let i=0;i<5;i++) if(isFinite(sv[i])) lsEq[i]=Math.min(12,Math.max(-12,+sv[i])); }catch(e){}
 let lsEqCtx=null, lsEqFilters=null;
 function lsSaveMode(){ storeSet('music.listen.mode',lsMode); storeSet('music.listen.queue',JSON.stringify(lsQueue));
-  storeSet('music.listen.repeat',lsRepeat); }
+  storeSet('music.listen.repeat',lsRepeat);
+  storeSet('music.listen.automix',lsAutomix?'1':'0'); }
 function lsApplyAudioSettings(){
   const a=lsAudio; if(a){ a.volume=lsVol; a.muted=false; }
   /* v3.281 (his call 2026-12-20): a track always sounds,
@@ -10064,6 +10073,9 @@ function lsXfCheck(){
     }, Math.max(0, remain*1000-40));
     return;
   }
+  if(!lsAutomix) return; /* automix off: no overlap, the
+     ended handler advances plainly (seamless pairs above
+     still gapless-join — that is the album's own segue) */
   if(remain>12) return;
   const plan=lsXfPlan(curRow, nextRow); if(!plan) return;
   if(remain>plan.overlap+0.3) return;
@@ -10500,6 +10512,13 @@ function lsQueueRepeatTap(){
   lsRepeat=(lsRepeat==='all')? 'one' : (lsRepeat==='one'? 'off' : 'all');
   lsSaveMode(); renderListenFull(); lsFullTick();
 }
+function lsQueueAutomixTap(){
+  lsAutomix=!lsAutomix;
+  /* turning it off mid-overlap: drop the crossfade and let
+     the current track play out to its end */
+  if(!lsAutomix && lsXfState && lsXfState.kind==='xf') lsCancelTransition();
+  lsSaveMode(); renderListenFull(); lsFullTick();
+}
 function lsQueueTap(key){ listenPlay(key); }
 function lsQHandleKey(e, btn){
   if(e.key!=='ArrowUp' && e.key!=='ArrowDown') return;
@@ -10519,13 +10538,15 @@ function lsQHandleKey(e, btn){
 function lsQueueHtml(){
   const icShuffle='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>';
   const icRepeat='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.5l3 3-3 3"/><path d="M3 11v-1a3 3 0 0 1 3-3h14"/><path d="M7 21.5l-3-3 3-3"/><path d="M21 13v1a3 3 0 0 1-3 3H4"/></svg>';
+  const icAutomix='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="8.5" cy="12" r="6.5"/><circle cx="15.5" cy="12" r="6.5"/></svg>';
   const icHandle='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
   const shuffleOn=(lsShuffle || lsMode==='shuffle');
   const repeatOn=(lsRepeat!=='off');
   let h='<div class="lsf-qpills">'
-    +'<button type="button" class="lsf-qpill'+(shuffleOn?' on':'')+'" aria-pressed="'+(shuffleOn?'true':'false')+'" onclick="lsQueueShuffleTap()">'+icShuffle+'シャッフル</button>'
-    +'<button type="button" class="lsf-qpill'+(repeatOn?' on':'')+'" aria-pressed="'+(repeatOn?'true':'false')+'" aria-label="リピート'+(lsRepeat==='one'? '（1曲）' : (lsRepeat==='all'? '（全曲）' : '（オフ）'))+'" onclick="lsQueueRepeatTap()">'+icRepeat+'リピート'
+    +'<button type="button" class="lsf-qpill'+(shuffleOn?' on':'')+'" aria-pressed="'+(shuffleOn?'true':'false')+'" aria-label="シャッフル" title="シャッフル" onclick="lsQueueShuffleTap()">'+icShuffle+'</button>'
+    +'<button type="button" class="lsf-qpill'+(repeatOn?' on':'')+'" aria-pressed="'+(repeatOn?'true':'false')+'" aria-label="リピート'+(lsRepeat==='one'? '（1曲）' : (lsRepeat==='all'? '（全曲）' : '（オフ）'))+'" title="リピート" onclick="lsQueueRepeatTap()">'+icRepeat
     +(lsRepeat==='one'? '<span class="lsf-qone">1</span>' : '')+'</button>'
+    +'<button type="button" class="lsf-qpill'+(lsAutomix?' on':'')+'" aria-pressed="'+(lsAutomix?'true':'false')+'" aria-label="オートミックス'+(lsAutomix?'（オン）':'（オフ）')+'" title="オートミックス" onclick="lsQueueAutomixTap()">'+icAutomix+'</button>'
     +'</div>'
     +'<div class="lsf-qhead">再生を続ける</div>'
     +'<div class="lsf-queue" id="lsfQueue">';
