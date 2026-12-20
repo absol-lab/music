@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.286">
+<meta name="app-version" content="3.287">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -496,7 +496,10 @@ svg .node.sel text{ fill:#141210; font-weight:700; }
 body.public #nav button[data-v="rec"],body.public #nav button[data-v="art"],body.public #nav button[data-v="play"],body.public #nav button[data-v="code"],body.public #nav button[data-v="train"]{ display:none; }
 body.public #bell{ display:none; }
 body.public .reqbtn,body.public .reqiconbtn,body.public [data-endreq],body.public .fixreq-open,body.public .fixreq-form{ display:none !important; }
-body.public #row-sync,body.public #panel-sync,body.public #row-data,body.public #panel-data,body.public #row-youtube,body.public #panel-youtube{ display:none; }
+/* v3.287: public その他 does not generate the Drive-sync /
+   relay / secret rows at all (renderSet gates them on
+   devMode); the header sync dot is likewise never shown. */
+body.public #syncdot{ display:none !important; }
 #nav button .listenmark{ font-size:24px; line-height:1; }
 .lstrack{ display:flex; align-items:center; gap:10px; padding:9px 4px; border-bottom:1px solid var(--line); cursor:pointer; }
 .lstrack:last-child{ border-bottom:none; }
@@ -3182,7 +3185,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.286';
+const APP_VERSION='3.287';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7496,6 +7499,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.287','2026-12-20','公開用のその他から同期まわりを消した：Google Drive同期・中継URL・シークレットの項目は開発者モードでだけ出る。公開用では開発者モードの入口はそのまま残る'],
  ['3.286','2026-12-20','バックグラウンドから戻った時に曲が二重に被る不具合と、停止ボタンが効かない不具合を直した：曲間の被せの途中で止めても、もう一方の音が鳴り続けて次の曲へ進んでいた。止める時は両方の音を止め、アプリに戻った時は鳴っている曲をそのままにして、余分な音だけを止めるようにした'],
  ['3.285','2026-12-20','シームレスなアルバムの曲間を途切れなくした：Pink Floyd『狂気』のように曲が繋がっている盤では、被せを切って次の曲を先に用意し、終わりの瞬間にピタッと切り替える。ボーカル有り／無しを切り替えた曲でも、次の曲へ正しく進むようにした'],
  ['3.284','2026-12-20','曲が鳴らない不具合を直した：イコライザーを触っていると曲は進むのに無音になっていたのと、サウンド設定がオフだと全曲ミュートになっていたのを直し、サウンドのオン／オフ自体を消した。曲を押した瞬間に再生が始まる形にして、再生に失敗したら画面に理由が出るようにした'],
@@ -11693,19 +11697,27 @@ function renderListen(){
   lsExtRender(); lsExtSchedule();
 }
 function renderSet(){
-  const rc=relayCfg();
-  const urlVal=(relayDraft && relayDraft.url!=null)? relayDraft.url : (rc? rc.url : RELAY_URL_DEFAULT);
-  const secVal=(relayDraft && relayDraft.secret!=null)? relayDraft.secret : (rc? rc.secret : '');
+  const dev=devMode();
+  /* v3.287: public mode has no Drive sync, so その他 must not
+     even build the relay URL / secret fields (a hidden input
+     would still carry the secret in the DOM on the owner's
+     device after switching back to public). */
+  if(!dev) relayDraft=null;
+  const rc=dev? relayCfg() : null;
+  const urlVal=dev? ((relayDraft && relayDraft.url!=null)? relayDraft.url : (rc? rc.url : RELAY_URL_DEFAULT)) : '';
+  const secVal=dev? ((relayDraft && relayDraft.secret!=null)? relayDraft.secret : (rc? rc.secret : '')) : '';
   let h='<div class="secttl">その他</div>';
-  h+='<div class="setgroup">'
-    + setRow('sync','Google Drive 同期', esc(syncValText()),
-      '<div class="note">URL は初期値のまま、シークレットだけ貼ってください。</div>'
-      +'<div style="margin-top:8px"><input class="textin" id="relay-url-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="中継の URL" value="'+escA(urlVal)+'"></div>'
-      +'<div style="margin-top:8px"><input class="textin" id="relay-secret-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="シークレット" value="'+escA(secVal)+'"></div>'
-      +'<div class="btnrow"><button class="btn primary" onclick="relaySaveAndTest()">保存して接続テスト</button>'+(rc? '<button class="btn" onclick="relayClear()">中継を解除</button>':'')+'</div>'
-      +'<div class="note" id="relaystat" style="margin-top:6px">'+(rc? '設定済みです。' : '未設定です（この間は端末内に保存されます）。')+'</div>',
-      'val-sync')
-    +'</div>';
+  if(dev){
+    h+='<div class="setgroup">'
+      + setRow('sync','Google Drive 同期', esc(syncValText()),
+        '<div class="note">URL は初期値のまま、シークレットだけ貼ってください。</div>'
+        +'<div style="margin-top:8px"><input class="textin" id="relay-url-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="中継の URL" value="'+escA(urlVal)+'"></div>'
+        +'<div style="margin-top:8px"><input class="textin" id="relay-secret-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="シークレット" value="'+escA(secVal)+'"></div>'
+        +'<div class="btnrow"><button class="btn primary" onclick="relaySaveAndTest()">保存して接続テスト</button>'+(rc? '<button class="btn" onclick="relayClear()">中継を解除</button>':'')+'</div>'
+        +'<div class="note" id="relaystat" style="margin-top:6px">'+(rc? '設定済みです。' : '未設定です（この間は端末内に保存されます）。')+'</div>',
+        'val-sync')
+      +'</div>';
+  }
   h+='<div class="setgroup">'
     + setRow('font','文字設定', FS_LABELS[uiSet.fs],
       '<div class="chiprow" style="margin:2px 0 6px">'+Object.keys(FS_LABELS).map(k=>'<button class="tagchip'+(uiSet.fs===k?' on':'')+'" onclick="setFs(\''+k+'\')">'+FS_LABELS[k]+'</button>').join('')+'</div>'
@@ -11722,19 +11734,19 @@ function renderSet(){
       'val-sound')
     +'</div>';
   h+='<div class="setgroup">'
-    + setRow('data','データ', '',
+    + (dev? setRow('data','データ', '',
       '<div class="btnrow" style="margin-top:2px"><button class="btn" onclick="exportData()">エクスポート</button>'
       +'<label class="btn" style="display:inline-flex;align-items:center">インポート<input type="file" accept="application/json" style="display:none" onchange="importData(this)"></label></div>'
       +'<div class="note" style="margin-top:6px">評価・メモ・好みの軸などを music.json として書き出し／読み込みします。</div>')
     + setRow('youtube','YouTube', '',
       '<div class="btnrow" style="margin-top:2px"><button class="btn" onclick="tsYtSignIn()">YouTubeにサインイン</button></div>'
-      +'<div class="note" style="margin-top:6px">動画と同期の再生で Premium を効かせるためのサインインです。終わったら、ホーム画面からアプリを開き直してください。</div>')
+      +'<div class="note" style="margin-top:6px">動画と同期の再生で Premium を効かせるためのサインインです。終わったら、ホーム画面からアプリを開き直してください。</div>') : '')
     + setRow('about','このアプリについて', 'v'+APP_VERSION,
       '<div class="note">Musilabo v'+APP_VERSION+'</div>')
     +'</div>';
   /* v3.261: 開発者モード入口はその他の一番下（本人指示） */
   h+='<div class="setgroup">'
-    + (devMode()
+    + (dev
       ? '<button class="setrow" id="row-dev" onclick="devLock()"><span>公開用モードにする</span><span class="val">開発者モード中</span><span class="chev">›</span></button>'
       : '<button class="setrow" id="row-dev" onclick="devCalcOpen()"><span>開発者モード</span><span class="val">オフ（公開用）</span><span class="chev">›</span></button>')
     +'</div>';
