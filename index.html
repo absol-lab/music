@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.297">
+<meta name="app-version" content="3.298">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -731,6 +731,13 @@ button.extmain{ appearance:none; background:none; border:0; padding:2px 0;
 .lsf-meta{ flex:none; margin-top:4.5vh; display:flex; align-items:center; gap:10px; }
 .lsf-title{ font-size:21px; font-weight:700; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .lsf-author{ font-size:17px; color:var(--acc); line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* v3.298: dev mode only — the artist name in the player /
+   queue header is a button to that artist's 図鑑 page.
+   Public mode renders the plain div, no button at all. */
+button.lsf-author{ display:block; max-width:100%; background:none; border:0;
+  padding:0; font-family:inherit; text-align:left; cursor:pointer;
+  -webkit-touch-callout:none; user-select:none; touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent; }
 .lsf-vo{ flex:0 0 40px; width:40px; height:40px; min-width:40px; }
 .lsf-add{ flex:none; width:40px; height:40px; border:0; background:none;
   color:var(--sub); font-size:19px; font-weight:700; letter-spacing:1px; line-height:1; cursor:pointer;
@@ -763,6 +770,14 @@ button.extmain{ appearance:none; background:none; border:0; padding:2px 0;
 .lsf-lyrhead{ flex:none; display:flex; align-items:center; gap:12px; margin-top:1vh; }
 .lsf-lyrhead .lsf-jacket{ width:52px; margin-top:0; border-radius:8px; font-size:22px;
   box-shadow:0 6px 18px rgba(0,0,0,.45); }
+/* v3.298 (dev mode only): in the queue view the small
+   jacket at top-left is a button back to the full-screen
+   player (Apple Music's move); in the lyrics view, and
+   everywhere in public mode, it stays a picture. */
+.lsf-lyrhead .lsf-jacketbtn{ border:0; padding:0; cursor:pointer;
+  font-family:inherit; -webkit-touch-callout:none; user-select:none;
+  touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+.lsf-lyrhead .lsf-jacketbtn img{ -webkit-user-drag:none; pointer-events:none; }
 .lsf-lyrhead .lsf-title{ font-size:17px; }
 .lsf-lyrhead .lsf-author{ font-size:15px; }
 .lsf-lyrics{ flex:1; min-height:0; overflow-y:auto; margin-top:2.5vh;
@@ -798,7 +813,7 @@ button.extmain{ appearance:none; background:none; border:0; padding:2px 0;
    and the upcoming rows with a drag handle. The seek bar and
    controls stay below, exactly as in the lyrics view. */
 .lsf-qpills{ flex:none; display:flex; gap:10px; margin-top:14px; }
-.lsf-qpill{ flex:1; height:38px; border-radius:999px; border:1px solid var(--line);
+.lsf-qpill{ position:relative; flex:1; height:38px; border-radius:999px; border:1px solid var(--line);
   background:rgba(255,255,255,.07); color:var(--sub); font-family:inherit;
   font-size:13.5px; font-weight:600; cursor:pointer;
   display:flex; align-items:center; justify-content:center; gap:7px;
@@ -806,8 +821,36 @@ button.extmain{ appearance:none; background:none; border:0; padding:2px 0;
 .lsf-qpill svg{ width:19px; height:19px; }
 .lsf-qpill.on{ color:var(--acc); background:rgba(216,162,74,.16);
   border-color:rgba(216,162,74,.55); }
-.lsf-qpill .lsf-qone{ font-size:10px; font-weight:800; line-height:1;
+/* v3.298 (dev mode only): repeat-one wears a small 1
+   inside the repeat mark, Apple Music style — overlaid
+   so the icon itself never shifts sideways between
+   stages. Public mode keeps the old pill badge beside
+   the mark (.lsf-qone-pub) and the old cycle order. */
+.lsf-qpill .lsf-qone{ position:absolute; left:50%; top:50%;
+  transform:translate(-50%,-50%); font-size:9px; font-weight:800;
+  line-height:1; pointer-events:none; }
+.lsf-qpill .lsf-qone-pub{ font-size:10px; font-weight:800; line-height:1;
   border:1px solid currentColor; border-radius:999px; padding:2px 5px; }
+/* v3.298: lyrics 原文 / 和訳 switch (public mode too).
+   A small segmented pill above the lines; in 和訳 mode a
+   track with no translation says so and keeps the
+   original lines readable underneath. */
+.lsf-lyrmode{ flex:none; display:flex; justify-content:flex-end;
+  margin-top:12px; }
+.lsf-lyrmode .seg{ display:flex; flex-direction:row; margin:0;
+  border:1px solid var(--line);
+  border-radius:999px; overflow:hidden; background:rgba(255,255,255,.07); }
+.lsf-lyrmode button{ border:0; background:none; color:var(--sub);
+  font-family:inherit; font-size:13px; font-weight:700; line-height:1;
+  padding:8px 16px; cursor:pointer;
+  -webkit-touch-callout:none; user-select:none;
+  touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+.lsf-lyrmode button.on{ color:var(--acc);
+  background:rgba(216,162,74,.16); }
+.lsf-lyrnote{ flex:none; margin-top:10px; font-size:13px;
+  color:var(--sub); text-align:center; }
+.lsf-lyrics.trans .lsf-lyr.untrans{ color:rgba(236,229,216,.45); }
+.lsf-lyrics.trans.static .lsf-lyr.untrans{ color:rgba(236,229,216,.55); }
 .lsf-qhead{ flex:none; font-size:17px; font-weight:700; margin:16px 0 2px; }
 .lsf-queue{ flex:1; min-height:0; overflow-y:auto; scrollbar-width:none;
   -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
@@ -3314,7 +3357,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.297';
+const APP_VERSION='3.298';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7628,6 +7671,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.298','2026-12-20','歌詞画面に原文と和訳の切り替えを付けた：和訳が入っている曲は和訳で読めて、入っていない曲はその旨が出る\n開発者モードではリピートをオフ→全曲→1曲だけ（マークの中に1）→オフの順にした\n開発者モードでは再生キュー画面で左上のジャケットを押すと全画面の再生画面に戻り、下にスライドすると曲リストに戻るようにした\n開発者モードでは再生画面と再生キュー画面でアーティスト名を押すと図鑑のその人のページへ飛ぶようにした：公開用では飛ばない\n開発者モードではKiller Queenのボーカル有り版で歌詞の位置を音源に合わせ直した'],
  ['3.297','2026-12-20','再生キュー画面のシャッフルとリピートをアイコンだけにした：Apple Musicみたいにピルの中にマークだけ\n曲間の被せを「オートミックス」としてオンオフできるようにした：再生キュー画面の一番右のボタン。オフにすると曲は被せずに切り替わる。設定は保存される'],
  ['3.296','2026-12-20','曲の途中でボーカル有り／無しを切り替えた時のズレを直した：押した瞬間のところから音だけ差し替わるようにして、読み込みの間も曲は止まらず、聞いたところをもう一度聞くこともなくなった'],
  ['3.295','2026-12-20','曲リクエストのシートを下まで見れるようにした：シートの中でスクロールできて、送ったリクエストの履歴まで届く。履歴はホーム画面のショートカットを作り直しても残るようにした'],
@@ -9038,9 +9082,12 @@ let lsFullQueue=false, lsLyrSuppressUntil=0;
    playback mode ('loop' list order / 'shuffle' random /
    'order' lsQueue); lsShuffle marks a MATERIALISED shuffled
    queue (lsMode 'order' with a shuffled lsQueue, so the
-   upcoming list on screen is the real order). lsRepeat is
-   'all' (the historical wrap-forever behaviour) / 'one' /
-   'off' (stop at the end), applied when a track ends. */
+   upcoming list on screen is the real order). lsRepeat
+   cycles off -> 'all' -> 'one' -> off (v3.298, Apple
+   Music's three stages; 'all' stays the stored default
+   from the historical wrap-forever behaviour, 'one'
+   repeats just this track and wears a 1 in the mark,
+   'off' stops at the end of the queue / list). */
 let lsShuffle=(lsMode==='shuffle');
 let lsRepeat=storeGet('music.listen.repeat')||'all';
 if(lsRepeat!=='one' && lsRepeat!=='off') lsRepeat='all';
@@ -10289,7 +10336,16 @@ function lsEnsureFull(){
     el.style.transition='transform .25s var(--ease)';
     if(dy>90 && !startInScroll){
       el.style.transform='';
-      if(lsFullLyrics || lsFullQueue){
+      if(lsFullQueue && devMode()){
+        /* v3.298 (dev mode only): swiping down on the queue
+           screen goes back to the top (the track list), not
+           to the full-screen player. The jacket tap is the
+           way back to the player. Public mode keeps the old
+           move below. */
+        lsFullQueue=false; lsFullLyrics=false;
+        lsFullClose();
+      }
+      else if(lsFullLyrics || lsFullQueue){
         lsFullLyrics=false; lsFullQueue=false;
         renderListenFull(); lsFullTick();
       }
@@ -10364,6 +10420,43 @@ function lsEnsureFull(){
    were measured on the sync video, so on the ♫ audio they
    are close rather than frame-exact. No source at all ->
    the panel says so. */
+/* v3.298: 原文 / 和訳 switch for the lyrics panel (public
+   mode too, his call 2026-12-20). The choice is kept on
+   the device. A track whose lines carry no translation
+   says so in 和訳 mode instead of pretending. */
+let lsLyrTrans=(storeGet('music.listen.lyrtrans')==='1');
+function lsLyrTransTap(on){
+  lsLyrTrans=!!on;
+  storeSet('music.listen.lyrtrans', lsLyrTrans? '1' : '0');
+  renderListenFull(); lsFullTick();
+}
+/* v3.298 (dev mode only): measured lyric-time alignment
+   for a variant whose recording is not the one the line
+   times were measured on. Killer Queen: the lineTimes
+   sit on the 192.0s instrumental timeline (first line
+   8.15s, matching the instrumental's vocal-equivalent
+   entry), but the vocal version is a different, faster
+   performance at 179.9s — first line at about 1.9s and
+   the gap growing to roughly 11s by the last chorus
+   (measured 2026-12-20 against the actual mp3s: head
+   silence, envelope lag and vocal anchors). The affine
+   map below is that measurement, not a duration ratio:
+   scaling by duration alone would leave the first line
+   5s late, and on other tracks a duration gap is often
+   just a trimmed tail, where any scaling would invent
+   an error. Tracks like this need their own measurement;
+   this table is where a measured one lands. */
+const LS_LYR_ALIGN={
+  'killer-queen-instrumental|normal':{a:0.9712,b:-5.06}
+};
+function lsLyrAlignTimes(row, times){
+  if(!times || !row || !devMode()) return times;
+  const m=LS_LYR_ALIGN[row.id+'|'+row.kind];
+  if(!m) return times;
+  return times.map(function(t){
+    return (t==null || !isFinite(t))? t : Math.max(0, m.a*t+m.b);
+  });
+}
 function lsLyricsFor(row){
   const sl=data.songLyrics||{};
   const rec=Object.keys(sl).map(function(k){ return sl[k]; }).find(function(r){
@@ -10379,9 +10472,10 @@ function lsLyricsFor(row){
        panel lights and scrolls like a registered song. */
     const times=(Array.isArray(rec.times) && rec.times.length===rec.lines.length
       && rec.times.some(function(t){ return t!=null && isFinite(t); }))? rec.times : null;
-    return {times:times, lines:rec.lines.map(function(ln){
-      return {text:String((ln&&ln.orig)||''), trans:foreign? String((ln&&ln.trans)||'') : ''};
-    })};
+    return {times:lsLyrAlignTimes(row, times), foreign:foreign,
+      lines:rec.lines.map(function(ln){
+        return {text:String((ln&&ln.orig)||''), trans:foreign? String((ln&&ln.trans)||'') : ''};
+      })};
   }
   const song=findPlaySongFor(row.title, row.author);
   if(!song) return null;
@@ -10395,18 +10489,29 @@ function lsLyricsFor(row){
     return {text:text, trans:''};
   });
   if(!lines.some(function(l){ return l.text; })) return null;
-  return {times:(Array.isArray(lt) && lt.length===flat.length)? lt : null, lines:lines};
+  return {times:lsLyrAlignTimes(row,
+      (Array.isArray(lt) && lt.length===flat.length)? lt : null),
+    foreign:false, lines:lines};
 }
 function lsLyricsHtml(row){
   const lyr=lsLyricsFor(row);
   lsLyrTimes=lyr? lyr.times : null;
   lsLyrCur=-1;
   if(!lyr) return '<div class="lsf-lyrnone">この曲の歌詞は<br>まだ入っていない</div>';
-  return '<div class="lsf-lyrics'+(lyr.times? '' : ' static')+'" id="lsfLyrics">'
+  const hasTrans=lyr.lines.some(function(l){ return !!(l.trans && l.trans.trim()); });
+  const seg='<div class="lsf-lyrmode"><span class="seg" role="group" aria-label="歌詞の表示">'
+    +'<button type="button" class="'+(lsLyrTrans? '' : 'on')+'" aria-pressed="'+(lsLyrTrans? 'false' : 'true')+'" onclick="lsLyrTransTap(false)">原文</button>'
+    +'<button type="button" class="'+(lsLyrTrans? 'on' : '')+'" aria-pressed="'+(lsLyrTrans? 'true' : 'false')+'" onclick="lsLyrTransTap(true)">和訳</button>'
+    +'</span></div>';
+  const note=(lsLyrTrans && !hasTrans)
+    ? '<div class="lsf-lyrnote">この曲の和訳はまだ入っていない</div>' : '';
+  return seg+note
+    +'<div class="lsf-lyrics'+(lyr.times? '' : ' static')+(lsLyrTrans? ' trans' : '')+'" id="lsfLyrics">'
     +lyr.lines.map(function(l,i){
       if(!l.text) return '<div class="lsf-lyr gap" data-li="'+i+'">♪</div>';
-      return '<div class="lsf-lyr" data-li="'+i+'">'
-        +(l.trans? '<span class="tr">'+esc(l.trans)+'</span>' : '')
+      if(lsLyrTrans && l.trans && l.trans.trim())
+        return '<div class="lsf-lyr" data-li="'+i+'">'+esc(l.trans)+'</div>';
+      return '<div class="lsf-lyr'+(lsLyrTrans? ' untrans' : '')+'" data-li="'+i+'">'
         +esc(l.text)+'</div>';
     }).join('')
     +'</div>';
@@ -10509,8 +10614,41 @@ function lsQueueShuffleTap(){
   renderListen();
 }
 function lsQueueRepeatTap(){
-  lsRepeat=(lsRepeat==='all')? 'one' : (lsRepeat==='one'? 'off' : 'all');
+  if(devMode()){
+    /* v3.298 (dev mode only): off -> all -> one -> off,
+       Apple Music's order. Public mode keeps the old
+       all -> one -> off cycle below. */
+    lsRepeat=(lsRepeat==='off')? 'all' : (lsRepeat==='all'? 'one' : 'off');
+    /* Entering repeat-one while an automix overlap (or a
+       scheduled gapless join) is already under way used
+       to hand over to the next track anyway — the ended
+       handler finalises a started crossfade before it
+       ever looks at lsRepeat. Cancel the handover so
+       this track really is the one that repeats. A Vo.
+       switch is not a handover to another track; leave it. */
+    if(lsRepeat==='one' && lsXfState && lsXfState.kind!=='vo') lsCancelTransition();
+    else if(lsRepeat==='one' && lsGapTimer){ clearTimeout(lsGapTimer); lsGapTimer=null; }
+  }else{
+    lsRepeat=(lsRepeat==='all')? 'one' : (lsRepeat==='one'? 'off' : 'all');
+  }
   lsSaveMode(); renderListenFull(); lsFullTick();
+}
+function lsFullArtistTap(id){
+  /* v3.298: dev mode only. Close the player overlay first
+     so it does not sit over the artist page; the music
+     itself keeps playing. */
+  if(!devMode() || !id) return;
+  lsFullQueue=false; lsFullLyrics=false;
+  lsFullClose();
+  openArtist(id);
+}
+function lsFullQueueBack(){
+  /* v3.298 (dev mode only): tapping the small jacket at
+     the top-left of the queue view returns to the
+     full-screen player. */
+  if(!lsFullQueue || !devMode()) return;
+  lsFullQueue=false;
+  renderListenFull(); lsFullTick();
 }
 function lsQueueAutomixTap(){
   lsAutomix=!lsAutomix;
@@ -10545,7 +10683,7 @@ function lsQueueHtml(){
   let h='<div class="lsf-qpills">'
     +'<button type="button" class="lsf-qpill'+(shuffleOn?' on':'')+'" aria-pressed="'+(shuffleOn?'true':'false')+'" aria-label="シャッフル" title="シャッフル" onclick="lsQueueShuffleTap()">'+icShuffle+'</button>'
     +'<button type="button" class="lsf-qpill'+(repeatOn?' on':'')+'" aria-pressed="'+(repeatOn?'true':'false')+'" aria-label="リピート'+(lsRepeat==='one'? '（1曲）' : (lsRepeat==='all'? '（全曲）' : '（オフ）'))+'" title="リピート" onclick="lsQueueRepeatTap()">'+icRepeat
-    +(lsRepeat==='one'? '<span class="lsf-qone">1</span>' : '')+'</button>'
+    +(lsRepeat==='one'? '<span class="'+(devMode()? 'lsf-qone' : 'lsf-qone-pub')+'">1</span>' : '')+'</button>'
     +'<button type="button" class="lsf-qpill'+(lsAutomix?' on':'')+'" aria-pressed="'+(lsAutomix?'true':'false')+'" aria-label="オートミックス'+(lsAutomix?'（オン）':'（オフ）')+'" title="オートミックス" onclick="lsQueueAutomixTap()">'+icAutomix+'</button>'
     +'</div>'
     +'<div class="lsf-qhead">再生を続ける</div>'
@@ -10645,15 +10783,21 @@ function renderListenFull(){
         +'title="ボーカル有り／無し" onclick="lsVoTap(\''+escJs(row.id)+'\')">'+LS_VO_ICON+'</button>'
       : '';
   const addBtn='<button type="button" class="lsf-add" aria-label="メニュー" title="メニュー" onclick="lsMenuOpen(\''+escJs(row.key)+'\')">…</button>';
+  const artId=(typeof devMode==='function' && devMode() && typeof findArtistIdByAnyName==='function')
+    ? findArtistIdByAnyName(row.author||'') : null;
+  const authorHtml=artId
+    ? '<button type="button" class="lsf-author" aria-label="'+esc(row.author||'')+' の図鑑ページへ" title="図鑑ページへ" onclick="lsFullArtistTap(\''+escJs(artId)+'\')">'+esc(row.author||'')+'</button>'
+    : '<div class="lsf-author">'+esc(row.author||'')+'</div>';
   const metaText='<div style="flex:1;min-width:0">'
     +'<div class="lsf-title">'+esc(row.title)+'</div>'
-    +'<div class="lsf-author">'+esc(row.author||'')+'</div></div>';
+    +authorHtml+'</div>';
   const jacketHtml='<div class="lsf-jacket">♫'+(big? '<img alt="" src="'+big+'" onerror="this.style.display=\'none\'">' : '')+'</div>';
+  const jacketBtnHtml='<button type="button" class="lsf-jacket lsf-jacketbtn" aria-label="再生画面に戻る" title="再生画面に戻る" onclick="lsFullQueueBack()">♫'+(big? '<img alt="" src="'+big+'" onerror="this.style.display=\'none\'">' : '')+'</button>';
   const qBox=$('lsfQueue');
   const qScroll=(lsFullQueue && qBox)? qBox.scrollTop : 0;
   el.innerHTML='<button type="button" class="lsf-grab" aria-label="閉じる" onclick="lsFullClose()"><i></i></button>'
     +((lsFullLyrics || lsFullQueue)
-      ? '<div class="lsf-lyrhead">'+jacketHtml+metaText+voBtn+addBtn+'</div>'
+      ? '<div class="lsf-lyrhead">'+((lsFullQueue && devMode())? jacketBtnHtml : jacketHtml)+metaText+voBtn+addBtn+'</div>'
         +(lsFullQueue? lsQueueHtml() : lsLyricsHtml(row))
       : jacketHtml+'<div class="lsf-meta">'+metaText+voBtn+addBtn+'</div>')
     +'<div class="lsf-seek"><input id="lsfSeek" type="range" min="0" max="1000" step="1" value="0" aria-label="シーク" '
