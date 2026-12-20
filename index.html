@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.305">
+<meta name="app-version" content="3.306">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -3397,7 +3397,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.305';
+const APP_VERSION='3.306';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7711,6 +7711,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.306','2026-12-20','歌詞を押すとその行のところへ飛ぶようにし、インスト盤でも通常版と同じ歌詞が進むようにした'],
  ['3.305','2026-12-20','横にスライドできてしまうのを止めた。曲の右の順番の数字を消した。曲を押すと順番がリセットされて、そのアーティストの曲だけを繰り返し流すようにした'],
  ['3.304','2026-12-20','表示と流れている曲がずれることがあったのを直した：次の曲の準備が終わる前に次へ進んでも、表示の曲がそのまま鳴る'],
  ['3.303','2026-12-20','曲の切り替わりを速くし、終わったら次の曲へ進むようにした。次の曲は小さい音量から段々大きくなる。生成タブを消した'],
@@ -10760,6 +10761,7 @@ function lsEnsureFull(){
   el.setAttribute('aria-label','再生画面');
   document.body.appendChild(el);
   let startY=null, startX=0, startT=0, dy=0, startInScroll=false;
+  let startLyr=null, startScrollTop=0, startClientX=0, startClientY=0;
   let lastY=0, lastT=0, velY=0;
   el.addEventListener('touchstart', function(e){
     if(e.target.closest('input,button')){ startY=null; return; }
@@ -10767,6 +10769,10 @@ function lsEnsureFull(){
     startT=Date.now(); dy=0; el.style.transition='none';
     lastY=startY; lastT=startT; velY=0;
     startInScroll=!!(e.target.closest && e.target.closest('.lsf-lyrics,.lsf-queue'));
+    startLyr=(e.target.closest)? e.target.closest('.lsf-lyr') : null;
+    const sc=(e.target.closest)? e.target.closest('.lsf-lyrics') : null;
+    startScrollTop=sc? sc.scrollTop : 0;
+    startClientX=e.touches[0].clientX; startClientY=e.touches[0].clientY;
   }, {passive:true});
   el.addEventListener('touchmove', function(e){
     if(startY==null) return;
@@ -10784,10 +10790,25 @@ function lsEnsureFull(){
        toward closing 1:1 with the finger */
     el.style.transform='translateY('+(devMode()? dy*0.55 : dy)+'px)';
   }, {passive:true});
-  el.addEventListener('touchend', function(){
+  el.addEventListener('touchend', function(e){
     if(startY==null) return;
     startY=null;
-    if(Date.now()-startT>600) lsLyrSuppressUntil=Date.now()+500;
+    /* v3.306: a clean tap on a lyric line seeks here, in
+       touchend. Relying on the synthetic click alone lost
+       taps inside the scrolling lyrics box on iOS, and the
+       old >600ms suppression also ate deliberate taps.
+       A moved finger or a scrolled box is not a tap. */
+    if(lsFullLyrics && startLyr && e.changedTouches && e.changedTouches[0]){
+      const ct=e.changedTouches[0];
+      const mx=ct.clientX-startClientX, my=ct.clientY-startClientY;
+      /* finger movement alone decides: the box may still be
+         auto-scrolling to the current line under a clean tap */
+      if(mx*mx+my*my<=100 && Date.now()-startT<900){
+        lsLyrSuppressUntil=Date.now()+500;
+        lsLyrSeek(+startLyr.getAttribute('data-li'));
+      }
+    }
+    startLyr=null;
     el.style.transition='transform .35s var(--ease)';
     /* v3.300 (dev): a slight slide must not close the
        player (his video, 2026-12-20). Closing takes a
@@ -10926,6 +10947,15 @@ function lsLyrAlignTimes(row, times){
     return (t==null || !isFinite(t))? t : Math.max(0, m.a*t+m.b);
   });
 }
+/* v3.306 (his rule 2026-12-20): lyrics are registered with
+   the track — original lines, a Japanese translation for
+   every non-Japanese line (Japanese songs need none), and
+   per-line times. The instrumental variant shares the
+   normal version's record and times exactly: lookup is by
+   title+artist only, never by row.kind, so progress and
+   tap-seek behave identically with vocals on or off. The
+   only kind-specific exception is a measured LS_LYR_ALIGN
+   entry for a variant that is a different recording. */
 function lsLyricsFor(row){
   const sl=data.songLyrics||{};
   const rec=Object.keys(sl).map(function(k){ return sl[k]; }).find(function(r){
@@ -11177,10 +11207,22 @@ function lsQueueHtml(){
   });
   return h+'</div>';
 }
+let lsLyrTimer=null;
+function lsLyrTimerSync(){
+  const want=lsFullOpen && lsFullLyrics;
+  if(want && !lsLyrTimer){
+    lsLyrTimer=setInterval(function(){
+      if(!lsFullOpen || !lsFullLyrics){ lsLyrTimerSync(); return; }
+      lsLyricsTick();
+    }, 250);
+  }else if(!want && lsLyrTimer){
+    clearInterval(lsLyrTimer); lsLyrTimer=null;
+  }
+}
 function lsFullLyricsToggle(){
   lsFullLyrics=!lsFullLyrics;
   if(lsFullLyrics) lsFullQueue=false;
-  renderListenFull(); lsFullTick();
+  renderListenFull(); lsFullTick(); lsLyrTimerSync();
 }
 function lsFullQueueToggle(){
   lsFullQueue=!lsFullQueue;
@@ -11194,6 +11236,7 @@ function lsFullOpen_(){
   if(!lsKey) return;
   lsFullOpen=true;
   const el=lsEnsureFull();
+  lsLyrTimerSync();
   if(lsFullCloseTimer){ clearTimeout(lsFullCloseTimer); lsFullCloseTimer=null; }
   el.style.transform=''; el.style.transition=''; el.style.opacity='';
   el.classList.add('on');
@@ -11202,6 +11245,7 @@ function lsFullOpen_(){
 let lsFullCloseTimer=null;
 function lsFullClose(){
   lsFullOpen=false;
+  lsLyrTimerSync();
   const el=$('lsfull'); if(!el) return;
   /* v3.300 (dev): closing sucks the big jacket down into
      the mini bar's jacket (his videos, 2026-12-20) — a
