@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.299">
+<meta name="app-version" content="3.300">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -57,7 +57,7 @@ header{ position:fixed; top:0; left:0; right:0; z-index:30; background:var(--bg)
 h1{ font-size:1.06em; margin:0; letter-spacing:.14em; font-weight:700; }
 h1 .en{ color:var(--acc); font-size:.58em; letter-spacing:.2em; margin-left:8px; }
 /* sync dot in title line: 9px visual, ~29px hit area via padding + background-clip */
-#syncdot{ display:inline-block; width:8px; height:8px; border-radius:50%; margin-left:3px; background:#e5484d; vertical-align:2px; flex:none; cursor:pointer; }
+#syncdot{ display:inline-block; width:8px; height:8px; border-radius:50%; margin-left:7px; background:#e5484d; vertical-align:1px; flex:none; cursor:pointer; } /* v3.300: right of the version, all-app rule */
 @keyframes syncpulse{0%,100%{opacity:1}50%{opacity:.3}}
 #syncdot.pulsing{ animation:syncpulse 2.2s ease-in-out infinite; }
 /* v3.107: main is a plain block again (zukan's main rule, with
@@ -831,22 +831,27 @@ button.lsf-author{ display:block; max-width:100%; background:none; border:0;
   line-height:1; pointer-events:none; }
 .lsf-qpill .lsf-qone-pub{ font-size:10px; font-weight:800; line-height:1;
   border:1px solid currentColor; border-radius:999px; padding:2px 5px; }
-/* v3.298: lyrics 原文 / 和訳 switch (public mode too).
-   A small segmented pill above the lines; in 和訳 mode a
-   track with no translation says so and keeps the
-   original lines readable underneath. */
-.lsf-lyrmode{ flex:none; display:flex; justify-content:flex-end;
-  margin-top:12px; }
-.lsf-lyrmode .seg{ display:flex; flex-direction:row; margin:0;
-  border:1px solid var(--line);
-  border-radius:999px; overflow:hidden; background:rgba(255,255,255,.07); }
-.lsf-lyrmode button{ border:0; background:none; color:var(--sub);
-  font-family:inherit; font-size:13px; font-weight:700; line-height:1;
-  padding:8px 16px; cursor:pointer;
+/* v3.300: lyrics translation (dev mode only for now, his
+   call 2026-12-20; public mode has no button and no
+   translation). The button sits bottom-left over the
+   lyrics, Apple Music's translate spot, and translation
+   mode keeps the original line with the Japanese under
+   it (.lsf-lyr .tr), not Japanese alone. Japanese songs
+   get no button at all. */
+.lsf-lyrwrap{ position:relative; flex:1; min-height:0;
+  display:flex; flex-direction:column; }
+.lsf-lyrwrap .lsf-lyrics{ margin-top:2.5vh; }
+.lsf-transbtn{ position:absolute; left:2px; bottom:12px; z-index:3;
+  width:46px; height:46px; border-radius:50%;
+  border:1px solid var(--line); background:rgba(28,24,18,.92);
+  color:var(--tx); cursor:pointer; display:flex;
+  align-items:center; justify-content:center;
+  box-shadow:0 8px 22px rgba(0,0,0,.45);
   -webkit-touch-callout:none; user-select:none;
   touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
-.lsf-lyrmode button.on{ color:var(--acc);
-  background:rgba(216,162,74,.16); }
+.lsf-transbtn svg{ width:25px; height:25px; }
+.lsf-transbtn.on{ color:#1c1508; background:var(--acc);
+  border-color:var(--acc); }
 .lsf-lyrnote{ flex:none; margin-top:10px; font-size:13px;
   color:var(--sub); text-align:center; }
 .lsf-lyrics.trans .lsf-lyr.untrans{ color:rgba(236,229,216,.45); }
@@ -1219,7 +1224,19 @@ button.lsf-author{ display:block; max-width:100%; background:none; border:0;
   #view-settings .textin{padding:7px 10px;font-size:16px}
   #view-settings .syncstat{font-size:13px;line-height:1.4}
 }
-#lsbar{ position:fixed; left:50%; transform:translateX(-50%); width:min(430px,calc(100vw - 24px)); bottom:calc(env(safe-area-inset-bottom,0px) + 74px); z-index:41; display:none; align-items:center; gap:8px; padding:8px 12px; background:var(--panel); border:1px solid var(--line); border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,.45); box-sizing:border-box; }
+#lsbar{ position:fixed; left:50%; transform:translateX(-50%); width:min(430px,calc(100vw - 24px)); bottom:calc(env(safe-area-inset-bottom,0px) + 74px); z-index:41; display:none; align-items:center; gap:8px; padding:8px 12px; background:var(--panel); border:1px solid var(--line); border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,.45); box-sizing:border-box; transition:transform .45s var(--ease); }
+#nav{ transition:transform .45s var(--ease), opacity .35s var(--ease); }
+/* v3.300 (dev mode only): while a track is playing the
+   playback bar takes the pill tab's seat (bottom safe+10,
+   the nav's own spot: bar bottom 74 - 64 = 10) and the
+   pill tab slides away below; swiping the bar up brings
+   the pill back underneath it, swiping down tucks it
+   away again. Paused / stopped, both show as before.
+   The class is only ever set in dev mode (lsBarNavSync),
+   so public mode keeps the old seats exactly. */
+body.lsnavswap #nav{ transform:translateY(calc(100% + 26px)); opacity:0; pointer-events:none; }
+body.lsnavswap #lsbar{ transform:translate(-50%,64px); }
+body:not(.public) #lsbar{ touch-action:none; }
 .lsbtn{ flex:none; width:40px; height:40px; border-radius:50%; border:1px solid var(--line); background:none; color:var(--tx); font-size:16px; cursor:pointer; }
 .setgroup{ background:var(--panel); border:1px solid var(--line); border-radius:18px; overflow:hidden; margin-bottom:12px; }
 .setgroup>*:last-child{ border-bottom:none; }
@@ -3299,8 +3316,8 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 <body>
 <div id="veil"></div>
 <header>
-  <div class="verline"><span id="verBadge"></span></div>
-  <div class="hrow"><h1><span id="syncdot" onclick="syncBarTap()" title="同期"></span></h1><button id="bell" onclick="openHistory()" aria-label="通知"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span id="bellbdg"></span></button><button id="setbtn" onclick="go('set')" aria-label="その他"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18.47 9.32L18.73 10.07L21.38 10.51L21.38 13.49L18.73 13.93L18.47 14.68L18.12 15.39L19.69 17.58L17.58 19.69L15.39 18.12L14.68 18.47L13.93 18.73L13.49 21.38L10.51 21.38L10.07 18.73L9.32 18.47L8.61 18.12L6.42 19.69L4.31 17.58L5.88 15.39L5.53 14.68L5.27 13.93L2.62 13.49L2.62 10.51L5.27 10.07L5.53 9.32L5.88 8.61L4.31 6.42L6.42 4.31L8.61 5.88L9.32 5.53L10.07 5.27L10.51 2.62L13.49 2.62L13.93 5.27L14.68 5.53L15.39 5.88L17.58 4.31L19.69 6.42L18.12 8.61Z"/><circle cx="12" cy="12" r="2.7"/></svg></button></div>
+  <div class="verline"><span id="verBadge"></span><span id="syncdot" onclick="syncBarTap()" title="同期"></span></div>
+  <div class="hrow"><h1></h1><button id="bell" onclick="openHistory()" aria-label="通知"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span id="bellbdg"></span></button><button id="setbtn" onclick="go('set')" aria-label="その他"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18.47 9.32L18.73 10.07L21.38 10.51L21.38 13.49L18.73 13.93L18.47 14.68L18.12 15.39L19.69 17.58L17.58 19.69L15.39 18.12L14.68 18.47L13.93 18.73L13.49 21.38L10.51 21.38L10.07 18.73L9.32 18.47L8.61 18.12L6.42 19.69L4.31 17.58L5.88 15.39L5.53 14.68L5.27 13.93L2.62 13.49L2.62 10.51L5.27 10.07L5.53 9.32L5.88 8.61L4.31 6.42L6.42 4.31L8.61 5.88L9.32 5.53L10.07 5.27L10.51 2.62L13.49 2.62L13.93 5.27L14.68 5.53L15.39 5.88L17.58 4.31L19.69 6.42L18.12 8.61Z"/><circle cx="12" cy="12" r="2.7"/></svg></button></div>
 </header>
 <main>
   <section class="view" id="v-rec"></section>
@@ -3357,7 +3374,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.299';
+const APP_VERSION='3.300';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7671,6 +7688,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.300','2026-12-20','開発者モードでは通常版とインスト版で音量が違わないようにした：両版ある曲を全部測って、大きい方を小さい方に合わせてから鳴らす。プレイバックPart2は8.9dB違っていた\n開発者モードでは曲が鳴っている間、下のピルタブの場所に再生バーが来てピルタブは消えるようにした：再生バーを上にスライドすると下にピルタブが出てきて、下にスライドするとしまわれる。止まっている時はピルタブが出る\n和訳は一旦開発者モードだけにした：ボタンはApple Musicと同じ左下に移し、和訳は原文の下に出る形にした。日本語の曲にはボタンを出さない\n緑の同期マークをバージョンの右に移した\n曲の右に出ていた数字は再生キューの順番で、順番を決めている時だけ出すようにした\n和訳を硬い直訳調から人間味のある意訳に書き直した（入っている1曲分）\n開発者モードでは全画面の再生画面を少し下にスライドしただけでは閉じないようにした：ちゃんと下にフリックするか、長く引いた時だけ閉じる\n開発者モードでは全画面を閉じる時、大きなジャケットが下の再生バーの小さいジャケットへ吸い込まれていくようにした'],
  ['3.299','2026-12-20','開発者モードでは、アプリを開き直したら前聞いていた曲の続きのところで止まって出るようにした：曲・再生位置・キュー・ボーカルの版を覚えていて、再生ボタンを押すとそこから続く。勝手には鳴らない'],
  ['3.298','2026-12-20','歌詞画面に原文と和訳の切り替えを付けた：和訳が入っている曲は和訳で読めて、入っていない曲はその旨が出る\n開発者モードではリピートをオフ→全曲→1曲だけ（マークの中に1）→オフの順にした\n開発者モードでは再生キュー画面で左上のジャケットを押すと全画面の再生画面に戻り、下にスライドすると曲リストに戻るようにした\n開発者モードでは再生画面と再生キュー画面でアーティスト名を押すと図鑑のその人のページへ飛ぶようにした：公開用では飛ばない\n開発者モードではKiller Queenのボーカル有り版で歌詞の位置を音源に合わせ直した'],
  ['3.297','2026-12-20','再生キュー画面のシャッフルとリピートをアイコンだけにした：Apple Musicみたいにピルの中にマークだけ\n曲間の被せを「オートミックス」としてオンオフできるようにした：再生キュー画面の一番右のボタン。オフにすると曲は被せずに切り替わる。設定は保存される'],
@@ -9225,7 +9243,7 @@ document.addEventListener('visibilitychange', function(){
   if(document.hidden) lsSaveResume(true);
 });
 function lsApplyAudioSettings(){
-  const a=lsAudio; if(a){ a.volume=lsVol; a.muted=false; }
+  const a=lsAudio; if(a){ a.volume=lsEqCtx? lsVol : Math.max(0,Math.min(1,lsVol*lsElBase(a))); a.muted=false; }
   /* v3.281 (his call 2026-12-20): a track always sounds,
      silent switch or not - the session is fixed to
      'playback' and the manner toggle is gone. Sound
@@ -9569,13 +9587,41 @@ function lsEnsureAudio(){
   return lsAudio;
 }
 function lsOtherAudio(){ return (lsAudioB && lsAudio!==lsAudioB)? lsAudioB : lsAudio; }
+/* v3.300: normal vs instrumental loudness. Every pair was
+   measured offline (integrated LUFS, ebur128, on the mp3s
+   themselves); the louder version is attenuated to the
+   quieter one at playback, so switching Vo. mid-song does
+   not jump in volume. Playback Part 2 was the extreme:
+   normal -10.6 LUFS vs instrumental -19.5 LUFS (8.9dB).
+   Attenuation only, never boost: the element volume caps
+   at 1 and capturing into WebAudio for >1 gain would
+   break background playback (v3.281), and boosting the
+   quiet files themselves would clip their peaks and
+   rewrite shared audio. Dev mode only for now; public
+   pairs keep the old levels. Values are dB (<=0) keyed
+   by row key, only pairs differing by >=0.7dB listed
+   (111 of 129 pairs; median difference 1.7dB, normal
+   louder). Attenuation caps at 9dB: Over the Rainbow's
+   instrumental file is near-silent itself (-42.7 LUFS,
+   peak -19.4dBFS, 20.8dB under its normal), and matching
+   it fully would bury the normal version too — that
+   file wants re-sourcing/boosting, not a gain table. */
+const LS_VOL_ALIGN={"ai-no-hana-saku-toki-instrumental::normal":-6.8,"aimee-mann-driving-sideways-instrumental::normal":-5.1,"aimee-mann-momentum-instrumental::normal":-5.4,"aimee-mann-save-me::inst":-7.6,"alex-isley-westside-instrumental::normal":-1.7,"august-10-instrumental::normal":-0.9,"bathroom-girl-instrumental::normal":-1.2,"betcover-aidoru-instrumental::normal":-2.9,"betcover-aijin-instrumental::normal":-3.1,"betcover-barabara-instrumental::normal":-1.6,"betcover-bosen-instrumental::normal":-3.1,"betcover-chojin-instrumental::normal":-1.4,"betcover-enten-no-hi-instrumental::normal":-2.0,"betcover-fumei-no-kuni-instrumental::normal":-1.5,"betcover-h-instrumental::normal":-2.4,"betcover-heiwa-no-taishi-instrumental::normal":-3.4,"betcover-himatsuri-no-odori-instrumental::normal":-1.0,"betcover-ika-to-tako-no-samba-instrumental::normal":-1.5,"betcover-iseijin-instrumental::normal":-3.3,"betcover-kabe-instrumental::normal":-0.7,"betcover-kaiten-tenshi-instrumental::normal":-4.1,"betcover-kumo-no-ue-instrumental::normal":-1.7,"betcover-mexican-papa-instrumental::normal":-2.5,"betcover-nigen-no-mado-instrumental::normal":-2.2,"betcover-noboru-instrumental::normal":-0.9,"betcover-sekai-wa-hiroi-yo-instrumental::normal":-1.0,"betcover-shima-instrumental::normal":-2.6,"betcover-toge-wo-nuite-aruku-instrumental::normal":-1.1,"betcover-tokyo-instrumental::normal":-0.9,"betcover-tooi-tooi-shinseki-instrumental::normal":-0.9,"betcover-wasureru-onna-instrumental::normal":-2.9,"betcover-yaen-instrumental::normal":-1.9,"betcover-yurei-instrumental::normal":-1.9,"blood-on-the-rooftops-instrumental::normal":-7.0,"blue-velvet::normal":-5.5,"childish-gambino-sweatpants-instrumental::normal":-6.0,"creepin-towards-the-door::normal":-2.4,"criminal-instrumental::normal":-3.0,"daniel-caesar-get-you-instrumental::normal":-1.6,"danny-brown-really-doe-instrumental::normal":-2.7,"dsotm-1::normal":-1.6,"dsotm-3::normal":-1.2,"dsotm-4::normal":-1.5,"dsotm-5::normal":-0.7,"dsotm-6::normal":-1.9,"dsotm-8::normal":-3.0,"dsotm-9::normal":-2.2,"fiona-apple-a-mistake-instrumental::normal":-1.6,"fiona-apple-drumset-instrumental::normal":-3.4,"fiona-apple-fast-as-you-can-instrumental::normal":-1.0,"fiona-apple-get-gone-instrumental::normal":-1.4,"forever-instrumental::normal":-8.9,"geordie-greep-as-if-waltz-instrumental::normal":-1.2,"good-old-fashioned-lover-boy-instrumental::normal":-2.4,"guitar-hiki-instrumental::normal":-4.0,"hallelujah-instrumental::inst":-1.3,"i-want-you-to-love-me-instrumental::normal":-3.3,"into-the-night::inst":-2.1,"jack-harlow-trade-places-instrumental::normal":-0.9,"jeff-buckley-grace-instrumental::normal":-3.1,"jeff-buckley-lover-you-shouldve-come-over-instrumental::normal":-6.5,"jockstrap-acid-instrumental::normal":-1.8,"jockstrap-the-city-instrumental::normal":-0.9,"joy-crookes-feet-dont-fail-me-now-instrumental::normal":-6.1,"julee-cruise-floating-instrumental::normal":-1.3,"julee-cruise-i-float-alone-instrumental::normal":-0.9,"julee-cruise-i-remember-instrumental::normal":-1.2,"julee-cruise-mysteries-of-love-instrumental::normal":-0.8,"julee-cruise-the-nightingale-instrumental::normal":-1.8,"julee-cruise-the-world-spins-instrumental::normal":-1.2,"killer-queen-instrumental::normal":-6.5,"kruder-dorfmeister-swallowed-the-moon::inst":-8.4,"linda-scott-star::normal":-2.8,"long-may-you-burn-instrumental::normal":-1.0,"momoe-yamaguchi-playback-part2-instrumental::normal":-8.9,"murder-by-numbers-instrumental::normal":-1.2,"nirvana-all-apologies-instrumental::normal":-4.7,"nirvana-come-as-you-are-instrumental::normal":-4.1,"nirvana-heart-shaped-box-instrumental::inst":-1.1,"nirvana-lithium-instrumental::normal":-5.2,"nirvana-rape-me-instrumental::normal":-7.9,"nirvana-the-man-who-sold-the-world-instrumental::normal":-1.1,"over-the-rainbow-instrumental::normal":-9.0,"portishead-all-mine::inst":-5.0,"roy-budd-main-theme-carter-takes-a-train::inst":-5.6,"sault-why-why-why-why-why-instrumental::inst":-6.0,"second-waltz-bokutachi-no-seizon-senryaku-instrumental::normal":-5.5,"second-waltz-city-instrumental::normal":-2.5,"second-waltz-good-morning-mademoiselle-instrumental::normal":-3.9,"second-waltz-hachigatsu-no-koibito-instrumental::normal":-2.9,"second-waltz-lily-e-no-kimochi-instrumental::normal":-3.6,"second-waltz-suki-ni-nacchatta-instrumental::normal":-3.0,"second-waltz-telepath-2-instrumental::normal":-3.1,"second-waltz-telepath-girl-instrumental::normal":-5.7,"second-waltz-tv-instrumental::normal":-4.0,"second-waltz-yume-wa-kanawanai-instrumental::normal":-1.9,"second-waltz-yurei-ni-natta-tomodachi-instrumental::normal":-4.9,"seibo-tachi-no-lullaby-instrumental::normal":-4.7,"so-real-instrumental::normal":-3.3,"something-in-the-way-instrumental::normal":-4.2,"sumireiro-no-namida-instrumental::normal":-1.7,"the-marias-baby-one-more-time-instrumental::normal":-2.7,"the-marias-love-you-anyway-instrumental::normal":-8.0,"the-police-o-my-god-instrumental::inst":-0.7,"the-swan::normal":-1.8,"the-ultraworld-instrumental::normal":-1.5,"tosca-ocean-beat::inst":-2.3,"tosca-suzuki::inst":-2.5,"where-is-my-mind-instrumental::normal":-2.3,"yes-owner-of-a-lonely-heart-instrumental::normal":-5.8,"yes-south-side-of-the-sky-instrumental::normal":-5.9};
+function lsBaseGain(key){
+  if(!key || !devMode()) return 1;
+  const db=LS_VOL_ALIGN[key];
+  return db? Math.pow(10, db/20) : 1;
+}
+function lsElBase(el){ return lsBaseGain(el && el._lsKey); }
 function lsGainOf(el){ return el===lsAudioB? lsGainB : lsGainA; }
 function lsSetGain(el, v){
+  v*=lsElBase(el);
   const g=lsGainOf(el);
   if(g && lsEqCtx){ g.gain.setTargetAtTime(v, lsEqCtx.currentTime, 0.05); }
   else { try{ el.volume=Math.max(0,Math.min(1,lsVol*v)); }catch(e){} }
 }
 function lsSetGainNow(el, v){
+  v*=lsElBase(el);
   const g=lsGainOf(el);
   if(g && lsEqCtx){
     try{ g.gain.cancelScheduledValues(lsEqCtx.currentTime);
@@ -9613,7 +9659,7 @@ function lsFinalizeCrossfade(state){
   const fromEl=state.fromEl, toEl=state.toEl;
   if(lsXfTimer){ clearTimeout(lsXfTimer); lsXfTimer=null; }
   lsXfState=null; lsXfBusy=false; lsTransitionGen++;
-  lsAudio=toEl; lsAudioB=fromEl;
+  lsAudio=toEl; lsAudioB=fromEl; toEl._lsKey=state.nk;
   lsKey=state.nk; lsLoading=null; lsSaveResume(true);
   lsPrepKey=null; lsPrepEl=null; lsPrepReady=false; lsPrepToken++;
   lsMediaSession(state.nextRow);
@@ -9682,14 +9728,14 @@ async function listenPlay(key, seekTo, keepPaused){
   if(!row) return;
   if(row.am){ amGo(row.am); return; }
   const a=lsEnsureAudio(); lsEnsureEq(); lsApplyAudioSettings();
-  if(lsKey===key && a.src && seekTo==null){
+  if(lsKey===key && a.src && seekTo==null){ a._lsKey=key;
     if(lsAnyPlaying()) lsPauseAll();
     else { lsCancelTransition(); lsApplyAudioSettings(); a.muted=false; a.play().catch(function(){ toast('再生できなかった。もう一度曲を押してね'); }); }
     renderListen(); return;
   }
   lsCancelTransition();
   lsPrepToken++; lsPrepKey=null; lsPrepEl=null; lsPrepReady=false;
-  lsKey=key; lsLoading=key; lsSaveResume(true, key, seekTo||0); lsMediaSession(row); renderListen();
+  lsKey=key; a._lsKey=key; lsLoading=key; lsSaveResume(true, key, seekTo||0); lsMediaSession(row); renderListen();
   /* v3.284: when the URL is already known (public track, or
      a warmed signature), set src and call play() right here,
      synchronously inside the tap — no await between the
@@ -9827,6 +9873,7 @@ async function lsVoSwitch(to, resume){
         : await lsFetchUrl(row.file);
       if(!live()) return;
       try{ toEl.pause(); }catch(e){}
+      toEl._lsKey=to;
       toEl.preload='auto'; toEl.muted=false; toEl.volume=0;
       toEl.playbackRate=1; lsSetGainNow(toEl,0);
       if(toEl.src!==url) toEl.src=url;
@@ -10091,6 +10138,7 @@ function lsPrepareNext(){
     const arm=function(url){
       if(token!==lsPrepToken || lsPrepKey!==nk) return;
       try{
+        toEl._lsKey=nk;
         toEl.pause();
         if(toEl.src!==url) toEl.src=url;
         toEl.preload='auto'; toEl.muted=false;
@@ -10143,7 +10191,7 @@ function lsGaplessSwitch(nk, nextRow){
   lsXfState={kind:'gapless', gen:++lsTransitionGen, fromEl:fromEl, toEl:toEl,
     fromKey:lsKey, nk:nk, nextRow:nextRow, t0:performance.now(), overlapMs:0, started:true};
   try{ if(toEl.currentTime>0.05) toEl.currentTime=0; }catch(e){}
-  toEl.muted=false; lsSetGain(toEl, 1);
+  toEl._lsKey=nk; toEl.muted=false; lsSetGain(toEl, 1);
   lsApplyAudioSettings();
   const pr=toEl.play();
   /* hand over immediately: fromEl's 'ended' (if it fires
@@ -10242,7 +10290,7 @@ async function lsXfStart(nk, nextRow, plan){
       if(!live() || fromEl.paused){ if(lsXfState===state) lsCancelTransition(); return; }
       toEl.src=url;
     }
-    toEl.muted=false;
+    toEl._lsKey=nk; toEl.muted=false;
     lsSetGain(toEl, 0);
     if(toEl.readyState<1) await new Promise(function(res){
       const done=function(){ toEl.removeEventListener('loadedmetadata',done); res(); };
@@ -10369,10 +10417,64 @@ function listenPrev(){
   const pk2=lsAdjacentKey(-1, true) || (rows.length && rows[rows.length-1].key);
   if(pk2) listenPlay(pk2);
 }
+/* v3.300 (dev mode only): playback bar / pill tab swap.
+   Playing, the bar sits in the pill tab's seat and the
+   pill is tucked below; swipe the bar up and the pill
+   comes back underneath it, swipe down and it tucks
+   away again. Paused or stopped, both show as before.
+   Public mode never sets the class. */
+let lsNavRevealed=false, lsBarSwipeSuppressUntil=0;
+function lsBarNavSync(){
+  const playing=devMode() && typeof curView!=='undefined' && curView==='listen'
+    && !!lsKey && lsAnyPlaying();
+  if(!playing) lsNavRevealed=false;
+  document.body.classList.toggle('lsnavswap', !!(playing && !lsNavRevealed));
+}
+function lsBarWireSwipe(bar){
+  let startY=null, dy=0, baseY=64;
+  const nav=document.getElementById('nav');
+  const clearInline=function(){
+    bar.style.transition=''; bar.style.transform='';
+    if(nav){ nav.style.transition=''; nav.style.transform=''; nav.style.opacity=''; }
+  };
+  bar.ontouchstart=function(e){
+    if(!devMode() || !lsAnyPlaying() || (e.target.closest && e.target.closest('button'))){ startY=null; return; }
+    startY=e.touches[0].clientY; dy=0;
+    baseY=lsNavRevealed? 0 : 64;
+  };
+  bar.ontouchmove=function(e){
+    if(startY==null) return;
+    dy=e.touches[0].clientY-startY;
+    if(Math.abs(dy)<4) return;
+    /* follow the finger: bar between its two seats, pill
+       sliding/fading in underneath in proportion */
+    const y=Math.max(0, Math.min(64, baseY+dy));
+    bar.style.transition='none';
+    bar.style.transform='translate(-50%,'+y+'px)';
+    if(nav){
+      nav.style.transition='none';
+      nav.style.transform='translateY('+((y/64)*82)+'px)';
+      nav.style.opacity=String(1-y/64);
+    }
+  };
+  bar.ontouchend=function(){
+    if(startY==null) return;
+    const y=Math.max(0, Math.min(64, baseY+dy));
+    const wasSwipe=Math.abs(dy)>10;
+    startY=null; dy=0;
+    clearInline();
+    if(wasSwipe){
+      lsBarSwipeSuppressUntil=Date.now()+500;
+      lsNavRevealed=(y<32);
+      lsBarNavSync();
+    }
+  };
+  bar.ontouchcancel=function(){ startY=null; dy=0; clearInline(); };
+}
 function renderListenBar(){
   const bar=$('lsbar'); if(!bar) return;
   const row=lsList.find(function(r){ return r.key===lsKey; }) || lsRowByKey(lsKey);
-  if(!row || !lsKey){ bar.style.display='none'; bar.innerHTML=''; if(lsFullOpen) lsFullClose(); return; }
+  if(!row || !lsKey){ bar.style.display='none'; bar.innerHTML=''; lsBarNavSync(); if(lsFullOpen) lsFullClose(); return; }
   const playing=lsAudio && !lsAudio.paused;
   bar.style.display='flex';
   const icPlay='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>';
@@ -10385,7 +10487,9 @@ function renderListenBar(){
     +'<button class="lsbtn" onclick="event.stopPropagation();listenPrev()" aria-label="前の曲">'+icPrev+'</button>'
     +'<button class="lsbtn ls-play" onclick="event.stopPropagation();listenToggle()" aria-label="再生／一時停止">'+(lsLoading? '…' : (playing? icPause : icPlay))+'</button>'
     +'<button class="lsbtn" onclick="event.stopPropagation();listenNext()" aria-label="次の曲">'+icNext+'</button>';
-  bar.onclick=function(){ lsFullOpen_(); };
+  bar.onclick=function(){ if(Date.now()<lsBarSwipeSuppressUntil) return; lsFullOpen_(); };
+  lsBarWireSwipe(bar);
+  lsBarNavSync();
   if(lsFullOpen) renderListenFull();
 }
 
@@ -10404,10 +10508,12 @@ function lsEnsureFull(){
   el.setAttribute('aria-label','再生画面');
   document.body.appendChild(el);
   let startY=null, startX=0, startT=0, dy=0, startInScroll=false;
+  let lastY=0, lastT=0, velY=0;
   el.addEventListener('touchstart', function(e){
     if(e.target.closest('input,button')){ startY=null; return; }
     startY=e.touches[0].clientY; startX=e.touches[0].clientX;
     startT=Date.now(); dy=0; el.style.transition='none';
+    lastY=startY; lastT=startT; velY=0;
     startInScroll=!!(e.target.closest && e.target.closest('.lsf-lyrics,.lsf-queue'));
   }, {passive:true});
   el.addEventListener('touchmove', function(e){
@@ -10418,15 +10524,29 @@ function lsEnsureFull(){
     if(mx*mx+my*my>144) lsLyrSuppressUntil=Date.now()+500;
     if(startInScroll) return;
     dy=Math.max(0, e.touches[0].clientY-startY);
-    el.style.transform='translateY('+dy+'px)';
+    const now=Date.now(), cy=e.touches[0].clientY;
+    if(now>lastT) velY=(cy-lastY)/(now-lastT);
+    lastY=cy; lastT=now;
+    /* v3.300 (dev): rubber-band resistance, so a slight
+       slide only nudges the player instead of dragging it
+       toward closing 1:1 with the finger */
+    el.style.transform='translateY('+(devMode()? dy*0.55 : dy)+'px)';
   }, {passive:true});
   el.addEventListener('touchend', function(){
     if(startY==null) return;
     startY=null;
     if(Date.now()-startT>600) lsLyrSuppressUntil=Date.now()+500;
-    el.style.transition='transform .25s var(--ease)';
-    if(dy>90 && !startInScroll){
-      el.style.transform='';
+    el.style.transition='transform .35s var(--ease)';
+    /* v3.300 (dev): a slight slide must not close the
+       player (his video, 2026-12-20). Closing takes a
+       real downward flick (fast, >64px at >0.55px/ms) or
+       a long deliberate drag (>190px); anything else
+       springs back. Public mode keeps the old >90px. */
+    const closeIt=devMode()
+      ? (dy>190 || (dy>64 && velY>0.55))
+      : (dy>90);
+    if(closeIt && !startInScroll){
+      if(!devMode()) el.style.transform='';
       if(lsFullQueue && devMode()){
         /* v3.298 (dev mode only): swiping down on the queue
            screen goes back to the top (the track list), not
@@ -10511,10 +10631,16 @@ function lsEnsureFull(){
    were measured on the sync video, so on the ♫ audio they
    are close rather than frame-exact. No source at all ->
    the panel says so. */
-/* v3.298: 原文 / 和訳 switch for the lyrics panel (public
-   mode too, his call 2026-12-20). The choice is kept on
-   the device. A track whose lines carry no translation
-   says so in 和訳 mode instead of pretending. */
+/* v3.300: translation toggle for the lyrics panel, dev
+   mode only for now (his call 2026-12-20, reversing the
+   v3.298 public inclusion). The choice is kept on the
+   device. A foreign track whose lines carry no
+   translation yet says so instead of pretending;
+   Japanese songs get no button. Translation style (his
+   call the same day, 和訳が硬い): a human, spoken 意訳
+   with breath in it — never stiff literal/literary
+   Japanese. The one existing translation (Jeff Buckley)
+   was rewritten that way in the data. */
 let lsLyrTrans=(storeGet('music.listen.lyrtrans')==='1');
 function lsLyrTransTap(on){
   lsLyrTrans=!!on;
@@ -10580,9 +10706,11 @@ function lsLyricsFor(row){
     return {text:text, trans:''};
   });
   if(!lines.some(function(l){ return l.text; })) return null;
+  const allText=lines.map(function(l){ return l.text; }).join(' ');
+  const foreign=!/[぀-ヿ]/.test(allText) && /[A-Za-z]/.test(allText);
   return {times:lsLyrAlignTimes(row,
       (Array.isArray(lt) && lt.length===flat.length)? lt : null),
-    foreign:false, lines:lines};
+    foreign:foreign, lines:lines};
 }
 function lsLyricsHtml(row){
   const lyr=lsLyricsFor(row);
@@ -10590,22 +10718,26 @@ function lsLyricsHtml(row){
   lsLyrCur=-1;
   if(!lyr) return '<div class="lsf-lyrnone">この曲の歌詞は<br>まだ入っていない</div>';
   const hasTrans=lyr.lines.some(function(l){ return !!(l.trans && l.trans.trim()); });
-  const seg='<div class="lsf-lyrmode"><span class="seg" role="group" aria-label="歌詞の表示">'
-    +'<button type="button" class="'+(lsLyrTrans? '' : 'on')+'" aria-pressed="'+(lsLyrTrans? 'false' : 'true')+'" onclick="lsLyrTransTap(false)">原文</button>'
-    +'<button type="button" class="'+(lsLyrTrans? 'on' : '')+'" aria-pressed="'+(lsLyrTrans? 'true' : 'false')+'" onclick="lsLyrTransTap(true)">和訳</button>'
-    +'</span></div>';
-  const note=(lsLyrTrans && !hasTrans)
+  const showTrans=devMode() && !!lyr.foreign;
+  const transOn=showTrans && lsLyrTrans;
+  const note=(transOn && !hasTrans)
     ? '<div class="lsf-lyrnote">この曲の和訳はまだ入っていない</div>' : '';
-  return seg+note
-    +'<div class="lsf-lyrics'+(lyr.times? '' : ' static')+(lsLyrTrans? ' trans' : '')+'" id="lsfLyrics">'
+  const icTrans='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h7A2.5 2.5 0 0 1 16 6.5v6A2.5 2.5 0 0 1 13.5 15H9l-4 3.2V6.5z"/><path d="M8.2 12.2 10 7l1.8 5.2M8.8 10.6h2.4"/><path d="M13.5 10.2h6.8A1.7 1.7 0 0 1 22 11.9v5.4a1.7 1.7 0 0 1-1.7 1.7h-3.1l-2.7 2v-2h-.2a1.7 1.7 0 0 1-1.7-1.7v-5.4a1.7 1.7 0 0 1 .9-1.5z" fill="var(--panel)"/><path d="M15.8 13.2h3M17.3 12.4v3.4M15.9 17.2c.8-.7 2-1.7 2.8-2.6M18.7 17.2c-.8-.7-2-1.7-2.8-2.6"/></svg>';
+  const btn=showTrans
+    ? '<button type="button" class="lsf-transbtn'+(transOn? ' on' : '')+'" aria-pressed="'+(transOn? 'true' : 'false')+'" aria-label="和訳を'+(transOn? '消す' : '出す')+'" title="和訳" onclick="lsLyrTransTap('+(transOn? 'false' : 'true')+')">'+icTrans+'</button>'
+    : '';
+  return note
+    +'<div class="lsf-lyrwrap">'
+    +'<div class="lsf-lyrics'+(lyr.times? '' : ' static')+(transOn? ' trans' : '')+'" id="lsfLyrics">'
     +lyr.lines.map(function(l,i){
       if(!l.text) return '<div class="lsf-lyr gap" data-li="'+i+'">♪</div>';
-      if(lsLyrTrans && l.trans && l.trans.trim())
-        return '<div class="lsf-lyr" data-li="'+i+'">'+esc(l.trans)+'</div>';
-      return '<div class="lsf-lyr'+(lsLyrTrans? ' untrans' : '')+'" data-li="'+i+'">'
-        +esc(l.text)+'</div>';
+      return '<div class="lsf-lyr'+(transOn && !(l.trans && l.trans.trim())? ' untrans' : '')+'" data-li="'+i+'">'
+        +esc(l.text)
+        +((transOn && l.trans && l.trans.trim())
+          ? '<span class="tr">'+esc(l.trans)+'</span>' : '')
+        +'</div>';
     }).join('')
-    +'</div>';
+    +'</div>'+btn+'</div>';
 }
 function lsLyricsTick(){
   if(!lsFullOpen || !lsFullLyrics || !lsLyrTimes || !lsAudio) return;
@@ -10810,14 +10942,63 @@ function lsFullOpen_(){
   if(!lsKey) return;
   lsFullOpen=true;
   const el=lsEnsureFull();
-  el.style.transform=''; el.style.transition='';
+  if(lsFullCloseTimer){ clearTimeout(lsFullCloseTimer); lsFullCloseTimer=null; }
+  el.style.transform=''; el.style.transition=''; el.style.opacity='';
   el.classList.add('on');
   renderListenFull(); lsFullTick();
 }
+let lsFullCloseTimer=null;
 function lsFullClose(){
   lsFullOpen=false;
   const el=$('lsfull'); if(!el) return;
-  el.classList.remove('on'); el.style.transform=''; el.style.transition='';
+  /* v3.300 (dev): closing sucks the big jacket down into
+     the mini bar's jacket (his videos, 2026-12-20) — a
+     clone flies from the full-screen jacket's exact rect
+     to the bar jacket's, shrinking as it goes, while the
+     player fades under it. Public mode, reduced motion,
+     or no jacket on either side: the old instant close. */
+  const big=el.querySelector('.lsf-jacket');
+  const barJ=document.querySelector('#lsbar .ls-jacket');
+  const reduced=window.matchMedia
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!devMode() || reduced || !big || !barJ || !el.classList.contains('on')){
+    el.classList.remove('on'); el.style.transform=''; el.style.transition='';
+    el.style.opacity='';
+    return;
+  }
+  const from=big.getBoundingClientRect(), to=barJ.getBoundingClientRect();
+  if(!from.width || !to.width){
+    el.classList.remove('on'); el.style.transform=''; el.style.transition='';
+    el.style.opacity='';
+    return;
+  }
+  const clone=big.cloneNode(true);
+  clone.removeAttribute('id');
+  clone.style.cssText='position:fixed;left:'+from.left+'px;top:'+from.top+'px;'
+    +'width:'+from.width+'px;height:'+from.height+'px;margin:0;z-index:70;'
+    +'pointer-events:none;overflow:hidden;'
+    +'transition:left .5s var(--ease),top .5s var(--ease),'
+    +'width .5s var(--ease),height .5s var(--ease),'
+    +'border-radius .5s var(--ease),opacity .5s var(--ease);';
+  document.body.appendChild(clone);
+  el.style.transition='opacity .38s var(--ease)';
+  el.style.opacity='0';
+  requestAnimationFrame(function(){
+    requestAnimationFrame(function(){
+      clone.style.left=to.left+'px'; clone.style.top=to.top+'px';
+      clone.style.width=to.width+'px'; clone.style.height=to.height+'px';
+      clone.style.borderRadius='8px';
+    });
+  });
+  if(lsFullCloseTimer) clearTimeout(lsFullCloseTimer);
+  lsFullCloseTimer=setTimeout(function(){
+    lsFullCloseTimer=null;
+    clone.remove();
+    if(!lsFullOpen){
+      el.classList.remove('on'); el.style.transform='';
+      el.style.transition=''; el.style.opacity='';
+    }
+  }, 540);
 }
 function lsSeekPaint(el){
   if(!el) return;
@@ -10916,7 +11097,12 @@ function renderListenFull(){
    playlist / folder itself; old saves without them fall back
    to the timestamp baked into the id. */
 function lsNavSync(){
-  if(typeof curView==='undefined' || curView!=='listen') return;
+  if(typeof curView==='undefined' || curView!=='listen'){
+    lsNavRevealed=false;
+    document.body.classList.remove('lsnavswap');
+    return;
+  }
+  lsBarNavSync();
   document.querySelectorAll('#nav button').forEach(function(b){
     if(b.dataset.v==='pl') b.classList.toggle('on', lsPlView!=null);
     else if(b.dataset.v==='listen') b.classList.toggle('on', lsPlView==null);
@@ -12685,16 +12871,23 @@ function lsListHTML(){
     h+='<button type="button" class="ls-artist'+(artistOpen?' open':'')+'" data-artist="'+encodeURIComponent(a)+'" aria-expanded="'+(artistOpen?'true':'false')+'" onclick="lsArtistToggle(this)">'
       +lsArtistPhotoHtml(a, byAuthor[a])
       +'<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(a)+(hasCurrent&&playing&&!artistOpen?' <span style="color:var(--acc)">▶</span>':'')
-      +((lsOrderEditing||lsMode==='order')&&queuedHere&&!artistOpen? ' <span style="font-size:12px;font-weight:normal;color:var(--sub)">（'+queuedHere+'曲）</span>':'')
+      +(((lsOrderEditing||(!devMode()&&lsMode==='order')))&&queuedHere&&!artistOpen? ' <span style="font-size:12px;font-weight:normal;color:var(--sub)">（'+queuedHere+'曲）</span>':'')
       +' <span class="ls-count">'+byAuthor[a].length+'曲</span></span><span class="lschev" aria-hidden="true">'+(artistOpen?'▾':'▸')+'</span></button>';
     if(!artistOpen) return;
     byAuthor[a].forEach(function(t){
       const cur=(t.key===lsKey);
       const qIndex=lsQueue.indexOf(t.key);
+      /* v3.300: the number at a track's right was its queue
+         position, shown whenever order mode was on — and
+         shuffle materialises a queue too, so unexplained
+         numbers (54, 32…) sat on every row. In dev mode it
+         now shows only while actually editing the order,
+         which is the one time the number means something
+         to act on. Public mode keeps the old badge. */
       const queued=qIndex>=0 && (lsOrderEditing||lsMode==='order');
       const chosen=t.kind;
       const badge=(lsOrderEditing&&qIndex>=0)? '<span style="color:var(--acc);font-weight:700">'+(qIndex+1)+'</span>'
-        : queued? '<span style="color:var(--acc);font-weight:700">'+(qIndex+1)+'</span>' : '';
+        : (!devMode() && queued)? '<span style="color:var(--acc);font-weight:700">'+(qIndex+1)+'</span>' : '';
       h+='<div class="hv-bgm-track-card'+((cur||(lsOrderEditing&&qIndex>=0))?' is-current':'')+'">'
         +'<div class="hv-bgm-track-body">'
         +'<button type="button" class="hv-bgm-track-main" onclick="lsTrackTap(\''+escJs(t.key)+'\')"'+(lsLoading===t.key?' aria-busy="true"':'')+'>'
@@ -29626,6 +29819,7 @@ function navSeatIsBar(){
 }
 function navSeatCheck(afterHeal){
   const nav=document.querySelector('#nav'); if(!nav) return;
+  if(document.body.classList.contains('lsnavswap')) return; /* v3.300: pill tucked away on purpose */
   /* the keyboard being up is not a defect: the bar
      sits behind it by design, and measured against a
      keyboard-shrunken viewport its seat would read as
