@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.285">
+<meta name="app-version" content="3.286">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -3182,7 +3182,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.285';
+const APP_VERSION='3.286';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7496,6 +7496,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.286','2026-12-20','バックグラウンドから戻った時に曲が二重に被る不具合と、停止ボタンが効かない不具合を直した：曲間の被せの途中で止めても、もう一方の音が鳴り続けて次の曲へ進んでいた。止める時は両方の音を止め、アプリに戻った時は鳴っている曲をそのままにして、余分な音だけを止めるようにした'],
  ['3.285','2026-12-20','シームレスなアルバムの曲間を途切れなくした：Pink Floyd『狂気』のように曲が繋がっている盤では、被せを切って次の曲を先に用意し、終わりの瞬間にピタッと切り替える。ボーカル有り／無しを切り替えた曲でも、次の曲へ正しく進むようにした'],
  ['3.284','2026-12-20','曲が鳴らない不具合を直した：イコライザーを触っていると曲は進むのに無音になっていたのと、サウンド設定がオフだと全曲ミュートになっていたのを直し、サウンドのオン／オフ自体を消した。曲を押した瞬間に再生が始まる形にして、再生に失敗したら画面に理由が出るようにした'],
  ['3.283','2026-12-20','プレイリストを作る画面をシートの形にした：大きなジャケット枠を押すと端末の写真を選んで表紙にでき、一覧・グリッドでその写真が出る。タイトルは中央の大きな入力欄、右上の✓で作成\n新規フォルダはポップアップで作る：名前を入れるまで作成ボタンは薄く無効\nプレイリスト画面右上の…の位置を直した：＋と並んで丸の中央に来るようにした'],
@@ -9204,6 +9205,17 @@ let lsAudioB=null, lsGainA=null, lsGainB=null, lsXfTimer=null, lsXfNextKey=null;
    same-album pair butt-joins at the exact end instead of
    crossfading. lsPrep* describes that prepared element. */
 let lsPrepKey=null, lsPrepEl=null, lsPrepReady=false, lsPrepToken=0, lsGapTimer=null;
+/* v3.286 playback-state invariant: lsAudio is the one
+   sounding element, lsAudioB is idle and paused, except
+   during a crossfade/gapless handover described by
+   lsXfState. Every pause/stop/manual start cancels the
+   transition (generation bump + both elements paused),
+   so a delayed timer or a suspended async start can
+   never resurrect the idle element over the main one.
+   Measured before the fix: pausing mid-crossfade paused
+   only the main element while the idle one kept playing
+   and handed over to the next track (stop did nothing). */
+let lsXfState=null, lsTransitionGen=0;
 const lsBlobCache={}; /* file -> object URL of the fetched mp3 */
 function lsBindAudio(el){
   el.preload='auto';
@@ -9219,7 +9231,16 @@ function lsBindAudio(el){
      fallback is same-origin and unaffected. */
   el.crossOrigin='anonymous';
   el.addEventListener('ended', function(){ if(el===lsAudio) lsOnEnded(); });
-  el.addEventListener('play', function(){ renderListenBar(); lsMediaSession(lsRowByKey(lsKey)); });
+  el.addEventListener('play', function(){
+    /* v3.286: the idle element may only sound inside a
+       live transition. A play() that lands after the
+       transition was cancelled (pause/stop/manual start,
+       or an async start suspended while backgrounded and
+       completing on return) is stopped on the spot
+       instead of doubling over the main element. */
+    if(el!==lsAudio && !lsXfBusy){ try{ el.pause(); }catch(e){} return; }
+    renderListenBar(); lsMediaSession(lsRowByKey(lsKey));
+  });
   el.addEventListener('pause', function(){ renderListenBar(); lsMediaSession(lsRowByKey(lsKey)); });
   el.addEventListener('timeupdate', function(){ if(el===lsAudio){ lsFullTick(); lsXfCheck(); lsMediaPosition(); } });
   el.addEventListener('loadedmetadata', function(){ if(el===lsAudio) lsFullTick(); });
@@ -9251,18 +9272,103 @@ function lsSetGain(el, v){
   if(g && lsEqCtx){ g.gain.setTargetAtTime(v, lsEqCtx.currentTime, 0.05); }
   else { try{ el.volume=Math.max(0,Math.min(1,lsVol*v)); }catch(e){} }
 }
+function lsCancelTransition(){
+  /* Invalidate any in-flight crossfade/gapless work and
+     silence the idle element. The main element is left
+     to the caller (pause-all pauses it too; a manual
+     start reuses it for the new track). */
+  lsTransitionGen++;
+  if(lsXfTimer){ clearTimeout(lsXfTimer); lsXfTimer=null; }
+  if(lsGapTimer){ clearTimeout(lsGapTimer); lsGapTimer=null; }
+  lsXfBusy=false; lsXfState=null;
+  if(lsAudioB && lsAudioB!==lsAudio){ try{ lsAudioB.pause(); }catch(e){} lsSetGain(lsAudioB,1); }
+  if(lsAudio) lsSetGain(lsAudio,1);
+}
+function lsAnyPlaying(){
+  return !!((lsAudio && !lsAudio.paused && !lsAudio.ended) ||
+            (lsAudioB && lsAudioB!==lsAudio && !lsAudioB.paused && !lsAudioB.ended));
+}
+function lsPauseAll(){
+  lsCancelTransition();
+  if(lsAudio){ try{ lsAudio.pause(); }catch(e){} }
+  if(lsAudioB && lsAudioB!==lsAudio){ try{ lsAudioB.pause(); }catch(e){} }
+}
+function lsFinalizeCrossfade(state){
+  /* Hand over to the crossfade target now and silence
+     the source. Used by the step timer, by the source's
+     'ended' (background timers are throttled, so waiting
+     for the timer left both elements sounding), and by
+     the foreground watch when the overlap has elapsed. */
+  if(!state || lsXfState!==state) return false;
+  const fromEl=state.fromEl, toEl=state.toEl;
+  if(lsXfTimer){ clearTimeout(lsXfTimer); lsXfTimer=null; }
+  lsXfState=null; lsXfBusy=false; lsTransitionGen++;
+  lsAudio=toEl; lsAudioB=fromEl;
+  lsKey=state.nk; lsLoading=null;
+  lsPrepKey=null; lsPrepEl=null; lsPrepReady=false; lsPrepToken++;
+  lsMediaSession(state.nextRow);
+  try{ fromEl.pause(); }catch(e){}
+  lsSetGain(fromEl,1); lsSetGain(toEl,1);
+  renderListen(); lsPrefetchNext(state.nk);
+  return true;
+}
+function lsForegroundWatch(){
+  /* v3.286: coming back to the app must never start a
+     second sound. If the main element is already playing
+     it is left exactly as it is (no play() call, no
+     restart); only a stray idle element is silenced, and
+     a crossfade whose overlap elapsed while backgrounded
+     is finalized instead of left double-sounding until
+     its throttled timer happens to fire. */
+  if(document.hidden) return;
+  const state=lsXfState;
+  if(state){
+    const elapsed=performance.now()-state.t0;
+    if(state.started && (state.fromEl.ended || elapsed>state.overlapMs+250)){
+      lsFinalizeCrossfade(state);
+    }else if(!state.started && (state.fromEl.ended || elapsed>state.overlapMs+1000)){
+      /* a crossfade start suspended in the background
+         must not begin late, over a track that has moved
+         on; cancel it and let the ordinary ended advance
+         take over if the source already finished */
+      const fromEnded=state.fromEl.ended;
+      lsCancelTransition();
+      if(fromEnded && lsKey===state.fromKey) lsOnEnded();
+    }
+  }else if(lsAudioB && lsAudioB!==lsAudio && !lsAudioB.paused && !lsAudioB.ended){
+    if(lsAudio && lsAudio.ended && lsPrepEl===lsAudioB && lsPrepKey){
+      /* the prepared next track is already sounding and
+         the main element finished: adopt it in place
+         (no currentTime reset, so no replay) */
+      const fromEl=lsAudio, toEl=lsAudioB, nk=lsPrepKey;
+      lsAudio=toEl; lsAudioB=fromEl; lsKey=nk; lsLoading=null;
+      lsPrepKey=null; lsPrepEl=null; lsPrepReady=false; lsPrepToken++;
+      try{ fromEl.pause(); }catch(e){}
+      lsSetGain(fromEl,1); lsSetGain(toEl,1);
+      lsMediaSession(lsRowByKey(nk));
+      renderListen(); lsPrefetchNext(nk);
+    }else{
+      try{ lsAudioB.pause(); }catch(e){}
+      lsSetGain(lsAudioB,1);
+    }
+  }
+  if(lsAudio && !lsAudio.paused && !lsAudio.ended) lsApplyAudioSettings();
+  renderListenBar();
+}
+document.addEventListener('visibilitychange', lsForegroundWatch);
+window.addEventListener('pageshow', lsForegroundWatch);
 async function listenPlay(key, seekTo, keepPaused){
   const row=lsList.find(function(r){ return r.key===key; }) || listenRows().find(function(r){ return r.key===key; }) || lsRowByKey(key);
   if(!row) return;
   if(row.am){ amGo(row.am); return; }
   const a=lsEnsureAudio(); lsEnsureEq(); lsApplyAudioSettings();
-  if(lsKey===key && a.src && seekTo==null){ if(a.paused){ lsApplyAudioSettings(); a.muted=false; a.play().catch(function(){ toast('再生できなかった。もう一度曲を押してね'); }); } else a.pause(); renderListen(); return; }
-  if(lsXfTimer){ clearTimeout(lsXfTimer); lsXfTimer=null; }
-  if(lsGapTimer){ clearTimeout(lsGapTimer); lsGapTimer=null; }
+  if(lsKey===key && a.src && seekTo==null){
+    if(lsAnyPlaying()) lsPauseAll();
+    else { lsCancelTransition(); lsApplyAudioSettings(); a.muted=false; a.play().catch(function(){ toast('再生できなかった。もう一度曲を押してね'); }); }
+    renderListen(); return;
+  }
+  lsCancelTransition();
   lsPrepToken++; lsPrepKey=null; lsPrepEl=null; lsPrepReady=false;
-  lsXfBusy=false;
-  if(lsAudioB && lsAudioB!==a){ try{ lsAudioB.pause(); }catch(e){} }
-  lsSetGain(a,1); if(lsAudioB) lsSetGain(lsAudioB,1);
   lsKey=key; lsLoading=key; lsMediaSession(row); renderListen();
   /* v3.284: when the URL is already known (public track, or
      a warmed signature), set src and call play() right here,
@@ -9356,9 +9462,12 @@ function lsPrefetchNext(key){
 }
 function listenToggle(){
   if(!lsAudio || !lsKey) return;
-  if(lsAudio.paused){ lsApplyAudioSettings(); lsAudio.muted=false;
+  /* v3.286: stop means stop. Pausing only the main
+     element mid-crossfade left the idle element playing
+     and handing over, so the button looked dead. */
+  if(lsAnyPlaying()) lsPauseAll();
+  else { lsCancelTransition(); lsApplyAudioSettings(); lsAudio.muted=false;
     lsAudio.play().catch(function(){ toast('再生できなかった。もう一度押してね'); }); }
-  else { lsAudio.pause(); if(lsGapTimer){ clearTimeout(lsGapTimer); lsGapTimer=null; } }
   renderListen();
 }
 /* v3.281: lock-screen / other-app playback surface. The
@@ -9380,8 +9489,8 @@ function lsMediaSession(row){
     }
     navigator.mediaSession.playbackState=(lsAudio && !lsAudio.paused)? 'playing' : 'paused';
     const set=function(action, fn){ try{ navigator.mediaSession.setActionHandler(action, fn); }catch(e){} };
-    set('play', function(){ lsApplyAudioSettings(); if(lsAudio) lsAudio.play().catch(function(){}); });
-    set('pause', function(){ if(lsAudio) lsAudio.pause(); });
+    set('play', function(){ if(lsAnyPlaying()) return; lsCancelTransition(); lsApplyAudioSettings(); if(lsAudio) lsAudio.play().catch(function(){}); });
+    set('pause', function(){ lsPauseAll(); renderListen(); });
     set('previoustrack', function(){ listenPrev(); });
     set('nexttrack', function(){ listenNext(); });
     set('seekbackward', function(d){ if(lsAudio) lsAudio.currentTime=Math.max(0, lsAudio.currentTime-((d&&d.seekOffset)||10)); });
@@ -9489,7 +9598,10 @@ function lsPrepareNext(){
     if(!lsAudio || !lsKey || lsXfBusy) return;
     const nk=lsNextKeyAuto();
     if(!nk){ lsPrepKey=null; lsPrepEl=null; lsPrepReady=false; return; }
-    if(lsPrepKey===nk && lsPrepEl && lsPrepEl!==lsAudio) return;
+    if(lsPrepKey===nk && lsPrepEl && lsPrepEl!==lsAudio){
+      if(!lsPrepEl.paused && !lsPrepEl.ended){ try{ lsPrepEl.pause(); }catch(e){} }
+      return;
+    }
     const nextRow=lsRowByKey(nk); if(!nextRow || !nextRow.file) return;
     const toEl=lsOtherAudio(); if(!toEl || toEl===lsAudio) return;
     const curRow=lsRowByKey(lsKey);
@@ -9509,8 +9621,8 @@ function lsPrepareNext(){
       const mark=function(){
         if(token===lsPrepToken && lsPrepKey===nk && toEl.readyState>=3) lsPrepReady=true;
       };
-      toEl.addEventListener('canplay', mark);
-      toEl.addEventListener('canplaythrough', mark);
+      toEl.addEventListener('canplay', mark, {once:true});
+      toEl.addEventListener('canplaythrough', mark, {once:true});
       mark();
     };
     if(seamless && lsBlobCache[nextRow.file]){ arm(lsBlobCache[nextRow.file]); return; }
@@ -9548,6 +9660,8 @@ function lsGaplessSwitch(nk, nextRow){
   if(lsPrepKey!==nk || !toEl.src || toEl.readyState<2) return false;
   if(lsGapTimer){ clearTimeout(lsGapTimer); lsGapTimer=null; }
   lsXfBusy=true;
+  lsXfState={kind:'gapless', gen:++lsTransitionGen, fromEl:fromEl, toEl:toEl,
+    fromKey:lsKey, nk:nk, nextRow:nextRow, t0:performance.now(), overlapMs:0, started:true};
   try{ if(toEl.currentTime>0.05) toEl.currentTime=0; }catch(e){}
   toEl.muted=false; lsSetGain(toEl, 1);
   lsApplyAudioSettings();
@@ -9560,7 +9674,7 @@ function lsGaplessSwitch(nk, nextRow){
   lsMediaSession(nextRow);
   try{ fromEl.pause(); }catch(e){}
   lsSetGain(fromEl, 1);
-  lsXfBusy=false;
+  lsXfBusy=false; lsXfState=null;
   if(pr && pr.catch) pr.catch(function(){
     if(lsKey===nk) toast('再生できなかった。もう一度曲を押してね');
     renderListen();
@@ -9623,9 +9737,16 @@ function lsXfCheck(){
   lsXfStart(nk, nextRow, plan);
 }
 async function lsXfStart(nk, nextRow, plan){
-  lsXfBusy=true;
   const fromEl=lsAudio, toEl=lsOtherAudio();
-  if(toEl===fromEl){ lsXfBusy=false; return; }
+  if(toEl===fromEl) return;
+  const state={kind:'xf', gen:++lsTransitionGen, fromEl:fromEl, toEl:toEl,
+    fromKey:lsKey, nk:nk, nextRow:nextRow, t0:performance.now(),
+    overlapMs:plan.overlap*1000, started:false};
+  lsXfState=state; lsXfBusy=true;
+  const live=function(){
+    return lsXfState===state && state.gen===lsTransitionGen &&
+      lsAudio===fromEl && lsKey===state.fromKey;
+  };
   try{
     /* v3.285: reuse the element lsPrepareNext already loaded
        instead of starting the download at overlap time —
@@ -9635,7 +9756,7 @@ async function lsXfStart(nk, nextRow, plan){
     const prepared=(lsPrepKey===nk && lsPrepEl===toEl && toEl.src && toEl.readyState>=2);
     if(!prepared){
       const url=await lsStreamUrl(nextRow).catch(function(){ return lsFetchUrl(nextRow.file); });
-      if(lsAudio!==fromEl || fromEl.paused){ lsXfBusy=false; return; }
+      if(!live() || fromEl.paused){ if(lsXfState===state) lsCancelTransition(); return; }
       toEl.src=url;
     }
     toEl.muted=false;
@@ -9644,28 +9765,42 @@ async function lsXfStart(nk, nextRow, plan){
       const done=function(){ toEl.removeEventListener('loadedmetadata',done); res(); };
       toEl.addEventListener('loadedmetadata',done); setTimeout(done,2500);
     });
+    /* v3.286: an async start suspended while backgrounded
+       completes on return — by then the source may have
+       ended or the user may have paused. Starting the
+       overlap late is exactly the double-sound reported,
+       so a stale start is cancelled, never begun. */
+    if(!live() || fromEl.paused){ if(lsXfState===state) lsCancelTransition(); return; }
+    if(fromEl.ended || performance.now()-state.t0>state.overlapMs+1000){
+      lsCancelTransition();
+      if(fromEl.ended && lsKey===state.fromKey) lsOnEnded();
+      return;
+    }
     try{ toEl.currentTime=plan.startAt; }catch(e){}
-    lsApplyAudioSettings(); await toEl.play();
-    const t0=performance.now(), ov=plan.overlap*1000;
+    lsApplyAudioSettings();
+    const playP=toEl.play();
+    state.started=true; state.t0=performance.now();
+    await playP;
+    if(!live()){
+      /* cancelled while play() was in flight: the idle
+         play guard already silenced it; make sure */
+      if(toEl!==lsAudio){ try{ toEl.pause(); }catch(e){} }
+      return;
+    }
+    const ov=state.overlapMs;
     const step=function(){
-      const t=Math.min(1,(performance.now()-t0)/ov);
+      if(lsXfState!==state) return;
+      if(fromEl.paused && !fromEl.ended){ lsCancelTransition(); renderListen(); return; }
+      const t=Math.min(1,(performance.now()-state.t0)/ov);
       const ang=t*Math.PI/2;
       lsSetGain(fromEl, Math.cos(ang));
       lsSetGain(toEl, Math.sin(ang));
-      if(t<1 && lsAudio===fromEl){ lsXfTimer=setTimeout(step,50); return; }
-      /* hand over: toEl becomes the main element */
-      lsAudio=toEl; lsAudioB=fromEl;
-      lsKey=nk; lsLoading=null;
-      lsPrepKey=null; lsPrepEl=null; lsPrepReady=false; lsPrepToken++;
-      lsMediaSession(nextRow);
-      try{ fromEl.pause(); }catch(e){}
-      lsSetGain(fromEl, 1); lsSetGain(toEl, 1);
-      lsXfBusy=false;
-      renderListen(); lsPrefetchNext(nk);
+      if(t<1 && !fromEl.ended){ lsXfTimer=setTimeout(step,50); return; }
+      lsFinalizeCrossfade(state);
     };
     step();
   }catch(e){
-    lsXfBusy=false;
+    if(lsXfState===state) lsCancelTransition();
     /* the crossfade failed after the current track ended:
        advance the ordinary way instead of stopping */
     if(lsAudio===fromEl && fromEl.ended && lsKey!==nk) listenNext();
@@ -9677,7 +9812,18 @@ function lsOnEnded(){
      advancing here as well used to restart the next track
      on the main element while the idle element was also
      starting it (double start, then a jump) */
-  if(lsXfBusy) return;
+  if(lsXfBusy){
+    /* v3.286: the source ending is the handover signal,
+       not something to ignore while a throttled step
+       timer leaves both elements sounding. A started
+       crossfade finalizes here; a pending one is
+       cancelled and the ordinary advance below runs. */
+    const state=lsXfState;
+    if(state && state.kind==='xf' && state.fromEl===a){
+      if(state.started){ lsFinalizeCrossfade(state); return; }
+      lsCancelTransition();
+    }else return;
+  }
   if(lsRepeat==='one' && lsKey && a){
     try{ a.currentTime=0; const pr=a.play(); if(pr && pr.catch) pr.catch(function(){}); }catch(e){}
     renderListen(); return;
@@ -11258,7 +11404,7 @@ function lsOrderPlay(){
   lsMode='order'; lsShuffle=false; lsOrderEditing=false; lsSaveMode();
   listenPlay(lsQueue[0]);
 }
-function lsStop(){ if(lsAudio) lsAudio.pause(); lsKey=null; lsLoading=null; lsFullClose(); renderListen(); }
+function lsStop(){ lsPauseAll(); lsPrepToken++; lsPrepKey=null; lsPrepEl=null; lsPrepReady=false; lsKey=null; lsLoading=null; lsFullClose(); renderListen(); }
 function lsVolInput(el){
   lsVol=Math.min(100,Math.max(0,+el.value||0))/100;
   storeSet('music.listen.vol', String(lsVol)); lsApplyAudioSettings();
