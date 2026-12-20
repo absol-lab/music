@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.284">
+<meta name="app-version" content="3.285">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -3182,7 +3182,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.284';
+const APP_VERSION='3.285';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7496,6 +7496,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.285','2026-12-20','シームレスなアルバムの曲間を途切れなくした：Pink Floyd『狂気』のように曲が繋がっている盤では、被せを切って次の曲を先に用意し、終わりの瞬間にピタッと切り替える。ボーカル有り／無しを切り替えた曲でも、次の曲へ正しく進むようにした'],
  ['3.284','2026-12-20','曲が鳴らない不具合を直した：イコライザーを触っていると曲は進むのに無音になっていたのと、サウンド設定がオフだと全曲ミュートになっていたのを直し、サウンドのオン／オフ自体を消した。曲を押した瞬間に再生が始まる形にして、再生に失敗したら画面に理由が出るようにした'],
  ['3.283','2026-12-20','プレイリストを作る画面をシートの形にした：大きなジャケット枠を押すと端末の写真を選んで表紙にでき、一覧・グリッドでその写真が出る。タイトルは中央の大きな入力欄、右上の✓で作成\n新規フォルダはポップアップで作る：名前を入れるまで作成ボタンは薄く無効\nプレイリスト画面右上の…の位置を直した：＋と並んで丸の中央に来るようにした'],
  ['3.282','2026-12-20','下のタブにプレイリストを足した：♫の右のリスト＋音符のマークから、プレイリスト一覧へすぐ行ける（公開用でも♫とプレイリストの2つ）\nプレイリスト画面をApple Musicの形にした：大きな見出し、プレイリスト検索、ジャケット4分割の行、右上の＋から新規プレイリスト／新規フォルダを作成。フォルダにプレイリストをまとめて入れられる\n右上の…でグリッド／リスト表示の切替と並び替えができる：タイトル順・追加日（新しい順）・最後に再生した日・更新日・プレイリストタイプ順'],
@@ -9196,6 +9197,14 @@ function lsWarmStreamUrls(){
   setTimeout(step, 400);
 }
 let lsAudioB=null, lsGainA=null, lsGainB=null, lsXfTimer=null, lsXfNextKey=null;
+/* v3.285 gapless: the next track is prepared on the idle
+   element well before the current one ends (for a seamless
+   album pair the whole file is fetched into memory as a
+   blob, so the switch never waits on the network), and a
+   same-album pair butt-joins at the exact end instead of
+   crossfading. lsPrep* describes that prepared element. */
+let lsPrepKey=null, lsPrepEl=null, lsPrepReady=false, lsPrepToken=0, lsGapTimer=null;
+const lsBlobCache={}; /* file -> object URL of the fetched mp3 */
 function lsBindAudio(el){
   el.preload='auto';
   /* v3.284 ROOT CAUSE of the silent tracks: the stream is
@@ -9249,6 +9258,8 @@ async function listenPlay(key, seekTo, keepPaused){
   const a=lsEnsureAudio(); lsEnsureEq(); lsApplyAudioSettings();
   if(lsKey===key && a.src && seekTo==null){ if(a.paused){ lsApplyAudioSettings(); a.muted=false; a.play().catch(function(){ toast('再生できなかった。もう一度曲を押してね'); }); } else a.pause(); renderListen(); return; }
   if(lsXfTimer){ clearTimeout(lsXfTimer); lsXfTimer=null; }
+  if(lsGapTimer){ clearTimeout(lsGapTimer); lsGapTimer=null; }
+  lsPrepToken++; lsPrepKey=null; lsPrepEl=null; lsPrepReady=false;
   lsXfBusy=false;
   if(lsAudioB && lsAudioB!==a){ try{ lsAudioB.pause(); }catch(e){} }
   lsSetGain(a,1); if(lsAudioB) lsSetGain(lsAudioB,1);
@@ -9323,28 +9334,31 @@ async function listenPlay(key, seekTo, keepPaused){
   lsLoading=null; renderListen();
 }
 function lsPrefetchNext(key){
-  /* warm the next track in list order (and the other
-     version of the current one, for Vo. switching) so the
-     next tap / auto-advance starts without the download */
+  /* v3.285: prepare the actual next track on the idle
+     element (lsPrepareNext), and keep warming the other
+     version of the current one for Vo. switching. The old
+     version only fetched the first 128KB of the list-order
+     next track and threw it away, so an auto-advance still
+     started cold on the same element: a network-sized gap
+     (and in queue mode it warmed the wrong track). */
   try{
-    const rows=lsPlayableRows();
-    const i=rows.findIndex(function(r){ return r.key===key; });
-    const warm=function(r){
-      if(!r || !r.file) return;
-      lsStreamUrl(r).then(function(u){
-        return fetch(u,{headers:{Range:'bytes=0-131071'}});
-      }).then(function(res){ if(res && res.body) return res.body.cancel(); }).catch(function(){});
-    };
-    warm(rows[i+1] || rows[0]);
-    const row=rows[i];
-    if(row) warm(lsRowByKey(row.id+'::'+(row.kind==='inst'?'normal':'inst')));
+    lsPrepareNext();
+    const row=lsRowByKey(key);
+    if(row){
+      const other=lsRowByKey(row.id+'::'+(row.kind==='inst'?'normal':'inst'));
+      if(other && other.file){
+        lsStreamUrl(other).then(function(u){
+          return fetch(u,{headers:{Range:'bytes=0-131071'}});
+        }).then(function(res){ if(res && res.body) return res.body.cancel(); }).catch(function(){});
+      }
+    }
   }catch(e){}
 }
 function listenToggle(){
   if(!lsAudio || !lsKey) return;
   if(lsAudio.paused){ lsApplyAudioSettings(); lsAudio.muted=false;
     lsAudio.play().catch(function(){ toast('再生できなかった。もう一度押してね'); }); }
-  else lsAudio.pause();
+  else { lsAudio.pause(); if(lsGapTimer){ clearTimeout(lsGapTimer); lsGapTimer=null; } }
   renderListen();
 }
 /* v3.281: lock-screen / other-app playback surface. The
@@ -9405,6 +9419,33 @@ function lsXfInfo(row){
   const v=LS_XFADE[k]; if(!v) return null;
   return {d:v[0], intro:v[1], tail:v[2], bpm:v[3], key:v[4], mode:v[5]};
 }
+function lsAdjacentKey(dir, wrap){
+  /* The neighbouring track in list order, resolved by track
+     id — not by row key. listenRows() carries only the
+     preferred Vo. version of each track, so after a Vo.
+     switch the playing key (e.g. dsotm-0::normal) is absent
+     from the rows and the old findIndex returned -1: "next"
+     then wrapped to rows[0], replaying the same song in the
+     other version instead of advancing the album. The
+     current Vo. kind is preserved across the boundary when
+     the neighbouring track has that version. */
+  const rows=lsPlayableRows(); if(!rows.length || !lsKey) return null;
+  const cur=lsRowByKey(lsKey);
+  let i=rows.findIndex(function(r){ return r.key===lsKey; });
+  if(i<0 && cur) i=rows.findIndex(function(r){ return r.id===cur.id; });
+  if(i<0) return null;
+  let j=i+dir;
+  if(j<0 || j>=rows.length){
+    if(!wrap) return null;
+    j=(j+rows.length)%rows.length;
+  }
+  const nb=rows[j]; if(!nb) return null;
+  if(cur && nb.id!==cur.id){
+    const sameKind=lsRowByKey(nb.id+'::'+cur.kind);
+    if(sameKind) return sameKind.key;
+  }
+  return nb.key;
+}
 function lsNextKeyAuto(){
   if(lsRepeat==='one') return null;
   const rows=lsPlayableRows(); if(!rows.length) return null;
@@ -9415,13 +9456,117 @@ function lsNextKeyAuto(){
   }
   if(lsMode==='shuffle'){
     /* shuffle order is materialised into lsQueue by the queue
-       UI; without it the pick is random, so no crossfade */
+       UI; without it the pick is random, so no preparation */
     return null;
   }
-  const i=rows.findIndex(function(r){ return r.key===lsKey; });
-  if(i<0) return null;
-  const next=rows[i+1] || (lsRepeat==='off'? null : rows[0]);
-  return (next && next.key!==lsKey)? next.key : null;
+  const nk=lsAdjacentKey(1, lsRepeat!=='off');
+  return (nk && nk!==lsKey)? nk : null;
+}
+function lsSeamlessPair(curRow, nextRow){
+  /* v3.285: two tracks from the same album, played in
+     sequence, are a segue the album already made — the
+     files butt-join with no silence (measured on 『狂気』:
+     exact-length mp3s, no silent head/tail). Crossfading
+     them smears the join (the old plan started Breathe
+     3.05s before Speak to Me ended, fading the heartbeat
+     under it), so a same-album pair never crossfades; it
+     gapless-switches at the end instead. */
+  if(!curRow || !nextRow || curRow.id===nextRow.id) return false;
+  if(curRow.author!==nextRow.author) return false;
+  const a=(typeof LS_ALBUMS!=='undefined')? LS_ALBUMS[curRow.id] : null;
+  const b=(typeof LS_ALBUMS!=='undefined')? LS_ALBUMS[nextRow.id] : null;
+  return !!(a && b && a===b);
+}
+function lsPrepareNext(){
+  /* Load the next track onto the idle element ahead of
+     time. For a seamless pair the whole mp3 is fetched
+     into memory (a blob URL): iOS may not buffer a second
+     element that has never played, and a switch that has
+     to wait for the network is exactly the gap being
+     fixed. Other pairs just point the idle element at the
+     stream so the crossfade start is not cold either. */
+  try{
+    if(!lsAudio || !lsKey || lsXfBusy) return;
+    const nk=lsNextKeyAuto();
+    if(!nk){ lsPrepKey=null; lsPrepEl=null; lsPrepReady=false; return; }
+    if(lsPrepKey===nk && lsPrepEl && lsPrepEl!==lsAudio) return;
+    const nextRow=lsRowByKey(nk); if(!nextRow || !nextRow.file) return;
+    const toEl=lsOtherAudio(); if(!toEl || toEl===lsAudio) return;
+    const curRow=lsRowByKey(lsKey);
+    const seamless=lsSeamlessPair(curRow, nextRow);
+    const token=++lsPrepToken;
+    lsPrepKey=nk; lsPrepEl=toEl; lsPrepReady=false;
+    const arm=function(url){
+      if(token!==lsPrepToken || lsPrepKey!==nk) return;
+      try{
+        toEl.pause();
+        if(toEl.src!==url) toEl.src=url;
+        toEl.preload='auto'; toEl.muted=false;
+        lsSetGain(toEl, 1);
+        try{ toEl.currentTime=0; }catch(e){}
+        toEl.load();
+      }catch(e){}
+      const mark=function(){
+        if(token===lsPrepToken && lsPrepKey===nk && toEl.readyState>=3) lsPrepReady=true;
+      };
+      toEl.addEventListener('canplay', mark);
+      toEl.addEventListener('canplaythrough', mark);
+      mark();
+    };
+    if(seamless && lsBlobCache[nextRow.file]){ arm(lsBlobCache[nextRow.file]); return; }
+    lsStreamUrl(nextRow).then(function(url){
+      if(token!==lsPrepToken) return null;
+      if(!seamless){ arm(url); return null; }
+      return fetch(url).then(function(res){
+        if(!res.ok) throw new Error('http '+res.status);
+        return res.blob();
+      }).then(function(blob){
+        if(token!==lsPrepToken) return;
+        if(!blob || blob.size<65536) throw new Error('short');
+        const old=lsBlobCache[nextRow.file];
+        lsBlobCache[nextRow.file]=URL.createObjectURL(blob);
+        if(old && old!==lsBlobCache[nextRow.file]){
+          try{ URL.revokeObjectURL(old); }catch(e){}
+        }
+        arm(lsBlobCache[nextRow.file]);
+      });
+    }).catch(function(){
+      /* preparation failed: fall back to pointing the idle
+         element at the stream; the ended handler still
+         advances through listenPlay if even that is cold */
+      if(token!==lsPrepToken) return;
+      lsStreamUrl(nextRow).then(arm).catch(function(){});
+    });
+  }catch(e){}
+}
+function lsGaplessSwitch(nk, nextRow){
+  /* Butt-join: start the prepared element and hand over.
+     Returns false when nothing usable is prepared, so the
+     caller can fall back to the ordinary advance. */
+  const fromEl=lsAudio, toEl=lsPrepEl;
+  if(!fromEl || !toEl || toEl===fromEl) return false;
+  if(lsPrepKey!==nk || !toEl.src || toEl.readyState<2) return false;
+  if(lsGapTimer){ clearTimeout(lsGapTimer); lsGapTimer=null; }
+  lsXfBusy=true;
+  try{ if(toEl.currentTime>0.05) toEl.currentTime=0; }catch(e){}
+  toEl.muted=false; lsSetGain(toEl, 1);
+  lsApplyAudioSettings();
+  const pr=toEl.play();
+  /* hand over immediately: fromEl's 'ended' (if it fires
+     after this) is ignored because it is no longer lsAudio */
+  lsAudio=toEl; lsAudioB=fromEl;
+  lsKey=nk; lsLoading=null;
+  lsPrepKey=null; lsPrepEl=null; lsPrepReady=false; lsPrepToken++;
+  lsMediaSession(nextRow);
+  try{ fromEl.pause(); }catch(e){}
+  lsSetGain(fromEl, 1);
+  lsXfBusy=false;
+  if(pr && pr.catch) pr.catch(function(){
+    if(lsKey===nk) toast('再生できなかった。もう一度曲を押してね');
+    renderListen();
+  });
+  renderListen(); lsPrefetchNext(nk);
+  return true;
 }
 function lsXfPlan(curRow, nextRow){
   const a=lsXfInfo(curRow), b=lsXfInfo(nextRow);
@@ -9448,9 +9593,31 @@ function lsXfCheck(){
   const dur=lsAudio.duration;
   if(!dur || !isFinite(dur)) return;
   const remain=dur-lsAudio.currentTime;
-  if(remain>12) return;
   const nk=lsNextKeyAuto(); if(!nk) return;
+  /* keep the prepared element pointing at the real next
+     track (queue edits, repeat changes, Vo. switches) */
+  if(lsPrepKey!==nk && remain<75) lsPrepareNext();
   const curRow=lsRowByKey(lsKey), nextRow=lsRowByKey(nk);
+  if(lsSeamlessPair(curRow, nextRow)){
+    /* no crossfade: schedule the butt-join for the exact
+       end. timeupdate fires ~4x/s, so inside the last
+       0.4s a timer takes over; it starts the prepared
+       element ~40ms early to cover play() latency, which
+       is inaudible next to a network-sized gap. If the
+       timer is throttled (background), the 'ended' handler
+       performs the same switch the moment the track ends. */
+    if(remain>0.4 || lsGapTimer) return;
+    const fromKey=lsKey;
+    lsGapTimer=setTimeout(function(){
+      lsGapTimer=null;
+      if(lsKey!==fromKey || !lsAudio || lsAudio.paused || lsXfBusy) return;
+      const d2=lsAudio.duration;
+      if(d2 && isFinite(d2) && d2-lsAudio.currentTime>0.5) return; /* seeked back */
+      if(!lsGaplessSwitch(nk, nextRow)) listenNext();
+    }, Math.max(0, remain*1000-40));
+    return;
+  }
+  if(remain>12) return;
   const plan=lsXfPlan(curRow, nextRow); if(!plan) return;
   if(remain>plan.overlap+0.3) return;
   lsXfStart(nk, nextRow, plan);
@@ -9460,11 +9627,20 @@ async function lsXfStart(nk, nextRow, plan){
   const fromEl=lsAudio, toEl=lsOtherAudio();
   if(toEl===fromEl){ lsXfBusy=false; return; }
   try{
-    const url=await lsStreamUrl(nextRow).catch(function(){ return lsFetchUrl(nextRow.file); });
-    if(lsAudio!==fromEl || fromEl.paused){ lsXfBusy=false; return; }
-    toEl.src=url; toEl.muted=false;
+    /* v3.285: reuse the element lsPrepareNext already loaded
+       instead of starting the download at overlap time —
+       on a slow connection that load used to finish after
+       the current track had ended, so the advance and the
+       crossfade raced each other. */
+    const prepared=(lsPrepKey===nk && lsPrepEl===toEl && toEl.src && toEl.readyState>=2);
+    if(!prepared){
+      const url=await lsStreamUrl(nextRow).catch(function(){ return lsFetchUrl(nextRow.file); });
+      if(lsAudio!==fromEl || fromEl.paused){ lsXfBusy=false; return; }
+      toEl.src=url;
+    }
+    toEl.muted=false;
     lsSetGain(toEl, 0);
-    await new Promise(function(res){
+    if(toEl.readyState<1) await new Promise(function(res){
       const done=function(){ toEl.removeEventListener('loadedmetadata',done); res(); };
       toEl.addEventListener('loadedmetadata',done); setTimeout(done,2500);
     });
@@ -9479,17 +9655,29 @@ async function lsXfStart(nk, nextRow, plan){
       if(t<1 && lsAudio===fromEl){ lsXfTimer=setTimeout(step,50); return; }
       /* hand over: toEl becomes the main element */
       lsAudio=toEl; lsAudioB=fromEl;
-      lsKey=nk; lsLoading=null; lsMediaSession(nextRow);
+      lsKey=nk; lsLoading=null;
+      lsPrepKey=null; lsPrepEl=null; lsPrepReady=false; lsPrepToken++;
+      lsMediaSession(nextRow);
       try{ fromEl.pause(); }catch(e){}
       lsSetGain(fromEl, 1); lsSetGain(toEl, 1);
       lsXfBusy=false;
       renderListen(); lsPrefetchNext(nk);
     };
     step();
-  }catch(e){ lsXfBusy=false; }
+  }catch(e){
+    lsXfBusy=false;
+    /* the crossfade failed after the current track ended:
+       advance the ordinary way instead of stopping */
+    if(lsAudio===fromEl && fromEl.ended && lsKey!==nk) listenNext();
+  }
 }
 function lsOnEnded(){
   const a=lsAudio;
+  /* a crossfade / gapless handover is already in flight:
+     advancing here as well used to restart the next track
+     on the main element while the idle element was also
+     starting it (double start, then a jump) */
+  if(lsXfBusy) return;
   if(lsRepeat==='one' && lsKey && a){
     try{ a.currentTime=0; const pr=a.play(); if(pr && pr.catch) pr.catch(function(){}); }catch(e){}
     renderListen(); return;
@@ -9509,6 +9697,14 @@ function lsOnEnded(){
     }
     if(!hasNext){ renderListen(); return; }
   }
+  /* seamless album pair: switch to the prepared element
+     right now (the scheduled timer normally beats this;
+     this is the background/throttled-timer path) */
+  const nk2=lsNextKeyAuto();
+  if(nk2){
+    const curRow=lsRowByKey(lsKey), nextRow=lsRowByKey(nk2);
+    if(lsSeamlessPair(curRow, nextRow) && lsGaplessSwitch(nk2, nextRow)) return;
+  }
   listenNext();
 }
 function listenNext(){
@@ -9525,9 +9721,8 @@ function listenNext(){
     if(pick) listenPlay(pick.key);
     return;
   }
-  const i=rows.findIndex(function(r){ return r.key===lsKey; });
-  const next=rows[i+1] || rows[0];
-  if(next) listenPlay(next.key);
+  const nk2=lsAdjacentKey(1, true) || (rows[0] && rows[0].key);
+  if(nk2) listenPlay(nk2);
 }
 function listenPrev(){
   if(lsMode==='order' && lsQueue.length){
@@ -9536,9 +9731,8 @@ function listenPrev(){
     if(pk){ listenPlay(pk); return; }
   }
   const rows=lsPlayableRows();
-  const i=rows.findIndex(function(r){ return r.key===lsKey; });
-  const prev=rows[i-1] || rows[rows.length-1];
-  if(prev) listenPlay(prev.key);
+  const pk2=lsAdjacentKey(-1, true) || (rows.length && rows[rows.length-1].key);
+  if(pk2) listenPlay(pk2);
 }
 function renderListenBar(){
   const bar=$('lsbar'); if(!bar) return;
@@ -9763,7 +9957,9 @@ function lsQueueUpcomingKeys(){
     return q.filter(function(k){ return k!==lsKey; });
   }
   const rows=lsPlayableRows();
-  const i=rows.findIndex(function(r){ return r.key===lsKey; });
+  let i=rows.findIndex(function(r){ return r.key===lsKey; });
+  if(i<0){ const cur=lsRowByKey(lsKey);
+    if(cur) i=rows.findIndex(function(r){ return r.id===cur.id; }); }
   if(i<0) return rows.map(function(r){ return r.key; });
   const after=rows.slice(i+1);
   const rest=(lsRepeat==='off')? after : after.concat(rows.slice(0,i));
