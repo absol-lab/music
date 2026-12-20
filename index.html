@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.287">
+<meta name="app-version" content="3.288">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Musilabo</title>
@@ -973,6 +973,11 @@ button.extmain{ appearance:none; background:none; border:0; padding:2px 0;
 .lsplsheet-name::placeholder{ color:var(--sub); font-weight:600; }
 .lsplsheet-name:focus{ border-bottom-color:var(--acc); }
 .lsplsheet-note{ text-align:center; color:var(--sub); font-size:13px; margin-top:14px; min-height:18px; }
+.lsplsheet-desc{ display:block; width:100%; box-sizing:border-box; margin-top:14px;
+  background:#17140f; border:1px solid var(--line); border-radius:10px;
+  color:var(--tx); font-family:inherit; font-size:16px; padding:11px 12px;
+  outline:none; -webkit-appearance:none; appearance:none; }
+.lsplsheet-desc:focus{ border-color:var(--acc); }
 .lsplpop-card{ width:min(342px,100%); background:rgba(34,29,23,.98);
   border:1px solid var(--line); border-radius:18px; overflow:hidden;
   box-shadow:0 18px 44px rgba(0,0,0,.55); animation:sheetUp .24s var(--ease);
@@ -995,6 +1000,124 @@ button.extmain{ appearance:none; background:none; border:0; padding:2px 0;
 /* v3.283: … as drawn dots, centred in its circle (the text
    glyph sat low); same 36px circle as the + beside it. */
 .ls-pldots svg{ width:18px; height:18px; display:block; }
+/* v3.288: playlist detail in Apple Music's form (his
+   screenshot, 2026-12-20): round back / … buttons, a big
+   centred cover (photo, jacket mosaic, or the grey
+   list+note tile when empty), centred name and update
+   date, a 「＋ ミュージックを追加」 row, the tracks, and
+   an おすすめの曲 card with ⊕ rows and a refresh mark.
+   The add sheet is the same form: × / title / ✓ head,
+   search field, ライブラリ rows, おすすめの曲 below.
+   Black+gold throughout. */
+.lspld-top{ display:flex; align-items:center; margin:6px 2px 4px; }
+.lspld-round{ flex:none; width:42px; height:42px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; padding:0;
+  border:1px solid var(--line); background:var(--panel); color:var(--tx);
+  cursor:pointer; -webkit-touch-callout:none; user-select:none;
+  touch-action:manipulation; }
+.lspld-round svg{ width:20px; height:20px; display:block; }
+.lspld-round.dots{ margin-left:auto; color:var(--sub); }
+.lspld-cover{ width:min(68vw,300px); aspect-ratio:1; margin:18px auto 0;
+  border-radius:14px; overflow:hidden; box-sizing:border-box;
+  background:#2e2b27; border:1px solid var(--line);
+  box-shadow:0 18px 44px rgba(0,0,0,.5); }
+.lspld-cover img{ width:100%; height:100%; object-fit:cover; display:block; }
+.lspld-cover.mosaic{ display:grid; grid-template-columns:1fr 1fr;
+  grid-template-rows:1fr 1fr; }
+.lspld-cover.empty{ display:flex; align-items:center; justify-content:center;
+  color:#8d877d; }
+.lspld-cover.empty svg{ width:44%; height:44%; display:block; }
+.lspld-name{ margin:22px 10px 0; text-align:center; font-size:26px;
+  font-weight:800; line-height:1.25; overflow-wrap:anywhere; }
+.lspld-upd{ margin-top:7px; text-align:center; font-size:13.5px; color:var(--sub); }
+.lspld-playrow{ display:flex; gap:10px; margin:18px 2px 4px; }
+.lspld-playrow button{ flex:1; height:44px; border-radius:12px;
+  display:flex; align-items:center; justify-content:center; gap:7px;
+  font-family:inherit; font-size:15px; font-weight:700; cursor:pointer;
+  -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
+.lspld-playrow svg{ width:17px; height:17px; display:block; }
+.lspld-play{ border:1px solid var(--acc); background:var(--acc); color:#1c1508; }
+.lspld-shuffle{ border:1px solid var(--line); background:var(--panel); color:var(--tx); }
+.lspld-addrow{ display:flex; align-items:center; gap:14px; width:100%;
+  box-sizing:border-box; margin-top:16px; padding:12px 2px;
+  background:none; border:0; border-top:1px solid var(--line);
+  border-bottom:1px solid var(--line); color:var(--tx);
+  font-family:inherit; font-size:16px; text-align:left; cursor:pointer;
+  -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
+.lspld-addrow:active{ background:rgba(216,162,74,.08); }
+.lspld-addtile{ flex:none; width:52px; height:52px; border-radius:9px;
+  display:flex; align-items:center; justify-content:center;
+  background:#2e2b27; border:1px solid var(--line); color:var(--tx); }
+.lspld-addtile svg{ width:24px; height:24px; display:block; }
+.lspld-suggest{ margin:20px 0 4px; padding:16px 14px 6px;
+  background:var(--panel); border:1px solid var(--line); border-radius:16px; }
+.lspld-sughead{ display:flex; align-items:flex-start; gap:10px; }
+.lspld-sugttl{ flex:1; min-width:0; font-size:18px; font-weight:800; line-height:1.3; }
+.lspld-sugsub{ font-size:13.5px; color:var(--sub); margin-top:2px; line-height:1.35; }
+.lspld-refresh{ flex:none; width:38px; height:38px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; padding:0;
+  border:0; background:none; color:var(--sub); cursor:pointer;
+  -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
+.lspld-refresh svg{ width:21px; height:21px; display:block; }
+.lspld-refresh:active{ color:var(--acc); }
+.lspld-sugrow{ display:flex; align-items:center; gap:12px; width:100%;
+  box-sizing:border-box; padding:9px 0; background:none; border:0;
+  border-top:1px solid var(--line); color:var(--tx); font-family:inherit;
+  text-align:left; cursor:pointer;
+  -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
+.lspld-sugrow:first-of-type{ border-top:0; margin-top:6px; }
+.lspld-sugrow .ls-jacket{ flex-basis:48px; width:48px; height:48px; border-radius:8px; }
+.lspld-plus{ flex:none; margin-left:auto; width:34px; height:34px;
+  display:flex; align-items:center; justify-content:center; color:var(--sub); }
+.lspld-plus svg{ width:25px; height:25px; display:block; }
+.lspld-plus.on{ color:var(--acc); }
+#lspladd{ position:fixed; inset:0; z-index:74; display:none;
+  align-items:flex-end; justify-content:center; background:rgba(0,0,0,.55); }
+#lspladd.on{ display:flex; }
+.lspladd-card{ width:min(560px,100%);
+  height:calc(100dvh - 46px - env(safe-area-inset-top,0px));
+  max-height:calc(100dvh - 46px - env(safe-area-inset-top,0px));
+  overflow:auto; -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+  background:linear-gradient(180deg,#2a241d,var(--panel));
+  border-top:1px solid var(--line); border-radius:22px 22px 0 0;
+  padding:14px 18px calc(env(safe-area-inset-bottom,0px) + 20px);
+  box-sizing:border-box; animation:sheetUp .26s var(--ease); }
+.lspladd-top{ display:grid; grid-template-columns:44px 1fr 44px; align-items:center; }
+.lspladd-ttl{ text-align:center; font-size:16.5px; font-weight:700;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 4px; }
+.lspladd-x,.lspladd-ok{ width:40px; height:40px; border-radius:50%; padding:0;
+  display:flex; align-items:center; justify-content:center; cursor:pointer;
+  border:1px solid var(--line); background:var(--panel2); color:var(--tx);
+  -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
+.lspladd-x svg,.lspladd-ok svg{ width:18px; height:18px; display:block; }
+.lspladd-ok{ justify-self:end; background:var(--acc);
+  border-color:var(--acc); color:#1c1508; }
+.lspladd-search{ margin-top:14px; }
+.lspladd-search .ls-search{ padding:10px 14px; border-radius:999px; }
+.lspladd-libttl{ margin:20px 2px 2px; font-size:19px; font-weight:800; }
+.lspladd-librow{ display:flex; align-items:center; gap:14px; width:100%;
+  box-sizing:border-box; padding:13px 2px; background:none; border:0;
+  border-bottom:1px solid var(--line); color:var(--tx);
+  font-family:inherit; font-size:16px; text-align:left; cursor:pointer;
+  -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
+.lspladd-librow:active{ background:rgba(216,162,74,.08); }
+.lspladd-libic{ flex:none; width:30px; display:flex; align-items:center;
+  justify-content:center; color:var(--acc); }
+.lspladd-libic svg{ width:24px; height:24px; display:block; }
+.lspladd-libcount{ margin-left:auto; font-size:13px; color:var(--sub); }
+.lspladd-back{ display:flex; align-items:center; gap:4px; margin:16px 0 2px;
+  padding:6px 2px; background:none; border:0; color:var(--acc);
+  font-family:inherit; font-size:15px; font-weight:700; cursor:pointer;
+  -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
+.lspladd-grouprow{ display:flex; align-items:center; gap:12px; width:100%;
+  box-sizing:border-box; padding:9px 0; background:none; border:0;
+  border-bottom:1px solid var(--line); color:var(--tx);
+  font-family:inherit; text-align:left; cursor:pointer;
+  -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
+.lspladd-grouprow .ls-jacket{ flex-basis:48px; width:48px; height:48px; border-radius:8px; }
+.lspladd-grouprow .ls-aphoto{ flex-basis:44px; width:44px; height:44px; font-size:16px; }
+.lspladd-none{ padding:14px 2px; font-size:14px; color:var(--sub); }
 
 
 /* v7.288 (Shoma 2026-12-18 12:41): settings rows had grown
@@ -3185,7 +3308,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.287';
+const APP_VERSION='3.288';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7499,6 +7622,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.288','2026-12-20','プレイリストを開いた画面をApple Musicの形にした：大きな表紙（曲がなければ灰色にリスト＋音符）、名前とアップデート日、「＋ ミュージックを追加」からシートが出て、検索・ライブラリ（アーティスト／アルバム／曲／プレイリスト／最近追加した項目）・おすすめの曲から選んで入れられる。✓で反映、×でやめる\n下のおすすめの曲は⊕でそのまま追加でき、更新ボタンで候補が入れ替わる\n表紙写真を選ばずに作ったプレイリストには、曲のジャケットからランダムな画像が表紙に付く：開くたびに変わらず固定で、後から写真に差し替えられる\nフォルダを開いた画面もApple Musicの形にした：大きなフォルダ名、「▶ 再生」「シャッフル」はフォルダ内の全曲が対象、中のプレイリスト一覧\nプレイリスト一覧もApple Musicの形にした：フォルダは中身の表紙モザイク＋「◯件のプレイリスト・◯個のフォルダ」、プレイリストは表紙＋名前（説明があれば下に）\nプレイリストを作った時の「作ったよ」の表示を消した'],
  ['3.287','2026-12-20','公開用のその他から同期まわりを消した：Google Drive同期・中継URL・シークレットの項目は開発者モードでだけ出る。公開用では開発者モードの入口はそのまま残る'],
  ['3.286','2026-12-20','バックグラウンドから戻った時に曲が二重に被る不具合と、停止ボタンが効かない不具合を直した：曲間の被せの途中で止めても、もう一方の音が鳴り続けて次の曲へ進んでいた。止める時は両方の音を止め、アプリに戻った時は鳴っている曲をそのままにして、余分な音だけを止めるようにした'],
  ['3.285','2026-12-20','シームレスなアルバムの曲間を途切れなくした：Pink Floyd『狂気』のように曲が繋がっている盤では、被せを切って次の曲を先に用意し、終わりの瞬間にピタッと切り替える。ボーカル有り／無しを切り替えた曲でも、次の曲へ正しく進むようにした'],
@@ -9061,6 +9185,20 @@ function lsRowByKey(key){
   return {key:key, id:t.id, kind:kind, title:t.title, author:t.author, sub:t.sub, file:v.file,
     instOnly:!!t.instOnly, both:!!(other && other.file && (devMode() || !other.devOnly)), devOnly:!!(v.devOnly||t.devOnly), jacket:LS_JACKETS[t.id]||(t.id.indexOf('dsotm-')===0? (LS_JACKETS['dsotm']||'') : '')};
 }
+/* v3.288: playlists already made empty and coverless get
+   the same random cover once, then it is fixed. Playlists
+   with tracks keep their jacket mosaic. (Placed after
+   listenRows and its constants are initialised.) */
+(function(){
+  let changed=false;
+  lsPlaylists.forEach(function(pl){
+    if(!pl.cover && !pl.items.length){
+      const rc=lsPlRandomCover();
+      if(rc){ pl.cover=rc; pl.coverAuto=true; changed=true; }
+    }
+  });
+  if(changed) lsPlSave();
+})();
 function lsB64ToBlob(b64){
   return new Promise(function(resolve,reject){
     const parts=[]; let i=0; const SLICE=1048576;
@@ -10357,7 +10495,7 @@ function lsPlSorted(entries){
   });
   return entries;
 }
-function lsPlOpen(id){ lsPlView=id; lsPlCreating=null; renderListen(); }
+function lsPlOpen(id){ lsPlView=id; lsPlCreating=null; lsPlSuggestSeed=0; renderListen(); }
 function lsPlFolderOpen(id){ lsPlView='folder:'+id; lsPlSearch=''; lsPlCreating=null; renderListen(); }
 function lsPlBack(){
   if(lsPlView==='list') lsPlView=null;
@@ -10410,16 +10548,25 @@ function lsPlViewMenu(){
     +row("lsPlSetSort('played')",'最後に再生した日',lsPlSort==='played')
     +row("lsPlSetSort('updated')",'更新日',lsPlSort==='updated')
     +row("lsPlSetSort('type')",'プレイリストタイプ順',lsPlSort==='type')
+    +(lsPlCurFolderId()
+      ? '<div style="height:8px;background:rgba(255,255,255,.04);border-top:1px solid var(--line)"></div>'
+        +row("lsPlMenuFolderDelete()",'フォルダを削除',false)
+      : '')
     +'</div>';
   el.classList.add('on');
+}
+function lsPlMenuFolderDelete(){
+  const fid=lsPlCurFolderId();
+  lsPlMenuClose();
+  if(fid) lsPlFolderDelete(fid);
 }
 function lsPlSetLayout(v){ lsPlLayout=v; storeSet('music.listen.pllayout',v); lsPlMenuClose(); renderListen(); }
 function lsPlSetSort(v){ lsPlSort=v; storeSet('music.listen.plsort',v); lsPlMenuClose(); renderListen(); }
 function lsPlMenuAct(kind){
-  lsPlMenuClose(); lsPlCreating=kind; lsPlCoverDraft=null;
+  lsPlMenuClose(); lsPlCreating=kind; lsPlEditing=null; lsPlCoverDraft=null;
   lsPlSheetOpen();
 }
-function lsPlCreateCancel(){ lsPlCreating=null; lsPlCoverDraft=null; lsPlSheetClose(); }
+function lsPlCreateCancel(){ lsPlCreating=null; lsPlEditing=null; lsPlCoverDraft=null; lsPlSheetClose(); }
 /* v3.283: create sheet / folder popup, over the list. */
 function lsPlSheetEl(){
   let el=$('lsplsheet');
@@ -10497,6 +10644,7 @@ async function lsPlCoverPick(input){
 function lsPlSheetOpen(){
   const el=lsPlSheetEl();
   const folder=(lsPlCreating==='folder');
+  const editing=(!folder && lsPlEditing)? lsPlById(lsPlEditing) : null;
   el.classList.toggle('pop', folder);
   if(folder){
     el.innerHTML='<div class="lsplpop-card" role="dialog" aria-label="新規フォルダ">'
@@ -10509,19 +10657,20 @@ function lsPlSheetOpen(){
       +'<button type="button" id="lsPlCreateGo" class="lsplpop-go" disabled onclick="lsPlCreate()">作成</button>'
       +'</div></div>';
   }else{
-    el.innerHTML='<div class="lsplsheet-card" role="dialog" aria-label="新規プレイリスト">'
+    el.innerHTML='<div class="lsplsheet-card" role="dialog" aria-label="'+(editing? 'プレイリストを編集' : '新規プレイリスト')+'">'
       +'<div class="lsplsheet-top">'
       +'<button type="button" class="lsplsheet-x" aria-label="やめる" title="やめる" onclick="lsPlCreateCancel()">'
       +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'
-      +'<div class="lsplsheet-ttl">新規プレイリスト</div>'
-      +'<button type="button" id="lsPlCreateGo" class="lsplsheet-ok" aria-label="作る" title="作る" disabled onclick="lsPlCreate()">'
+      +'<div class="lsplsheet-ttl">'+(editing? 'プレイリストを編集' : '新規プレイリスト')+'</div>'
+      +'<button type="button" id="lsPlCreateGo" class="lsplsheet-ok" aria-label="'+(editing? '保存する' : '作る')+'" title="'+(editing? '保存する' : '作る')+'"'+(editing? '' : ' disabled')+' onclick="lsPlCreate()">'
       +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg></button>'
       +'</div>'
       +'<input type="file" id="lsPlCoverInput" accept="image/*" style="display:none" onchange="lsPlCoverPick(this)">'
       +'<button type="button" id="lsPlCoverBtn" class="lsplcover" aria-label="表紙の写真を選ぶ" title="表紙の写真を選ぶ" onclick="lsPlCoverChoose()">'
       +lsPlCoverHTML()+'</button>'
-      +'<input id="lsPlNewName" class="lsplsheet-name" type="text" placeholder="リストタイトル" autocomplete="off" '
+      +'<input id="lsPlNewName" class="lsplsheet-name" type="text" placeholder="リストタイトル" autocomplete="off" value="'+(editing? esc(editing.name) : '')+'" '
       +'oninput="lsPlSheetNameInput(this)" onkeydown="if(event.key===\'Enter\')lsPlCreate()">'
+      +'<input id="lsPlNewDesc" class="lsplsheet-desc" type="text" placeholder="説明（任意）" autocomplete="off" value="'+(editing && editing.desc? esc(editing.desc) : '')+'">'
       +'<div id="lsPlSheetNote" class="lsplsheet-note"></div>'
       +'</div>';
   }
@@ -10529,25 +10678,55 @@ function lsPlSheetOpen(){
   const inp=$('lsPlNewName'); if(inp) inp.focus();
 }
 function lsPlCreate(){
-  const inp=$(lsPlCreating? 'lsPlNewName' : 'lsPlName') || $('lsPlName');
+  const inp=$((lsPlCreating||lsPlEditing)? 'lsPlNewName' : 'lsPlName') || $('lsPlName');
   const name=inp? inp.value.trim() : '';
   if(!name){ lsNote='名前を入れてね'; if(!lsPlCreating) renderListen(); return; }
   const now=Date.now();
+  if(lsPlEditing){
+    const pl=lsPlById(lsPlEditing);
+    const descEl=$('lsPlNewDesc');
+    const desc=descEl? descEl.value.trim() : '';
+    lsPlEditing=null; lsPlSheetClose();
+    if(pl){
+      pl.name=name;
+      if(desc) pl.desc=desc; else delete pl.desc;
+      if(lsPlCoverDraft){ pl.cover=lsPlCoverDraft; delete pl.coverAuto; }
+      else if(!pl.coverAuto){
+        /* the chosen photo was cleared: back to a random
+           cover, like Apple Music's generated artwork */
+        const rc=lsPlRandomCover();
+        if(rc){ pl.cover=rc; pl.coverAuto=true; } else delete pl.cover;
+      }
+      lsPlTouch(pl);
+      if(!lsPlSave() && pl.cover){
+        delete pl.cover; lsPlSave();
+        lsNote='表紙は保存容量が足りなくて付けられなかった';
+      }
+    }
+    lsPlCoverDraft=null;
+    renderListen(); return;
+  }
   if(lsPlCreating==='folder'){
     const f={id:'fld'+now.toString(36), name:name, createdAt:now, updatedAt:now};
     lsPlFolders.push(f); lsPlCreating=null; lsPlCoverDraft=null; lsPlSheetClose(); lsPlSave();
-    lsNote='フォルダ「'+name+'」を作ったよ';
+    lsNote='';
     lsPlView='folder:'+f.id; renderListen(); return;
   }
   const pl={id:'pl'+now.toString(36), name:name, items:[], createdAt:now, updatedAt:now};
   const fid=lsPlCurFolderId();
   if(fid && lsPlFolderById(fid)) pl.folder=fid;
   if(lsPlCoverDraft) pl.cover=lsPlCoverDraft;
+  else{
+    const rc=lsPlRandomCover();
+    if(rc){ pl.cover=rc; pl.coverAuto=true; }
+  }
+  const descEl=$('lsPlNewDesc');
+  if(descEl && descEl.value.trim()) pl.desc=descEl.value.trim();
   lsPlaylists.push(pl); lsPlCreating=null; lsPlCoverDraft=null; lsPlSheetClose();
-  lsNote='「'+name+'」を作ったよ';
+  lsNote='';
   if(!lsPlSave() && pl.cover){
     delete pl.cover; lsPlSave();
-    lsNote='「'+name+'」を作ったよ（表紙は保存容量が足りなくて付けられなかった）';
+    lsNote='表紙は保存容量が足りなくて付けられなかった';
   }
   if(lsPlPickKey){ lsPlAddTo(pl.id); return; }
   lsPlView=pl.id; renderListen();
@@ -10707,8 +10886,50 @@ function lsPlPlay(id, shuffle){
   lsNote='「'+pl.name+'」を'+(shuffle?'シャッフルで':'順番に')+'流すよ';
   listenPlay(items[0]);
 }
+/* v3.288: folder screen play / shuffle covers every
+   track of every playlist inside the folder (deduped by
+   track, playlist order as listed). */
+function lsPlFolderKeys(fid){
+  const seen={}, out=[];
+  lsPlaylists.forEach(function(pl){
+    if(pl.folder!==fid) return;
+    pl.items.forEach(function(k){
+      const tid=String(k).split('::')[0];
+      if(seen[tid] || !lsRowByKey(k)) return;
+      seen[tid]=true; out.push(k);
+    });
+  });
+  return out;
+}
+function lsPlFolderPlay(fid, shuffle){
+  const folder=lsPlFolderById(fid);
+  let items=lsPlFolderKeys(fid);
+  if(!folder || !items.length){ lsNote='曲が入ってないよ'; renderListen(); return; }
+  if(shuffle){
+    items=items.slice();
+    for(let i=items.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=items[i]; items[i]=items[j]; items[j]=t; }
+  }
+  lsQueue=items; lsMode='order'; lsShuffle=!!shuffle;
+  lsPreShuffleQueue=shuffle? lsPlFolderKeys(fid) : null;
+  lsOrderEditing=false; lsSaveMode();
+  folder.lastPlayedAt=Date.now(); lsPlSave();
+  listenPlay(items[0]);
+}
+/* v3.288: a playlist made without choosing a cover photo
+   gets a random one, Apple Music style — picked from the
+   real jackets in the ♫ list and stored on the playlist,
+   so it never changes between opens. A chosen photo
+   replaces it (coverAuto marks the random one). */
+function lsPlRandomCover(){
+  const pool=[];
+  listenRows().forEach(function(r){
+    if(r.jacket && pool.indexOf(r.jacket)<0) pool.push(r.jacket);
+  });
+  if(!pool.length) return '';
+  return pool[Math.floor(Math.random()*pool.length)];
+}
 function lsPlMosaicHTML(pl){
-  if(pl.cover) return '<span class="ls-plmosaic single"><img alt="" src="'+pl.cover+'"></span>';
+  if(pl.cover) return '<span class="ls-plmosaic single"><img alt="" src="'+pl.cover+'" onerror="this.style.display=\'none\'"></span>';
   const jackets=[];
   (pl.items||[]).forEach(function(k){
     if(jackets.length>=4) return;
@@ -10719,6 +10940,31 @@ function lsPlMosaicHTML(pl){
   if(jackets.length===1) return '<span class="ls-plmosaic single"><img alt="" loading="lazy" src="'+jackets[0]+'" onerror="this.style.display=\'none\'"></span>';
   let h='<span class="ls-plmosaic">';
   for(let i=0;i<4;i++) h+='<img alt="" loading="lazy" src="'+jackets[i%jackets.length]+'" onerror="this.style.display=\'none\'">';
+  return h+'</span>';
+}
+/* v3.288: a folder row wears a mosaic of the covers of
+   the playlists inside it (Apple Music form); an empty
+   folder keeps the folder tile. */
+function lsPlFolderMosaicHTML(f){
+  const covers=[];
+  lsPlaylists.forEach(function(pl){
+    if(pl.folder!==f.id || covers.length>=4) return;
+    let src=pl.cover||'';
+    if(!src){
+      for(let i=0;i<pl.items.length && !src;i++){
+        const t=lsRowByKey(pl.items[i]);
+        if(t && t.jacket) src=t.jacket;
+      }
+    }
+    if(src && covers.indexOf(src)<0) covers.push(src);
+  });
+  if(!covers.length)
+    return '<span class="ls-plfoldertile">'+lsPlFolderSvg()+'</span>';
+  if(covers.length===1)
+    return '<span class="ls-plmosaic single"><img alt="" loading="lazy" src="'+covers[0]+'" onerror="this.style.display=\'none\'"></span>';
+  let h='<span class="ls-plmosaic">';
+  for(let i=0;i<4;i++)
+    h+='<img alt="" loading="lazy" src="'+covers[i%covers.length]+'" onerror="this.style.display=\'none\'">';
   return h+'</span>';
 }
 function lsPlEntries(){
@@ -10748,9 +10994,9 @@ function lsPlRowsHTML(){
     if(e.kind==='folder'){
       const f=e.x;
       h+='<button type="button" class="'+(grid?'ls-plgriditem':'ls-plitem')+'" onclick="lsPlFolderOpen(\''+escJs(f.id)+'\')">'
-        +'<span class="ls-plfoldertile">'+lsPlFolderSvg()+'</span>'
+        +lsPlFolderMosaicHTML(f)
         +'<span class="ls-plmeta"><span class="ls-plname">'+esc(f.name)+'</span>'
-        +'<span class="ls-plsub">'+lsPlFolderCount(f.id)+'件</span></span>'
+        +'<span class="ls-plsub">'+lsPlFolderCount(f.id)+'件のプレイリスト・0個のフォルダ</span></span>'
         +(grid? '' : '<span class="ls-plchev">›</span>')+'</button>';
     }else{
       const pl=e.x;
@@ -10758,11 +11004,429 @@ function lsPlRowsHTML(){
       h+='<button type="button" class="'+(grid?'ls-plgriditem':'ls-plitem')+'" onclick="lsPlOpen(\''+escJs(pl.id)+'\')">'
         +lsPlMosaicHTML(pl)
         +'<span class="ls-plmeta"><span class="ls-plname">'+esc(pl.name)+'</span>'
-        +'<span class="ls-plsub">'+pl.items.length+'曲'+(f? ' ・ '+esc(f.name) : '')+'</span></span>'
+        +'<span class="ls-plsub">'+(pl.desc? esc(pl.desc) : pl.items.length+'曲'+(f? ' ・ '+esc(f.name) : ''))+'</span></span>'
         +(grid? '' : '<span class="ls-plchev">›</span>')+'</button>';
     }
   });
   if(grid) h+='</div>';
+  return h;
+}
+/* v3.288: playlist detail + add sheet in Apple Music's
+   form (his screenshots, 2026-12-20). The detail is a big
+   centred cover, name, update date, a 「＋ ミュージックを
+   追加」 row, the tracks and an おすすめの曲 card. The add
+   sheet stages picks (⊕ / ✓ rows) and only ✓ commits
+   them; × discards. Suggestions come from the ♫ rows not
+   already in the playlist, same-artist tracks first when
+   the playlist has any, shuffled by a seed the refresh
+   mark advances. */
+let lsPlSuggestSeed=0;
+let lsPlEditing=null; /* playlist id while the create sheet edits it */
+let lsPlAddId=null, lsPlAddView='home', lsPlAddSel='', lsPlAddQ='';
+let lsPlAddPending=null, lsPlAddSeed=0;
+function lsPlRelTime(ts){
+  if(!ts) return '';
+  const d=Date.now()-ts;
+  if(d<60000) return 'たった今';
+  if(d<3600000) return Math.floor(d/60000)+'分前';
+  if(d<86400000) return Math.floor(d/3600000)+'時間前';
+  if(d<86400000*7) return Math.floor(d/86400000)+'日前';
+  const dt=new Date(ts);
+  return dt.getFullYear()+'年'+(dt.getMonth()+1)+'月'+dt.getDate()+'日';
+}
+function lsPlListNoteSvg(){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    +'<path d="M3 6.5h10.5M3 11h10.5M3 15.5h7"/>'
+    +'<path d="M19.6 16.2V5.6c1.9.3 3 1.5 3.1 3.4-.9-1.4-1.9-2-3.1-2.2"/>'
+    +'<ellipse cx="16.9" cy="16.9" rx="2.8" ry="2.1" transform="rotate(-18 16.9 16.9)"/></svg>';
+}
+function lsPlDetailCoverHTML(pl){
+  if(pl.cover) return '<div class="lspld-cover"><img alt="" src="'+pl.cover+'" onerror="this.style.display=\'none\'"></div>';
+  const jackets=[];
+  (pl.items||[]).forEach(function(k){
+    if(jackets.length>=4) return;
+    const t=lsRowByKey(k);
+    if(t && t.jacket && jackets.indexOf(t.jacket)<0) jackets.push(t.jacket);
+  });
+  if(!jackets.length)
+    return '<div class="lspld-cover empty">'+lsPlListNoteSvg()+'</div>';
+  if(jackets.length===1)
+    return '<div class="lspld-cover"><img alt="" src="'+jackets[0]+'" onerror="this.style.display=\'none\'"></div>';
+  let h='<div class="lspld-cover mosaic">';
+  for(let i=0;i<4;i++)
+    h+='<img alt="" src="'+jackets[i%jackets.length]+'" onerror="this.style.display=\'none\'">';
+  return h+'</div>';
+}
+function lsPlSeededShuffle(rows, seed){
+  const out=rows.slice();
+  let s=(seed*2654435761+97)>>>0;
+  const rnd=function(){ s=(s*1664525+1013904223)>>>0; return s/4294967296; };
+  for(let i=out.length-1;i>0;i--){
+    const j=Math.floor(rnd()*(i+1)); const t=out[i]; out[i]=out[j]; out[j]=t;
+  }
+  return out;
+}
+function lsPlSuggestRows(pl, seed, limit, excludeIds){
+  const inIds={};
+  (pl.items||[]).forEach(function(k){ inIds[String(k).split('::')[0]]=true; });
+  if(excludeIds) excludeIds.forEach(function(id){ inIds[id]=true; });
+  const artists={};
+  (pl.items||[]).forEach(function(k){
+    const t=lsRowByKey(k); if(t) artists[t.author]=true;
+  });
+  const pool=listenRows().filter(function(r){ return r.file && !inIds[r.id]; });
+  const same=pool.filter(function(r){ return artists[r.author]; });
+  const rest=pool.filter(function(r){ return !artists[r.author]; });
+  return lsPlSeededShuffle(same, seed)
+    .concat(lsPlSeededShuffle(rest, seed+1000)).slice(0, limit);
+}
+function lsPlPlusSvg(on){
+  return on
+    ? '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12.5l2.6 2.6L16 9.5" fill="none" stroke="#1c1508" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 8.4v7.2M8.4 12h7.2"/></svg>';
+}
+function lsPlSuggestHTML(pl){
+  const rows=lsPlSuggestRows(pl, lsPlSuggestSeed, 8);
+  if(!rows.length) return '';
+  let h='<div class="lspld-suggest" id="lsPlSuggestWrap">'
+    +'<div class="lspld-sughead"><div style="flex:1;min-width:0">'
+    +'<div class="lspld-sugttl">おすすめの曲</div>'
+    +'<div class="lspld-sugsub">プレビューしてプレイリストに追加</div></div>'
+    +'<button type="button" class="lspld-refresh" aria-label="おすすめを入れ替える" title="おすすめを入れ替える" onclick="lsPlSuggestRefresh()">'
+    +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20.5 3.5v4h-4"/></svg>'
+    +'</button></div>';
+  rows.forEach(function(t){
+    h+='<button type="button" class="lspld-sugrow" aria-label="'+esc(t.title)+' をプレイリストに追加" '
+      +'onclick="lsPlSuggestAdd(\''+escJs(pl.id)+'\',\''+escJs(t.key)+'\')">'
+      +'<span class="ls-jacket">♫'+(t.jacket? '<img alt="" loading="lazy" src="'+t.jacket+'" onerror="this.style.display=\'none\'">' : '')+'</span>'
+      +'<span style="flex:1;min-width:0"><span class="ls-tt">'+esc(t.title)+'</span>'
+      +'<span class="ls-ta">'+esc(t.author)+'</span></span>'
+      +'<span class="lspld-plus">'+lsPlPlusSvg(false)+'</span></button>';
+  });
+  return h+'</div>';
+}
+function lsPlRenderKeepScroll(){
+  const y=window.scrollY||0;
+  renderListen();
+  window.scrollTo(0,y);
+}
+function lsPlSuggestRefresh(){
+  lsPlSuggestSeed++;
+  const pl=lsPlById(lsPlView);
+  const w=$('lsPlSuggestWrap');
+  if(pl && w) w.outerHTML=lsPlSuggestHTML(pl);
+  else lsPlRenderKeepScroll();
+}
+function lsPlSuggestAdd(id, key){
+  const pl=lsPlById(id); if(!pl) return;
+  const tid=String(key).split('::')[0];
+  const has=pl.items.some(function(k){ return String(k).split('::')[0]===tid; });
+  if(!has){ pl.items.push(key); lsPlTouch(pl); lsPlSave(); }
+  lsPlRenderKeepScroll();
+}
+/* detail … menu: rename / cover (the create sheet in edit
+   form), folder move, delete — the functions the old
+   detail head carried, gathered under the … circle. */
+function lsPlDetailMenu(id){
+  const pl=lsPlById(id); if(!pl) return;
+  const el=lsPlMenuEl();
+  const row=function(act, icon, label, extra){
+    return '<button type="button" class="lsmenu-row" onclick="'+act+'">'+icon
+      +'<span>'+label+'</span>'+(extra||'')+'</button>';
+  };
+  let h='<div class="lsmenu-card" role="menu">'
+    +'<div class="lsmenu-head"><span style="flex:1;min-width:0">'
+    +'<span class="lsmenu-ttl" style="display:block">'+esc(pl.name)+'</span>'
+    +'<span class="lsmenu-sub" style="display:block">'+pl.items.length+'曲</span></span></div>'
+    +row("lsPlEditOpen('"+escJs(pl.id)+"')",
+      lsPlMenuIcon('<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M13.5 6.5l3 3"/>'),
+      '名前と表紙を変更')
+    +row("lsPlAddOpen('"+escJs(pl.id)+"')",
+      lsPlMenuIcon('<path d="M12 5v14M5 12h14"/>'),
+      'ミュージックを追加');
+  if(lsPlFolders.length){
+    h+='<div style="height:8px;background:rgba(255,255,255,.04);border-top:1px solid var(--line)"></div>';
+    h+=row("lsPlMenuFolder('"+escJs(pl.id)+"','')", lsPlFolderSvg(), 'フォルダなし',
+      !pl.folder? '<span class="lsmenu-on">✓</span>' : '');
+    lsPlFolders.forEach(function(f){
+      h+=row("lsPlMenuFolder('"+escJs(pl.id)+"','"+escJs(f.id)+"')",
+        lsPlFolderSvg(), esc(f.name),
+        pl.folder===f.id? '<span class="lsmenu-on">✓</span>' : '');
+    });
+  }
+  h+='<div style="height:8px;background:rgba(255,255,255,.04);border-top:1px solid var(--line)"></div>'
+    +row("lsPlMenuDelete('"+escJs(pl.id)+"')",
+      lsPlMenuIcon('<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6.5 7l1 13h9l1-13"/>'),
+      'プレイリストを削除')
+    +'</div>';
+  el.innerHTML=h;
+  el.classList.add('on');
+}
+function lsPlMenuFolder(id, fid){ lsPlMenuClose(); lsPlSetFolder(id, fid); }
+function lsPlMenuDelete(id){ lsPlMenuClose(); lsPlDelete(id); }
+function lsPlEditOpen(id){
+  const pl=lsPlById(id); if(!pl) return;
+  lsPlMenuClose();
+  lsPlEditing=id; lsPlCreating=null;
+  lsPlCoverDraft=(pl.cover && !pl.coverAuto)? pl.cover : null;
+  lsPlSheetOpen();
+}
+/* ===== add sheet (「"名前"に追加」) ===== */
+function lsPlAddEl(){
+  let el=$('lspladd');
+  if(!el){
+    el=document.createElement('div'); el.id='lspladd';
+    el.onclick=function(e){ if(e.target===el) lsPlAddCancel(); };
+    document.body.appendChild(el);
+  }
+  return el;
+}
+function lsPlAddOpen(id){
+  const pl=lsPlById(id); if(!pl) return;
+  lsPlMenuClose();
+  lsPlAddId=id; lsPlAddView='home'; lsPlAddSel=''; lsPlAddQ='';
+  lsPlAddPending=pl.items.slice();
+  const el=lsPlAddEl();
+  el.innerHTML='<div class="lspladd-card" role="dialog" aria-label="'+esc(pl.name)+'に追加">'
+    +'<div class="lspladd-top">'
+    +'<button type="button" class="lspladd-x" aria-label="やめる" title="やめる" onclick="lsPlAddCancel()">'
+    +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'
+    +'<div class="lspladd-ttl">“'+esc(pl.name)+'”に追加</div>'
+    +'<button type="button" class="lspladd-ok" aria-label="追加を反映" title="追加を反映" onclick="lsPlAddDone()">'
+    +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg></button>'
+    +'</div>'
+    +'<div class="lspladd-search"><span class="ls-searchwrap" style="display:flex">'
+    +'<input id="lsPlAddSearch" class="ls-search" type="search" placeholder="アーティスト、曲、歌詞、その他" autocomplete="off" '
+    +'oninput="lsPlAddSearchInput(this)" style="padding-right:40px">'
+    +'<span class="ls-searchactions"><button type="button" id="lsPlAddSearchClear" class="ls-searchclear" aria-label="検索を消す" title="検索を消す" style="display:none" onclick="lsPlAddSearchClear()">×</button></span>'
+    +'</span></div>'
+    +'<div id="lsPlAddBody">'+lsPlAddBodyHTML()+'</div>'
+    +'</div>';
+  el.classList.add('on');
+}
+function lsPlAddClose(){
+  lsPlAddId=null; lsPlAddPending=null; lsPlAddQ='';
+  const el=$('lspladd');
+  if(el){ el.classList.remove('on'); el.innerHTML=''; }
+}
+function lsPlAddCancel(){ lsPlAddClose(); }
+function lsPlAddDone(){
+  const pl=lsPlById(lsPlAddId);
+  if(pl && lsPlAddPending){
+    const changed=JSON.stringify(pl.items)!==JSON.stringify(lsPlAddPending);
+    if(changed){ pl.items=lsPlAddPending.slice(); lsPlTouch(pl); lsPlSave(); }
+  }
+  lsPlAddClose();
+  lsPlRenderKeepScroll();
+}
+function lsPlAddSearchInput(el){
+  lsPlAddQ=el.value;
+  const c=$('lsPlAddSearchClear');
+  if(c) c.style.display=lsPlAddQ? '' : 'none';
+  const b=$('lsPlAddBody');
+  if(b) b.innerHTML=lsPlAddBodyHTML();
+}
+function lsPlAddSearchClear(){
+  lsPlAddQ='';
+  const inp=$('lsPlAddSearch');
+  if(inp){ inp.value=''; inp.focus(); }
+  const c=$('lsPlAddSearchClear');
+  if(c) c.style.display='none';
+  const b=$('lsPlAddBody');
+  if(b) b.innerHTML=lsPlAddBodyHTML();
+}
+function lsPlAddGo(view, sel){
+  lsPlAddView=view; lsPlAddSel=sel||'';
+  const b=$('lsPlAddBody');
+  if(b) b.innerHTML=lsPlAddBodyHTML();
+  const card=document.querySelector('.lspladd-card');
+  if(card) card.scrollTop=0;
+}
+function lsPlAddPendingHas(id){
+  return (lsPlAddPending||[]).some(function(k){
+    return String(k).split('::')[0]===id;
+  });
+}
+function lsPlAddToggle(key){
+  if(!lsPlAddPending) return;
+  const tid=String(key).split('::')[0];
+  if(lsPlAddPendingHas(tid)){
+    lsPlAddPending=lsPlAddPending.filter(function(k){
+      return String(k).split('::')[0]!==tid;
+    });
+  }else lsPlAddPending.push(key);
+  const b=$('lsPlAddBody');
+  if(b) b.innerHTML=lsPlAddBodyHTML();
+}
+function lsPlAddTrackRow(t){
+  const on=lsPlAddPendingHas(t.id);
+  return '<button type="button" class="lspld-sugrow" aria-pressed="'+on+'" '
+    +'aria-label="'+esc(t.title)+(on? ' を外す' : ' を追加')+'" '
+    +'onclick="lsPlAddToggle(\''+escJs(t.key)+'\')">'
+    +'<span class="ls-jacket">♫'+(t.jacket? '<img alt="" loading="lazy" src="'+t.jacket+'" onerror="this.style.display=\'none\'">' : '')+'</span>'
+    +'<span style="flex:1;min-width:0"><span class="ls-tt">'+esc(t.title)+'</span>'
+    +'<span class="ls-ta">'+esc(t.author)+'</span></span>'
+    +'<span class="lspld-plus'+(on?' on':'')+'">'+lsPlPlusSvg(on)+'</span></button>';
+}
+function lsPlAddSearchRows(){
+  const raw=String(lsPlAddQ||'').trim();
+  const rows=listenRows().filter(function(r){ return r.file; });
+  if(!raw) return rows;
+  const toks=raw.split(/\s+/).map(normSearch).filter(Boolean);
+  let matched=rows.filter(function(t){
+    const r=LS_READINGS[t.id]||[];
+    const hay=normSearch(t.title+' '+t.author+' '+lsAlbumOf(t)
+      +' '+(r[0]||'')+' '+(r[1]||''));
+    return hayToksMatch(hay, toks);
+  });
+  if(/^[぀-ゖ゠-ヿ]$/.test(raw)){
+    const q=normSearch(raw);
+    const nat=matched.filter(function(t){
+      const r=LS_READINGS[t.id]||[];
+      return [r[0], r[1]].some(function(x){
+        return x && normSearch(x.charAt(0))===q;
+      });
+    });
+    if(nat.length) matched=nat;
+  }
+  return matched;
+}
+function lsPlAddSuggestHTML(pl){
+  const pendingIds=(lsPlAddPending||[]).map(function(k){
+    return String(k).split('::')[0];
+  });
+  const rows=lsPlSuggestRows(pl, lsPlAddSeed, 10, pendingIds);
+  if(!rows.length) return '';
+  let h='<div class="lspld-suggest" style="margin-top:22px">'
+    +'<div class="lspld-sughead"><div style="flex:1;min-width:0">'
+    +'<div class="lspld-sugttl">おすすめの曲</div>'
+    +'<div class="lspld-sugsub">プレビューしてプレイリストに追加</div></div>'
+    +'<button type="button" class="lspld-refresh" aria-label="おすすめを入れ替える" title="おすすめを入れ替える" onclick="lsPlAddSuggestRefresh()">'
+    +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20.5 3.5v4h-4"/></svg>'
+    +'</button></div>';
+  rows.forEach(function(t){ h+=lsPlAddTrackRow(t); });
+  return h+'</div>';
+}
+function lsPlAddSuggestRefresh(){
+  lsPlAddSeed++;
+  const b=$('lsPlAddBody');
+  if(b) b.innerHTML=lsPlAddBodyHTML();
+}
+function lsPlAddBodyHTML(){
+  const pl=lsPlById(lsPlAddId);
+  if(!pl) return '';
+  const rows=listenRows().filter(function(r){ return r.file; });
+  if(String(lsPlAddQ||'').trim()){
+    const hits=lsPlAddSearchRows();
+    if(!hits.length) return '<div class="lspladd-none">見つからなかった</div>';
+    return '<div style="margin-top:10px">'
+      +hits.map(lsPlAddTrackRow).join('')+'</div>';
+  }
+  if(lsPlAddView==='songs' || lsPlAddView==='recent'){
+    const list=(lsPlAddView==='recent')? rows.slice().reverse().slice(0,40) : rows;
+    return '<button type="button" class="lspladd-back" onclick="lsPlAddGo(\'home\')">‹ ライブラリ</button>'
+      +'<div class="lspladd-libttl" style="margin-top:2px">'
+      +(lsPlAddView==='recent'? '最近追加した項目' : '曲')+'</div>'
+      +'<div>'+list.map(lsPlAddTrackRow).join('')+'</div>';
+  }
+  if(lsPlAddView==='artists' || lsPlAddView==='albums'){
+    const groups=[], byKey={};
+    rows.forEach(function(t){
+      const key=(lsPlAddView==='artists')? t.author : lsAlbumOf(t);
+      if(!key) return;
+      if(!byKey[key]){ byKey[key]=[]; groups.push(key); }
+      byKey[key].push(t);
+    });
+    let h='<button type="button" class="lspladd-back" onclick="lsPlAddGo(\'home\')">‹ ライブラリ</button>'
+      +'<div class="lspladd-libttl" style="margin-top:2px">'
+      +(lsPlAddView==='artists'? 'アーティスト' : 'アルバム')+'</div>';
+    groups.forEach(function(key){
+      const tracks=byKey[key];
+      const head=(lsPlAddView==='artists')
+        ? lsArtistPhotoHtml(key, tracks)
+        : '<span class="ls-jacket">♫'+(tracks[0].jacket? '<img alt="" loading="lazy" src="'+tracks[0].jacket+'" onerror="this.style.display=\'none\'">' : '')+'</span>';
+      const sub=(lsPlAddView==='artists')
+        ? tracks.length+'曲'
+        : esc(tracks[0].author)+' ・ '+tracks.length+'曲';
+      h+='<button type="button" class="lspladd-grouprow" '
+        +'onclick="lsPlAddGo(\''+(lsPlAddView==='artists'?'artistTracks':'albumTracks')+'\',decodeURIComponent(\''+encodeURIComponent(key)+'\'))">'
+        +head
+        +'<span style="flex:1;min-width:0"><span class="ls-tt">'+esc(key)+'</span>'
+        +'<span class="ls-ta">'+sub+'</span></span>'
+        +'<span class="ls-plchev">›</span></button>';
+    });
+    return h;
+  }
+  if(lsPlAddView==='artistTracks' || lsPlAddView==='albumTracks'){
+    const back=(lsPlAddView==='artistTracks')? 'artists' : 'albums';
+    const list=rows.filter(function(t){
+      return (lsPlAddView==='artistTracks')? t.author===lsPlAddSel
+        : lsAlbumOf(t)===lsPlAddSel;
+    });
+    return '<button type="button" class="lspladd-back" onclick="lsPlAddGo(\''+back+'\')">‹ '
+      +(back==='artists'? 'アーティスト' : 'アルバム')+'</button>'
+      +'<div class="lspladd-libttl" style="margin-top:2px">'+esc(lsPlAddSel)+'</div>'
+      +'<div>'+list.map(lsPlAddTrackRow).join('')+'</div>';
+  }
+  if(lsPlAddView==='playlists'){
+    const others=lsPlaylists.filter(function(p){ return p.id!==pl.id; });
+    let h='<button type="button" class="lspladd-back" onclick="lsPlAddGo(\'home\')">‹ ライブラリ</button>'
+      +'<div class="lspladd-libttl" style="margin-top:2px">プレイリスト</div>';
+    if(!others.length) h+='<div class="lspladd-none">ほかのプレイリストがないよ</div>';
+    others.forEach(function(p){
+      h+='<button type="button" class="lspladd-grouprow" '
+        +'onclick="lsPlAddGo(\'playlistTracks\',\''+escJs(p.id)+'\')">'
+        +lsPlMosaicHTML(p)
+        +'<span style="flex:1;min-width:0"><span class="ls-tt">'+esc(p.name)+'</span>'
+        +'<span class="ls-ta">'+p.items.length+'曲</span></span>'
+        +'<span class="ls-plchev">›</span></button>';
+    });
+    return h;
+  }
+  if(lsPlAddView==='playlistTracks'){
+    const src=lsPlById(lsPlAddSel);
+    const list=[];
+    if(src) src.items.forEach(function(k){
+      const t=lsRowByKey(k);
+      if(t && t.file) list.push(t);
+    });
+    return '<button type="button" class="lspladd-back" onclick="lsPlAddGo(\'playlists\')">‹ プレイリスト</button>'
+      +'<div class="lspladd-libttl" style="margin-top:2px">'+esc(src? src.name : '')+'</div>'
+      +(list.length? '<div>'+list.map(lsPlAddTrackRow).join('')+'</div>'
+        : '<div class="lspladd-none">曲が入ってないよ</div>');
+  }
+  /* home: ライブラリ rows + おすすめの曲. ミュージックビデオ
+     and ダウンロード済み have no counterpart here (MV lives
+     on the 図鑑 artist page, tracks stream), so those rows
+     are not shown rather than shown empty. */
+  const artistCount={};
+  rows.forEach(function(t){ artistCount[t.author]=true; });
+  const albumCount={};
+  rows.forEach(function(t){ const a=lsAlbumOf(t); if(a) albumCount[a]=true; });
+  const libRow=function(view, icon, label, count){
+    return '<button type="button" class="lspladd-librow" onclick="lsPlAddGo(\''+view+'\')">'
+      +'<span class="lspladd-libic">'+lsPlMenuIcon(icon)+'</span>'
+      +'<span>'+label+'</span>'
+      +'<span class="lspladd-libcount">'+count+'</span>'
+      +'<span class="ls-plchev">›</span></button>';
+  };
+  let h='<div class="lspladd-libttl">ライブラリ</div>'
+    +libRow('artists',
+      '<path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+      'アーティスト', Object.keys(artistCount).length)
+    +libRow('albums',
+      '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.6"/>',
+      'アルバム', Object.keys(albumCount).length)
+    +libRow('songs',
+      '<path d="M9 18.5V6l10-2v11.5"/><ellipse cx="6.6" cy="18.5" rx="2.7" ry="2"/><ellipse cx="16.6" cy="15.5" rx="2.7" ry="2"/>',
+      '曲', rows.length)
+    +libRow('playlists',
+      '<path d="M3 6.5h10.5M3 11h10.5M3 15.5h7"/><path d="M19.6 16.2V5.6c1.9.3 3 1.5 3.1 3.4-.9-1.4-1.9-2-3.1-2.2"/><ellipse cx="16.9" cy="16.9" rx="2.8" ry="2.1" transform="rotate(-18 16.9 16.9)"/>',
+      'プレイリスト', lsPlaylists.length-1)
+    +libRow('recent',
+      '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+      '最近追加した項目', '');
+  h+=lsPlAddSuggestHTML(pl);
   return h;
 }
 function lsPlaylistHTML(){
@@ -10770,12 +11434,32 @@ function lsPlaylistHTML(){
   if(lsPlView==='list' || fid){
     const folder=fid? lsPlFolderById(fid) : null;
     if(fid && !folder){ lsPlView='list'; return lsPlaylistHTML(); }
+    if(folder){
+      /* v3.288: folder screen in Apple Music's form — big
+         folder name, ▶ 再生 / シャッフル over every track
+         inside, then the playlists in it. */
+      let h='<div class="lspld-top">'
+        +'<button type="button" class="lspld-round" aria-label="プレイリスト一覧へ戻る" title="戻る" onclick="lsPlBack()">'
+        +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5L8 12l6.5 7"/></svg></button>'
+        +'<button type="button" class="ls-plplus" style="margin-left:auto" aria-label="新規プレイリストを作成" title="新規プレイリストを作成" onclick="lsPlMenuAct(\'pl\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>'
+        +'<button type="button" class="ls-pldots" style="margin-left:8px" aria-label="表示と並び替え" title="表示と並び替え" onclick="lsPlViewMenu()"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>'
+        +'</div>';
+      h+='<div class="ls-plbig" style="font-size:32px;margin:10px 2px 2px">'+esc(folder.name)+'</div>';
+      if(lsPlFolderKeys(folder.id).length){
+        h+='<div class="lspld-playrow">'
+          +'<button type="button" class="lspld-play" onclick="lsPlFolderPlay(\''+escJs(folder.id)+'\',false)">'
+          +'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>再生</button>'
+          +'<button type="button" class="lspld-shuffle" onclick="lsPlFolderPlay(\''+escJs(folder.id)+'\',true)">'
+          +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>シャッフル</button>'
+          +'</div>';
+      }
+      h+='<div id="lsPlRows" style="margin-top:8px">'+lsPlRowsHTML()+'</div>';
+      return h;
+    }
     let h='<div class="ls-head" style="margin-top:6px">';
-    if(folder) h+='<button type="button" class="backbtn ls-backpill" aria-label="戻る" onclick="lsPlBack()">‹ 戻る</button>';
-    h+='<div class="ls-plbig">'+esc(folder? folder.name : 'プレイリスト')+'</div>'
+    h+='<div class="ls-plbig">プレイリスト</div>'
       +'<button type="button" class="ls-plplus" aria-label="新規作成" title="新規作成" onclick="lsPlPlusMenu()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>'
       +'<button type="button" class="ls-pldots" aria-label="表示と並び替え" title="表示と並び替え" onclick="lsPlViewMenu()"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>'
-      +(folder? '<button type="button" class="ls-pldel" aria-label="このフォルダを消す" title="フォルダを消す" onclick="lsPlFolderDelete(\''+escJs(folder.id)+'\')">✕</button>' : '')
       +'</div>';
     h+='<div class="ls-plsearchrow"><span class="ls-searchwrap">'
       +'<input id="lsPlSearchInput" class="ls-search" type="search" placeholder="プレイリストを検索" autocomplete="off" value="'+esc(lsPlSearch)+'" oninput="lsPlSearchInput(this)" style="padding-right:40px">'
@@ -10788,18 +11472,32 @@ function lsPlaylistHTML(){
   if(!pl){ lsPlView='list'; return lsPlaylistHTML(); }
   const playing=lsAudio && !lsAudio.paused;
   const folder=(pl.folder)? lsPlFolderById(pl.folder) : null;
-  let h='<div class="ls-head" style="margin-top:6px"><button type="button" class="backbtn ls-backpill" aria-label="'+(folder? 'フォルダへ戻る' : 'プレイリスト一覧へ戻る')+'" onclick="lsPlBack()">‹ '+(folder? 'フォルダへ戻る' : '一覧へ戻る')+'</button>'
-    +'<div class="secttl" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(pl.name)+'</div>'
-    +'<button type="button" class="ls-pldel" aria-label="このプレイリストを消す" title="消す" onclick="lsPlDelete(\''+escJs(pl.id)+'\')">✕</button></div>';
-  h+='<div class="ls-row" style="margin:2px 2px 8px">'
-    +'<button type="button" style="flex:1;font-size:13.5px;padding:9px 12px;'+lsSegStyle(true)+'" onclick="lsPlPlay(\''+escJs(pl.id)+'\',false)">▶ 順番に流す</button>'
-    +'<button type="button" style="flex:1;font-size:13.5px;padding:9px 12px;'+lsBtnStyle()+'" onclick="lsPlPlay(\''+escJs(pl.id)+'\',true)">シャッフル</button></div>';
-  h+='<div class="ls-row" style="margin:0 2px 8px"><span style="font-size:13px;color:var(--sub)">フォルダ</span>'
-    +'<select aria-label="入れるフォルダ" style="font-size:16px;padding:6px 10px;border-radius:999px;background:var(--panel);color:var(--tx);border:1px solid var(--line);font-family:inherit;max-width:65%" onchange="lsPlSetFolder(\''+escJs(pl.id)+'\',this.value)">'
-    +'<option value=""'+(!folder? ' selected' : '')+'>なし</option>'
-    +lsPlFolders.map(function(f){ return '<option value="'+escA(f.id)+'"'+(folder && folder.id===f.id? ' selected' : '')+'>'+esc(f.name)+'</option>'; }).join('')
-    +'</select></div>';
-  if(!pl.items.length) h+='<div style="padding:10px 8px;font-size:14px;color:var(--sub)">曲が入ってないよ。曲リストの…から入れてね</div>';
+  /* v3.288: detail in Apple Music's form — round back / …
+     buttons, big centred cover, name, update date, the
+     「＋ ミュージックを追加」 row, tracks, おすすめの曲. */
+  let h='<div class="lspld-top">'
+    +'<button type="button" class="lspld-round" aria-label="'+(folder? 'フォルダへ戻る' : 'プレイリスト一覧へ戻る')+'" title="戻る" onclick="lsPlBack()">'
+    +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5L8 12l6.5 7"/></svg></button>'
+    +'<button type="button" class="lspld-round dots" aria-label="プレイリストのメニュー" title="メニュー" onclick="lsPlDetailMenu(\''+escJs(pl.id)+'\')">'
+    +'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>'
+    +'</div>';
+  h+=lsPlDetailCoverHTML(pl);
+  h+='<div class="lspld-name">'+esc(pl.name)+'</div>';
+  const upd=lsPlRelTime(lsPlDateOf(pl,'updatedAt') || lsPlDateOf(pl,'createdAt'));
+  h+='<div class="lspld-upd">'+pl.items.length+'曲'
+    +(folder? ' ・ '+esc(folder.name) : '')
+    +(upd? '<br>アップデート：'+upd : '')+'</div>';
+  if(pl.items.length){
+    h+='<div class="lspld-playrow">'
+      +'<button type="button" class="lspld-play" onclick="lsPlPlay(\''+escJs(pl.id)+'\',false)">'
+      +'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>再生</button>'
+      +'<button type="button" class="lspld-shuffle" onclick="lsPlPlay(\''+escJs(pl.id)+'\',true)">'
+      +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>シャッフル</button>'
+      +'</div>';
+  }
+  h+='<button type="button" class="lspld-addrow" onclick="lsPlAddOpen(\''+escJs(pl.id)+'\')">'
+    +'<span class="lspld-addtile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>'
+    +'<span>ミュージックを追加</span></button>';
   pl.items.forEach(function(key, idx){
     const t=lsRowByKey(key);
     if(!t) return;
@@ -10815,8 +11513,10 @@ function lsPlaylistHTML(){
       +'<span class="ls-plmove"><button type="button" aria-label="上へ" onclick="lsPlMove(\''+escJs(pl.id)+'\','+idx+',-1)">▲</button>'
       +'<button type="button" aria-label="下へ" onclick="lsPlMove(\''+escJs(pl.id)+'\','+idx+',1)">▼</button></span>'
       +'<button type="button" class="ls-pldel" aria-label="この曲を外す" title="外す" onclick="lsPlRemove(\''+escJs(pl.id)+'\','+idx+')">✕</button>'
+      +'<button type="button" class="ls-pladd" aria-label="'+esc(t.title)+' のメニュー" title="メニュー" onclick="lsMenuOpen(\''+escJs(key)+'\')">…</button>'
       +'</div>';
   });
+  h+=lsPlSuggestHTML(pl);
   return h;
 }
 function lsPlPlayFrom(id, idx){
