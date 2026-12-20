@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.306">
+<meta name="app-version" content="3.307">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -427,24 +427,19 @@ input[type=range].grabbing::-moz-range-thumb{ background:transparent; box-shadow
 .trkbox .grow2:last-child{ border-bottom:none; }
 .trkbox .btn.small{ min-height:30px; min-width:30px; padding:2px 9px; }
 .trkbox .ppill{ min-height:28px; padding:2px 9px; font-size:.95em; }
-/* v3.133: a requested track's ＋ turns into a ✓ in the same
-   button frame, in the queued sky. */
-.btn.small.trkck{ color:var(--sky); border-color:var(--sky); display:inline-flex; align-items:center; justify-content:center; cursor:default; }
-/* v3.137: a track U-FRET carries a chart for wears the
-   gold ＋ — the gold side of the app's state language,
-   against the queued sky of .trkck above. */
-.btn.small.trkuf{ color:var(--acc); border-color:var(--acc); }
-/* v3.172: the track row's 歌詞 button — collected wears
-   the gold frame (its tap opens the reader); requested
-   wears the queued sky frame, colour only, the same
-   state language as the similar-artist chips. */
-.trkbox .ppill.lyrhave{ color:var(--acc); border-color:var(--acc); }
-.trkbox .ppill.lyrwait{ color:var(--sky); border-color:var(--sky); cursor:default; }
-/* v3.160: a registered track's mark is a bare check glyph in
-   the done green — no text pill. The glyph is U+2714 followed
-   by U+FE0E (text presentation), so it never turns into an
-   emoji; the slot keeps the ＋ button's footprint. */
-.trkdone{ color:var(--green); font-size:1.1em; line-height:1; display:inline-flex; align-items:center; justify-content:center; min-width:30px; min-height:30px; }
+/* v3.307: the old glyph-state frames (gold ＋ for U-FRET,
+   sky ✓/詞 for requested, gold 詞 for collected, the green
+   registered check) are gone with the glyphs themselves —
+   those states are words in the … menu now, in the same
+   gold / sky / green. */
+/* v3.307: the track row's one right-edge control — the …
+   that opens the worded menu (trkMenuOpen), in the ♫
+   rows' .ls-pladd form. */
+.trkmenu-btn{ flex:none; width:38px; height:38px; border:0; background:none;
+  color:var(--sub); font-size:17px; font-weight:700; letter-spacing:1px; line-height:1;
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  margin:-4px -6px -4px 0; padding:0; font-family:inherit;
+  -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
 .gsm{ width:52px; height:52px; border-radius:8px; object-fit:cover; flex:none; border:1px solid var(--line); background:var(--panel2); }
 .gwrap{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:6px; overflow:hidden; }
 svg text{ fill:var(--tx); font-size:10.5px; }
@@ -985,9 +980,9 @@ button.lsf-author{ display:block; max-width:100%; background:none; border:0;
 .lsplpick-ttl{ font-size:15px; font-weight:700; margin:2px 0 6px; }
 /* v3.276: track … menu — floating rounded panel, icon+label
    rows with dividers, black+gold (Apple Music form) */
-#lsmenu,#lsplmenu{ position:fixed; inset:0; z-index:72; display:none; align-items:flex-end;
+#lsmenu,#lsplmenu,#trkmenu{ position:fixed; inset:0; z-index:72; display:none; align-items:flex-end;
   justify-content:center; background:rgba(0,0,0,.55); padding:0 10px; box-sizing:border-box; }
-#lsmenu.on,#lsplmenu.on{ display:flex; }
+#lsmenu.on,#lsplmenu.on,#trkmenu.on{ display:flex; }
 .lsmenu-card{ width:min(430px,100%); margin-bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
   background:rgba(30,26,20,.97); border:1px solid var(--line); border-radius:18px;
   box-shadow:0 18px 44px rgba(0,0,0,.55); overflow:hidden; animation:sheetUp .24s var(--ease); }
@@ -1002,6 +997,14 @@ button.lsf-author{ display:block; max-width:100%; background:none; border:0;
 .lsmenu-row svg{ width:21px; height:21px; flex:none; color:var(--sub); }
 .lsmenu-row .lsmenu-on{ margin-left:auto; color:var(--acc); font-size:13px; }
 .lsmenu-row:active{ background:rgba(216,162,74,.12); }
+/* v3.307: a state row in the track … menu (リクエスト済み /
+   登録済み) is read, not tapped — dimmed, no press wash. */
+.lsmenu-row:disabled{ color:var(--sub); cursor:default; }
+.lsmenu-row:disabled:active{ background:none; }
+.lsmenu-row .lsmenu-sub2{ display:block; font-size:12.5px; color:var(--sub); margin-top:2px; }
+.lsmenu-row svg.gold{ color:var(--acc); }
+.lsmenu-row svg.sky{ color:var(--sky); }
+.lsmenu-row svg.green{ color:var(--green); }
 /* v3.283: create-playlist sheet (Apple Music form) — × top
    left, title centred, ✓ top right, big square cover frame
    (tap = pick a photo from the device), big centred title
@@ -3345,8 +3348,8 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 <main>
   <section class="view" id="v-rec"></section>
   <section class="view" id="v-art"></section>
-  <section class="view" id="v-listen"></section>
-  <section class="view on" id="v-play"></section>
+  <section class="view on" id="v-listen"></section>
+  <section class="view" id="v-play"></section>
   <section class="view" id="v-code"></section>
   <section class="view" id="v-train"></section>
   <section class="view" id="v-set"></section>
@@ -3354,9 +3357,9 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 <nav id="nav">
   <button data-v="rec" onclick="go('rec')" aria-label="おすすめ" title="おすすめ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg></button>
   <button data-v="art" onclick="go('art')" aria-label="図鑑" title="図鑑"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></button>
-  <button data-v="listen" onclick="go('listen')" aria-label="曲を聞く"><span class="listenmark">♫</span></button>
+  <button data-v="listen" class="on" onclick="go('listen')" aria-label="曲を聞く"><span class="listenmark">♫</span></button>
   <button data-v="pl" onclick="go('pl')" aria-label="プレイリスト" title="プレイリスト"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.5h10.5M3 11h10.5M3 15.5h7"/><path d="M19.6 16.2V5.6c1.9.3 3 1.5 3.1 3.4-.9-1.4-1.9-2-3.1-2.2"/><ellipse cx="16.9" cy="16.9" rx="2.8" ry="2.1" transform="rotate(-18 16.9 16.9)"/></svg></button>
-  <button data-v="play" class="on" onclick="go('play')" aria-label="弾く" title="弾く"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(13 11) scale(1.22) rotate(38) translate(-12 -12)"><path d="M10.4 2h3.4l-.6 3.4h-2.4z"/><path d="M11.1 5.4v5.2M12.9 5.4v5.2"/><path d="M9 9.8C8.2 12 8.8 13.5 10.2 14.2 8 14.8 6.2 16.4 6.4 18.8 6.6 21.2 9 22.7 12.2 22.7 15.8 22.7 18.2 21 17.9 18.6 17.6 16.4 15.8 15.2 14 14.6 15.2 13.8 15.6 12.2 15 10.6"/><path d="M9.9 16.9h4.2M9.9 19.5h4.2"/></g></svg></button>
+  <button data-v="play" onclick="go('play')" aria-label="弾く" title="弾く"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(13 11) scale(1.22) rotate(38) translate(-12 -12)"><path d="M10.4 2h3.4l-.6 3.4h-2.4z"/><path d="M11.1 5.4v5.2M12.9 5.4v5.2"/><path d="M9 9.8C8.2 12 8.8 13.5 10.2 14.2 8 14.8 6.2 16.4 6.4 18.8 6.6 21.2 9 22.7 12.2 22.7 15.8 22.7 18.2 21 17.9 18.6 17.6 16.4 15.8 15.2 14 14.6 15.2 13.8 15.6 12.2 15 10.6"/><path d="M9.9 16.9h4.2M9.9 19.5h4.2"/></g></svg></button>
   <button data-v="code" onclick="go('code')" aria-label="コード" title="コード"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 6.5A8 8 0 1 0 17.5 17.5"/></svg></button>
   <button data-v="train" onclick="go('train')" aria-label="修練" title="修練"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5M7.5 6.5v11M16.5 6.5v11M20 9.5v5M7.5 12h9"/></svg></button>
 </nav>
@@ -3364,7 +3367,12 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 /* v3.256: decide public/developer before first paint. A device
    that already holds the relay secret (the owner's) or has the
    developer flag stored opens in full; a fresh device opens in
-   public mode on ♫ (v3.260: public mode is ♫ only). */
+   public mode (v3.260: public mode is ♫ only).
+   v3.307: the opening top is ♫ 曲を聞く in BOTH modes (his word
+   2026-12-20 16:56-16:57 「これはどっちも」, reported again
+   20:45 when developer mode still opened on 弾く). The static
+   HTML already carries the ♫ 'on' classes; this pass re-asserts
+   them before first paint whatever mode was decided. */
 (function(){
   var dev=false;
   try{
@@ -3373,12 +3381,9 @@ button, #nav, #nav *, .fretboard, .fretboard *,
     if(flag!=='0' && !dev){ var r=JSON.parse(localStorage.getItem('music.relay')||'null'); dev=!!(r&&r.secret); }
   }catch(e){}
   window.__musicDev=dev;
-  if(!dev){
-    document.body.classList.add('public');
-    var play=document.getElementById('v-play'); if(play) play.classList.remove('on');
-    var lis=document.getElementById('v-listen'); if(lis) lis.classList.add('on');
-    document.querySelectorAll('#nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.v==='listen'); });
-  }
+  if(!dev) document.body.classList.add('public');
+  document.querySelectorAll('main .view').forEach(function(el){ el.classList.toggle('on', el.id==='v-listen'); });
+  document.querySelectorAll('#nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.v==='listen'); });
 })();
 </script>
 <div id="dsheet" onclick="if(event.target===this) closeDetail()"><div id="dcard"></div></div>
@@ -3397,7 +3402,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.306';
+const APP_VERSION='3.307';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -3554,12 +3559,16 @@ let syncStatus='disconnected', syncRunning=false, syncTimer=null, lastSyncAt=0;
    bumps it on every mutation, and syncNow compares it across
    its awaits to notice edits that landed mid-sync. */
 let dataGen=0;
-/* v3.177: the app opens on 弾く (his call). HOME_VIEW is
-   the boot view when no update-restore stash is waiting;
-   restorePlaceAfterUpdate still wins over it. The static
-   HTML carries the matching 'on' classes (v-play section,
-   play nav button) so the first frame agrees. */
-const HOME_VIEW=(typeof window!=='undefined' && window.__musicDev===false)? 'listen' : 'play';
+/* v3.177 opened on 弾く; v3.307 supersedes it: the app opens
+   on ♫ 曲を聞く in BOTH public and developer mode (his word
+   2026-12-20 16:56-16:57 「これはどっちも」). HOME_VIEW is the
+   boot view unconditionally — no saved tab/view state moves
+   the opening top away from ♫ (restorePlaceAfterUpdate only
+   returns him to a sync song after the YouTube sign-in jump,
+   a mid-task return, not an app opening). The static HTML
+   carries the matching 'on' classes (v-listen section, ♫ nav
+   button) so the first frame agrees. */
+const HOME_VIEW='listen';
 let curView=HOME_VIEW;
 function blankData(){ return { version:1, updatedAt:0, ratings:{}, custom:{}, criteria:null, criteriaUpdatedAt:0, artists:{}, world:{nodes:[], edges:[]}, jazz:{nodes:[], edges:[]}, songs:{}, songMeta:{}, lyrics:{}, wordfolders:{}, songLyrics:{}, relInfo:{}, favs:{artists:{}, albums:{}, songs:{}} }; }
 function normalizeData(d){
@@ -3634,6 +3643,15 @@ function mergeData(a,b){
        here like the fields above, so a stale winning copy can
        never silently drop it. */
     if(!mergedSong.lineTimes && lose.lineTimes) mergedSong.lineTimes=lose.lineTimes;
+    /* v3.307: the same explicit acceptance for lineTrans
+       (the per-line Japanese translation of a registered
+       song's body lyrics, parallel to flatPlayLines like
+       lineTimes) — named here so a stale winning copy can
+       never silently drop the translation lsLyricsFor
+       reads. A winner whose lineTrans carries no text at
+       all does not block the loser's either. */
+    if(!(Array.isArray(mergedSong.lineTrans) && mergedSong.lineTrans.some(v=>String((v&&typeof v==='object')? (v.trans||'') : (v||'')).trim()))
+        && Array.isArray(lose.lineTrans) && lose.lineTrans.length) mergedSong.lineTrans=lose.lineTrans;
     /* v3.169: the same explicit acceptance for tab (the
        tablature blocks the sheet seats at section heads) —
        named here like lineTimes above, so a stale winning
@@ -3781,6 +3799,11 @@ function mergeData(a,b){
        alignedBody above so a stale winning copy can never
        silently drop it. */
     if(!merged.lineTimes && lose.lineTimes) merged.lineTimes=lose.lineTimes;
+    /* v3.307: lineTrans rides in songMeta for a built-in
+       the same way (see lineTransOf), with the same
+       protection as lineTimes above. */
+    if(!(Array.isArray(merged.lineTrans) && merged.lineTrans.some(v=>String((v&&typeof v==='object')? (v.trans||'') : (v||'')).trim()))
+        && Array.isArray(lose.lineTrans) && lose.lineTrans.length) merged.lineTrans=lose.lineTrans;
     /* v3.183: syncVideo rides in songMeta for a built-in
        the same way (see songSyncVideo), with the same
        protection. */
@@ -6951,7 +6974,7 @@ function albumTracksFor(artistName, albumTitle){
 /* v3.137: the same lookup for the work's tufret list —
    the tracks U-FRET carries a chart for. Rides in module
    state beside the list itself (albumTrackUfret, a Set of
-   normText names) so refreshTrackCtl keeps the marking. */
+   normText names) so the … menu can word the U-FRET state. */
 function albumUfretFor(artistName, albumTitle){
   const a=findArtistByName(artistName); if(!a) return [];
   const rec=Object.values(data.artists||{}).find(x=>x && x.id===a[0]); if(!rec) return [];
@@ -7000,21 +7023,92 @@ function albumTrackSectionHtml(artistName, albumTitle, tracks){
   amPrefetchAlbum(artistName, albumTitle);
   return '<h3 class="subhead">収録曲</h3><div class="trkbox">'+tracks.map((t,i)=>trackRowHtml(t, i)).join('')+'</div>';
 }
-/* The right-edge control of a track row: a song already in
-   the 弾く tab wears a bare check in the done green (a plain
-   state, not a button — v3.160: the 登録済み text pill is
-   gone, only the glyph speaks); one already requested shows
-   a ✓ in the ＋ button's own frame, in the queued sky;
-   anything else is the ＋ that files the request. v3.137:
-   a track U-FRET carries a chart for wears the gold ＋ (the
-   same request underneath). v3.160: both lookups are scoped
-   to THIS album's artist — a same-title song by another
-   artist is not this track (see findPlaySongFor). */
-function trackCtlHtml(t, i){
-  if(findPlaySongFor(t, albumTrackCtx.artist)) return '<span class="trkdone" role="img" aria-label="登録済み">\u2714\uFE0E</span>';
-  if(reqSongPendingFor(t, albumTrackCtx.artist)) return '<span class="btn small trkck" aria-label="リクエスト済み">✓</span>';
-  if(albumTrackUfret.has(normText(t))) return '<button class="btn small trkuf" onclick="sendTrackRequest('+i+')" aria-label="弾きたい曲としてリクエスト（U-FRETに譜面あり）">＋</button>';
-  return '<button class="btn small" onclick="sendTrackRequest('+i+')" aria-label="弾きたい曲としてリクエスト">＋</button>';
+/* v3.307 (his word 2026-12-20): the track row's right edge
+   is ONE … — the three glyph controls it replaces (♫ =
+   Apple Music, 詞 = lyrics, ＋/✓/✔ = the 弾く request)
+   were unreadable as glyphs, so the … opens the ♫ rows'
+   own menu form (#lsmenu's card: head + icon-and-words
+   rows) and every action and state is spelled out:
+   「Apple Musicで開く」, 「歌詞を読む」/「歌詞をリクエスト」/
+   「歌詞リクエスト済み」, 「弾くに追加をリクエスト」/
+   「弾くに追加をリクエスト済み」/「弾くに登録済み」, with
+   U-FRET chart presence as words under the 弾く row (the
+   old gold ＋). State rows are disabled — read, not tapped.
+   Both lookups stay scoped to THIS album's artist (v3.160:
+   a same-title song by another artist is not this track).
+   The menu snapshots artist/album/track at open time, so an
+   action still lands on the track the menu named even if a
+   background re-render replaced the shared list meanwhile. */
+let trkMenuSnap=null;
+function trkMenuIcon(d, cls){
+  return '<svg'+(cls? ' class="'+cls+'"' : '')+' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+}
+function trkMenuHtml(snap){
+  const t=snap.track, artist=snap.artist, album=snap.album;
+  const ufret=albumTrackUfret.has(normText(t));
+  const row=function(act, icon, label, sub, extra){
+    const inner=icon+'<span style="flex:1;min-width:0">'+label
+      +(sub? '<span class="lsmenu-sub2">'+sub+'</span>' : '')+'</span>'+(extra||'');
+    return act
+      ? '<button type="button" class="lsmenu-row" data-act="'+act+'" onclick="trkMenuAct(\''+act+'\')">'+inner+'</button>'
+      : '<button type="button" class="lsmenu-row" disabled>'+inner+'</button>';
+  };
+  const check=function(cls){ return trkMenuIcon('<path d="M4.5 12.5l5 5L19.5 7"/>', cls); };
+  let h='<div class="lsmenu-card" role="menu">'
+    +'<div class="lsmenu-head"><span class="ls-jacket">♫</span>'
+    +'<span style="flex:1;min-width:0"><span class="lsmenu-ttl" style="display:block">'+esc(t)+'</span>'
+    +'<span class="lsmenu-sub" style="display:block">'+esc([artist, album].filter(Boolean).join(' ・ '))+'</span></span></div>';
+  h+=row('am', trkMenuIcon('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),
+    'Apple Musicで開く', '', '');
+  if(songLyricsOf(artist, album, t))
+    h+=row('lyrics', trkMenuIcon('<path d="M5 5h14M5 10h14M5 15h9"/>', 'gold'), '歌詞を読む', '', '');
+  else if(reqLyricsPendingFor(t, artist, album))
+    h+=row('', check('sky'), '歌詞リクエスト済み', '', '');
+  else
+    h+=row('lyricsReq', trkMenuIcon('<path d="M5 5h14M5 10h14M5 15h9"/>'), '歌詞をリクエスト', '', '');
+  const ufSub=ufret? 'U-FRETに譜面あり' : '';
+  if(findPlaySongFor(t, artist))
+    h+=row('', check('green'), '弾くに登録済み', ufSub, '');
+  else if(reqSongPendingFor(t, artist))
+    h+=row('', check('sky'), '弾くに追加をリクエスト済み', ufSub, '');
+  else
+    h+=row('playReq', trkMenuIcon('<path d="M12 5v14M5 12h14"/>', ufret? 'gold' : ''),
+      '弾くに追加をリクエスト', ufSub, '');
+  return h+'</div>';
+}
+function trkMenuOpen(i){
+  const t=albumTrackList[i]; if(!t) return;
+  trkMenuSnap={i:i, track:t, artist:albumTrackCtx.artist, album:albumTrackCtx.album};
+  let el=$('trkmenu');
+  if(!el){
+    el=document.createElement('div'); el.id='trkmenu';
+    el.onclick=function(e){ if(e.target===el) trkMenuClose(); };
+    document.body.appendChild(el);
+  }
+  el.innerHTML=trkMenuHtml(trkMenuSnap);
+  el.classList.add('on');
+}
+function trkMenuClose(){
+  trkMenuSnap=null;
+  const el=$('trkmenu'); if(el){ el.classList.remove('on'); el.innerHTML=''; }
+}
+function trkMenuAct(act){
+  const snap=trkMenuSnap; if(!snap) return;
+  trkMenuClose();
+  /* Land the action on the snapshot's track: the shared
+     list/ctx are restored to it first when a re-render has
+     moved them since the menu opened. */
+  let i=snap.i;
+  if(albumTrackList[i]!==snap.track || albumTrackCtx.artist!==snap.artist || albumTrackCtx.album!==snap.album){
+    albumTrackList=[snap.track];
+    albumTrackCtx={artist:snap.artist, album:snap.album};
+    albumTrackUfret=new Set(albumUfretFor(snap.artist, snap.album).map(x=>normText(x)));
+    i=0;
+  }
+  if(act==='am') openTrackAM(i);
+  else if(act==='lyrics') openTrackLyrics(i);
+  else if(act==='lyricsReq') sendLyricsRequest(i);
+  else if(act==='playReq') sendTrackRequest(i);
 }
 /* v3.133: a registered song's key / BPM line on a track
    row — the song card's .ameta language, each item shown
@@ -7036,13 +7130,16 @@ function trkMetaHtml(s){
 function trackRowHtml(t, i){
   const s=findPlaySongFor(t, albumTrackCtx.artist);
   return '<div class="grow2'+syncGoldCls(songSyncDone(s))+'"><div style="flex:1;min-width:0"><div style="font-size:.92em">'+esc(t)+'</div>'+trkMetaHtml(s)+'</div>'
-    +'<button type="button" class="ppill ambtn" onclick="openTrackAM('+i+')" aria-label="Apple Musicで開く">♫</button>'
-    +'<span id="trklyr'+i+'" style="display:inline-flex">'+trackLyricsCtlHtml(t, i)+'</span>'
-    +'<span id="trkctl'+i+'" style="display:inline-flex">'+trackCtlHtml(t, i)+'</span></div>';
+    +'<button type="button" class="trkmenu-btn" onclick="event.stopPropagation();trkMenuOpen('+i+')" aria-label="'+esc(t)+' のメニュー" title="メニュー">…</button></div>';
 }
+/* v3.307: the row carries no state glyphs to refresh any
+   more — the state is read fresh each time the … menu
+   opens. If that menu is open on this track when a request
+   lands, its rows re-read in place. */
 function refreshTrackCtl(i){
-  const el=$('trkctl'+i); if(!el) return;
-  const t=albumTrackList[i]; if(t) el.innerHTML=trackCtlHtml(t, i);
+  const el=$('trkmenu');
+  if(el && el.classList.contains('on') && trkMenuSnap && trkMenuSnap.i===i)
+    el.innerHTML=trkMenuHtml(trkMenuSnap);
 }
 async function sendTrackRequest(i){
   const t=albumTrackList[i]; if(!t) return;
@@ -7069,21 +7166,10 @@ function songLyricsOf(artistName, albumTitle, trackTitle){
   const rec=(data.songLyrics||{})[songLyricsId(artistName, albumTitle, trackTitle)];
   return (rec && Array.isArray(rec.lines) && rec.lines.length)? rec : null;
 }
-/* v3.172: the lyrics control on a track row, in the app's
-   three-state language. Collected -> a gold 詞 button
-   whose tap opens the reader. Requested -> the same 詞
-   held in the queued sky frame (frame colour only, no
-   words of explanation — the similar-chip rule). Neither
-   -> a plain 詞 button that files the request. */
-function trackLyricsCtlHtml(t, i){
-  if(songLyricsOf(albumTrackCtx.artist, albumTrackCtx.album, t)) return '<button type="button" class="ppill ambtn lyrhave" onclick="openTrackLyrics('+i+')" aria-label="歌詞を読む">詞</button>';
-  if(reqLyricsPendingFor(t, albumTrackCtx.artist, albumTrackCtx.album)) return '<span class="ppill ambtn lyrwait" aria-label="歌詞リクエスト済み">詞</span>';
-  return '<button type="button" class="ppill ambtn" onclick="sendLyricsRequest('+i+')" aria-label="歌詞をリクエスト">詞</button>';
-}
-function refreshTrackLyricsCtl(i){
-  const el=$('trklyr'+i); if(!el) return;
-  const t=albumTrackList[i]; if(t) el.innerHTML=trackLyricsCtlHtml(t, i);
-}
+/* v3.307: the lyrics three states (collected / requested /
+   neither) live as words in the … menu now (trkMenuHtml);
+   the refresh twin of refreshTrackCtl above. */
+function refreshTrackLyricsCtl(i){ refreshTrackCtl(i); }
 async function sendLyricsRequest(i){
   const t=albumTrackList[i]; if(!t) return;
   if(songLyricsOf(albumTrackCtx.artist, albumTrackCtx.album, t) || reqLyricsPendingFor(t, albumTrackCtx.artist, albumTrackCtx.album)){ refreshTrackLyricsCtl(i); return; }
@@ -7122,8 +7208,7 @@ function openAlbum(id){
   /* v3.132: the full track list, when the works_list entry
      carries tracks (v3.133: the shared section — the same
      list renders on every album detail surface). The row
-     itself carries no tap — only the ♫ and the right-edge
-     control act. */
+     itself carries no tap — only the right-edge … acts. */
   h+=albumTrackSectionHtml(c[2], c[1], albumTracksOf(c));
   openSheet(h);
 }
@@ -7711,6 +7796,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.307','2026-12-20','収録曲の右端を「…」1つにまとめた：押すと「Apple Musicで開く」「歌詞を読む／歌詞をリクエスト」「弾くに追加をリクエスト」が文字で出て、リクエスト済み・登録済み・U-FRETに譜面ありも文字で分かる\n登録曲の歌詞にも和訳を付けられるようにした：和訳が入った曲は歌詞画面で原文の下に出る\nアプリを開いた時のトップを、公開用・開発者用どちらも「曲を聞く」にした'],
  ['3.306','2026-12-20','歌詞を押すとその行のところへ飛ぶようにし、インスト盤でも通常版と同じ歌詞が進むようにした'],
  ['3.305','2026-12-20','横にスライドできてしまうのを止めた。曲の右の順番の数字を消した。曲を押すと順番がリセットされて、そのアーティストの曲だけを繰り返し流すようにした'],
  ['3.304','2026-12-20','表示と流れている曲がずれることがあったのを直した：次の曲の準備が終わる前に次へ進んでも、表示の曲がそのまま鳴る'],
@@ -10980,16 +11066,31 @@ function lsLyricsFor(row){
   if(!song) return null;
   const flat=flatPlayLines(song);
   const lt=lineTimesOf(song);
-  const lines=flat.map(function(f){
+  /* v3.307: a registered song's body lyrics can carry a
+     Japanese translation per line — ln.trans on the body
+     line itself when a structured line carries one, else
+     the song's lineTrans array (parallel to flatPlayLines,
+     the lineTimes indexing; strings, or {trans} entries).
+     Read only for a foreign-language song, exactly like
+     the collected record above; a Japanese song never
+     grows a 和訳 button from stray data. */
+  const ltr=lineTransOf(song);
+  const rawLines=flat.map(function(f, idx){
     const ln=f.ln;
     const text=(ln.type==='lyric')
       ? (ln.segs||[]).map(function(sg){ return String(sg.text||''); }).join('').trim()
       : '';
-    return {text:text, trans:''};
+    const fromArr=ltr? ltr[idx] : null;
+    const trans=String((ln && ln.trans)
+      || ((fromArr && typeof fromArr==='object')? (fromArr.trans||'') : (fromArr||'')) || '');
+    return {text:text, trans:trans};
   });
-  if(!lines.some(function(l){ return l.text; })) return null;
-  const allText=lines.map(function(l){ return l.text; }).join(' ');
+  if(!rawLines.some(function(l){ return l.text; })) return null;
+  const allText=rawLines.map(function(l){ return l.text; }).join(' ');
   const foreign=!/[぀-ヿ]/.test(allText) && /[A-Za-z]/.test(allText);
+  const lines=rawLines.map(function(l){
+    return {text:l.text, trans:foreign? l.trans : ''};
+  });
   return {times:lsLyrAlignTimes(row,
       (Array.isArray(lt) && lt.length===flat.length)? lt : null),
     foreign:foreign, lines:lines};
@@ -14361,6 +14462,28 @@ function scrollPlanSpeedAt(pos){
 const BUILTIN_LINE_TIMES={
   'sekai-wa-hiroiyo':[8.32,27.73,31.26,34.79,41.85,45.38,55.97,66.56,75.38,80.67,89.5,93.03,98.32,100.08,105.38,110.67,112.44,124.79,128.32,131.85,135.38,144.2,151.26,163.61,null,null,177.73,188.32,191.85,197.14,204.2,209.5,244.79,250.08,257.14,264.2]
 };
+/* v3.307: lineTrans — the per-line Japanese translation
+   of a registered song's body lyrics, parallel to
+   flatPlayLines exactly like lineTimes, and housed the
+   same way: a data.songs record's own field, or songMeta
+   for a built-in. Acceptance is explicit in mergeData
+   (both merges, named like lineTimes); normalizeData
+   takes data.songs / data.songMeta wholesale, so the
+   field rides a device save untouched. Entries are
+   strings ('' = no translation for that line); {trans}
+   entries are tolerated by the reader. */
+function lineTransOf(song){
+  if(!song) return null;
+  let lt=null;
+  if(song.builtin){
+    const m=(data.songMeta||{})[song.id];
+    if(m && Array.isArray(m.lineTrans)) lt=m.lineTrans;
+  } else if(Array.isArray(song.lineTrans)) lt=song.lineTrans;
+  if(!lt) return null;
+  return lt.some(function(v){
+    return String((v && typeof v==='object')? (v.trans||'') : (v||'')).trim();
+  })? lt : null;
+}
 function lineTimesOf(song){
   if(!song) return null;
   let lt=null;
@@ -34580,27 +34703,20 @@ function restorePlaceAfterUpdate(){
      animation (see suppressViewAnim), and the document is
      re-anchored to the origin afterwards — the reload may
      hand back a scroll offset the app never asked for. */
+  /* v3.307: opening the app lands on ♫ in both modes, so a
+     leftover stash must not drag the top back to 弾く (or any
+     other tab). The one restore that stays is the YouTube
+     sign-in jump (stashPlaceBeforeReload(null) from
+     tsYtSignIn): he left mid-sync-song and comes straight
+     back to that song — a mid-task return, not an opening.
+     An update-badge reload (target = a version) and every
+     other stash simply open on ♫ like any other launch. */
+  if(st.to || !st.songId) return;
   suppressViewAnim=true;
   try{
-  if(st.view && st.view!==curView) go(st.view, true);
-  if(st.songId){
-    if(curView!=='play') go('play', true);
-    reopenSongForRestore(st.songId);
-    return;
-  }
-  /* v3.111: a stash taken inside the code view (view 'code',
-     codeTab stashed alongside) lands back on that pill of the
-     code view — openCode navigates and renders itself. */
-  if(st.view==='code'){ openCode(st.codeTab||'chart'); return; }
-  /* v3.57 fallback: a stash naming a play sub-page lands on the コード
-     page. Legacy pre-consolidation modes map to their pill (the tuner no
-     longer exists, so it falls back to the コード page's first pill,
-     コード表); anything unknown simply stays on the play list. */
-  if(st.playMode && st.playMode!=='list'){
-    const legacy={chart:'chart', rev:'rev', guide:'howto', drill:'drill', tuner:'chart'};
-    const tab=(st.playMode==='code')? st.codeTab : legacy[st.playMode];
-    if(tab) openCode(tab);
-  }
+  if(curView!=='play') go('play', true);
+  reopenSongForRestore(st.songId);
+  return;
   }finally{
     suppressViewAnim=false;
     window.scrollTo(0, 0);
