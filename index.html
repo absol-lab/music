@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.314">
+<meta name="app-version" content="3.315">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -3749,7 +3749,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
 
 <script>
 "use strict";
-const APP_VERSION='3.314';
+const APP_VERSION='3.315';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4540,10 +4540,13 @@ let recTab=(storeGet(LS_REC_TAB)==='feed')? 'feed' : 'mine';
    icon pill per outlet; recFeedSrc picks which outlet's items the
    feed shows (an item listed by several outlets appears under each). */
 const LS_REC_SRC='music.rec.src.v1';
-const REC_FEED_SRCS=[['pitchfork','Pitchfork'],['rym','RYM'],['gorillavsbear','Gorilla vs. Bear'],['x','X'],['inst','インスト']];
-let recFeedSrc=(function(){ const s=storeGet(LS_REC_SRC); return (s==='rym'||s==='gorillavsbear'||s==='x'||s==='inst')? s : 'pitchfork'; })();
+/* v3.315: the インスト pill is gone from おすすめ (his word:
+   「それは聞くところだからここにはいらないよね」). The feed
+   data keeps its inst items; they just have no pill here. */
+const REC_FEED_SRCS=[['pitchfork','Pitchfork'],['rym','RYM'],['gorillavsbear','Gorilla vs. Bear'],['x','X']];
+let recFeedSrc=(function(){ const s=storeGet(LS_REC_SRC); return (s==='rym'||s==='gorillavsbear'||s==='x')? s : 'pitchfork'; })();
 function recSetTab(t, src){
-  if(t==='feed' && src){ recFeedSrc=(src==='rym'||src==='gorillavsbear'||src==='x'||src==='inst')? src : 'pitchfork'; storeSet(LS_REC_SRC, recFeedSrc); }
+  if(t==='feed' && src){ recFeedSrc=(src==='rym'||src==='gorillavsbear'||src==='x')? src : 'pitchfork'; storeSet(LS_REC_SRC, recFeedSrc); }
   recTab=(t==='feed')? 'feed' : 'mine';
   storeSet(LS_REC_TAB, recTab);
   renderRec();
@@ -8188,6 +8191,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.315','2026-12-21','おすすめの出典の音符（インスト）を外した：聞くところのものなので、おすすめには置かない'],
  ['3.314','2026-12-21','画面の質感を入れた：Damplowの設定を移植し、プリセットとスライダーでピクセルの粗さ・色深度・ディザ等を調整できる。その他の「画面の質感」に色6パターンの切り替えも入れた'],
  ['3.313','2026-12-21','色を6パターン入れた：グレージュと生成りを土台に、キャメル・マスタード・紺・デニム青灰・バーガンディが大きな面で並ぶ配色。その他の「古いWindows風UI」で切り替えられる'],
  ['3.312','2026-12-21','古いWindows風の見た目にした：金と茶色の地に、押せるものは出っ張り、入力と選択中はへこむ形。ベルと歯車はDamplowのドット絵アイコン、下のタブも同じ画風で作った。その他の「古いWindows風UI」で元の見た目に戻せる'],
