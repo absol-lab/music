@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.330">
+<meta name="app-version" content="3.331">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -3831,7 +3831,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
 
 <script>
 "use strict";
-const APP_VERSION='3.330';
+const APP_VERSION='3.331';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -6031,7 +6031,12 @@ function feedCoverTap(e, artist, title){
 }
 /* v3.245: feed split — jacket tap enlarges (lightbox), name tap
    flies to the album's Apple Music page, the rest of the card
-   still opens the detail. */
+   still opens the detail. v3.331 (Shoma 2026-12-22 01:43):
+   the LIST album cards reverse it — jacket flies to Apple
+   Music, title/artist and the detail text below open the
+   detail (the card's own tap). The detail page below keeps
+   the v3.245 split: its big jacket still enlarges, its name
+   still flies to Apple Music. */
 function openFeedLbox(img, album, artist){
   const el=$('lboximg'); if(!el || !img) return;
   el.onerror=function(){ el.onerror=null; el.src=img; };
@@ -6051,6 +6056,15 @@ function feedNameAttrs(it, noStyle){
   if(!it.artist || !album) return '';
   amPrefetchAlbum(it.artist, album);
   return (noStyle? '' : ' style="cursor:pointer"')+' onclick="feedNameTap(event,\''+escJs(it.artist)+'\',\''+escJs(album)+'\',\''+escJs(it.url||'')+'\')"';
+}
+function feedCardCoverImg(it){
+  const album=it.album||it.title||'';
+  if(!it.artist || !album)
+    return '<img class="feedimg" src="'+escA(it.img)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">';
+  amPrefetchAlbum(it.artist, album);
+  return '<img class="feedimg" style="cursor:pointer" src="'+escA(it.img)+'" alt="" loading="lazy" title="Apple Musicで開く"'
+    +' onclick="feedNameTap(event,\''+escJs(it.artist)+'\',\''+escJs(album)+'\',\''+escJs(it.url||'')+'\')"'
+    +' onerror="this.style.display=\'none\'">';
 }
 function feedCoverImg(it, cls, big, style){
   const album=it.album||it.title||'';
@@ -8102,11 +8116,11 @@ function closeFeedPage(){
 function feedAlbumHtml(it, idx, hideXChip){
   let h='<div class="card feedcard" onclick="feedTap(event,'+idx+')">';
   h+='<div style="display:flex;gap:12px;align-items:flex-start">';
-  if(it.img) h+=feedCoverImg(it, 'feedimg', false);
+  if(it.img) h+=feedCardCoverImg(it);
   h+='<div style="flex:1;min-width:0">';
   if(feedIsBothHigh(it)) h+='<div style="margin-bottom:5px"><span class="bothbadge">両方高評価</span></div>';
-  h+='<div class="atitle"'+feedNameAttrs(it)+'>'+esc(it.album||it.title||'')+'</div>';
-  if(it.artist) h+='<div class="aartist"'+feedNameAttrs(it)+'>'+esc(it.artist)+'</div>';
+  h+='<div class="atitle">'+esc(it.album||it.title||'')+'</div>';
+  if(it.artist) h+='<div class="aartist">'+esc(it.artist)+'</div>';
   const meta=[it.date, it.genre].filter(Boolean).map(x=>esc(x)).join(' ・ ');
   if(meta) h+='<div class="ameta">'+meta+'</div>';
   if(it.title_ja) h+='<div class="ameta feedtitleja">'+esc(it.title_ja)+'</div>';
@@ -8487,6 +8501,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.331','2026-12-22','おすすめのジャケットでApple Musicへ：アルバムカードのジャケットを押すとApple Musicのその盤へ飛び、右のタイトル・アーティスト名と下の説明部分を押すと詳細が開く。詳細画面のジャケット拡大はそのまま'],
   ['3.330','2026-12-22','スクロールした時に上の帯がブルブル震えるのを直した：おすすめ・図鑑・曲を聞く等の見出し帯をスクロールに追いつく描き方にし、帯の位置の測り直しで1pxずつ動かないようにした'],
   ['3.329','2026-12-22','スライドした時のクリック音を止めた：画面を滑らせたりスクロールしたりした時は鳴らず、ボタンをちゃんと押した時だけ鳴る'],
   ['3.328','2026-12-22','公開用の下のタブを広げた：2つのボタンが画面の幅いっぱいに広がる形'],
