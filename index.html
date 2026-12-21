@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.338">
+<meta name="app-version" content="3.339">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -2993,7 +2993,6 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 .uarw{ font-size:.8em; opacity:.6; }
 .usagenote{ font-size:.8em; line-height:1.5; opacity:.78; margin-top:6px; }
 .esschip{ display:inline-block; font-size:.6em; font-weight:700; color:#1c1508; background:var(--acc); border-radius:5px; padding:1px 5px; margin-left:5px; vertical-align:3px; letter-spacing:.05em; }
-.chartlegend{ color:var(--sub); font-size:.72em; line-height:1.5; margin:0 2px 8px; }
 .chartname{ color:var(--acc); font-weight:800; font-size:.88em; margin-top:6px; line-height:1.25; }
 .chartnotes{ color:var(--sub); font-size:.66em; margin-top:3px; line-height:1.45; }
 .strumstrip{ display:flex; align-items:center; gap:8px; background:#2e2820; border:1px solid #453b2f; color:#d9d0bf; border-radius:9px; padding:5px 11px; font-size:.8em; line-height:1.4; margin-bottom:8px; cursor:pointer; min-height:30px; box-sizing:border-box; }
@@ -3939,7 +3938,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
 
 <script>
 "use strict";
-const APP_VERSION='3.338';
+const APP_VERSION='3.339';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8610,6 +8609,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.339','2026-12-22','コード表の上の説明文を消した：「図は横向き：左端がナット…」の一文をなくして、コードの図がすぐ見える形にした'],
   ['3.338','2026-12-22','コードの図を古いWindowsのドットの感じにした：白い丸角のカードと滑らかな丸をやめて、生成りの地に四角い枠、太い弦とフレット、段々のドットの丸、ドット文字の指番号で描く。コード表・コード練習・逆引き・譜面の小さい図まで全部同じ描き方で、古いWindows風UIをオフにすると元の図に戻る'],
   ['3.337','2026-12-22','矢印などの小さい印を見やすくした：プレイリスト詳細の戻る矢印と「…」、おすすめの曲の文字、図鑑の絞り込み・並び替えの帯、弾くの★、コードの名前と構成音、追加・編集シートの行、通知と履歴の矢印、検索欄の×が生成りの面に溶けて見えなかったのを濃い色にした'],
   ['3.336','2026-12-22','再生バーを下にスライドすると下のピルタブが消える動きを全部の画面で効くようにした：おすすめ・図鑑・プレイリスト・弾く・コード・修練・その他でも、再生バーを下にスライドするとピルタブがしまわれて再生バーがその場所に来て、上にスライドするとピルタブが戻る'],
@@ -30558,13 +30558,14 @@ function feelStep(k, d){
   const sv=$('feelSwingVal'); if(sv) sv.textContent=feelCfg.swing+'%';
   const lv=$('feelLayVal'); if(lv) lv.textContent=feelCfg.layback+'ms';
 }
-/* コード表 tab: the old chart page body (legend + grid). The root
+/* コード表 tab: the old chart page body (grid only — the
+   「図は横向き…」 legend was removed in v3.339). The root
    selector is no longer a horizontal chip row here — since
    v3.118 it is the fixed right rail rendered by renderCodePage
-   (#chartRail); .chartbody keeps the legend + grid clear of it. */
+   (#chartRail); .chartbody keeps the grid clear of it. */
 function chartPanelHTML(){
   let h='';
-  h+='<div class="chartbody"><div class="chartlegend">図は横向き：左端がナット、数字はフレット。○は開放弦、×はミュート</div>';
+  h+='<div class="chartbody">';
   h+='<div class="chartgrid" id="chartGrid"></div></div>';  return h;
 }
 /* 逆引き tab: the old reverse-lookup body, minus the by-ear guide (it
