@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.339">
+<meta name="app-version" content="3.340">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -17,6 +17,23 @@
 <style>
 :root{ --bg:#141210; --panel:#1e1a17; --panel2:#262019; --line:#3a332a; --tx:#ece5d8; --sub:#a99e8c; --acc:#d8a24a; --acc2:#7fb0a5; --sky:#64b2d8; --red:#e5484d; --green:#46a758; --ease:cubic-bezier(.22,.9,.28,1); --mot:.2s; --cell:60px; }
 *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+/* v3.340 no-longpress-copy: no long-press copy anywhere (Shoma
+   2026-12-22 01:57 「一旦アプリ内全て長押しできないようにして。
+   コピーとかできないように」). The iOS callout and text
+   selection are off on every surface, reading prose included
+   (v3.115 had left prose and fields selectable). Fields and the
+   in-place lyric editor keep user-select:text so the caret and
+   typing survive on iOS; their callout stays off and the script
+   below swallows copy/cut/contextmenu, so nothing copies out of
+   them either. The app's own long-press operations (similar-chip
+   menu, sheet drag / mini menu) are pointer handlers, not the
+   system callout, and keep working. */
+html,body,body *{ -webkit-touch-callout:none !important;
+  -webkit-user-select:none !important; user-select:none !important; }
+body input,body textarea,body select,body [contenteditable]{
+  -webkit-user-select:text !important; user-select:text !important; }
+img,a{ -webkit-user-drag:none; }
+
 html,body{ margin:0; padding:0; background:var(--bg); color:var(--tx); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; touch-action:manipulation; overscroll-behavior:none; overflow-x:clip; }
 /* v3.305: no sideways slide anywhere (Shoma 2026-12-20,
    screenshot of the add-to-playlist sheet shifted left with
@@ -3938,7 +3955,19 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
 
 <script>
 "use strict";
-const APP_VERSION='3.339';
+
+/* v3.340 no-longpress-copy: swallow the system long-press menu and
+   every copy path in the capture phase, on every surface
+   (context menu, selection start, copy, cut, image/link drag).
+   Paste is left alone. The app's own long-press handlers listen
+   to pointer events and are unaffected. */
+(function(){
+  var stop=function(e){ e.preventDefault(); };
+  ['contextmenu','selectstart','copy','cut','dragstart'].forEach(function(t){
+    document.addEventListener(t, stop, true);
+  });
+})();
+const APP_VERSION='3.340';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8609,6 +8638,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.340','2026-12-22','長押しでコピーできないようにした：アプリ内のどこを長押ししても、コピーや選択の吹き出しが出なくなった。入力欄は打てるままで、関連チップの長押し♫や譜面編集の長押しは今までどおり使える'],
   ['3.339','2026-12-22','コード表の上の説明文を消した：「図は横向き：左端がナット…」の一文をなくして、コードの図がすぐ見える形にした'],
   ['3.338','2026-12-22','コードの図を古いWindowsのドットの感じにした：白い丸角のカードと滑らかな丸をやめて、生成りの地に四角い枠、太い弦とフレット、段々のドットの丸、ドット文字の指番号で描く。コード表・コード練習・逆引き・譜面の小さい図まで全部同じ描き方で、古いWindows風UIをオフにすると元の図に戻る'],
   ['3.337','2026-12-22','矢印などの小さい印を見やすくした：プレイリスト詳細の戻る矢印と「…」、おすすめの曲の文字、図鑑の絞り込み・並び替えの帯、弾くの★、コードの名前と構成音、追加・編集シートの行、通知と履歴の矢印、検索欄の×が生成りの面に溶けて見えなかったのを濃い色にした'],
