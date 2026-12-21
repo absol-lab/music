@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.328">
+<meta name="app-version" content="3.329">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -3820,7 +3820,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
 
 <script>
 "use strict";
-const APP_VERSION='3.328';
+const APP_VERSION='3.329';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8392,7 +8392,7 @@ function playTap(){
 function pressKind(t){
   if(!t||!t.closest) return null;
   if(t.closest('.fxkey')) return null; /* calculator keys: own beep */
-  if(t.closest('input[type="range"],.zoomable')) return null;
+  if(t.closest('input[type="range"],[role="slider"],.lsf-seek,.zoomable,.fbcell,.lsf-qhandle')) return null; /* sliders, seek bar, fretboard slide cells, queue drag handle */
   if(t.closest('canvas')) return null; /* fretboard / 3D: screen operation */
   const b=t.closest('button,input[type="button"],input[type="submit"],input[type="reset"],input[type="checkbox"],input[type="radio"],select,a[href]');
   if(b) return (!b.disabled&&b.getAttribute('aria-disabled')!=='true')? b : null;
@@ -8403,27 +8403,49 @@ function pressKind(t){
 /* Neither kind sounds on pointerdown: a scroll that starts on a
    button would click before the finger moves. Wait for the pointer
    to come back up near where it went down, on the same control;
-   moving away, a second finger, or pointercancel cancels it. */
+   moving away, a second finger, or pointercancel cancels it.
+   v3.329 (Shoma 2026-12-22 01:36: 全アプリスライド時のクリック音
+   とめて。ちゃんとボタン押した時だけにして): a slide must never
+   click. Movement tolerance is 8px (was 12); any scroll or wheel
+   while the finger is down cancels; touchmove cancels as well
+   (iOS can suppress pointermove once the browser takes over a
+   scroll); and if the control itself moved under the finger
+   because the content scrolled, releasing does not click. */
+const PRESS_MOVE2=64; /* 8px */
 let pendingPress=null;
 document.addEventListener('pointerdown',e=>{
   if(e.button!==undefined&&e.button!==0) return;
   if(pendingPress){ pendingPress=null; return; }
   const el=pressKind(e.target);
   if(!el) return;
-  pendingPress={id:e.pointerId,x:e.clientX,y:e.clientY,el:el};
+  const r=el.getBoundingClientRect?el.getBoundingClientRect():null;
+  pendingPress={id:e.pointerId,x:e.clientX,y:e.clientY,el:el,rx:r?r.left:0,ry:r?r.top:0};
 },true);
 document.addEventListener('pointermove',e=>{
   const p=pendingPress;
   if(!p||e.pointerId!==p.id) return;
   const dx=e.clientX-p.x, dy=e.clientY-p.y;
-  if(dx*dx+dy*dy>144) pendingPress=null;
+  if(dx*dx+dy*dy>PRESS_MOVE2) pendingPress=null;
 },true);
+document.addEventListener('touchmove',e=>{
+  const p=pendingPress;
+  if(!p) return;
+  if(e.touches&&e.touches.length>1){ pendingPress=null; return; }
+  const t=e.changedTouches&&e.changedTouches[0];
+  if(!t) return;
+  const dx=t.clientX-p.x, dy=t.clientY-p.y;
+  if(dx*dx+dy*dy>PRESS_MOVE2) pendingPress=null;
+},{capture:true,passive:true});
+document.addEventListener('scroll',()=>{ pendingPress=null; },{capture:true,passive:true});
+document.addEventListener('wheel',()=>{ pendingPress=null; },{capture:true,passive:true});
 document.addEventListener('pointerup',e=>{
   const p=pendingPress; pendingPress=null;
   if(!p||e.pointerId!==p.id) return;
   const dx=e.clientX-p.x, dy=e.clientY-p.y;
-  if(dx*dx+dy*dy>144) return;
+  if(dx*dx+dy*dy>PRESS_MOVE2) return;
   if(p.el.contains&&!p.el.contains(e.target)) return;
+  const r=p.el.getBoundingClientRect?p.el.getBoundingClientRect():null;
+  if(r&&(Math.abs(r.left-p.rx)>2||Math.abs(r.top-p.ry)>2)) return; /* content scrolled under the finger */
   playTap();
 },true);
 document.addEventListener('pointercancel',()=>{ pendingPress=null; },true);
@@ -8440,6 +8462,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.329','2026-12-22','スライドした時のクリック音を止めた：画面を滑らせたりスクロールしたりした時は鳴らず、ボタンをちゃんと押した時だけ鳴る'],
   ['3.328','2026-12-22','公開用の下のタブを広げた：2つのボタンが画面の幅いっぱいに広がる形'],
   ['3.327','2026-12-22','下のタブのコードのアイコンを斜めの茶色いフレットにした'],
   ['3.326','2026-12-22','開発者モードのパスが通った時のfahh！音を半分くらいに小さくした'],
