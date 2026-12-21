@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.335">
+<meta name="app-version" content="3.336">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -1298,7 +1298,12 @@ button.lsf-author{ display:block; max-width:100%; background:none; border:0;
    the pill back underneath it, swiping down tucks it
    away again. Paused / stopped, both show as before.
    The class is only ever set in dev mode (lsBarNavSync),
-   so public mode keeps the old seats exactly. */
+   so public mode keeps the old seats exactly.
+   v3.336: the bar lives on every tab (v3.333), so the
+   swipe works on every screen too. On 曲を聞く playing
+   still tucks the pill by itself; on the other screens
+   both show first and sliding the bar down tucks the
+   pill (his word, 2026-12-22 01:55). */
 body.lsnavswap #nav{ transform:translateY(calc(100% + 26px)); opacity:0; pointer-events:none; }
 body.lsnavswap #lsbar{ transform:translate(-50%,64px); }
 body:not(.public) #lsbar{ touch-action:none; }
@@ -3874,7 +3879,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
 
 <script>
 "use strict";
-const APP_VERSION='3.335';
+const APP_VERSION='3.336';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8545,6 +8550,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.336','2026-12-22','再生バーを下にスライドすると下のピルタブが消える動きを全部の画面で効くようにした：おすすめ・図鑑・プレイリスト・弾く・コード・修練・その他でも、再生バーを下にスライドするとピルタブがしまわれて再生バーがその場所に来て、上にスライドするとピルタブが戻る'],
   ['3.335','2026-12-22','修練の文字を読みやすくした：ロードマップの目標と卒業の目安、練習メニュー、知識と技法の本文・手順・注意・リンク、魂の引用が生成りの面に溶けて読めなかったのを濃い色にした'],
   ['3.334','2026-12-22','下のタブのプレイリストのアイコンを明るい木のレコードボックスにした'],
   ['3.333','2026-12-22','流している曲の下の再生バーをどのタブでも出すようにした：おすすめ・図鑑・弾く・コード・修練・その他を開いている間も、下のタブの上に曲名と再生ボタンが出続ける'],
@@ -11902,13 +11908,20 @@ function listenPrev(){
    pill is tucked below; swipe the bar up and the pill
    comes back underneath it, swipe down and it tucks
    away again. Paused or stopped, both show as before.
-   Public mode never sets the class. */
-let lsNavRevealed=false, lsBarSwipeSuppressUntil=0;
+   Public mode never sets the class.
+   v3.336: every screen, not just 曲を聞く. There the
+   pill still tucks by itself while playing (unless he
+   swiped it back: lsNavRevealed); on the other screens
+   both show until he slides the bar down himself
+   (lsNavTucked), and sliding up brings the pill back.
+   The tucked state carries across tab switches. */
+let lsNavRevealed=false, lsNavTucked=false, lsBarSwipeSuppressUntil=0;
 function lsBarNavSync(){
-  const playing=devMode() && typeof curView!=='undefined' && curView==='listen'
-    && !!lsKey && lsAnyPlaying();
-  if(!playing) lsNavRevealed=false;
-  document.body.classList.toggle('lsnavswap', !!(playing && !lsNavRevealed));
+  const playing=devMode() && !!lsKey && lsAnyPlaying();
+  if(!playing){ lsNavRevealed=false; lsNavTucked=false; }
+  const inListen=(typeof curView!=='undefined' && curView==='listen');
+  const tucked=playing && (inListen? !lsNavRevealed : lsNavTucked);
+  document.body.classList.toggle('lsnavswap', !!tucked);
 }
 function lsBarWireSwipe(bar){
   let startY=null, dy=0, baseY=64;
@@ -11918,9 +11931,9 @@ function lsBarWireSwipe(bar){
     if(nav){ nav.style.transition=''; nav.style.transform=''; nav.style.opacity=''; }
   };
   bar.ontouchstart=function(e){
-    if(!devMode() || curView!=='listen' || !lsAnyPlaying() || (e.target.closest && e.target.closest('button'))){ startY=null; return; }
+    if(!devMode() || !lsAnyPlaying() || (e.target.closest && e.target.closest('button'))){ startY=null; return; }
     startY=e.touches[0].clientY; dy=0;
-    baseY=lsNavRevealed? 0 : 64;
+    baseY=document.body.classList.contains('lsnavswap')? 64 : 0;
   };
   bar.ontouchmove=function(e){
     if(startY==null) return;
@@ -11946,6 +11959,7 @@ function lsBarWireSwipe(bar){
     if(wasSwipe){
       lsBarSwipeSuppressUntil=Date.now()+500;
       lsNavRevealed=(y<32);
+      lsNavTucked=(y>=32);
       lsBarNavSync();
     }
   };
@@ -12636,12 +12650,11 @@ function renderListenFull(){
    playlist / folder itself; old saves without them fall back
    to the timestamp baked into the id. */
 function lsNavSync(){
-  if(typeof curView==='undefined' || curView!=='listen'){
-    lsNavRevealed=false;
-    document.body.classList.remove('lsnavswap');
-    return;
-  }
+  if(typeof curView==='undefined') return;
+  /* v3.336: tab switches no longer clear the swap; the
+     bar / pill seats follow lsBarNavSync on every screen */
   lsBarNavSync();
+  if(curView!=='listen') return;
   document.querySelectorAll('#nav button').forEach(function(b){
     if(b.dataset.v==='pl') b.classList.toggle('on', lsPlView!=null);
     else if(b.dataset.v==='listen') b.classList.toggle('on', lsPlView==null);
