@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.323">
+<meta name="app-version" content="3.324">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -3820,7 +3820,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
 
 <script>
 "use strict";
-const APP_VERSION='3.323';
+const APP_VERSION='3.324';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8334,8 +8334,12 @@ function applyUi(){
    and its press classification (v7.01/v7.17/v7.495: only a real
    button press sounds -- no click for scroll, drag, pinch,
    sliders or canvas; the calculator keys keep their own beep).
-   Driven by the existing その他>サウンド setting: sndOn/sndVol,
-   default on at 20% = Damplow's gain 0.2. The audio session is
+   On/off is the existing その他>サウンド setting (sndOn).
+   v3.324 (Shoma 2026-12-22 01:05: 他のアプリもdamplowの
+   クリック音と全く同じにして): Damplow abolished its SE volume
+   setting (v7.504) and fixed the click at gain 0.2, so the
+   volume slider here is gone and the gain is fixed at 0.2
+   whatever an old saved sndVol says. The audio session is
    left alone (the player owns it: ambient while idle so other
    apps' music keeps playing, playback while a track plays), and
    nothing touches audio before the first real press. */
@@ -8357,7 +8361,7 @@ function playTap(){
       try{
         const src=c.createBufferSource(); src.buffer=pressBuf;
         const g=c.createGain();
-        g.gain.value=Math.min(0.5, Math.max(0, uiSet.sndVol)/100);
+        g.gain.value=0.2; /* fixed, exactly Damplow (v7.504) */
         src.connect(g); g.connect(c.destination);
         src.start(0);
       }catch(e){}
@@ -8436,6 +8440,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.324','2026-12-22','クリック音をDamplowと全く同じにした：音の大きさはDamplowと同じで固定し、音量のスライダーを消した。オン／オフはその他の「サウンド」のまま'],
   ['3.323','2026-12-22','クリック音を付けた：Damplowと同じ音で、ボタンを押した時だけ鳴る。スクロールやドラッグでは鳴らない。その他の「サウンド」でオン／オフと音量を変えられる'],
   ['3.322','2026-12-22','下のタブをDamplowみたいにした：浮いた箱をやめて、画面の幅いっぱいのバーの中に四角いボタンが間隔をあけて並ぶ形'],
   ['3.321','2026-12-22','おすすめのXの「さらに表示」を読みやすくした：色パターンによっては暗い地に暗い文字で沈んでいたので、他のボタンと同じ読みやすい地と文字の組み合わせにした'],
@@ -9641,7 +9646,6 @@ return {
 
 function setWTheme(k){ captureRelayDraft(); uiSet.wtheme=/^[1-6]$/.test(k)? k : '1'; uiSet.win95=true; saveUi(); applyUi(); renderSet(); openPanelOnly('display'); }
 function setSnd(on){ captureRelayDraft(); uiSet.sndOn=on; saveUi(); renderSet(); openPanelOnly('sound'); }
-function setSndVol(v){ uiSet.sndVol=+v; saveUi(); const s=$('sndvolv'); if(s) s.textContent=v+'%'; const val=$('val-sound'); if(val) val.textContent=uiSet.sndOn? 'オン '+v+'%':'オフ'; }
 
 /* ================= v3.256: 公開用 / 開発者モード =================
    A fresh device opens in public mode (♫ only since v3.260).
@@ -9705,8 +9709,8 @@ function actressLockUnlock(){
   }catch(e){}
 }
 function devCalcGain(){
-  /* v3.266: NOT uiSet.sndVol -- that is the tap-sound volume
-     (default 20%), and scaling the quiet register clip
+  /* v3.266: not scaled by the click volume -- scaling the
+     quiet register clip
      (mean -28.6dB) by it made key presses inaudible on
      iPhone. Damplow plays it at full SE volume (gain 1.25);
      only the sound on/off switch applies here. */
@@ -14639,10 +14643,9 @@ function renderSet(){
       )
     +'</div>';
   h+='<div class="setgroup">'
-    + setRow('sound','サウンド', uiSet.sndOn? 'オン '+uiSet.sndVol+'%' : 'オフ',
+    + setRow('sound','サウンド', uiSet.sndOn? 'オン' : 'オフ',
       '<div class="chiprow" style="margin:2px 0 6px"><button class="tagchip'+(uiSet.sndOn?' on':'')+'" onclick="setSnd(true)">オン</button><button class="tagchip'+(!uiSet.sndOn?' on':'')+'" onclick="setSnd(false)">オフ</button></div>'
-      +'<div style="display:flex;align-items:center;gap:10px"><span style="font-size:.82em;color:var(--sub)">音量</span><input type="range" min="0" max="100" step="5" value="'+uiSet.sndVol+'" style="flex:1" oninput="setSndVol(this.value)"><span id="sndvolv" style="width:40px;text-align:right;font-size:.85em">'+uiSet.sndVol+'%</span></div>'
-      +'<div class="note" style="margin-top:6px">ボタンを押したときのクリック音です。</div>',
+      +'<div class="note" style="margin-top:6px">ボタンを押したときのクリック音です。音の大きさはDamplowと同じで固定です。</div>',
       'val-sound')
     +'</div>';
   h+='<div class="setgroup">'
