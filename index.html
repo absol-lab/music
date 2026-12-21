@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.325">
+<meta name="app-version" content="3.326">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -3820,7 +3820,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
 
 <script>
 "use strict";
-const APP_VERSION='3.325';
+const APP_VERSION='3.326';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8440,6 +8440,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.326','2026-12-22','開発者モードのパスが通った時のfahh！音を半分くらいに小さくした'],
   ['3.325','2026-12-22','下のタブの図鑑と曲を聞くのアイコンを作り直した：図鑑は表紙に金の音符の本、曲を聞くは透明な蓋が開いたレコードプレイヤー。白い縁のバリは取ってある'],
   ['3.324','2026-12-22','クリック音をDamplowと全く同じにした：音の大きさはDamplowと同じで固定し、音量のスライダーを消した。オン／オフはその他の「サウンド」のまま'],
   ['3.323','2026-12-22','クリック音を付けた：Damplowと同じ音で、ボタンを押した時だけ鳴る。スクロールやドラッグでは鳴らない。その他の「サウンド」でオン／オフと音量を変えられる'],
@@ -9757,6 +9758,12 @@ function actressLockBeep(freq, dur, delay){
     actressLockPlay(actressLockRegisterBuf, 1, 1.25, delay);
   }catch(e){}
 }
+/* v3.326 (Shoma 2026-12-22 01:27: 他のアプリでも頼む。
+   damplow以外): the passcode-success shotgun + FAH shout at
+   about half its old loudness here -- gain 0.397, half of
+   the 0.794 Damplow still uses (Damplow itself unchanged).
+   Both play paths below share this constant. */
+const DEV_CALC_SHOTGUN_GAIN=0.397;
 let devCalcShotgunBuf=null, devCalcShotgunLoading=false, devCalcPendingShotgun=0;
 async function devCalcLoadShotgun(){
   if(devCalcShotgunBuf || devCalcShotgunLoading) return;
@@ -9767,7 +9774,7 @@ async function devCalcLoadShotgun(){
     devCalcShotgunBuf=await actressLockACtx().decodeAudioData(await res.arrayBuffer());
     if(devCalcPendingShotgun && Date.now()-devCalcPendingShotgun<20000){
       devCalcPendingShotgun=0;
-      actressLockPlay(devCalcShotgunBuf, 1, 0.794, 0);
+      actressLockPlay(devCalcShotgunBuf, 1, DEV_CALC_SHOTGUN_GAIN, 0);
     }
   }catch(e){} finally{ devCalcShotgunLoading=false; }
 }
@@ -9775,7 +9782,7 @@ function actressLockResult(ok){
   try{
     if(ok){
       actressLockACtx();
-      if(devCalcShotgunBuf) actressLockPlay(devCalcShotgunBuf, 1, 0.794, 0);
+      if(devCalcShotgunBuf) actressLockPlay(devCalcShotgunBuf, 1, DEV_CALC_SHOTGUN_GAIN, 0);
       else { devCalcPendingShotgun=Date.now(); devCalcLoadShotgun(); }
     }else{
       const old=document.getElementById('actlock-cat'); if(old) old.remove();
