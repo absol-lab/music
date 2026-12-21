@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.336">
+<meta name="app-version" content="3.337">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -3789,6 +3789,53 @@ body.win95 #v-train .trcaution{ color:#631319; }
 body.win95 #v-train .trresnote, body.win95 #v-train .lgsrc,
 body.win95 #v-train .procquote .qsrc,
 body.win95 #v-train .hvchev{ color:var(--wfacesub); }
+/* v3.337: arrows and small glyphs on the light --panel / --panel2
+   still carried color:var(--tx) (kinari in patterns 2/5/6) or
+   pale var(--sub) -- the playlist-detail back arrow and … in his
+   screenshot 2026-12-22 01:56 「矢印とか見づらい」 (pattern 2),
+   plus the same family a rendered audit found on the other
+   tabs. Panel prose --wfacetx, panel glyphs/meta --wfacesub,
+   panel2 buttons --wbtntx, accents deep red, selected
+   --wchip/--wchiptx (the v3.319/v3.335 pairing). */
+body.win95 .lspld-round{ color:var(--wfacetx); }
+body.win95 .lspld-round.dots, body.win95 .ls-pldots,
+body.win95 .ls-pldel, body.win95 .ls-plmove button,
+body.win95 .ls-extclose, body.win95 .ntchev,
+body.win95 .hvchev{ color:var(--wfacesub); }
+body.win95 .lspld-suggest, body.win95 .lspld-sugrow{ color:var(--wfacetx); }
+body.win95 .lspld-sugsub, body.win95 .lspld-refresh,
+body.win95 .lspld-plus, body.win95 .lspld-suggest .ls-ta,
+body.win95 .lspld-suggest .ls-jacket,
+body.win95 .ls-plmosaic.empty{ color:var(--wfacesub); }
+body.win95 .lspld-plus.on{ color:#631319; }
+body.win95 .facetbar button{ color:var(--wfacesub); }
+body.win95 .facetbar button.open{ color:var(--wfacetx); }
+body.win95 .facetbar button .fchev{ color:var(--wfacesub); }
+body.win95 .sortseg button, body.win95 .regseg button{ color:var(--wbtntx); }
+body.win95 .sortseg button.on{ background:var(--wchip); color:var(--wchiptx); }
+body.win95 .searchclear{ color:var(--wbtntx); }
+body.win95 .ls-searchclear, body.win95 .ls-searchkindbtn{ color:var(--wsunkentx); }
+body.win95 .chartname{ color:#631319; }
+body.win95 .chartnotes{ color:var(--wfacesub); }
+body.win95 .esschip{ background:var(--wchip); color:var(--wchiptx); }
+body.win95 .ls-aphoto{ color:#631319; }
+body.win95 .lspladd-x, body.win95 .lsplsheet-x{ color:var(--wbtntx); }
+body.win95 .lspladd-ok, body.win95 .lsplsheet-ok{
+  background:var(--wchip); border-color:var(--wchip); color:var(--wchiptx); }
+body.win95 .lspladd-librow, body.win95 .lspladd-grouprow{ color:var(--wfacetx); }
+body.win95 .lspladd-libcount, body.win95 .lspladd-none,
+body.win95 .lsplsheet-note{ color:var(--wfacesub); }
+body.win95 .lspladd-libic, body.win95 .lspladd-back{ color:#631319; }
+body.win95 .dtabs button, body.win95 .codetabs button,
+body.win95 .lpmenu button, body.win95 .fbmark, body.win95 .arpsel{ color:var(--wbtntx); }
+body.win95 .dtabs button.on, body.win95 .codetabs button.on,
+body.win95 .ntpill.on, body.win95 .irtoggle button.on{
+  background:var(--wchip); border-color:var(--wchip); color:var(--wchiptx); }
+body.win95 .ntpill, body.win95 .lspld-shuffle,
+body.win95 .stepper button, body.win95 .pstep button,
+body.win95 .irtoggle button{ color:var(--wfacetx); }
+body.win95 .ntbdg{ background:var(--wchip); color:var(--wchiptx); }
+body.win95 .ntpill.on .ntbdg{ background:var(--wchiptx); color:var(--wchip); }
 body.win95 .xsib img{ border-radius:0; }
 
 /* v3.314: 画面の質感 panel (Damplow transplant, this app's look) */
@@ -3879,7 +3926,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
 
 <script>
 "use strict";
-const APP_VERSION='3.336';
+const APP_VERSION='3.337';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8550,6 +8597,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.337','2026-12-22','矢印などの小さい印を見やすくした：プレイリスト詳細の戻る矢印と「…」、おすすめの曲の文字、図鑑の絞り込み・並び替えの帯、弾くの★、コードの名前と構成音、追加・編集シートの行、通知と履歴の矢印、検索欄の×が生成りの面に溶けて見えなかったのを濃い色にした'],
   ['3.336','2026-12-22','再生バーを下にスライドすると下のピルタブが消える動きを全部の画面で効くようにした：おすすめ・図鑑・プレイリスト・弾く・コード・修練・その他でも、再生バーを下にスライドするとピルタブがしまわれて再生バーがその場所に来て、上にスライドするとピルタブが戻る'],
   ['3.335','2026-12-22','修練の文字を読みやすくした：ロードマップの目標と卒業の目安、練習メニュー、知識と技法の本文・手順・注意・リンク、魂の引用が生成りの面に溶けて読めなかったのを濃い色にした'],
   ['3.334','2026-12-22','下のタブのプレイリストのアイコンを明るい木のレコードボックスにした'],
