@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.315">
+<meta name="app-version" content="3.316">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -2990,6 +2990,19 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 .fchip.src{ color:var(--acc); border-color:rgba(216,162,74,.5); }
 .feedlinks{ display:flex; gap:6px; margin-top:9px; }
 .feedlinks .fchip{ font-size:.74em; padding:4px 11px; color:var(--acc); border-color:rgba(216,162,74,.5); }
+/* X feed grouped by shared post: one head per post, every album
+   that post carried underneath it. */
+.xgroup{ margin:20px 0 4px; }
+.xgrouphead{ display:flex; align-items:center; gap:8px; margin:0 2px 8px; }
+.xgrouphead img.srcico{ width:18px; height:18px; border-radius:50%; object-fit:cover; flex:none; background:#fff; }
+.xgroupname{ font-weight:700; font-size:.95em; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.xgroupcount{ color:var(--sub); font-size:.78em; flex:none; }
+.xgrouphead .fchip{ margin-left:auto; flex:none; font-size:.74em; padding:4px 11px; color:var(--acc); border-color:rgba(216,162,74,.5); }
+.xgroupbody{ border-left:2px solid var(--acc); padding-left:8px; }
+.xsib{ display:flex; gap:10px; align-items:center; padding:7px 0; border-bottom:1px solid var(--line); cursor:pointer; }
+.xsib img{ width:44px; height:44px; object-fit:cover; border-radius:6px; border:1px solid var(--line); flex:none; background:var(--panel2); }
+.xsib.cur{ cursor:default; }
+.xsib .xsibcur{ margin-left:auto; flex:none; color:var(--acc); font-size:.74em; font-weight:700; }
 /* v3.77: feed detail page — a full-screen sub-page opened from a
    feed card instead of jumping straight to the source. Source
    buttons and card chips carry the outlets' real site icons
@@ -3661,6 +3674,15 @@ body.win95 .card .note{ color:var(--wfacesub); }
 body.win95 .aartist{ color:#631319; }
 body.win95 .wthemesw{ display:block; height:8px; margin-top:4px;
   border:1px solid var(--wdark); }
+body.win95 .xgrouphead{ background:var(--wtitle); color:var(--wtitletx);
+  margin:0 0 8px; padding:4px 8px; font-weight:700; letter-spacing:.06em;
+  border:1px solid; border-color:var(--whi) var(--wdark) var(--wdark) var(--whi);
+  box-shadow:inset 1px 1px 0 var(--wlight), inset -1px -1px 0 var(--wshadow); }
+body.win95 .xgroupcount{ color:var(--wtitletx); opacity:.8; }
+body.win95 .xgrouphead .fchip{ color:var(--wtitletx); border-color:var(--wtitletx);
+  border-radius:0; background:transparent; }
+body.win95 .xgroupbody{ border-left-color:var(--wdark); }
+body.win95 .xsib img{ border-radius:0; }
 
 /* v3.314: 画面の質感 panel (Damplow transplant, this app's look) */
 .legacy-slider-row{ display:grid; grid-template-columns:1fr 72px;
@@ -3749,7 +3771,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
 
 <script>
 "use strict";
-const APP_VERSION='3.315';
+const APP_VERSION='3.316';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7957,6 +7979,7 @@ function feedDetailHtml(it){
   if(gvbUrl) btns.push('<a class="btn srcbtn" href="'+escA(gvbUrl)+'" target="_blank" rel="noopener">'+feedSrcIcon('gorillavsbear')+'<span>Gorilla vs. Bearで読む</span></a>');
   if(xUrl) btns.push('<a class="btn srcbtn" href="'+escA(xUrl)+'" target="_blank" rel="noopener">'+feedSrcIcon('x')+'<span>Xの投稿を見る</span></a>');
   if(btns.length) h+='<div class="btnrow" style="margin-top:18px">'+btns.join('')+'</div>';
+  h+=feedXSiblingsHtml(it);
   return h;
 }
 /* v3.78: same layout discipline as layoutBellPage — the scroller's
@@ -7977,13 +8000,22 @@ function scheduleFeedLayout(){
 }
 function openFeedDetail(i){
   const it=feedList[i]; if(!it) return;
-  feedPageIdx=i; feedSavedScroll=viewScrollTop();
+  feedPageIdx=i;
+  openFeedItem(it);
+}
+function openFeedItem(it){
+  if(!it) return;
+  if(feedPageIdx<0) feedSavedScroll=viewScrollTop();
   const fp=$('feedpage'); if(!fp) return;
   fp.innerHTML='<div class="aroot"><div class="ahead"><div class="dhbar"><button class="backbtn" onclick="closeFeedPage()">‹ 一覧へ戻る</button></div></div><div class="ascroll" id="feedScroll">'+feedDetailHtml(it)+'</div></div>';
   fp.classList.add('on');
   document.body.style.overflow='hidden';
   setAppHeaderHidden(true);
   scheduleFeedLayout();
+}
+function openFeedSibling(id){
+  const it=(feedCache.items||[]).find(x=>x && x.id===id) || feedList.find(x=>x && x.id===id);
+  if(it) openFeedItem(it);
 }
 function closeFeedPage(){
   if(feedPageIdx<0) return;
@@ -7993,7 +8025,7 @@ function closeFeedPage(){
   setAppHeaderHidden(false);
   viewScrollTo(feedSavedScroll);
 }
-function feedAlbumHtml(it, idx){
+function feedAlbumHtml(it, idx, hideXChip){
   let h='<div class="card feedcard" onclick="feedTap(event,'+idx+')">';
   h+='<div style="display:flex;gap:12px;align-items:flex-start">';
   if(it.img) h+=feedCoverImg(it, 'feedimg', false);
@@ -8022,7 +8054,7 @@ function feedAlbumHtml(it, idx){
   if(links.pitchfork) chips.push('<a class="fchip" href="'+escA(links.pitchfork)+'" target="_blank" rel="noopener">'+feedSrcIcon('pf')+'Pitchfork</a>');
   if(links.rym) chips.push('<a class="fchip" href="'+escA(links.rym)+'" target="_blank" rel="noopener">'+feedSrcIcon('rym')+'RYM</a>');
   if(links.gorillavsbear) chips.push('<a class="fchip" href="'+escA(links.gorillavsbear)+'" target="_blank" rel="noopener">'+feedSrcIcon('gorillavsbear')+'Gorilla vs. Bear</a>');
-  if(links.x) chips.push('<a class="fchip" href="'+escA(links.x)+'" target="_blank" rel="noopener">'+feedSrcIcon('x')+'X</a>');
+  if(links.x && !hideXChip) chips.push('<a class="fchip" href="'+escA(links.x)+'" target="_blank" rel="noopener">'+feedSrcIcon('x')+'X</a>');
   if(feedItemSources(it).indexOf('inst')>=0) chips.push('<span class="fchip">'+feedSrcIcon('inst')+'インスト</span>');
   if(chips.length) h+='<div class="feedlinks">'+chips.join('')+'</div>';
   h+='</div>';
@@ -8045,8 +8077,75 @@ function feedArticleHtml(it, idx){
   h+='</div>';
   return h;
 }
+/* The X tab is grouped by the shared post itself: every album one
+   post carried sits together under that post's head, instead of the
+   albums scattering one by one in release-date order. The group key
+   is the status id in links.x, so the same post collected under two
+   handle spellings still lands in one group. Groups run newest
+   addition first; albums inside a group keep feed order. */
+function feedXPostKey(it){
+  const u=String((it && it.links && it.links.x) || '');
+  const m=u.match(/\/status\/(\d+)/);
+  return m? 's'+m[1] : (u? 'u'+u : '');
+}
+function feedXHandle(it){
+  const u=String((it && it.links && it.links.x) || '');
+  const m=u.match(/x\.com\/([^/]+)\/status\//i);
+  return m? m[1] : '';
+}
+function feedXGroups(){
+  const items=(feedCache.items||[]).filter(it=>it && it.kind==='album' && feedSrcMatch(it));
+  const byKey=new Map();
+  items.forEach((it,i)=>{
+    const k=feedXPostKey(it) || ('solo'+i);
+    if(!byKey.has(k)) byKey.set(k, {key:k, url:(it.links&&it.links.x)||'', handle:feedXHandle(it), items:[], last:-1});
+    const g=byKey.get(k);
+    g.items.push(it); g.last=i;
+    if(!g.url && it.links && it.links.x) g.url=it.links.x;
+    if(!g.handle) g.handle=feedXHandle(it);
+  });
+  return [...byKey.values()].sort((a,b)=>b.last-a.last);
+}
+function feedXSiblingsHtml(it){
+  const k=feedXPostKey(it);
+  if(!k || !it || it.kind!=='album') return '';
+  const sibs=(feedCache.items||[]).filter(x=>x && x.kind==='album' && feedXPostKey(x)===k);
+  if(sibs.length<2) return '';
+  const handle=feedXHandle(it);
+  let h='<h3 class="subhead">この投稿に含まれていたアルバム（全'+sibs.length+'枚'+(handle? ' ・ @'+esc(handle) : '')+'）</h3>';
+  h+=sibs.map(x=>{
+    const cur=(x===it || (x.id && it.id && x.id===it.id));
+    return '<div class="xsib'+(cur?' cur':'')+'"'+(cur? '' : ' onclick="openFeedSibling(\''+escJs(x.id||'')+'\')"')+'>'
+      +(x.img? '<img src="'+escA(x.img)+'" alt="" loading="lazy">' : '')
+      +'<div style="flex:1;min-width:0"><div class="atitle" style="font-size:14px">'+esc(x.album||x.title||'')+'</div>'
+      +(x.artist? '<div class="aartist">'+esc(x.artist)+'</div>' : '')+'</div>'
+      +(cur? '<span class="xsibcur">今これ</span>' : '')+'</div>';
+  }).join('');
+  return h;
+}
 function feedBodyHtml(){
-  const albums=feedAlbums(), arts=feedArticles();
+  const arts=feedArticles();
+  if(recFeedSrc==='x'){
+    const groups=feedXGroups();
+    feedList=groups.reduce((a,g)=>a.concat(g.items), []).concat(arts);
+    if(!groups.length && !arts.length) return '<div class="note">まだ記事が届いていません。</div>';
+    let h='', idx=0;
+    if(groups.length){
+      h+='<div class="feedzone">アルバム（投稿ごと）</div>';
+      groups.forEach(g=>{
+        h+='<div class="xgroup"><div class="xgrouphead">'+feedSrcIcon('x')
+          +'<span class="xgroupname">'+(g.handle? '@'+esc(g.handle) : 'Xの投稿')+'</span>'
+          +'<span class="xgroupcount">'+g.items.length+'枚</span>'
+          +(g.url? '<a class="fchip" href="'+escA(g.url)+'" target="_blank" rel="noopener">投稿を見る</a>' : '')
+          +'</div><div class="xgroupbody">'
+          +g.items.map(it=>feedAlbumHtml(it, idx++, true)).join('')
+          +'</div></div>';
+      });
+    }
+    if(arts.length) h+='<div class="feedzone">ニュース・特集</div>'+arts.map((it,i)=>feedArticleHtml(it, idx+i)).join('');
+    return h;
+  }
+  const albums=feedAlbums();
   feedList=albums.concat(arts);
   if(!albums.length && !arts.length) return '<div class="note">まだ記事が届いていません。</div>';
   let h='';
@@ -8191,6 +8290,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.316','2026-12-21','おすすめのXは、共有した投稿ごとにまとめて出すようにした：1つの投稿に含まれていたアルバムが全部、投稿者の見出しの下に並ぶ。アルバムを開くと、その投稿の他のアルバムも下に並ぶ'],
  ['3.315','2026-12-21','おすすめの出典の音符（インスト）を外した：聞くところのものなので、おすすめには置かない'],
  ['3.314','2026-12-21','画面の質感を入れた：Damplowの設定を移植し、プリセットとスライダーでピクセルの粗さ・色深度・ディザ等を調整できる。その他の「画面の質感」に色6パターンの切り替えも入れた'],
  ['3.313','2026-12-21','色を6パターン入れた：グレージュと生成りを土台に、キャメル・マスタード・紺・デニム青灰・バーガンディが大きな面で並ぶ配色。その他の「古いWindows風UI」で切り替えられる'],
