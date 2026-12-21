@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.329">
+<meta name="app-version" content="3.330">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -2051,6 +2051,17 @@ figure.work .yrs{ font-size:11px; color:var(--sub); letter-spacing:.03em; line-h
    the block's own padding replaces the heading's old
    16px top margin. */
 .viewhead{ position:sticky; top:var(--hdrh, 0px); z-index:20; background:var(--bg); display:flex; flex-direction:column; gap:6px; padding:6px 0 7px; margin-top:-6px; }
+/* v3.330: sticky heads ride their own compositor layer. Without
+   it iOS repaints them on the main thread during async scroll
+   and they lag a few px behind the content, trembling up and
+   down (Shoma's 2026-12-22 video: the おすすめ head oscillated
+   ~4px while the fixed header stayed put; the full-screen
+   legacy-display backdrop overlay makes the repaint heavier).
+   Geometry is untouched: same top, same size, same seat. */
+.rechead,.viewhead,.toolbar,#view-settings .panelnav{
+  transform:translate3d(0,0,0);
+  -webkit-backface-visibility:hidden; backface-visibility:hidden;
+}
 .viewhead .secttl{ margin:0 2px; }
 .viewhead .cetabs{ margin:0; }
 .viewhead .plhead{ margin-bottom:0; }
@@ -3820,7 +3831,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
 
 <script>
 "use strict";
-const APP_VERSION='3.329';
+const APP_VERSION='3.330';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -3833,15 +3844,29 @@ const $=id=>document.getElementById(id);
    change the header's height a beat after first paint). A
    hidden header (sub-page open, offsetHeight 0) never zeroes
    the value. */
+let hdrhApplied=null; /* v3.330: last --hdrh this code settled on */
 function fitHeader(){
   const h=document.querySelector('header');
   if(!h) return;
   const hh=h.getBoundingClientRect().height;
   if(!(hh>0)) return; /* hidden on sub-pages: keep the CSS value */
+  const want=Math.ceil(hh);
+  /* v3.330: idempotent. The old body removed --hdrh and re-set it
+     on every call, so each resize / visualViewport resize /
+     ResizeObserver tick toggled the body padding and every
+     sticky head's top by ~1px — one half of the scroll tremble.
+     Now a settled value within 1px is left completely alone and
+     nothing is written unless the header really changed size. */
+  if(hdrhApplied!==null && Math.abs(want-hdrhApplied)<=1) return;
   const root=document.documentElement;
-  root.style.removeProperty('--hdrh');
-  const cssH=parseFloat(getComputedStyle(document.body).paddingTop)||0;
-  if(hh>cssH+0.5) root.style.setProperty('--hdrh', Math.ceil(hh)+'px');
+  if(hdrhApplied===null){
+    /* first measure only: learn the CSS default (safe-area + 88) */
+    root.style.removeProperty('--hdrh');
+    const cssH=parseFloat(getComputedStyle(document.body).paddingTop)||0;
+    if(hh<=cssH+0.5){ hdrhApplied=Math.round(cssH); return; }
+  }
+  hdrhApplied=want;
+  root.style.setProperty('--hdrh', want+'px');
 }
 function initHeaderFit(){
   fitHeader();
@@ -8462,6 +8487,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.330','2026-12-22','スクロールした時に上の帯がブルブル震えるのを直した：おすすめ・図鑑・曲を聞く等の見出し帯をスクロールに追いつく描き方にし、帯の位置の測り直しで1pxずつ動かないようにした'],
   ['3.329','2026-12-22','スライドした時のクリック音を止めた：画面を滑らせたりスクロールしたりした時は鳴らず、ボタンをちゃんと押した時だけ鳴る'],
   ['3.328','2026-12-22','公開用の下のタブを広げた：2つのボタンが画面の幅いっぱいに広がる形'],
   ['3.327','2026-12-22','下のタブのコードのアイコンを斜めの茶色いフレットにした'],
