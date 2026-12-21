@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.309">
+<meta name="app-version" content="3.310">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -90,6 +90,21 @@ h1 .en{ color:var(--acc); font-size:.58em; letter-spacing:.2em; margin-left:8px;
    (v3.104's per-view padding-bottom) is the body's 108px now,
    exactly as in zukan. */
 main{ display:block; width:100%; padding:12px 14px 24px; max-width:640px; margin:0 auto; min-height:calc(100dvh + 1px); }
+/* v3.310: その他 drops main's artificial min-height (Shoma
+   2026-12-21: 「この画面をスクロールできる意味ある？」 — the
+   public rows end a third of the way down yet the page still
+   scrolled ~200px on the shell's 100dvh+1px floor). Scoped by
+   :has() to the on view, so no JS state can be left behind:
+   rows that fit cannot scroll at all, rows that overflow
+   (developer mode, an open panel, a short screen) scroll on
+   their own height. The nav clearance also shrinks to what
+   その他 needs (the player bar lives inside #v-listen, so it
+   never overlays this screen): main's 24px + the last group's
+   12px + safe-area + 44px leaves the last row ~14px above the
+   pill at max scroll, instead of 108px of clearance making a
+   fitting screen scroll by the excess. */
+body:has(#v-set.on){ padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 44px); }
+body:has(#v-set.on) main{ min-height:0; }
 .view{ display:none; touch-action:pan-y; }
 .view.on{ display:block; }
 .view.on.fwd{ animation:vinR .26s var(--ease); }
@@ -3418,7 +3433,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.309';
+const APP_VERSION='3.310';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7835,6 +7850,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.310','2026-12-21','その他は中身が画面に収まる時はスクロールしないようにした：項目が多い時や、開いた中身がはみ出す時だけスクロールできる'],
  ['3.309','2026-12-21','♫でアルバムを開くとApple Musicのような表示にした：大きなジャケット、アルバム名、アーティスト名、再生とシャッフルのボタン、曲リスト。最初は♫に入っている曲だけ出てそのまま再生でき、下の「コンプリートアルバムを表示」を押すと全部の曲が出る。入っていない曲は押すと♫リクエストになる\n収録曲メニューの「歌詞をリクエスト」を「♫リクエスト」に変えた：歌詞はその中に含まれる'],
  ['3.308','2026-12-20','Pink Floyd『狂気』のような、曲と曲がつながっているアルバムの境目を綺麗につなぐようにした：次の曲を先に構えて、境目の前後で重ねて切り替えるので、ばつっと変わらない'],
  ['3.307','2026-12-20','収録曲の右端を「…」1つにまとめた：押すと「Apple Musicで開く」「歌詞を読む／歌詞をリクエスト」「弾くに追加をリクエスト」が文字で出て、リクエスト済み・登録済み・U-FRETに譜面ありも文字で分かる\n登録曲の歌詞にも和訳を付けられるようにした：和訳が入った曲は歌詞画面で原文の下に出る\nアプリを開いた時のトップを、公開用・開発者用どちらも「曲を聞く」にした'],
