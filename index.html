@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.321">
+<meta name="app-version" content="3.322">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -3633,6 +3633,29 @@ body.win95 #bellbdg{ background:var(--wbadge); color:var(--wbadgetx); }
 body.win95 #nav{ background:var(--wnavface); }
 body.win95 #nav button{ color:var(--wbtntx); }
 body.win95 #nav button.on{ background:var(--wnav); color:var(--wnavtx); }
+/* v3.322: the bottom tab bar takes Damplow's form (his word
+   2026-12-22 00:47, Damplow v7.499 screenshot): a taskbar flush
+   with both screen edges and the very bottom, a thin accent
+   line along the top edge, square raised buttons with real
+   gaps, selected sunken in the theme colour. Was a floating
+   inset box. Bar top sits at 66px+safe, exactly where the floating
+   box top sat (56px at safe+10), so
+   body clearance and the playback-bar seat do not move. The
+   tabsync landscape dock (body.tsnav) keeps its seat. */
+body.win95:not(.tsnav) #nav{
+  left:0; right:0; margin-left:0; margin-right:0;
+  width:100%; max-width:none;
+  bottom:0; height:calc(66px + env(safe-area-inset-bottom, 0px));
+  gap:6px; padding:7px 8px calc(7px + env(safe-area-inset-bottom, 0px));
+  border:none; border-top:2px solid var(--wnav);
+  box-shadow:inset 0 1px 0 var(--whi), inset 0 2px 0 var(--wlight);
+}
+body.win95:not(.tsnav) #nav .win95-icon{ width:36px; height:36px; }
+/* public mode has only two tabs: keep them the same width as
+   the seven developer buttons, centred, instead of two giant
+   halves (the stretched pair was already flagged as 間延び). */
+body.win95.public:not(.tsnav) #nav{ justify-content:center; }
+body.win95.public:not(.tsnav) #nav button{ flex:0 0 calc((100% - 36px) / 7); }
 body.win95 .btn, body.win95 .tagchip, body.win95 .ls-reqbtn,
 body.win95 .ls-gear, body.win95 .ls-toolbtn, body.win95 .tbcollapse,
 body.win95 .reqbtn, body.win95 .extreq, body.win95 .extmore,
@@ -3797,7 +3820,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
 
 <script>
 "use strict";
-const APP_VERSION='3.321';
+const APP_VERSION='3.322';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8328,6 +8351,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.322','2026-12-22','下のタブをDamplowみたいにした：浮いた箱をやめて、画面の幅いっぱいのバーの中に四角いボタンが間隔をあけて並ぶ形'],
   ['3.321','2026-12-22','おすすめのXの「さらに表示」を読みやすくした：色パターンによっては暗い地に暗い文字で沈んでいたので、他のボタンと同じ読みやすい地と文字の組み合わせにした'],
   ['3.320','2026-12-22','下のタブのアイコンを新しい絵にした：おすすめは金の星、図鑑は本、曲を聞くは上が開くレコードプレイヤー、プレイリストはレコードボックス、弾くはエレキギター、コードはフレット、修練はメトロノーム'],
  ['3.319','2026-12-21','おすすめの詳細画面で薄くて読みづらかった文字を濃くした：説明文・見出し・日付などが生成りの面に沈まない色にした'],
