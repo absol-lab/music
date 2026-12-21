@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.317">
+<meta name="app-version" content="3.318">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -2999,6 +2999,9 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 .xgroupcount{ color:var(--sub); font-size:.78em; flex:none; }
 .xgrouphead .fchip{ margin-left:auto; flex:none; font-size:.74em; padding:4px 11px; color:var(--acc); border-color:rgba(216,162,74,.5); }
 .xgroupbody{ border-left:2px solid var(--acc); padding-left:8px; }
+.xmore{ display:block; width:100%; margin:8px 0 2px; padding:10px 12px;
+  background:var(--panel2); color:var(--acc); border:1px solid var(--line);
+  border-radius:10px; font:inherit; font-size:.86em; font-weight:700; cursor:pointer; }
 .xsib{ display:flex; gap:10px; align-items:center; padding:7px 0; border-bottom:1px solid var(--line); cursor:pointer; }
 .xsib img{ width:44px; height:44px; object-fit:cover; border-radius:6px; border:1px solid var(--line); flex:none; background:var(--panel2); }
 .xsib.cur{ cursor:default; }
@@ -3684,6 +3687,11 @@ body.win95 .xgroupcount{ color:var(--wtitletx); opacity:.8; }
 body.win95 .xgrouphead .fchip{ color:var(--wtitletx); border-color:var(--wtitletx);
   border-radius:0; background:transparent; }
 body.win95 .xgroupbody{ border-left-color:var(--wdark); }
+body.win95 .xmore{ background:var(--wface); color:var(--wfacetx); border-radius:0;
+  border:1px solid; border-color:var(--whi) var(--wdark) var(--wdark) var(--whi);
+  box-shadow:inset 1px 1px 0 var(--wlight), inset -1px -1px 0 var(--wshadow); }
+body.win95 .xmore:active{ border-color:var(--wdark) var(--whi) var(--whi) var(--wdark);
+  box-shadow:inset 1px 1px 0 var(--wshadow), inset -1px -1px 0 var(--wlight); }
 body.win95 .xsib img{ border-radius:0; }
 
 /* v3.314: 画面の質感 panel (Damplow transplant, this app's look) */
@@ -3773,7 +3781,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
 
 <script>
 "use strict";
-const APP_VERSION='3.317';
+const APP_VERSION='3.318';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8125,6 +8133,11 @@ function feedXSiblingsHtml(it){
   }).join('');
   return h;
 }
+const feedXOpen=new Set();
+function feedXToggle(key){
+  if(feedXOpen.has(key)) feedXOpen.delete(key); else feedXOpen.add(key);
+  renderRec();
+}
 function feedBodyHtml(){
   const arts=feedArticles();
   if(recFeedSrc==='x'){
@@ -8140,7 +8153,14 @@ function feedBodyHtml(){
           +'<span class="xgroupcount">'+g.items.length+'枚</span>'
           +(g.url? '<a class="fchip" href="'+escA(g.url)+'" target="_blank" rel="noopener">投稿を見る</a>' : '')
           +'</div><div class="xgroupbody">'
-          +g.items.map(it=>feedAlbumHtml(it, idx++, true)).join('')
+          +g.items.map((it,i)=>{ const card=feedAlbumHtml(it, idx++, true);
+              return (i===0 || feedXOpen.has(g.key))? card : ''; }).join('')
+          +(g.items.length>1
+            ? '<button class="xmore" aria-expanded="'+(feedXOpen.has(g.key)?'true':'false')
+              +'" onclick="feedXToggle(\''+escJs(g.key)+'\')">'
+              +(feedXOpen.has(g.key)? '閉じる' : 'さらに表示（残り'+(g.items.length-1)+'枚）')
+              +'</button>'
+            : '')
           +'</div></div>';
       });
     }
@@ -8292,6 +8312,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.318','2026-12-21','おすすめのXは、投稿ごとに先頭の1枚だけ出して、残りは「さらに表示」で開く形にした'],
  ['3.317','2026-12-21','上の部分をマスタードの黄色にした：色パターンを替えても、上の帯は4番と同じ黄色'],
  ['3.316','2026-12-21','おすすめのXは、共有した投稿ごとにまとめて出すようにした：1つの投稿に含まれていたアルバムが全部、投稿者の見出しの下に並ぶ。アルバムを開くと、その投稿の他のアルバムも下に並ぶ'],
  ['3.315','2026-12-21','おすすめの出典の音符（インスト）を外した：聞くところのものなので、おすすめには置かない'],
