@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.310">
+<meta name="app-version" content="3.311">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -69,7 +69,8 @@ main,.view{ overflow-x:clip; overscroll-behavior-x:none; }
    + safe area + air). main keeps zukan's min-height:calc(100dvh
    + 1px), so the page is always a hair scrollable and the fixed
    frame never shrinks on short pages. */
-body{ padding-top:var(--hdrh, 0px); padding-bottom:108px; }
+:root{ --hdrh:calc(env(safe-area-inset-top, 0px) + 88px); }
+body{ padding-top:var(--hdrh); padding-bottom:108px; }
 #veil{ position:fixed; inset:0; background:#000; z-index:99; transition:opacity .6s ease; }
 /* zukan header.top pattern: fixed, solid background (a
    backdrop-filter layer on a fixed element is the other half of
@@ -512,7 +513,7 @@ svg .node.sel text{ fill:#141210; font-weight:700; }
    motion language) and then stays, permanently — the exact
    reverse of the old 3s fade-out. The animation is pure CSS, so
    an auto-update reload replays the same fade. */
-.verline{ text-align:center; line-height:1; margin-bottom:5px; min-height:11px; }
+.verline{ text-align:center; line-height:1; margin-bottom:5px; height:16px; }
 #verBadge{ display:inline-block; font-size:11px; letter-spacing:.1em; color:var(--sub); font-weight:400; white-space:nowrap; animation:verIn 1.9s var(--ease) .25s both; }
 @keyframes verIn{ from{ opacity:0; } to{ opacity:1; } }
 .hrow{ display:flex; align-items:center; gap:10px; }
@@ -3433,7 +3434,7 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 
 <script>
 "use strict";
-const APP_VERSION='3.310';
+const APP_VERSION='3.311';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -3448,13 +3449,29 @@ const $=id=>document.getElementById(id);
    the value. */
 function fitHeader(){
   const h=document.querySelector('header');
-  if(h && h.offsetHeight>0) document.documentElement.style.setProperty('--hdrh', h.offsetHeight+'px');
+  if(!h) return;
+  const hh=h.getBoundingClientRect().height;
+  if(!(hh>0)) return; /* hidden on sub-pages: keep the CSS value */
+  const root=document.documentElement;
+  root.style.removeProperty('--hdrh');
+  const cssH=parseFloat(getComputedStyle(document.body).paddingTop)||0;
+  if(hh>cssH+0.5) root.style.setProperty('--hdrh', Math.ceil(hh)+'px');
 }
 function initHeaderFit(){
   fitHeader();
   window.addEventListener('resize', fitHeader);
   window.addEventListener('orientationchange', ()=>setTimeout(fitHeader, 60));
+  window.addEventListener('pageshow', fitHeader);
+  if(window.visualViewport) window.visualViewport.addEventListener('resize', fitHeader);
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>fitHeader());
+  /* v3.311: watch the header's border box (padding included — the
+     safe-area inset lives in its padding-top, so a content-box
+     observer never sees it change). */
+  const h=document.querySelector('header');
+  if(h && window.ResizeObserver){
+    const ro=new ResizeObserver(()=>fitHeader());
+    try{ ro.observe(h,{box:'border-box'}); }catch(e){ ro.observe(h); }
+  }
 }
 /* v3.107: the DOCUMENT is the scroller again (zukan shell), so
    the view-level scroll helpers drive the window. Every caller
@@ -7850,6 +7867,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.311','2026-12-21','おすすめ画面で上のヘッダーがピルタブに被らないようにした：ヘッダーの高さを測り直し続ける形にして、タイトルとピルが全部見えるようにした'],
  ['3.310','2026-12-21','その他は中身が画面に収まる時はスクロールしないようにした：項目が多い時や、開いた中身がはみ出す時だけスクロールできる'],
  ['3.309','2026-12-21','♫でアルバムを開くとApple Musicのような表示にした：大きなジャケット、アルバム名、アーティスト名、再生とシャッフルのボタン、曲リスト。最初は♫に入っている曲だけ出てそのまま再生でき、下の「コンプリートアルバムを表示」を押すと全部の曲が出る。入っていない曲は押すと♫リクエストになる\n収録曲メニューの「歌詞をリクエスト」を「♫リクエスト」に変えた：歌詞はその中に含まれる'],
  ['3.308','2026-12-20','Pink Floyd『狂気』のような、曲と曲がつながっているアルバムの境目を綺麗につなぐようにした：次の曲を先に構えて、境目の前後で重ねて切り替えるので、ばつっと変わらない'],
