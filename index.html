@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.320">
+<meta name="app-version" content="3.321">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -3703,7 +3703,7 @@ body.win95 .xgroupcount{ color:var(--wtitletx); opacity:.8; }
 body.win95 .xgrouphead .fchip{ color:var(--wtitletx); border-color:var(--wtitletx);
   border-radius:0; background:transparent; }
 body.win95 .xgroupbody{ border-left-color:var(--wdark); }
-body.win95 .xmore{ background:var(--wface); color:var(--wfacetx); border-radius:0;
+body.win95 .xmore{ background:var(--wface2); color:var(--wbtntx); border-radius:0;
   border:1px solid; border-color:var(--whi) var(--wdark) var(--wdark) var(--whi);
   box-shadow:inset 1px 1px 0 var(--wlight), inset -1px -1px 0 var(--wshadow); }
 body.win95 .xmore:active{ border-color:var(--wdark) var(--whi) var(--whi) var(--wdark);
@@ -3797,7 +3797,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
 
 <script>
 "use strict";
-const APP_VERSION='3.320';
+const APP_VERSION='3.321';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8328,6 +8328,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.321','2026-12-22','おすすめのXの「さらに表示」を読みやすくした：色パターンによっては暗い地に暗い文字で沈んでいたので、他のボタンと同じ読みやすい地と文字の組み合わせにした'],
   ['3.320','2026-12-22','下のタブのアイコンを新しい絵にした：おすすめは金の星、図鑑は本、曲を聞くは上が開くレコードプレイヤー、プレイリストはレコードボックス、弾くはエレキギター、コードはフレット、修練はメトロノーム'],
  ['3.319','2026-12-21','おすすめの詳細画面で薄くて読みづらかった文字を濃くした：説明文・見出し・日付などが生成りの面に沈まない色にした'],
  ['3.318','2026-12-21','おすすめのXは、投稿ごとに先頭の1枚だけ出して、残りは「さらに表示」で開く形にした'],
