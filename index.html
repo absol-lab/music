@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.312">
+<meta name="app-version" content="3.313">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -3592,6 +3592,75 @@ body.win95 figure.work, body.win95 .atile, body.win95 .ptile{
   background:var(--panel); border-radius:0; border:1px solid var(--wdark);
   box-shadow:inset 1px 1px 0 var(--wlight);
 }
+/* v3.313: patchwork-photo color themes (6 patterns, その他で切替).
+   Color only, no knit. Every theme carries all five specified
+   colors in real UI parts: #631319 #081531 #B38A00 #FFFADB #190A05. */
+body.win95[data-wtheme="1"]{ --bg:#CDC1AC; --panel:#ECE0CC; --panel2:#D8CBB9; --line:#B2AA9C; --tx:#190A05; --sub:#6B5B49; --acc:#631319; --wface:#BA9566; --wface2:#D8CBB9; --whi:#FFFADB; --wlight:#ECE0CC; --wshadow:#190A05; --wdark:#190A05; --wsunken:#FFFADB; --wfacetx:#190A05; --wfacesub:#6B5B49; --wbtntx:#190A05; --wsunkentx:#190A05; --wtitle:#081531; --wtitletx:#FFFADB; --wsel:#D2AF7D; --wseltx:#190A05; --wchip:#631319; --wchiptx:#FFFADB; --wplay:#B38A00; --wplaytx:#190A05; --wnav:#081531; --wnavtx:#FFFADB; --wnavface:#BA9566; --wnavfacetx:#190A05; --wbadge:#631319; --wbadgetx:#FFFADB; }
+html:has(body.win95[data-wtheme="1"]){ background:#CDC1AC; }
+body.win95[data-wtheme="2"]{ --bg:#1B2742; --panel:#ECE0CC; --panel2:#D8CBB9; --line:#33415E; --tx:#FFFADB; --sub:#A9B4C6; --acc:#B38A00; --wface:#26324E; --wface2:#D8CBB9; --whi:#FFFADB; --wlight:#7286A3; --wshadow:#081531; --wdark:#190A05; --wsunken:#FFFADB; --wfacetx:#190A05; --wfacesub:#6B5B49; --wbtntx:#190A05; --wsunkentx:#190A05; --wtitle:#B38A00; --wtitletx:#190A05; --wsel:#631319; --wseltx:#FFFADB; --wchip:#B38A00; --wchiptx:#190A05; --wplay:#631319; --wplaytx:#FFFADB; --wnav:#B38A00; --wnavtx:#190A05; --wnavface:#26324E; --wnavfacetx:#FFFADB; --wbadge:#631319; --wbadgetx:#FFFADB; }
+html:has(body.win95[data-wtheme="2"]){ background:#1B2742; }
+body.win95[data-wtheme="3"]{ --bg:#ECE0CC; --panel:#FFFADB; --panel2:#D8CBB9; --line:#CDC1AC; --tx:#190A05; --sub:#7A6A56; --acc:#631319; --wface:#BA9566; --wface2:#D8CBB9; --whi:#FFFADB; --wlight:#ECE0CC; --wshadow:#190A05; --wdark:#190A05; --wsunken:#FFFADB; --wfacetx:#190A05; --wfacesub:#7A6A56; --wbtntx:#190A05; --wsunkentx:#190A05; --wtitle:#4E627E; --wtitletx:#FFFADB; --wsel:#D2AF7D; --wseltx:#190A05; --wchip:#631319; --wchiptx:#FFFADB; --wplay:#081531; --wplaytx:#FFFADB; --wnav:#B38A00; --wnavtx:#190A05; --wnavface:#BA9566; --wnavfacetx:#190A05; --wbadge:#631319; --wbadgetx:#FFFADB; }
+html:has(body.win95[data-wtheme="3"]){ background:#ECE0CC; }
+body.win95[data-wtheme="4"]{ --bg:#E4D6BC; --panel:#ECE0CC; --panel2:#D2AF7D; --line:#C4B294; --tx:#190A05; --sub:#75604A; --acc:#631319; --wface:#D99A16; --wface2:#D2AF7D; --whi:#FFFADB; --wlight:#ECE0CC; --wshadow:#190A05; --wdark:#190A05; --wsunken:#FFFADB; --wfacetx:#190A05; --wfacesub:#75604A; --wbtntx:#190A05; --wsunkentx:#190A05; --wtitle:#081531; --wtitletx:#FFFADB; --wsel:#B38A00; --wseltx:#190A05; --wchip:#631319; --wchiptx:#FFFADB; --wplay:#081531; --wplaytx:#FFFADB; --wnav:#631319; --wnavtx:#FFFADB; --wnavface:#D99A16; --wnavfacetx:#190A05; --wbadge:#B38A00; --wbadgetx:#190A05; }
+html:has(body.win95[data-wtheme="4"]){ background:#E4D6BC; }
+body.win95[data-wtheme="5"]{ --bg:#5E718C; --panel:#ECE0CC; --panel2:#D8CBB9; --line:#4E627E; --tx:#FFFADB; --sub:#C9D2DE; --acc:#B38A00; --wface:#7286A3; --wface2:#D8CBB9; --whi:#FFFADB; --wlight:#ECE0CC; --wshadow:#081531; --wdark:#190A05; --wsunken:#FFFADB; --wfacetx:#190A05; --wfacesub:#6B5B49; --wbtntx:#190A05; --wsunkentx:#190A05; --wtitle:#190A05; --wtitletx:#FFFADB; --wsel:#D99A16; --wseltx:#190A05; --wchip:#631319; --wchiptx:#FFFADB; --wplay:#B38A00; --wplaytx:#190A05; --wnav:#081531; --wnavtx:#FFFADB; --wnavface:#7286A3; --wnavfacetx:#FFFADB; --wbadge:#631319; --wbadgetx:#FFFADB; }
+html:has(body.win95[data-wtheme="5"]){ background:#5E718C; }
+body.win95[data-wtheme="6"]{ --bg:#190A05; --panel:#ECE0CC; --panel2:#2B1A10; --line:#4A3421; --tx:#FFFADB; --sub:#C9B294; --acc:#B38A00; --wface:#3A2818; --wface2:#2B1A10; --whi:#FFFADB; --wlight:#BA9566; --wshadow:#190A05; --wdark:#190A05; --wsunken:#FFFADB; --wfacetx:#190A05; --wfacesub:#6B5B49; --wbtntx:#FFFADB; --wsunkentx:#190A05; --wtitle:#081531; --wtitletx:#FFFADB; --wsel:#631319; --wseltx:#FFFADB; --wchip:#B38A00; --wchiptx:#190A05; --wplay:#631319; --wplaytx:#FFFADB; --wnav:#B38A00; --wnavtx:#190A05; --wnavface:#3A2818; --wnavfacetx:#FFFADB; --wbadge:#631319; --wbadgetx:#FFFADB; }
+html:has(body.win95[data-wtheme="6"]){ background:#190A05; }
+body.win95 .secttl{ background:var(--wtitle); color:var(--wtitletx); }
+body.win95 header{ background:var(--wnavface); color:var(--wnavfacetx); }
+body.win95 #verBadge{ color:var(--wnavfacetx); opacity:.85; }
+body.win95 #bell, body.win95 #setbtn{ background:var(--panel); color:var(--wfacetx); }
+body.win95 #bellbdg{ background:var(--wbadge); color:var(--wbadgetx); }
+body.win95 #nav{ background:var(--wnavface); }
+body.win95 #nav button{ color:var(--wbtntx); }
+body.win95 #nav button.on{ background:var(--wnav); color:var(--wnavtx); }
+body.win95 .btn, body.win95 .tagchip, body.win95 .ls-reqbtn,
+body.win95 .ls-gear, body.win95 .ls-toolbtn, body.win95 .tbcollapse,
+body.win95 .reqbtn, body.win95 .extreq, body.win95 .extmore,
+body.win95 .backbtn, body.win95 .cetab, body.win95 .secchip,
+body.win95 .candchip, body.win95 .chartchip, body.win95 .axchip,
+body.win95 .ppill, body.win95 .loopbtn,
+body.win95 .modebar button, body.win95 .seg button,
+body.win95 .ls-searchkindbtn, body.win95 .ls-searchclear{ color:var(--wbtntx); }
+body.win95 .btn.on, body.win95 .tagchip.on, body.win95 .cetab.on,
+body.win95 .secchip.on, body.win95 .ls-toolbtn.on, body.win95 .ls-gear.on,
+body.win95 .ppill.on, body.win95 .chartchip.on,
+body.win95 .modebar button.on, body.win95 .seg button.on{
+  background:var(--wchip); color:var(--wchiptx); }
+body.win95 .btn.primary{ background:var(--wplay); color:var(--wplaytx); outline:none; }
+body.win95 input.textin, body.win95 .searchrow input[type=search],
+body.win95 .searchwrap input[type=search], body.win95 .ls-search,
+body.win95 textarea, body.win95 select.textin, body.win95 input[type=text],
+body.win95 input[type=search]{ color:var(--wsunkentx); }
+body.win95 input::placeholder, body.win95 textarea::placeholder{ color:var(--wfacesub); }
+body.win95 .card, body.win95 .feedcard, body.win95 .setgroup,
+body.win95 .scorebox, body.win95 .ls-setcard, body.win95 .chartcard,
+body.win95 .songcard, body.win95 .facetpanel,
+body.win95 figure.work, body.win95 .atile, body.win95 .ptile{ color:var(--wfacetx); }
+body.win95 .setrow:active{ background:var(--wsel); color:var(--wseltx); }
+body.win95 .ls-artist{ background:var(--panel); color:var(--wfacetx); }
+body.win95 .ls-artist.open{ background:var(--wsel); color:var(--wseltx); }
+body.win95 #dcard, body.win95 #bellpage, body.win95 #feedpage,
+body.win95 .lsplpick-card, body.win95 .lsplsheet-card,
+body.win95 .lspladd-card, body.win95 .lpmenu, body.win95 .ctlpop,
+body.win95 .reppop, body.win95 #toast,
+body.win95 #lsbar{ background:var(--panel); color:var(--wfacetx); }
+body.win95 .lsbtn{ color:var(--wfacetx); }
+body.win95 .lsbtn.ls-play{ background:var(--wplay); color:var(--wplaytx);
+  border:1px solid; border-color:var(--whi) var(--wdark) var(--wdark) var(--whi);
+  box-shadow:inset 1px 1px 0 var(--wlight), inset -1px -1px 0 var(--wshadow); }
+body.win95 .setrow{ color:var(--wfacetx); }
+body.win95 .setrow .val, body.win95 .setrow .chev{ color:var(--wfacesub); }
+body.win95 .setpanel{ color:var(--wfacetx); }
+body.win95 .setpanel .note{ color:var(--wfacesub); }
+body.win95 .ls-artist .ls-count, body.win95 .ls-artist .lschev{ color:var(--wfacesub); }
+body.win95 .ls-artist.open .ls-count, body.win95 .ls-artist.open .lschev{ color:var(--wseltx); opacity:.8; }
+body.win95 .card .areason, body.win95 .card .ameta, body.win95 .feedcard .note,
+body.win95 .card .note{ color:var(--wfacesub); }
+body.win95 .aartist{ color:#631319; }
+body.win95 .wthemesw{ display:block; height:8px; margin-top:4px;
+  border:1px solid var(--wdark); }
 </style>
 </head>
 <body>
@@ -3640,7 +3709,9 @@ body.win95 figure.work, body.win95 .atile, body.win95 .ptile{
      off (music.ui.v1 win95:false). Decided before first paint
      so the app never flashes the previous skin. */
   try{ var ui=JSON.parse(localStorage.getItem('music.ui.v1')||'null');
-       if(!ui || ui.win95!==false) document.body.classList.add('win95'); }catch(e){ document.body.classList.add('win95'); }
+       if(!ui || ui.win95!==false) document.body.classList.add('win95');
+       document.body.dataset.wtheme=(ui && /^[1-6]$/.test(ui.wtheme))? ui.wtheme : '1';
+     }catch(e){ document.body.classList.add('win95'); document.body.dataset.wtheme='1'; }
   if(!dev) document.body.classList.add('public');
   document.querySelectorAll('main .view').forEach(function(el){ el.classList.toggle('on', el.id==='v-listen'); });
   document.querySelectorAll('#nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.v==='listen'); });
@@ -3662,7 +3733,7 @@ body.win95 figure.work, body.win95 .atile, body.win95 .ptile{
 
 <script>
 "use strict";
-const APP_VERSION='3.312';
+const APP_VERSION='3.313';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8061,15 +8132,19 @@ function artistTiles(list){
 
 /* ================= ui prefs (font size / line height / sound) ================= */
 const LS_UI='music.ui.v1';
-let uiSet={fs:'m', lh:'std', sndOn:true, sndVol:20, win95:true};
+let uiSet={fs:'m', lh:'std', sndOn:true, sndVol:20, win95:true, wtheme:'1'};
 try{ const u=JSON.parse(storeGet(LS_UI)||'null'); if(u && typeof u==='object') uiSet=Object.assign(uiSet, u); }catch(e){}
 const FS_LABELS={s:'小', m:'標準', l:'大', xl:'特大'};
 const LH_LABELS={narrow:'狭い', std:'標準', wide:'広い'};
+const WTHEME_LABELS={'1':'1 配分そのまま','2':'2 紺ベース','3':'3 生成り・デニム','4':'4 マスタード','5':'5 デニム青灰','6':'6 焦げ茶パッチ'};
+const WTHEME_SW={'1':['#26324E','#D99A16','#ECE0CC','#6E2434'],'2':['#D99A16','#7286A3','#6E2434','#ECE0CC'],'3':['#7286A3','#BA9566','#6E2434','#D99A16'],'4':['#26324E','#ECE0CC','#A85A38','#7286A3'],'5':['#6E2434','#D2AF7D','#26324E','#ECE0CC'],'6':['#D99A16','#7286A3','#ECE0CC','#6E2434']};
+function wthemeKey(){ return /^[1-6]$/.test(uiSet.wtheme)? uiSet.wtheme : '1'; }
 function saveUi(){ storeSet(LS_UI, JSON.stringify(uiSet)); }
 function applyUi(){
   const fsMap={s:'15px', m:'16px', l:'17px', xl:'18.5px'};
   document.documentElement.style.fontSize=fsMap[uiSet.fs]||'16px';
   if(document.body){ document.body.dataset.lh=uiSet.lh;
+    document.body.dataset.wtheme=wthemeKey();
     document.body.classList.toggle('win95', uiSet.win95!==false); }
   if(typeof fitHeader==='function') fitHeader();
 }
@@ -8097,6 +8172,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.313','2026-12-21','色を6パターン入れた：グレージュと生成りを土台に、キャメル・マスタード・紺・デニム青灰・バーガンディが大きな面で並ぶ配色。その他の「古いWindows風UI」で切り替えられる'],
  ['3.312','2026-12-21','古いWindows風の見た目にした：金と茶色の地に、押せるものは出っ張り、入力と選択中はへこむ形。ベルと歯車はDamplowのドット絵アイコン、下のタブも同じ画風で作った。その他の「古いWindows風UI」で元の見た目に戻せる'],
  ['3.311','2026-12-21','おすすめ画面で上のヘッダーがピルタブに被らないようにした：ヘッダーの高さを測り直し続ける形にして、タイトルとピルが全部見えるようにした'],
  ['3.310','2026-12-21','その他は中身が画面に収まる時はスクロールしないようにした：項目が多い時や、開いた中身がはみ出す時だけスクロールできる'],
@@ -9027,6 +9103,7 @@ function togglePanel(key){
 function setFs(k){ captureRelayDraft(); uiSet.fs=k; saveUi(); applyUi(); renderSet(); openPanelOnly('font'); }
 function setLh(k){ captureRelayDraft(); uiSet.lh=k; saveUi(); applyUi(); renderSet(); openPanelOnly('lh'); }
 function setWin95(on){ captureRelayDraft(); uiSet.win95=!!on; saveUi(); applyUi(); renderSet(); openPanelOnly('win95'); }
+function setWTheme(k){ captureRelayDraft(); uiSet.wtheme=/^[1-6]$/.test(k)? k : '1'; uiSet.win95=true; saveUi(); applyUi(); renderSet(); openPanelOnly('win95'); }
 function setSnd(on){ captureRelayDraft(); uiSet.sndOn=on; saveUi(); renderSet(); openPanelOnly('sound'); }
 function setSndVol(v){ uiSet.sndVol=+v; saveUi(); const s=$('sndvolv'); if(s) s.textContent=v+'%'; const val=$('val-sound'); if(val) val.textContent=uiSet.sndOn? 'オン '+v+'%':'オフ'; }
 
@@ -14017,9 +14094,10 @@ function renderSet(){
     + setRow('lh','行間', LH_LABELS[uiSet.lh],
       '<div class="chiprow" style="margin:2px 0 6px">'+Object.keys(LH_LABELS).map(k=>'<button class="tagchip'+(uiSet.lh===k?' on':'')+'" onclick="setLh(\''+k+'\')">'+LH_LABELS[k]+'</button>').join('')+'</div>'
       )
-    + setRow('win95','古いWindows風UI', uiSet.win95!==false? 'オン' : 'オフ',
+    + setRow('win95','古いWindows風UI', uiSet.win95!==false? WTHEME_LABELS[wthemeKey()] : 'オフ',
       '<div class="chiprow" style="margin:2px 0 6px"><button class="tagchip'+(uiSet.win95!==false?' on':'')+'" onclick="setWin95(true)">オン</button><button class="tagchip'+(uiSet.win95===false?' on':'')+'" onclick="setWin95(false)">オフ</button></div>'
-      +'<div class="note">金と茶色の古いWindows風の見た目です。オフにすると元の見た目に戻ります。</div>'
+      +'<div class="chiprow" style="margin:2px 0 6px;flex-wrap:wrap">'+Object.keys(WTHEME_LABELS).map(k=>'<button class="tagchip'+(uiSet.win95!==false&&wthemeKey()===k?' on':'')+'" onclick="setWTheme(\''+k+'\')">'+WTHEME_LABELS[k]+'<span class="wthemesw" style="background:linear-gradient(90deg,'+WTHEME_SW[k].map((c,i)=>c+' '+(i*25)+'%,'+c+' '+((i+1)*25)+'%').join(',')+')"></span></button>').join('')+'</div>'
+      +'<div class="note">色は6パターンから選べます。オフにすると元の見た目に戻ります。</div>'
       )
     +'</div>';
   h+='<div class="setgroup">'
