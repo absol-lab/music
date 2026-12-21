@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.313">
+<meta name="app-version" content="3.314">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -3661,6 +3661,22 @@ body.win95 .card .note{ color:var(--wfacesub); }
 body.win95 .aartist{ color:#631319; }
 body.win95 .wthemesw{ display:block; height:8px; margin-top:4px;
   border:1px solid var(--wdark); }
+
+/* v3.314: 画面の質感 panel (Damplow transplant, this app's look) */
+.legacy-slider-row{ display:grid; grid-template-columns:1fr 72px;
+  align-items:center; column-gap:8px; margin-top:10px; }
+.legacy-slider-row .setlabel{ margin:0; font-size:13px; white-space:nowrap;
+  overflow:hidden; text-overflow:ellipsis; }
+.legacy-slider-row .legacy-val{ width:72px; height:24px; box-sizing:border-box;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--panel); color:var(--tx); border:1px solid var(--line);
+  font-size:12.5px; white-space:nowrap; }
+body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
+  color:var(--wsunkentx); border-color:var(--wshadow) var(--whi) var(--whi) var(--wshadow);
+  box-shadow:inset 1px 1px 0 var(--wdark); }
+.legacy-slider-row input[type=range]{ grid-column:1 / -1; width:100%;
+  height:18px; margin:2px 0 0; accent-color:var(--acc); }
+.setlabel{ font-size:13px; }
 </style>
 </head>
 <body>
@@ -3733,7 +3749,7 @@ body.win95 .wthemesw{ display:block; height:8px; margin-top:4px;
 
 <script>
 "use strict";
-const APP_VERSION='3.313';
+const APP_VERSION='3.314';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8172,6 +8188,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.314','2026-12-21','画面の質感を入れた：Damplowの設定を移植し、プリセットとスライダーでピクセルの粗さ・色深度・ディザ等を調整できる。その他の「画面の質感」に色6パターンの切り替えも入れた'],
  ['3.313','2026-12-21','色を6パターン入れた：グレージュと生成りを土台に、キャメル・マスタード・紺・デニム青灰・バーガンディが大きな面で並ぶ配色。その他の「古いWindows風UI」で切り替えられる'],
  ['3.312','2026-12-21','古いWindows風の見た目にした：金と茶色の地に、押せるものは出っ張り、入力と選択中はへこむ形。ベルと歯車はDamplowのドット絵アイコン、下のタブも同じ画風で作った。その他の「古いWindows風UI」で元の見た目に戻せる'],
  ['3.311','2026-12-21','おすすめ画面で上のヘッダーがピルタブに被らないようにした：ヘッダーの高さを測り直し続ける形にして、タイトルとピルが全部見えるようにした'],
@@ -9102,8 +9119,270 @@ function togglePanel(key){
 }
 function setFs(k){ captureRelayDraft(); uiSet.fs=k; saveUi(); applyUi(); renderSet(); openPanelOnly('font'); }
 function setLh(k){ captureRelayDraft(); uiSet.lh=k; saveUi(); applyUi(); renderSet(); openPanelOnly('lh'); }
-function setWin95(on){ captureRelayDraft(); uiSet.win95=!!on; saveUi(); applyUi(); renderSet(); openPanelOnly('win95'); }
-function setWTheme(k){ captureRelayDraft(); uiSet.wtheme=/^[1-6]$/.test(k)? k : '1'; uiSet.win95=true; saveUi(); applyUi(); renderSet(); openPanelOnly('win95'); }
+function setWin95(on){ captureRelayDraft(); uiSet.win95=!!on; saveUi(); applyUi(); renderSet(); openPanelOnly('display'); }
+/* ================= v3.314: 画面の質感 (Damplow LegacyDisplay transplant) =================
+   Shoma 2026-12-21 21:54: Damplowの画面の質感の設定をそのまま移植し、
+   このアプリ用に見た目を変え、色6パターンの切り替えボタンをそこに付ける。
+   Final-output character only: layout, data and audio untouched. A
+   pointer-transparent overlay supplies pixel pitch / boundary bleed /
+   luminance variation / dither / compression blocks; backdrop-filter
+   supplies contrast / gamma approximation / saturation; canvas and
+   video additionally receive a real SVG transfer (gamma + colour-depth
+   quantisation). Jackets and photos are never filtered (standing rule:
+   写真・ジャケット無加工), so img is excluded from the transfer.
+   Original removes every overlay and filter completely. */
+const LegacyDisplay=(()=>{
+var KEY='music.legacyDisplay.v1';
+var FIELDS=[
+ ['uiRes','UI内部解像度',240,720,10,'px'],
+ ['videoRes','動画内部解像度',160,720,10,'px'],
+ ['pixel','ピクセルの粗さ',100,400,5,'%'],
+ ['edge','ピクセル境界の滲み',0,100,1,'%'],
+ ['interp','Nearest／Bilinear混合',0,100,1,'%'],
+ ['depth','色深度',2,8,1,'bit'],
+ ['colorBleed','色の滲み',0,100,1,'%'],
+ ['contrast','コントラスト',50,150,1,'%'],
+ ['gamma','ガンマ',50,180,1,'%'],
+ ['saturation','彩度',0,200,1,'%'],
+ ['luminance','画素間輝度差',0,100,1,'%'],
+ ['dither','ディザリング',0,100,1,'%'],
+ ['compression','圧縮劣化感',0,100,1,'%']
+];
+var NEUTRAL={uiRes:720,videoRes:720,pixel:100,edge:0,interp:0,depth:8,colorBleed:0,contrast:100,gamma:100,saturation:100,luminance:0,dither:0,compression:0};
+/* Presets are adjustable starting points, not claims of exact
+   historical hardware reproduction (same values as Damplow). */
+var PRESETS={
+ original:{label:'Original',p:NEUTRAL},
+ win95:{label:'Windows 95',p:{uiRes:360,videoRes:320,pixel:220,edge:18,interp:12,depth:5,colorBleed:14,contrast:104,gamma:96,saturation:92,luminance:18,dither:34,compression:10}},
+ win98:{label:'Windows 98',p:{uiRes:400,videoRes:360,pixel:190,edge:24,interp:22,depth:6,colorBleed:18,contrast:103,gamma:98,saturation:96,luminance:14,dither:24,compression:14}},
+ tft:{label:'Old TFT LCD',p:{uiRes:420,videoRes:400,pixel:170,edge:30,interp:34,depth:6,colorBleed:10,contrast:98,gamma:108,saturation:88,luminance:26,dither:18,compression:8}},
+ dstn:{label:'Old DSTN LCD',p:{uiRes:320,videoRes:280,pixel:240,edge:46,interp:58,depth:4,colorBleed:30,contrast:92,gamma:118,saturation:72,luminance:38,dither:44,compression:22}},
+ crt:{label:'VGA CRT',p:{uiRes:400,videoRes:360,pixel:200,edge:38,interp:46,depth:7,colorBleed:34,contrast:108,gamma:92,saturation:104,luminance:22,dither:10,compression:6}},
+ miles:{label:'Miles Reference',p:{uiRes:480,videoRes:480,pixel:150,edge:18,interp:45,depth:7,colorBleed:10,contrast:101,gamma:102,saturation:97,luminance:10,dither:12,compression:6}}
+};
+var state={preset:'miles',params:Object.assign({},PRESETS.miles.p)};
+try{
+ var raw=localStorage.getItem(KEY);
+ if(raw){ var saved=JSON.parse(raw);
+   if(saved&&typeof saved==='object'){
+     if(PRESETS[saved.preset]||saved.preset==='custom') state.preset=saved.preset;
+     if(saved.params) FIELDS.forEach(function(f){
+       var v=+saved.params[f[0]];
+       if(isFinite(v)) state.params[f[0]]=Math.min(f[3],Math.max(f[2],v));
+     });
+     /* a named preset follows its definition; hand-tuned values
+        live under preset 'custom' and are never overwritten */
+     if(state.preset!=='custom'&&PRESETS[state.preset])
+       state.params=Object.assign({},PRESETS[state.preset].p);
+   }
+ }
+}catch(e){}
+function isNeutral(){
+ return FIELDS.every(function(f){return +state.params[f[0]]===+NEUTRAL[f[0]];});
+}
+function save(){ try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){} }
+var overlay=null, svg=null, styleEl=null;
+function ensureNodes(){
+ if(!document.body) return false;
+ if(!overlay){
+   overlay=document.createElement('div');
+   overlay.id='legacyDisplayOverlay';
+   overlay.setAttribute('aria-hidden','true');
+   document.body.appendChild(overlay);
+ }
+ if(!svg){
+   svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+   svg.setAttribute('aria-hidden','true');
+   svg.style.cssText='position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';
+   svg.innerHTML='<defs><filter id="legacyDisplayTransfer" color-interpolation-filters="sRGB">'
+     +'<feComponentTransfer>'
+     +'<feFuncR id="legacyFuncR" type="gamma" amplitude="1" exponent="1" offset="0"/>'
+     +'<feFuncG id="legacyFuncG" type="gamma" amplitude="1" exponent="1" offset="0"/>'
+     +'<feFuncB id="legacyFuncB" type="gamma" amplitude="1" exponent="1" offset="0"/>'
+     +'</feComponentTransfer>'
+     +'<feComponentTransfer>'
+     +'<feFuncR id="legacyDepthR" type="discrete" tableValues="0 1"/>'
+     +'<feFuncG id="legacyDepthG" type="discrete" tableValues="0 1"/>'
+     +'<feFuncB id="legacyDepthB" type="discrete" tableValues="0 1"/>'
+     +'</feComponentTransfer></filter></defs>';
+   document.body.appendChild(svg);
+ }
+ if(!styleEl){
+   styleEl=document.createElement('style');
+   styleEl.id='legacyDisplayStyle';
+   document.head.appendChild(styleEl);
+ }
+ return true;
+}
+function removeNodes(){
+ [overlay,svg,styleEl].forEach(function(n){ if(n&&n.parentNode)n.parentNode.removeChild(n); });
+ overlay=svg=styleEl=null;
+ if(document.documentElement){
+   document.documentElement.classList.remove('legacy-display-on');
+   document.documentElement.classList.remove('legacy-display-light');
+   document.documentElement.removeAttribute('data-legacy-preset');
+ }
+}
+function bayerDataURL(){
+ var b=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];
+ var c=document.createElement('canvas'); c.width=c.height=4;
+ var x=c.getContext('2d'); var img=x.createImageData(4,4);
+ for(var j=0;j<4;j++)for(var i=0;i<4;i++){
+   var v=Math.round(b[j][i]/15*255), o=(j*4+i)*4;
+   img.data[o]=img.data[o+1]=img.data[o+2]=v; img.data[o+3]=255;
+ }
+ x.putImageData(img,0,0);
+ return c.toDataURL();
+}
+var bayerURL=null;
+/* Safety retreat (from Damplow): large viewports, low-memory devices
+   and devices whose real frame times stay slow drop the two costly
+   per-frame filters for the session. Saved preset/sliders untouched. */
+var lightLatched=false, lightMonitorOn=false;
+function lightWanted(){
+ if(lightLatched) return true;
+ try{
+   var area=(window.innerWidth||0)*(window.innerHeight||0);
+   if(area>=1000000) return true;
+   if(navigator.deviceMemory&&navigator.deviceMemory<=4) return true;
+ }catch(e){}
+ return false;
+}
+function monitorFrameCost(){
+ if(lightMonitorOn||lightLatched||typeof requestAnimationFrame!=='function') return;
+ lightMonitorOn=true;
+ var frames=[],last=0,n=0;
+ function tick(now){
+   if(document.hidden){ last=now; requestAnimationFrame(tick); return; }
+   if(last) frames.push(now-last);
+   last=now;
+   if(++n<120){ requestAnimationFrame(tick); return; }
+   lightMonitorOn=false;
+   frames.sort(function(a,b){return a-b;});
+   var median=frames[Math.floor(frames.length/2)]||0;
+   var p90=frames[Math.floor(frames.length*0.9)]||0;
+   if(median>25||p90>40){
+     lightLatched=true;
+     if(document.documentElement)
+       document.documentElement.classList.add('legacy-display-light');
+     return;
+   }
+   setTimeout(monitorFrameCost,4000);
+ }
+ requestAnimationFrame(tick);
+}
+function apply(){
+ var p=state.params;
+ if(state.preset==='original'&&isNeutral()){
+   removeNodes();
+   return;
+ }
+ if(!ensureNodes()) return;
+ if(!bayerURL) bayerURL=bayerDataURL();
+ var root=document.documentElement;
+ root.classList.add('legacy-display-on');
+ root.classList.toggle('legacy-display-light',lightWanted());
+ root.setAttribute('data-legacy-preset',state.preset);
+ var pitch=Math.max(1,(360/Math.max(120,p.uiRes))*(p.pixel/100)*2);
+ var edgeA=(p.edge/100)*0.16;
+ var lumA=(p.luminance/100)*0.13;
+ var dithA=(p.dither/100)*0.20;
+ var compA=(p.compression/100)*0.16;
+ var bleedA=(p.colorBleed/100)*0.10;
+ var gamma=p.gamma/100;
+ var bright=Math.pow(0.5,gamma-1);
+ var backdrop='contrast('+(p.contrast/100)+') saturate('+(p.saturation/100)+') brightness('+bright.toFixed(3)+')';
+ overlay.style.cssText='position:fixed;inset:0;z-index:2147483000;pointer-events:none;'
+   +'-webkit-backdrop-filter:'+backdrop+';backdrop-filter:'+backdrop+';'
+   +'background:'
+   +'repeating-linear-gradient(90deg,rgba(0,0,0,'+edgeA.toFixed(3)+') 0 1px,transparent 1px '+pitch.toFixed(2)+'px),'
+   +'repeating-linear-gradient(0deg,rgba(0,0,0,'+(edgeA*0.8).toFixed(3)+') 0 1px,transparent 1px '+pitch.toFixed(2)+'px),'
+   +'repeating-linear-gradient(90deg,rgba(255,60,40,'+bleedA.toFixed(3)+') 0 1px,rgba(60,255,120,'+(bleedA*0.7).toFixed(3)+') 1px 2px,rgba(60,90,255,'+bleedA.toFixed(3)+') 2px 3px,transparent 3px '+(pitch*1.5).toFixed(2)+'px),'
+   +'repeating-linear-gradient(90deg,rgba(255,255,255,'+lumA.toFixed(3)+') 0 '+(pitch/2).toFixed(2)+'px,rgba(0,0,0,'+lumA.toFixed(3)+') '+(pitch/2).toFixed(2)+'px '+pitch.toFixed(2)+'px),'
+   +'repeating-linear-gradient(0deg,rgba(0,0,0,'+compA.toFixed(3)+') 0 1px,transparent 1px '+(pitch*4).toFixed(2)+'px),'
+   +'repeating-linear-gradient(90deg,rgba(0,0,0,'+(compA*0.8).toFixed(3)+') 0 1px,transparent 1px '+(pitch*4).toFixed(2)+'px);'
+   +'mix-blend-mode:normal;opacity:1';
+ overlay.style.setProperty('--legacy-dither','url('+bayerURL+')');
+ overlay.style.setProperty('--legacy-dither-size',(pitch*4).toFixed(2)+'px');
+ overlay.style.setProperty('--legacy-dither-opacity',dithA.toFixed(3));
+ var levels=Math.pow(2,Math.round(p.depth));
+ var table=[];
+ for(var i=0;i<levels;i++) table.push((i/(levels-1)).toFixed(4));
+ ['R','G','B'].forEach(function(ch){
+   var g=document.getElementById('legacyFunc'+ch);
+   if(g){ g.setAttribute('exponent',gamma.toFixed(3)); }
+   var d=document.getElementById('legacyDepth'+ch);
+   if(d) d.setAttribute('tableValues',table.join(' '));
+ });
+ var blur=Math.min(0.6,(p.interp/100)*0.45+(p.edge/100)*0.25+(p.colorBleed/100)*0.20+(p.compression/100)*0.15);
+ var rendering=p.interp<35?'pixelated':(p.interp<75?'crisp-edges':'auto');
+ styleEl.textContent=
+   'html.legacy-display-on canvas,html.legacy-display-on video{'
+   +'image-rendering:'+rendering+';'
+   +'filter:url(#legacyDisplayTransfer) blur('+blur.toFixed(2)+'px) contrast('+(1+(p.contrast-100)/400).toFixed(3)+') saturate('+(p.saturation/100).toFixed(3)+');}'
+   +'html.legacy-display-on video{filter:url(#legacyDisplayTransfer) blur('+Math.min(0.9,blur+(1-Math.min(1,p.videoRes/720))*0.5).toFixed(2)+'px) contrast('+(1+(p.contrast-100)/400).toFixed(3)+') saturate('+(p.saturation/100).toFixed(3)+');}'
+   +'#legacyDisplayOverlay::after{content:"";position:absolute;inset:0;pointer-events:none;'
+   +'background-image:var(--legacy-dither);background-size:var(--legacy-dither-size) var(--legacy-dither-size);'
+   +'image-rendering:pixelated;mix-blend-mode:overlay;opacity:var(--legacy-dither-opacity);}'
+   +'html.legacy-display-light #legacyDisplayOverlay{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}'
+   +'html.legacy-display-light canvas,html.legacy-display-light video{filter:none!important;}';
+ monitorFrameCost();
+}
+function setPreset(id){
+ if(id==='custom'){ state.preset='custom'; }
+ else if(PRESETS[id]){
+   state.preset=id;
+   state.params=Object.assign({},PRESETS[id].p);
+ }
+ save(); apply();
+ if(typeof renderSet==='function'){ renderSet(); openPanelOnly('display'); }
+}
+function setParam(key,value){
+ var f=FIELDS.filter(function(x){return x[0]===key;})[0];
+ if(!f) return;
+ var v=Math.min(f[3],Math.max(f[2],+value));
+ state.params[key]=v;
+ state.preset=isNeutral()?'original':'custom';
+ save(); apply();
+ var out=document.getElementById('legacyVal-'+key);
+ if(out) out.textContent=Math.round(v)+f[5];
+ var presetRow=document.getElementById('legacyPresetRow');
+ if(presetRow){
+   Array.prototype.forEach.call(presetRow.querySelectorAll('button'),function(b){
+     b.classList.toggle('on',b.getAttribute('data-legacy-preset')===state.preset);
+   });
+ }
+}
+function panelHTML(){
+ var p=state.params;
+ var presets=Object.keys(PRESETS).map(function(id){
+   return '<button class="tagchip'+(state.preset===id?' on':'')+'" data-legacy-preset="'+id+'" onclick="LegacyDisplay.setPreset(\''+id+'\')">'+PRESETS[id].label+'</button>';
+ }).join('')
+ +'<button class="tagchip'+(state.preset==='custom'?' on':'')+'" data-legacy-preset="custom" onclick="LegacyDisplay.setPreset(\'custom\')">Custom</button>';
+ var sliders=FIELDS.map(function(f){
+   return '<div class="legacy-slider-row"><div class="setlabel">'+f[1]+'</div>'
+     +'<span class="legacy-val" id="legacyVal-'+f[0]+'">'+Math.round(p[f[0]])+f[5]+'</span>'
+     +'<input type="range" min="'+f[2]+'" max="'+f[3]+'" step="'+f[4]+'" value="'+p[f[0]]+'" '
+     +'oninput="LegacyDisplay.setParam(\''+f[0]+'\',this.value)"></div>';
+ }).join('');
+ return '<div class="setlabel" style="margin-top:14px">質感プリセット</div>'
+   +'<div class="chiprow" id="legacyPresetRow" style="margin:2px 0 6px;flex-wrap:wrap">'+presets+'</div>'
+   +'<div class="note">プリセットは調整できる初期値で、歴史的な実機の厳密な再現ではないよ。Originalで従来の画質に完全に戻る。ジャケットと写真にはフィルターをかけない。</div>'
+   +sliders
+   +'<div class="btnrow" style="margin-top:14px"><button class="btn" onclick="LegacyDisplay.setPreset(\'original\')">Originalに戻す</button></div>';
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',apply);
+else apply();
+return {
+ presets:PRESETS,fields:FIELDS,neutral:NEUTRAL,
+ getState:function(){return JSON.parse(JSON.stringify(state));},
+ setPreset:setPreset,setParam:setParam,apply:apply,panelHTML:panelHTML,
+ label:function(){return state.preset==='custom'?'Custom':PRESETS[state.preset].label;},
+ isLight:function(){return lightWanted();}
+};
+})();
+
+function setWTheme(k){ captureRelayDraft(); uiSet.wtheme=/^[1-6]$/.test(k)? k : '1'; uiSet.win95=true; saveUi(); applyUi(); renderSet(); openPanelOnly('display'); }
 function setSnd(on){ captureRelayDraft(); uiSet.sndOn=on; saveUi(); renderSet(); openPanelOnly('sound'); }
 function setSndVol(v){ uiSet.sndVol=+v; saveUi(); const s=$('sndvolv'); if(s) s.textContent=v+'%'; const val=$('val-sound'); if(val) val.textContent=uiSet.sndOn? 'オン '+v+'%':'オフ'; }
 
@@ -14094,10 +14373,12 @@ function renderSet(){
     + setRow('lh','行間', LH_LABELS[uiSet.lh],
       '<div class="chiprow" style="margin:2px 0 6px">'+Object.keys(LH_LABELS).map(k=>'<button class="tagchip'+(uiSet.lh===k?' on':'')+'" onclick="setLh(\''+k+'\')">'+LH_LABELS[k]+'</button>').join('')+'</div>'
       )
-    + setRow('win95','古いWindows風UI', uiSet.win95!==false? WTHEME_LABELS[wthemeKey()] : 'オフ',
-      '<div class="chiprow" style="margin:2px 0 6px"><button class="tagchip'+(uiSet.win95!==false?' on':'')+'" onclick="setWin95(true)">オン</button><button class="tagchip'+(uiSet.win95===false?' on':'')+'" onclick="setWin95(false)">オフ</button></div>'
+    + setRow('display','画面の質感', (uiSet.win95!==false? WTHEME_LABELS[wthemeKey()] : 'オフ')+' / '+LegacyDisplay.label(),
+      '<div class="setlabel">色パターン（古いWindows風UI）</div>'
+      +'<div class="chiprow" style="margin:2px 0 6px"><button class="tagchip'+(uiSet.win95!==false?' on':'')+'" onclick="setWin95(true)">オン</button><button class="tagchip'+(uiSet.win95===false?' on':'')+'" onclick="setWin95(false)">オフ</button></div>'
       +'<div class="chiprow" style="margin:2px 0 6px;flex-wrap:wrap">'+Object.keys(WTHEME_LABELS).map(k=>'<button class="tagchip'+(uiSet.win95!==false&&wthemeKey()===k?' on':'')+'" onclick="setWTheme(\''+k+'\')">'+WTHEME_LABELS[k]+'<span class="wthemesw" style="background:linear-gradient(90deg,'+WTHEME_SW[k].map((c,i)=>c+' '+(i*25)+'%,'+c+' '+((i+1)*25)+'%').join(',')+')"></span></button>').join('')+'</div>'
       +'<div class="note">色は6パターンから選べます。オフにすると元の見た目に戻ります。</div>'
+      + LegacyDisplay.panelHTML()
       )
     +'</div>';
   h+='<div class="setgroup">'
