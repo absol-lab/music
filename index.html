@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.341">
+<meta name="app-version" content="3.342">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -3003,11 +3003,19 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 .usagehead{ display:flex; align-items:center; gap:8px; }
 .usagetitle{ font-weight:700; color:var(--acc); font-size:.88em; flex:1; min-width:0; }
 .usagedeg{ font-size:.74em; opacity:.72; margin-top:2px; }
-.uchips{ display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-top:7px; }
+.uchips{ display:flex; flex-wrap:nowrap; align-items:stretch; gap:4px; margin-top:7px; }
+/* v3.342: each progression chord is a tappable cell -- name chip on
+   top, its diagram below; tapping strums that chord. Cells share
+   the row width evenly so 3- and 4-chord progressions both fit. */
+.uchord{ flex:1 1 0; min-width:0; appearance:none; background:none; border:0; padding:0; margin:0; font:inherit; color:inherit; text-align:center; cursor:pointer; }
+.uchord .uchip{ display:block; padding:3px 2px; white-space:nowrap; overflow:hidden; }
+.uchord .udiag{ display:block; margin-top:5px; }
+.uchord svg{ width:100%; height:auto; display:block; }
 .uchip{ padding:3px 9px; border-radius:999px; border:1px solid var(--line); background:var(--panel); font-weight:700; font-size:.88em; line-height:1.35; }
 .uchip.tgt{ background:var(--acc); color:#1c1508; border-color:var(--acc); }
-.uchip.now{ box-shadow:0 0 0 2px var(--acc); }
-.uarw{ font-size:.8em; opacity:.6; }
+.uchord.now .uchip{ box-shadow:0 0 0 2px var(--acc); }
+.uchord.now .udiag{ box-shadow:0 0 0 2px var(--acc); }
+.uarw{ font-size:.8em; opacity:.6; align-self:center; flex:none; }
 .usagenote{ font-size:.8em; line-height:1.5; opacity:.78; margin-top:6px; }
 .esschip{ display:inline-block; font-size:.6em; font-weight:700; color:#1c1508; background:var(--acc); border-radius:5px; padding:1px 5px; margin-left:5px; vertical-align:3px; letter-spacing:.05em; }
 .chartname{ color:var(--acc); font-weight:800; font-size:.88em; margin-top:6px; line-height:1.25; }
@@ -3967,7 +3975,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.341';
+const APP_VERSION='3.342';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8638,6 +8646,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.342','2026-12-22','使い道の例にコード図を出した：進行のコード名の下に押さえ方の図が並び、コードを押すとその音が鳴る。進行全体の「鳴らす」もそのまま'],
   ['3.341','2026-12-22','アプリアイコンを新しくした：Damplowと同じ世界観で、部屋の中で椅子二つに挟まれてレコードプレーヤーが鳴っている絵になった。ホーム画面のアイコンを新しくするには、古いショートカットを消して追加し直してほしい'],
   ['3.340','2026-12-22','長押しでコピーできないようにした：アプリ内のどこを長押ししても、コピーや選択の吹き出しが出なくなった。入力欄は打てるままで、関連チップの長押し♫や譜面編集の長押しは今までどおり使える'],
   ['3.339','2026-12-22','コード表の上の説明文を消した：「図は横向き：左端がナット…」の一文をなくして、コードの図がすぐ見える形にした'],
@@ -30973,11 +30982,11 @@ let usageTimers=[];
 function playUsageProg(btn, names){
   try{
     usageTimers.forEach(t=>clearTimeout(t)); usageTimers=[];
-    document.querySelectorAll('.uchip.now').forEach(c=>c.classList.remove('now'));
+    document.querySelectorAll('.uchord.now').forEach(c=>c.classList.remove('now'));
     if(!chartEnsure()) return;
     stopChartStrum();
     const item=btn && btn.closest? btn.closest('.usageitem') : null;
-    const chips=item? item.querySelectorAll('.uchip') : [];
+    const chips=item? item.querySelectorAll('.uchord') : [];
     if(btn && btn.classList) btn.classList.add('playing');
     names.forEach((nm,i)=>{
       usageTimers.push(setTimeout(()=>{
@@ -30993,13 +31002,28 @@ function playUsageProg(btn, names){
     }, names.length*900+500));
   }catch(e){ /* audio unavailable: stay silent */ }
 }
+/* v3.342: tapping one chord in a usage example strums it (the
+   fingering its diagram draws -- getFingering is what diagramSVG
+   resolves internally). Cancels a running progression playback. */
+function playUsageChord(el, name){
+  try{
+    usageTimers.forEach(t=>clearTimeout(t)); usageTimers=[];
+    document.querySelectorAll('.uchord.now').forEach(c=>c.classList.remove('now'));
+    document.querySelectorAll('.usageitem .ppill.playing').forEach(b=>b.classList.remove('playing'));
+    if(el && el.classList) el.classList.add('now');
+    playChartFingering(getFingering(name));
+    usageTimers.push(setTimeout(()=>{ if(el && el.classList) el.classList.remove('now'); }, 900));
+  }catch(e){ /* audio unavailable: stay silent */ }
+}
 function chartUsageHTML(rootIdx, suffix){
   const list=CHORD_USAGE[suffix]; if(!list || !list.length) return '';
   let h='<div class="gseclbl">使い道の例</div>';
   list.forEach(ex=>{
     const names=ex[2].map(c=>NOTES[(rootIdx+c[0])%12]+c[1]);
     const chips=ex[2].map((c,i)=>(i? '<span class="uarw">→</span>':'')
-      +'<span class="uchip'+((c[0]===0 && c[1]===suffix)? ' tgt':'')+'">'+esc(names[i])+'</span>').join('');
+      +'<button type="button" class="uchord" aria-label="'+esc(names[i])+'を鳴らす" onclick="playUsageChord(this,\''+names[i]+'\')">'
+      +'<span class="uchip'+((c[0]===0 && c[1]===suffix)? ' tgt':'')+'">'+esc(names[i])+'</span>'
+      +'<span class="udiag">'+diagramSVG(names[i],{scale:2})+'</span></button>').join('');
     h+='<div class="usageitem"><div class="usagehead"><span class="usagetitle">'+esc(ex[0])+'</span>'
       +'<button class="ppill" onclick="playUsageProg(this,['+names.map(n=>"'"+n+"'").join(',')+'])">'+SPEAKER_SVG+' 鳴らす</button></div>'
       +'<div class="usagedeg">'+esc(ex[1])+'</div>'
