@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.331">
+<meta name="app-version" content="3.332">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -2972,6 +2972,16 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 .cmtbox{ margin-top:10px; border-top:1px solid var(--line); padding-top:8px; }
 .cmtrow{ display:flex; gap:8px; font-size:.86em; line-height:1.55; padding:2px 0; text-align:left; }
 .cmtlbl{ flex:none; width:44px; color:var(--acc); font-weight:700; }
+.usageitem{ border:1px solid var(--line); background:var(--panel2); border-radius:10px; padding:9px 10px; margin-top:8px; }
+.usagehead{ display:flex; align-items:center; gap:8px; }
+.usagetitle{ font-weight:700; color:var(--acc); font-size:.88em; flex:1; min-width:0; }
+.usagedeg{ font-size:.74em; opacity:.72; margin-top:2px; }
+.uchips{ display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-top:7px; }
+.uchip{ padding:3px 9px; border-radius:999px; border:1px solid var(--line); background:var(--panel); font-weight:700; font-size:.88em; line-height:1.35; }
+.uchip.tgt{ background:var(--acc); color:#1c1508; border-color:var(--acc); }
+.uchip.now{ box-shadow:0 0 0 2px var(--acc); }
+.uarw{ font-size:.8em; opacity:.6; }
+.usagenote{ font-size:.8em; line-height:1.5; opacity:.78; margin-top:6px; }
 .esschip{ display:inline-block; font-size:.6em; font-weight:700; color:#1c1508; background:var(--acc); border-radius:5px; padding:1px 5px; margin-left:5px; vertical-align:3px; letter-spacing:.05em; }
 .chartlegend{ color:var(--sub); font-size:.72em; line-height:1.5; margin:0 2px 8px; }
 .chartname{ color:var(--acc); font-weight:800; font-size:.88em; margin-top:6px; line-height:1.25; }
@@ -3737,6 +3747,12 @@ body.win95 .xgroupcount{ color:var(--wtitletx); opacity:.8; }
 body.win95 .xgrouphead .fchip{ color:var(--wtitletx); border-color:var(--wtitletx);
   border-radius:0; background:transparent; }
 body.win95 .xgroupbody{ border-left-color:var(--wdark); }
+body.win95 .usageitem{ background:var(--wsunken); border-radius:0;
+  border:1px solid; border-color:var(--wdark) var(--whi) var(--whi) var(--wdark); }
+body.win95 .uchip{ background:var(--wface2); color:var(--wbtntx); border-radius:0;
+  border:1px solid; border-color:var(--whi) var(--wdark) var(--wdark) var(--whi); }
+body.win95 .uchip.tgt{ background:var(--wchip); color:var(--wchiptx);
+  border-color:var(--wdark) var(--whi) var(--whi) var(--wdark); }
 body.win95 .xmore{ background:var(--wface2); color:var(--wbtntx); border-radius:0;
   border:1px solid; border-color:var(--whi) var(--wdark) var(--wdark) var(--whi);
   box-shadow:inset 1px 1px 0 var(--wlight), inset -1px -1px 0 var(--wshadow); }
@@ -3831,7 +3847,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
 
 <script>
 "use strict";
-const APP_VERSION='3.331';
+const APP_VERSION='3.332';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8501,6 +8517,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.332','2026-12-22','コード詳細に使い道の例を追加：別の押さえ方の下に、そのコードを使ったコード進行の例を3つずつ収録。選んだルートの具体的なコード名で出て、鳴らすボタンで進行をそのまま聞ける'],
   ['3.331','2026-12-22','おすすめのジャケットでApple Musicへ：アルバムカードのジャケットを押すとApple Musicのその盤へ飛び、右のタイトル・アーティスト名と下の説明部分を押すと詳細が開く。詳細画面のジャケット拡大はそのまま'],
   ['3.330','2026-12-22','スクロールした時に上の帯がブルブル震えるのを直した：おすすめ・図鑑・曲を聞く等の見出し帯をスクロールに追いつく描き方にし、帯の位置の測り直しで1pxずつ動かないようにした'],
   ['3.329','2026-12-22','スライドした時のクリック音を止めた：画面を滑らせたりスクロールしたりした時は鳴らず、ボタンをちゃんと押した時だけ鳴る'],
@@ -30667,6 +30684,145 @@ function isEssentialChord(name){
   if(!fr.some(f=>f===0)) return false;
   return true;
 }
+/* 使い道の例 (v3.332, Shoma 2026-12-22 01:47): three chord
+   progressions per type, under 別の押さえ方 in the chart detail.
+   Written once as root-relative offsets ([semitones from the
+   selected root, suffix]) so all 264 chart chords spell the
+   examples in their own root; the selected chord itself is the
+   offset-0 entry with the type's suffix and renders highlighted.
+   Degrees are written for the key each example sits in. Theory
+   written here, not copied. 鳴らす plays the progression through
+   progStrumAt (the 作曲 builder's strum), one chord per 900ms,
+   highlighting the sounding chip. */
+const CHORD_USAGE={
+ '':[
+  ['万能の4コード','I–V–vi–IV',[[0,''],[7,''],[9,'m'],[5,'']],'明るく回り続けるポップスの土台'],
+  ['Vとして解決','ii m7–V–Imaj7',[[7,'m7'],[0,''],[5,'maj7']],'ドミナントの位置に置いてIへ着地させる'],
+  ['ターンアラウンド','I–vi m–ii m–V',[[0,''],[9,'m'],[2,'m'],[7,'']],'Vから頭のIへ戻りたくなる循環']],
+ 'm':[
+  ['マイナーの定番循環','i m–VI–III–VII',[[0,'m'],[8,''],[3,''],[10,'']],'暗さの中を大きく回る進行'],
+  ['強く引き戻す','i m–iv m–V–i m',[[0,'m'],[5,'m'],[7,''],[0,'m']],'Vだけメジャーにして主音へ引き込む'],
+  ['iiとして置く','ii m–V7–Imaj7',[[0,'m'],[5,'7'],[10,'maj7']],'メジャーキーの入口に置く形']],
+ '7':[
+  ['ドミナントの王道','ii m7–V7–Imaj7',[[7,'m7'],[0,'7'],[5,'maj7']],'不安定な響きをIへ解決させる'],
+  ['ブルースの骨格','I7–IV7–V7',[[0,'7'],[5,'7'],[7,'7']],'全部7thで回す12小節の土台'],
+  ['裏コード','ii m7–♭II7–Imaj7',[[1,'m7'],[0,'7'],[11,'maj7']],'Iの半音上から滑り込む解決']],
+ 'maj7':[
+  ['Iに置いて着地','ii m7–V7–Imaj7',[[2,'m7'],[7,'7'],[0,'maj7']],'洗練された終わり方・始まり方'],
+  ['王道進行のIV','IVmaj7–V–iii m7–vi m7',[[0,'maj7'],[2,''],[11,'m7'],[4,'m7']],'IVをmaj7にした、浮遊感のある王道'],
+  ['バラードの循環','Imaj7–vi m7–ii m7–V7',[[0,'maj7'],[9,'m7'],[2,'m7'],[7,'7']],'切なさを残して回り続ける']],
+ 'm7':[
+  ['ジャズ基本の入口','ii m7–V7–Imaj7',[[0,'m7'],[5,'7'],[10,'maj7']],'iiに置くのがいちばんの定番'],
+  ['マイナーの中心','i m7–iv m7–V7–i m7',[[0,'m7'],[5,'m7'],[7,'7'],[0,'m7']],'まろやかなままマイナーを回す'],
+  ['viとして受ける','IVmaj7–V–vi m7',[[8,'maj7'],[10,''],[0,'m7']],'メジャーの影の受け皿']],
+ 'mMaj7':[
+  ['緊張を残して戻る','i mMaj7–iv m7–V7–i mMaj7',[[0,'mMaj7'],[5,'m7'],[7,'7'],[0,'mMaj7']],'解決しても落ち着ききらない幕開け'],
+  ['映画のように開く','i mMaj7–VImaj7–V7–i mMaj7',[[0,'mMaj7'],[8,'maj7'],[7,'7'],[0,'mMaj7']],'暗さと広がりが同居する流れ'],
+  ['影を濃くする','i mMaj7–♭IImaj7–V7–i mMaj7',[[0,'mMaj7'],[1,'maj7'],[7,'7'],[0,'mMaj7']],'半音上のmaj7で不穏さを足す']],
+ '6':[
+  ['締めをレトロに','ii m7–V7–I6',[[2,'m7'],[7,'7'],[0,'6']],'最後のIを6にして甘く決める'],
+  ['スウィングのつなぎ','I6–#i dim7–ii m7–V7',[[0,'6'],[1,'dim7'],[2,'m7'],[7,'7']],'半音でつないでiiへ転がす'],
+  ['甘い循環','I6–vi m7–ii m7–V7',[[0,'6'],[9,'m7'],[2,'m7'],[7,'7']],'ターンアラウンドにレトロな甘さ']],
+ 'm6':[
+  ['マイナーの締め','ii m7♭5–V7–i m6',[[2,'m7b5'],[7,'7'],[0,'m6']],'哀愁を残したまま閉じる'],
+  ['ドリアンの往復','i m6–II7–i m6',[[0,'m6'],[2,'7'],[0,'m6']],'マイナーに明るいII7を差す'],
+  ['ivに置く','i m–iv m6–V7–i m',[[7,'m'],[0,'m6'],[2,'7'],[7,'m']],'ivの哀愁を濃くする']],
+ 'sus4':[
+  ['解決を遅らせる','ii m7–Vsus4–V7–Imaj7',[[7,'m7'],[0,'sus4'],[0,'7'],[5,'maj7']],'sus4から7へ開いてから着地'],
+  ['浮いてから開く','Isus4–I–vi m',[[0,'sus4'],[0,''],[9,'m']],'始まりに爽やかなためを作る'],
+  ['IVの前でためる','I–IVsus4–IV–I',[[7,''],[0,'sus4'],[0,''],[7,'']],'IVへ入る直前に一瞬浮かせる']],
+ 'sus2':[
+  ['透明な始まり','Isus2–I–V',[[0,'sus2'],[0,''],[7,'']],'軽い響きから土台へ降りる'],
+  ['viの入りを軽く','I–V–vi sus2–vi m',[[3,''],[10,''],[0,'sus2'],[0,'m']],'マイナーへ入る直前を透き通らせる'],
+  ['IVを柔らかく','I–IVsus2–IV–I',[[7,''],[0,'sus2'],[0,''],[7,'']],'IVの差し込みを軽くする']],
+ 'dim':[
+  ['半音の橋渡し','I–#i dim–ii m–V',[[11,''],[0,'dim'],[1,'m'],[6,'']],'Iとiiの間をつなぐ経過コード'],
+  ['主音へ引き込む','V7–vii dim–i m',[[8,'7'],[0,'dim'],[1,'m']],'主音の半音下から強く引く'],
+  ['IVからVへ','IV–#iv dim–V',[[11,''],[0,'dim'],[1,'']],'IVとVの間を半音でつなぐ']],
+ 'aug':[
+  ['Vに浮遊感','ii m7–V aug–Imaj7',[[7,'m7'],[0,'aug'],[5,'maj7']],'浮いたままIへ着地させる'],
+  ['IVへ吸い込まれる','I–I aug–IV',[[0,''],[0,'aug'],[5,'']],'#5の音がIVへ引き寄せられる'],
+  ['解決を外す','ii m7–V aug–vi m7',[[7,'m7'],[0,'aug'],[2,'m7']],'Iの期待を裏切ってviへ']],
+ '5':[
+  ['ロックのリフ','i5–♭III5–IV5–♭III5',[[0,'5'],[3,'5'],[5,'5'],[3,'5']],'歪ませても濁らない往復'],
+  ['全部パワーで','I5–V5–vi5–IV5',[[0,'5'],[7,'5'],[9,'5'],[5,'5']],'万能4コードを骨格だけで回す'],
+  ['下降の骨格','i5–VII5–VI5–V5',[[0,'5'],[10,'5'],[8,'5'],[7,'5']],'アンダルシアの下降を力強く']],
+ 'dim7':[
+  ['最も強い引き込み','V7–vii dim7–i m',[[8,'7'],[0,'dim7'],[1,'m']],'不安定さの極みから主音へ'],
+  ['Iからiiへの橋','Imaj7–#i dim7–ii m7–V7',[[11,'maj7'],[0,'dim7'],[1,'m7'],[6,'7']],'半音ずつ転がしてiiへ'],
+  ['IVからVへ転がす','IVmaj7–#iv dim7–V7–Imaj7',[[11,'maj7'],[0,'dim7'],[1,'7'],[6,'maj7']],'経過として挟む定番の位置']],
+ 'm7b5':[
+  ['マイナーの入口','ii m7♭5–V7–i m',[[0,'m7b5'],[5,'7'],[10,'m']],'iiø–V–iの頼りなさが緊張を作る'],
+  ['影を深くしてVIへ','i m7–i m7♭5–VImaj7',[[0,'m7'],[0,'m7b5'],[8,'maj7']],'同じルートで沈んでから開く'],
+  ['ivに置く','i m–iv m7♭5–V7–i m',[[7,'m'],[0,'m7b5'],[2,'7'],[7,'m']],'ivの不安定さでVへ押し出す']],
+ '7sus4':[
+  ['ドミナントを遅らせる','ii m7–V7sus4–V7–Imaj7',[[7,'m7'],[0,'7sus4'],[0,'7'],[5,'maj7']],'浮いたVから開いて解決'],
+  ['IVへ滑らせる','V7sus4–IVmaj7',[[0,'7sus4'],[10,'maj7']],'解決せずIVへ流すゴスペル風'],
+  ['ブルースのIに浮きを','I7sus4–IV7–I7sus4–V7',[[0,'7sus4'],[5,'7'],[0,'7sus4'],[7,'7']],'Iの泥臭さに爽やかさを混ぜる']],
+ 'add9':[
+  ['万能進行に透明感','Iadd9–V–vi m7–IVadd9',[[0,'add9'],[7,''],[9,'m7'],[5,'add9']],'基本の響きを崩さず色を付ける'],
+  ['着地を柔らかく','IVadd9–V–Iadd9',[[5,'add9'],[7,''],[0,'add9']],'サビの頭を透き通らせる'],
+  ['なだらかに盛る','Iadd9–iii m7–IVadd9–V',[[0,'add9'],[4,'m7'],[5,'add9'],[7,'']],'iiiを経由して浮遊感を出す']],
+ 'madd9':[
+  ['マイナー循環に光','i madd9–VImaj7–IIImaj7–VII',[[0,'madd9'],[8,'maj7'],[3,'maj7'],[10,'']],'影の中に透明な広がり'],
+  ['暗さと透明感','i madd9–iv m7–V7–i madd9',[[0,'madd9'],[5,'m7'],[7,'7'],[0,'madd9']],'マイナーの中心に置く'],
+  ['viを透き通らせる','IVmaj7–V–vi madd9',[[8,'maj7'],[10,''],[0,'madd9']],'viの受けに光を差す']],
+ '9':[
+  ['洒落た解決','ii m7–V9–Imaj7',[[7,'m7'],[0,'9'],[5,'maj7']],'7より分厚いドミナント'],
+  ['ファンクの往復','I9–IV9–I9',[[0,'9'],[5,'9'],[0,'9']],'カッティングで回し続ける形'],
+  ['解決を外す','ii m7–V9–vi m7',[[7,'m7'],[0,'9'],[2,'m7']],'Iの代わりにviへ流す']],
+ 'm9':[
+  ['ネオソウルの循環','i m9–iv m9–V7–i m9',[[0,'m9'],[5,'m9'],[7,'7'],[0,'m9']],'深くまろやかに回す'],
+  ['iiをまろやかに','ii m9–V9–Imaj7',[[0,'m9'],[5,'9'],[10,'maj7']],'ジャズ基本の入口を深くする'],
+  ['王道の受けを深く','IVmaj7–iii m7–vi m9',[[8,'maj7'],[7,'m7'],[0,'m9']],'viの着地に深みを足す']],
+ '7b5':[
+  ['鋭いドミナント','ii m7–V7♭5–Imaj7',[[7,'m7'],[0,'7b5'],[5,'maj7']],'危うい響きからIへ'],
+  ['裏コードを尖らせる','ii m7–♭II7♭5–Imaj7',[[1,'m7'],[0,'7b5'],[11,'maj7']],'半音上から鋭く滑り込む'],
+  ['危うさのまま外す','ii m7–V7♭5–vi m7',[[7,'m7'],[0,'7b5'],[2,'m7']],'解決せずviへ流す']],
+ 'aug7':[
+  ['浮いた緊張から着地','ii m7–V aug7–Imaj7',[[7,'m7'],[0,'aug7'],[5,'maj7']],'ドミナントの変形で解決'],
+  ['IVへの入口','Imaj7–I aug7–IVmaj7',[[0,'maj7'],[0,'aug7'],[5,'maj7']],'同じルートからIVへ転調感'],
+  ['解決を裏切る','ii m7–V aug7–vi m7',[[7,'m7'],[0,'aug7'],[2,'m7']],'Iの代わりにviへ外す']]
+};
+let usageTimers=[];
+function playUsageProg(btn, names){
+  try{
+    usageTimers.forEach(t=>clearTimeout(t)); usageTimers=[];
+    document.querySelectorAll('.uchip.now').forEach(c=>c.classList.remove('now'));
+    if(!chartEnsure()) return;
+    stopChartStrum();
+    const item=btn && btn.closest? btn.closest('.usageitem') : null;
+    const chips=item? item.querySelectorAll('.uchip') : [];
+    if(btn && btn.classList) btn.classList.add('playing');
+    names.forEach((nm,i)=>{
+      usageTimers.push(setTimeout(()=>{
+        if(btn && !btn.isConnected) return;
+        chips.forEach(c=>c.classList.remove('now'));
+        if(chips[i]) chips[i].classList.add('now');
+        progStrumAt(nm, chartAC.currentTime+0.03);
+      }, i*900));
+    });
+    usageTimers.push(setTimeout(()=>{
+      chips.forEach(c=>c.classList.remove('now'));
+      if(btn && btn.classList) btn.classList.remove('playing');
+    }, names.length*900+500));
+  }catch(e){ /* audio unavailable: stay silent */ }
+}
+function chartUsageHTML(rootIdx, suffix){
+  const list=CHORD_USAGE[suffix]; if(!list || !list.length) return '';
+  let h='<div class="gseclbl">使い道の例</div>';
+  list.forEach(ex=>{
+    const names=ex[2].map(c=>NOTES[(rootIdx+c[0])%12]+c[1]);
+    const chips=ex[2].map((c,i)=>(i? '<span class="uarw">→</span>':'')
+      +'<span class="uchip'+((c[0]===0 && c[1]===suffix)? ' tgt':'')+'">'+esc(names[i])+'</span>').join('');
+    h+='<div class="usageitem"><div class="usagehead"><span class="usagetitle">'+esc(ex[0])+'</span>'
+      +'<button class="ppill" onclick="playUsageProg(this,['+names.map(n=>"'"+n+"'").join(',')+'])">'+SPEAKER_SVG+' 鳴らす</button></div>'
+      +'<div class="usagedeg">'+esc(ex[1])+'</div>'
+      +'<div class="uchips">'+chips+'</div>'
+      +'<div class="usagenote">'+esc(ex[3])+'</div></div>';
+  });
+  return h;
+}
 /* Chart detail (v3.47): tap a card -> the standard sheet with the chord's
    main fingering large (the same fingering the card shows) and, when
    ALT_FINGERINGS has entries, a 別の押さえ方 row of smaller diagrams.
@@ -30691,6 +30847,7 @@ function openChartDetail(fi){
     h+='<div class="gseclbl">別の押さえ方</div>';
     h+='<div class="altgrid">'+alts.map(a=>'<div class="altitem"><div class="drilldiag altdd" onclick="playChartFingering(['+a.join(',')+'])">'+diagramSVG(name,{frets:a, fingers:fingersOf(a), scale:2})+'</div>'+pill(a)+'</div>').join('')+'</div>';
   }
+  h+=chartUsageHTML(chartRoot, f[0]);
   openSheet(h);
 }
 /* Strumming (v3.47): Karplus-Strong plucked strings, Web Audio only, no
