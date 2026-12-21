@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.316">
+<meta name="app-version" content="3.317">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -3621,8 +3621,10 @@ html:has(body.win95[data-wtheme="5"]){ background:#5E718C; }
 body.win95[data-wtheme="6"]{ --bg:#190A05; --panel:#ECE0CC; --panel2:#2B1A10; --line:#4A3421; --tx:#FFFADB; --sub:#C9B294; --acc:#B38A00; --wface:#3A2818; --wface2:#2B1A10; --whi:#FFFADB; --wlight:#BA9566; --wshadow:#190A05; --wdark:#190A05; --wsunken:#FFFADB; --wfacetx:#190A05; --wfacesub:#6B5B49; --wbtntx:#FFFADB; --wsunkentx:#190A05; --wtitle:#081531; --wtitletx:#FFFADB; --wsel:#631319; --wseltx:#FFFADB; --wchip:#B38A00; --wchiptx:#190A05; --wplay:#631319; --wplaytx:#FFFADB; --wnav:#B38A00; --wnavtx:#190A05; --wnavface:#3A2818; --wnavfacetx:#FFFADB; --wbadge:#631319; --wbadgetx:#FFFADB; }
 html:has(body.win95[data-wtheme="6"]){ background:#190A05; }
 body.win95 .secttl{ background:var(--wtitle); color:var(--wtitletx); }
-body.win95 header{ background:var(--wnavface); color:var(--wnavfacetx); }
-body.win95 #verBadge{ color:var(--wnavfacetx); opacity:.85; }
+/* v3.317: header top is the mustard yellow of pattern 4 in every
+   pattern (his word 2026-12-21 22:33). Bottom nav unchanged. */
+body.win95 header{ background:#D99A16; color:#190A05; }
+body.win95 #verBadge{ color:#190A05; opacity:.85; }
 body.win95 #bell, body.win95 #setbtn{ background:var(--panel); color:var(--wfacetx); }
 body.win95 #bellbdg{ background:var(--wbadge); color:var(--wbadgetx); }
 body.win95 #nav{ background:var(--wnavface); }
@@ -3771,7 +3773,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
 
 <script>
 "use strict";
-const APP_VERSION='3.316';
+const APP_VERSION='3.317';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8290,6 +8292,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.317','2026-12-21','上の部分をマスタードの黄色にした：色パターンを替えても、上の帯は4番と同じ黄色'],
  ['3.316','2026-12-21','おすすめのXは、共有した投稿ごとにまとめて出すようにした：1つの投稿に含まれていたアルバムが全部、投稿者の見出しの下に並ぶ。アルバムを開くと、その投稿の他のアルバムも下に並ぶ'],
  ['3.315','2026-12-21','おすすめの出典の音符（インスト）を外した：聞くところのものなので、おすすめには置かない'],
  ['3.314','2026-12-21','画面の質感を入れた：Damplowの設定を移植し、プリセットとスライダーでピクセルの粗さ・色深度・ディザ等を調整できる。その他の「画面の質感」に色6パターンの切り替えも入れた'],
