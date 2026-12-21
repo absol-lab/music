@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.318">
+<meta name="app-version" content="3.319">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -3677,6 +3677,22 @@ body.win95 .ls-artist.open .ls-count, body.win95 .ls-artist.open .lschev{ color:
 body.win95 .card .areason, body.win95 .card .ameta, body.win95 .feedcard .note,
 body.win95 .card .note{ color:var(--wfacesub); }
 body.win95 .aartist{ color:#631319; }
+/* detail surfaces: prose dark, meta/headings panel-sub */
+body.win95 #feedpage .areason, body.win95 #dcard .areason,
+body.win95 #bellpage .areason, body.win95 #feedpage .feedsumen{
+  color:var(--wfacetx); }
+body.win95 #feedpage .ameta, body.win95 #dcard .ameta,
+body.win95 #bellpage .ameta, body.win95 #feedpage h3.subhead,
+body.win95 #dcard h3.subhead, body.win95 #bellpage h3.subhead,
+body.win95 #feedpage .feeddesc, body.win95 #feedpage .feedscorelbl,
+body.win95 #feedpage .feedrym-n, body.win95 #feedpage .note,
+body.win95 #dcard .note, body.win95 #bellpage .note,
+body.win95 #feedpage .feedtitleja, body.win95 .card .feedtitleja,
+body.win95 #feedpage .trkmenu-btn{ color:var(--wfacesub); }
+body.win95 #feedpage .fchip{ color:var(--wfacesub); }
+body.win95 #feedpage .fchip.src, body.win95 #feedpage .xsibcur,
+body.win95 #feedpage .feedrym-lbl{
+  color:#631319; }
 body.win95 .wthemesw{ display:block; height:8px; margin-top:4px;
   border:1px solid var(--wdark); }
 body.win95 .xgrouphead{ background:var(--wtitle); color:var(--wtitletx);
@@ -3781,7 +3797,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
 
 <script>
 "use strict";
-const APP_VERSION='3.318';
+const APP_VERSION='3.319';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7950,7 +7966,7 @@ function feedDetailHtml(it){
     if(it.artist) h+='<div class="aartist"'+feedNameAttrs(it,true)+' style="font-size:1.05em;margin-top:3px;cursor:pointer">'+esc(it.artist)+'</div>';
     const meta=[it.date, it.genre].filter(Boolean).map(x=>esc(x)).join(' ・ ');
     if(meta) h+='<div class="ameta" style="margin-top:4px">'+meta+'</div>';
-    if(it.title_ja) h+='<div class="ameta" style="color:#cbbfa9;margin-top:2px">'+esc(it.title_ja)+'</div>';
+    if(it.title_ja) h+='<div class="ameta feedtitleja" style="margin-top:2px">'+esc(it.title_ja)+'</div>';
     let sc='';
     if(it.score!=null) sc+='<div class="feedscorewrap"><div class="feedscore" style="width:56px;height:56px;font-size:18px">'+(+it.score).toFixed(1)+'</div><div class="feedscorelbl">Pitchfork</div></div>';
     if(it.rating!=null || it.ratings_count!=null || it.wants!=null){
@@ -7965,7 +7981,7 @@ function feedDetailHtml(it){
   }else{
     h+='<div class="feedchips"><span class="fchip src">'+feedSrcIcon('pf')+'Pitchfork</span><span class="fchip">'+esc(FEED_KIND_LBL[it.kind]||it.kind||'')+'</span></div>';
     h+='<div style="font-weight:800;font-size:1.18em;line-height:1.4;margin-top:8px">'+esc(it.title||'')+'</div>';
-    if(it.title_ja) h+='<div style="font-size:.95em;margin-top:4px;color:#d9d0bf">'+esc(it.title_ja)+'</div>';
+    if(it.title_ja) h+='<div class="feedtitleja" style="font-size:.95em;margin-top:4px">'+esc(it.title_ja)+'</div>';
     const meta=[it.artist, it.album, it.date].filter(Boolean).map(x=>esc(x)).join(' ・ ');
     if(meta) h+='<div class="ameta" style="margin-top:5px">'+meta+'</div>';
     if(it.img) h+=feedCoverImg(it, 'feedbigimg wide', true, 'margin-top:12px');
@@ -8045,7 +8061,7 @@ function feedAlbumHtml(it, idx, hideXChip){
   if(it.artist) h+='<div class="aartist"'+feedNameAttrs(it)+'>'+esc(it.artist)+'</div>';
   const meta=[it.date, it.genre].filter(Boolean).map(x=>esc(x)).join(' ・ ');
   if(meta) h+='<div class="ameta">'+meta+'</div>';
-  if(it.title_ja) h+='<div class="ameta" style="color:#cbbfa9">'+esc(it.title_ja)+'</div>';
+  if(it.title_ja) h+='<div class="ameta feedtitleja">'+esc(it.title_ja)+'</div>';
   if(Array.isArray(it.descriptors) && it.descriptors.length) h+='<div class="feeddesc">'+esc(it.descriptors.join(', '))+'</div>';
   h+='</div>';
   if(it.score!=null) h+='<div class="feedscorewrap"><div class="feedscore">'+(+it.score).toFixed(1)+'</div><div class="feedscorelbl">Pitchfork</div></div>';
@@ -8078,7 +8094,7 @@ function feedArticleHtml(it, idx){
   h+='<div style="flex:1;min-width:0">';
   h+='<div class="feedchips"><span class="fchip src">'+feedSrcIcon('pf')+'Pitchfork</span><span class="fchip">'+esc(FEED_KIND_LBL[it.kind]||it.kind||'')+'</span></div>';
   h+='<div class="atitle" style="font-size:14px">'+esc(it.title||'')+'</div>';
-  if(it.title_ja) h+='<div style="font-size:.86em;margin-top:2px;color:#d9d0bf">'+esc(it.title_ja)+'</div>';
+  if(it.title_ja) h+='<div class="feedtitleja" style="font-size:.86em;margin-top:2px">'+esc(it.title_ja)+'</div>';
   const meta=[it.artist, it.album, it.date].filter(Boolean).map(x=>esc(x)).join(' ・ ');
   if(meta) h+='<div class="ameta">'+meta+'</div>';
   h+='</div></div>';
@@ -8312,6 +8328,7 @@ function playTap(){
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+ ['3.319','2026-12-21','おすすめの詳細画面で薄くて読みづらかった文字を濃くした：説明文・見出し・日付などが生成りの面に沈まない色にした'],
  ['3.318','2026-12-21','おすすめのXは、投稿ごとに先頭の1枚だけ出して、残りは「さらに表示」で開く形にした'],
  ['3.317','2026-12-21','上の部分をマスタードの黄色にした：色パターンを替えても、上の帯は4番と同じ黄色'],
  ['3.316','2026-12-21','おすすめのXは、共有した投稿ごとにまとめて出すようにした：1つの投稿に含まれていたアルバムが全部、投稿者の見出しの下に並ぶ。アルバムを開くと、その投稿の他のアルバムも下に並ぶ'],
