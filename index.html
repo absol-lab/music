@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.369">
+<meta name="app-version" content="3.370">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -4189,7 +4189,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.369';
+const APP_VERSION='3.370';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4766,6 +4766,12 @@ function mergeData(a,b){
        field — the same explicit acceptance as portrait_pos
        below, so a stale winning copy can never drop it. */
     if(!merged.region && lose.region) merged.region=lose.region;
+    /* v3.370: origin (where this artist was added from —
+       {kind, text, date, url?}, written by the data side /
+       registration batches) is an accepted artist field,
+       named here like region so a stale winning copy can
+       never drop it. The 由来 tab reads it. */
+    if(!merged.origin && lose.origin) merged.origin=lose.origin;
     /* v3.104: portrait_pos (the grid plate's per-artist crop
        override) is an accepted artist field. Object.assign above
        already carries it whenever either side has it; naming it
@@ -7104,7 +7110,7 @@ function closeArtistPage(leaving){
    The pager never free-scrolls (the zukan .dpager is
    overflow:hidden): tab taps jump it, and its height is fitted
    to the active panel. */
-const ART_DTABS = [['albums','アルバム'],['mv','MV'],['members','メンバー'],['relations','関係'],['photos','写真'],['interviews','インタビュー'],['concerts','公演']];
+const ART_DTABS = [['albums','アルバム'],['mv','MV'],['members','メンバー'],['relations','関係'],['photos','写真'],['origin','由来'],['interviews','インタビュー'],['concerts','公演']];
 const MODES = ['wide','def','compact','mini','micro'];
 const MODE_LABELS = { wide:'ワイド', def:'標準', compact:'コンパクト', mini:'ミニ', micro:'マイクロ' };
 function modeLabel(m){ return MODE_LABELS[m] || m; }
@@ -7680,6 +7686,34 @@ function openMemberPage(i){
   }
   openSheet(h);
 }
+/* v3.370 (his word 2026-12-23 00:05 「全アーティストさ、写真の右に
+   何由来で追加されたか記載するタブ作って」): the 由来 tab.
+   Every artist carries it — the record's origin field
+   ({kind, text, date, url?}) says when and through what
+   route they entered the 図鑑 (AM playlist / feed source /
+   X post / request …). No origin on the record reads as
+   由来不明（記録なし） — never guessed. The panel rides the
+   profile band's fact-row form (label + value rows). */
+function originOf(rec){
+  const o = rec && rec.origin;
+  if(o && typeof o === 'object' && String(o.text || '').trim()) return o;
+  if(typeof o === 'string' && o.trim()) return { text: o.trim() };
+  return null;
+}
+const ORIGIN_KIND_LABELS = { 'am-playlist':'Apple Musicプレイリスト', 'feed':'おすすめ', 'x':'X投稿', 'request':'リクエスト', 'daily':'今日のプレイリスト', 'concept':'コンセプトプレイリスト', 'manual':'手動登録' };
+function buildOriginPanelHTML(rec){
+  const o = originOf(rec);
+  if(!o) return '<div class="pfrows" style="grid-template-columns:auto 1fr;font-size:14px;row-gap:6px"><span class="pfk">由来</span><span class="pfv">由来不明（記録なし）</span></div>'
+    + '<p class="note" style="margin-top:10px">この人がいつ・どこから図鑑に入ったか、記録が残っていない。</p>';
+  const rows = [];
+  if(o.kind && ORIGIN_KIND_LABELS[o.kind]) rows.push(['経路', ORIGIN_KIND_LABELS[o.kind]]);
+  rows.push(['由来', String(o.text).trim()]);
+  if(o.date) rows.push(['登録日', String(o.date)]);
+  let h = '<div class="pfrows" style="grid-template-columns:auto 1fr;font-size:14px;row-gap:6px">'
+    + rows.map(r=>'<span class="pfk">' + r[0] + '</span><span class="pfv">' + esc(r[1]) + '</span>').join('') + '</div>';
+  if(o.url) h += '<div class="btnrow" style="margin-top:14px"><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="' + escA(o.url) + '" target="_blank" rel="noopener">出典を開く</a></div>';
+  return h;
+}
 function artPanelHTML(t, rec, a){
   if(t === 'albums') return buildAlbumsPanelHTML(rec, a);
   if(t === 'members') return buildMembersPanelHTML(rec);
@@ -7698,6 +7732,7 @@ function artPanelHTML(t, rec, a){
   }
   if(t === 'mv') return buildMvPanelHTML(rec, a);
   if(t === 'photos') return buildPhotosPanelHTML(rec);
+  if(t === 'origin') return buildOriginPanelHTML(rec);
   if(t === 'interviews') return buildInterviewsPanelHTML(rec);
   if(t === 'concerts'){
     const con = CONCERTS.filter(x=>x.a===artPageId);
@@ -7984,6 +8019,7 @@ function openArtist(id){
   if(membersOf(rec).length) present.push('members');
   if(similarOf(rec).length || influencesOf(rec).length || influencedOf(rec).length) present.push('relations');
   if(photosOf(rec).length) present.push('photos');
+  present.push('origin'); /* v3.370: every artist carries the 由来 tab */
   if(interviewsOf(rec).length || quotesOf(rec).length) present.push('interviews');
   if(CONCERTS.filter(x=>x.a===id).length) present.push('concerts');
   artTabsPresent = present;
@@ -9338,6 +9374,9 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.370','2026-12-23','アーティストページに「由来」タブを付けた：その人がいつ・どこから図鑑に入ったか（Apple Musicのプレイリスト／おすすめの出典／X投稿など）が読める。記録が残っていない人は「由来不明（記録なし）」と出る'],
+  ['3.369','2026-12-22','図鑑トップをスライドすると聴くタブへ移動していたのを直した：タブの一番上ではスライドしても別タブへ移らない。アーティスト詳細からのスライド戻りは図鑑に戻る'],
+  ['3.368','2026-12-22','アプリが重くて開けなくなっていたのを直した：図鑑が1,600人を超えて全員分を一度に描いていたため。先頭120枚だけ描いて、スクロールで足していく形にした'],
   ['3.367','2026-12-22','色パターンにダーク版を6つ足した：今までの6パターンと同じ色の組み合わせで、大部分が暗い色になる版（7〜12）。設定の「画面の質感」から選べる。今までの6パターンはそのまま'],
   ['3.366','2026-12-22','今日のプレイリストのテーマ文を、その日に合う実在の小説の一節にした。作家名とタイトルは文章の最後、右下に出る'],
   ['3.365','2026-12-22','♫のアルバム検索を直した：アルバム名で検索した時はアルバムだけが並ぶようにした（♫に入っている曲のグループは出ない）。nevermindでNirvanaの『Nevermind』が出なかったのは、探す範囲が狭くてシングルばかりに埋もれていたためで、範囲を広げて、名前がぴったり合うアルバムを先に出すようにした\n図鑑のカード表示が出なかったのも直した：ジャンルが文字列で入っていた1人の記録でカード描画が止まっていたため、読み込み時に配列へ揃えるようにした'],
