@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.350">
+<meta name="app-version" content="3.351">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -3134,6 +3134,27 @@ body.win95 .ubeatseg.now{ background:var(--wchip); border-color:var(--wdark); }
 body.win95 .hookbox{ background:var(--panel2); color:var(--wfacetx); border-radius:0; border:1px solid var(--wdark); box-shadow:inset 1px 1px 0 var(--wlight); }
 body.win95 .hooklbl{ color:#631319; }
 body.win95 .hookbox .areason{ color:var(--wfacetx); }
+/* v3.351: 今日のプレイリスト — the daily playlist Muse picks from
+   the おすすめ feed and builds in Apple Music, shown at the top of
+   おすすめ. Same panel language as .hookbox / .card; past days ride
+   below as small link rows. Developer mode only. */
+.dailypl{ background:var(--panel2); border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin:10px 0 4px; color:var(--tx); }
+.dailypl-lbl{ font-size:13px; font-weight:700; letter-spacing:.14em; color:var(--acc); }
+.dailypl-title{ font-weight:800; font-size:1.12em; line-height:1.4; margin-top:3px; }
+.dailypl-meta{ color:var(--sub); font-size:.85em; margin-top:2px; }
+.dailypl .areason{ margin-top:6px; }
+.dailypl-tracks{ margin-top:10px; border-top:1px solid var(--line); }
+.dailypl-track{ display:flex; gap:9px; align-items:baseline; padding:5px 0; border-bottom:1px solid var(--line); font-size:.92em; line-height:1.45; }
+.dailypl-track:last-child{ border-bottom:none; }
+.dailypl-no{ color:var(--acc); font-weight:700; min-width:1.6em; text-align:right; flex:none; }
+.dailypl-artist{ font-weight:700; }
+.dailypl-past{ display:flex; gap:9px; align-items:baseline; padding:8px 2px; border-bottom:1px solid var(--line); color:var(--tx); text-decoration:none; font-size:.9em; }
+.dailypl-past:last-child{ border-bottom:none; }
+.dailypl-past .dailypl-meta{ margin-top:0; flex:none; }
+body.win95 .dailypl{ background:var(--panel2); color:var(--wfacetx); border-radius:0; border:1px solid var(--wdark); box-shadow:inset 1px 1px 0 var(--wlight); }
+body.win95 .dailypl-lbl{ color:#631319; }
+body.win95 .dailypl .areason, body.win95 .dailypl-meta{ color:var(--wfacetx); }
+body.win95 .dailypl-past{ color:var(--wfacetx); }
 .srcbtn{ display:inline-flex; align-items:center; gap:9px; text-decoration:none; padding:7px 16px 7px 8px; }
 .srcbtn img.srcico{ width:28px; height:28px; border-radius:50%; object-fit:cover; flex:none; background:#fff; }
 .fchip img.srcico{ width:12px; height:12px; border-radius:50%; object-fit:cover; vertical-align:-2px; margin-right:4px; background:#fff; }
@@ -4032,7 +4053,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.350';
+const APP_VERSION='3.351';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4861,7 +4882,7 @@ function recHeadHtml(){
     +'</div></div>';
 }
 function renderRec(){
-  if(recTab==='feed'){ const el=$('v-rec'); if(el) el.innerHTML=recHeadHtml()+feedBodyHtml(); return; }
+  if(recTab==='feed'){ const el=$('v-rec'); if(el) el.innerHTML=recHeadHtml()+dailyPlaylistsHtml()+feedBodyHtml(); return; }
   const t=targetProfile();
   let items=CATALOG.map(c=>({c, s:scoreOf(c,t)}));
   if(recGenreF!=='all') items=items.filter(x=>x.c[4]===recGenreF);
@@ -4878,7 +4899,7 @@ function renderRec(){
      tap opens the confirmed URL synchronously — no blank tab,
      no tap-time fetch. */
   items.forEach(x=>amPrefetchAlbum(x.c[2], x.c[1]));
-  let h=recHeadHtml();
+  let h=recHeadHtml()+dailyPlaylistsHtml();
   h+='<div class="chiprow slim">'+modes.map(m=>'<button class="tagchip'+(recMode===m[0]?' on':'')+'" onclick="recMode=\''+m[0]+'\';if(recMode===\'shuffle\')recSeed++;renderRec()">'+m[1]+'</button>').join('')+'<button class="tagchip'+(recShowCrit?' on':'')+'" onclick="recShowCrit=!recShowCrit;renderRec()">好みの軸</button></div>';
   if(recMode==='mood') h+='<div class="chiprow slim">'+AXES.map(([k,l])=>'<button class="tagchip'+(recAxis===k?' on':'')+'" onclick="recAxis=\''+k+'\';renderRec()">'+l+'</button>').join('')+'</div>';
   const genres=['all'].concat([...new Set(CATALOG.map(c=>c[4]))]);
@@ -8176,14 +8197,14 @@ function reqOpenSong(id){ if(curView!=='play') go('play'); openPlaySong(id); }
    (v3.75: the standalone 読む view is retired; this feed is now the
    Pitchfork × RYM tab inside おすすめ — same data, same cards.) */
 const FEED_FILE='music-feed.json'; const LS_FEED='music.feed.cache.v1';
-let feedCache={updated:null, items:[]};
-try{ const fc=JSON.parse(storeGet(LS_FEED)||'null'); if(fc && Array.isArray(fc.items)) feedCache={updated:fc.updated||null, items:fc.items}; }catch(e){}
+let feedCache={updated:null, items:[], daily_playlists:[]};
+try{ const fc=JSON.parse(storeGet(LS_FEED)||'null'); if(fc && Array.isArray(fc.items)) feedCache={updated:fc.updated||null, items:fc.items, daily_playlists:Array.isArray(fc.daily_playlists)? fc.daily_playlists : []}; }catch(e){}
 let feedLoaded=false;
 let feedList=[];
 async function loadFeed(){
   renderFeed();
   if(feedLoaded) return; feedLoaded=true;
-  try{ const j=relayReady()? await relayCall('get', FEED_FILE) : await publicGet(FEED_FILE); const d=JSON.parse(j.content); if(d && Array.isArray(d.items)){ feedCache={updated:d.updated||null, items:d.items}; storeSet(LS_FEED, JSON.stringify(feedCache)); renderFeed(); } }catch(e){}
+  try{ const j=relayReady()? await relayCall('get', FEED_FILE) : await publicGet(FEED_FILE); const d=JSON.parse(j.content); if(d && Array.isArray(d.items)){ feedCache={updated:d.updated||null, items:d.items, daily_playlists:Array.isArray(d.daily_playlists)? d.daily_playlists : []}; storeSet(LS_FEED, JSON.stringify(feedCache)); renderFeed(); } }catch(e){}
 }
 function feedIsBothHigh(it){ return !!it && it.score!=null && (+it.score)>=8.0 && it.rating!=null && (+it.rating)>=3.7; }
 function feedDateDesc(a,b){ const da=String((a&&a.date)||''), db=String((b&&b.date)||''); return da<db? 1 : (da>db? -1 : 0); }
@@ -8262,6 +8283,47 @@ function hookHtml(o, withTrack){
   if(withTrack) rows+=hookRowHtml('まずこれ聞け', o.hook_track, o.hook_why, o.hook_url, 'この曲を聞く');
   rows+=hookRowHtml('このアーティストはまず', o.first_album, o.first_album_why, o.first_album_url, 'このアルバムを聞く');
   return rows? '<div class="hookbox">'+rows+'</div>' : '';
+}
+/* v3.351 (his word 2026-12-22 15:23): 毎日「今日のプレイリスト」
+   — Muse picks from this feed, builds the Apple Music playlist,
+   and publishes it at the top of おすすめ. Data rides on
+   music-feed.json as top-level daily_playlists:
+   [{date, title, theme, url, tracks:[{artist, title}]}].
+   Latest day big (date / theme / track count / open button /
+   track list), past days as small link rows below. No data (or
+   an old feed without the field) renders nothing. Developer
+   mode only; public mode never shows it. */
+function dailyPlaylistsHtml(){
+  if(typeof devMode!=='function' || !devMode()) return '';
+  const list=(Array.isArray(feedCache.daily_playlists)? feedCache.daily_playlists : [])
+    .filter(d=>d && typeof d==='object' && String(d.title||'').trim())
+    .slice().sort((a,b)=> String(b.date||'')<String(a.date||'')? -1 : (String(b.date||'')>String(a.date||'')? 1 : 0));
+  if(!list.length) return '';
+  const latest=list[0], past=list.slice(1);
+  const tracks=Array.isArray(latest.tracks)? latest.tracks.filter(t=>t && (t.artist || t.title)) : [];
+  const url=hookSafeUrl(latest.url);
+  let h='<div class="dailypl"><div class="dailypl-lbl">今日のプレイリスト</div>'
+    +'<div class="dailypl-title">'+esc(String(latest.title).trim())+'</div>'
+    +'<div class="dailypl-meta">'+esc([latest.date, tracks.length? tracks.length+'曲' : ''].filter(Boolean).join(' ・ '))+'</div>'
+    +(String(latest.theme||'').trim()? '<div class="areason" style="white-space:pre-wrap">'+esc(String(latest.theme).trim())+'</div>' : '')
+    +(url? '<a class="btn small primary hookbtn" href="'+escA(url)+'" target="_blank" rel="noopener"><span>Apple Musicで開く</span></a>' : '');
+  if(tracks.length){
+    h+='<div class="dailypl-tracks">'+tracks.map((t,i)=>
+      '<div class="dailypl-track"><span class="dailypl-no">'+(i+1)+'</span><span>'
+      +(t.artist? '<span class="dailypl-artist">'+esc(t.artist)+'</span> ' : '')
+      +esc(t.title||'')+'</span></div>').join('')+'</div>';
+  }
+  if(past.length){
+    h+='<div class="dailypl-tracks">'+past.map(d=>{
+      const u=hookSafeUrl(d.url);
+      const n=Array.isArray(d.tracks)? d.tracks.length : 0;
+      const inner='<span class="dailypl-meta">'+esc(d.date||'')+'</span><span style="flex:1;min-width:0">'+esc(String(d.title).trim())+'</span>'
+        +(n? '<span class="dailypl-meta">'+n+'曲</span>' : '');
+      return u? '<a class="dailypl-past" href="'+escA(u)+'" target="_blank" rel="noopener">'+inner+'</a>'
+              : '<div class="dailypl-past">'+inner+'</div>';
+    }).join('')+'</div>';
+  }
+  return h+'</div>';
 }
 function feedDetailHtml(it){
   const links=it.links||{};
@@ -8510,7 +8572,7 @@ function feedBodyHtml(){
    fetch landing while the other tab (or another view) is showing
    only updates the cache — the tab paints fresh when opened. */
 function renderFeed(){
-  if(recTab!=='feed' || curView!=='rec') return;
+  if(curView!=='rec') return;
   renderRec();
 }
 async function sendArtistRequest(btn, name){
@@ -8767,6 +8829,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.351','2026-12-22','おすすめの上に「今日のプレイリスト」を付けた：毎日、おすすめの中から選んだ曲でプレイリストを作って、ここに出す。最新の分はテーマと曲目つきで大きく、ボタンからApple Musicで開ける。過去の分は下に小さく並ぶ'],
   ['3.350','2026-12-22','コード詳細の使い道の例の再生を小節に合わせた：今まではコードが全部同じ間隔で進んでいたので、6コードの例が小節に合わなかった。各コードに長さを持たせて、進行全体が4小節に収まる形にした。経過のコードは短く、着地のコードは長く鳴る。コード名の下の帯の長さが、そのコードの長さを表す'],
   ['3.349','2026-12-22','コード詳細の「やばい使い方」を見直した：王道のつなぎや定番の進行に付いていた印を外し、聞いた人が「マジか」となる転換だけに付け直した。各コードの最後に、予想を裏切る使い方と、どこで裏切るかが分かる説明が入る'],
   ['3.348','2026-12-22','コード詳細の使い道の例のスライドを直した：横にフリックした時に前後の例が重なって二重に見えたり、コードが多い例で図がはみ出したりしていたのをなくした。3〜4コードの図は今までの大きさのまま、コードが多い例だけ図を小さくして同じ縦幅に収めた'],
