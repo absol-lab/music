@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.344">
+<meta name="app-version" content="3.345">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -3975,7 +3975,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.344';
+const APP_VERSION='3.345';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4784,10 +4784,12 @@ const LS_REC_SRC='music.rec.src.v1';
 /* v3.315: the インスト pill is gone from おすすめ (his word:
    「それは聞くところだからここにはいらないよね」). The feed
    data keeps its inst items; they just have no pill here. */
-const REC_FEED_SRCS=[['pitchfork','Pitchfork'],['rym','RYM'],['gorillavsbear','Gorilla vs. Bear'],['x','X']];
-let recFeedSrc=(function(){ const s=storeGet(LS_REC_SRC); return (s==='rym'||s==='gorillavsbear'||s==='x')? s : 'pitchfork'; })();
+/* v3.345: 年間ベスト集計 (Album of the Year aggregation via amass)
+   joins as the fifth source pill, same icon-pill shape as the rest. */
+const REC_FEED_SRCS=[['pitchfork','Pitchfork'],['rym','RYM'],['gorillavsbear','Gorilla vs. Bear'],['x','X'],['aoty','年間ベスト集計']];
+let recFeedSrc=(function(){ const s=storeGet(LS_REC_SRC); return (s==='rym'||s==='gorillavsbear'||s==='x'||s==='aoty')? s : 'pitchfork'; })();
 function recSetTab(t, src){
-  if(t==='feed' && src){ recFeedSrc=(src==='rym'||src==='gorillavsbear'||src==='x')? src : 'pitchfork'; storeSet(LS_REC_SRC, recFeedSrc); }
+  if(t==='feed' && src){ recFeedSrc=(src==='rym'||src==='gorillavsbear'||src==='x'||src==='aoty')? src : 'pitchfork'; storeSet(LS_REC_SRC, recFeedSrc); }
   recTab=(t==='feed')? 'feed' : 'mine';
   storeSet(LS_REC_TAB, recTab);
   renderRec();
@@ -4798,7 +4800,7 @@ function recHeadHtml(){
      the pills always sit at the same height under the app header. */
   return '<div class="rechead"><div class="secttl" style="margin:0 2px 6px">おすすめ</div>'
     +'<div class="cetabs" style="margin:0"><button class="cetab'+(recTab==='mine'?' on':'')+'" onclick="recSetTab(\'mine\')">おすすめ</button>'
-    +REC_FEED_SRCS.map(function(s){ return '<button class="cetab srcpill'+((recTab==='feed'&&recFeedSrc===s[0])?' on':'')+'" onclick="recSetTab(\'feed\',\''+s[0]+'\')" aria-label="'+s[1]+'">'+feedSrcIcon(s[0]==='pitchfork'?'pf':s[0])+'</button>'; }).join('')
+    +REC_FEED_SRCS.map(function(s){ return '<button class="cetab srcpill'+((recTab==='feed'&&recFeedSrc===s[0])?' on':'')+'" onclick="recSetTab(\'feed\',\''+s[0]+'\')" aria-label="'+s[1]+'" title="'+s[1]+'">'+feedSrcIcon(s[0]==='pitchfork'?'pf':s[0])+'</button>'; }).join('')
     +'</div></div>';
 }
 function renderRec(){
@@ -8133,7 +8135,19 @@ function feedDateDesc(a,b){ const da=String((a&&a.date)||''), db=String((b&&b.da
    pitchfork. */
 function feedItemSources(it){ const s=(it&&it.sources)||[]; if(s.length) return s; return (it && it.kind!=='album')? ['pitchfork'] : []; }
 function feedSrcMatch(it){ return feedItemSources(it).indexOf(recFeedSrc)>=0; }
-function feedAlbums(){ return (feedCache.items||[]).filter(it=>it && it.kind==='album' && feedSrcMatch(it)).slice().sort((a,b)=> ((feedIsBothHigh(b)?1:0)-(feedIsBothHigh(a)?1:0)) || feedDateDesc(a,b)); }
+/* v3.345: the aggregation rank lives in the item text the collector
+   wrote (「Album of the Year集計…でN位」 in summary/detail); parse it
+   back out so the 年間ベスト集計 pill runs in rank order. */
+function feedAotyRank(it){
+  const t=[it&&it.summary_ja, it&&it.summary, it&&it.detail_ja].filter(Boolean).join(' ');
+  const m=t.match(/Album of the Year集計[^。]*?で(\d+)位/);
+  return m? +m[1] : null;
+}
+function feedAlbums(){
+  const items=(feedCache.items||[]).filter(it=>it && it.kind==='album' && feedSrcMatch(it)).slice();
+  if(recFeedSrc==='aoty') return items.sort((a,b)=> ((feedAotyRank(a)??999)-(feedAotyRank(b)??999)) || feedDateDesc(a,b));
+  return items.sort((a,b)=> ((feedIsBothHigh(b)?1:0)-(feedIsBothHigh(a)?1:0)) || feedDateDesc(a,b));
+}
 function feedArticles(){ return (feedCache.items||[]).filter(it=>it && (it.kind==='news'||it.kind==='feature'||it.kind==='best') && feedSrcMatch(it)).slice().sort(feedDateDesc); }
 function feedNum(n){ return String(Math.round(+n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 /* v3.77: the outlets' real site icons, embedded as data URIs (never
@@ -8147,7 +8161,10 @@ const FEED_ICON_GVB='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHgAAAB4CAIAA
    drawn as an SVG data URI in the same round-cropped slot. */
 const FEED_ICON_X='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><rect width=%2224%22 height=%2224%22 fill=%22%23000%22/><path transform=%22translate(4.2 4.2) scale(0.65)%22 fill=%22%23fff%22 d=%22M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z%22/></svg>';
 const FEED_ICON_INST='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><rect width=%2224%22 height=%2224%22 fill=%22%231a1712%22/><path fill=%22%23d9a441%22 d=%22M9 18.5A2.5 2.5 0 1 1 6.5 16c.54 0 1.04.17 1.44.47V5l10-2v11.5a2.5 2.5 0 1 1-1.5-2.3V6.4L9 8.1z%22/></svg>';
-function feedSrcIcon(src){ return '<img class="srcico" src="'+(src==='rym'? FEED_ICON_RYM : (src==='gorillavsbear'? FEED_ICON_GVB : (src==='x'? FEED_ICON_X : (src==='inst'? FEED_ICON_INST : FEED_ICON_PF))))+'" alt="">'; }
+/* v3.345: 年間ベスト集計 icon — gold trophy on the app navy, drawn
+   as an SVG data URI in the same slot as the X / inst icons. */
+const FEED_ICON_AOTY='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><rect width=%2224%22 height=%2224%22 fill=%22%2326324E%22/><path fill=%22%23D99A16%22 d=%22M6 3h12v2h3v3a4 4 0 0 1-4 4h-.6A6 6 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1A6 6 0 0 1 7.6 12H7a4 4 0 0 1-4-4V5h3zM5 7v1a2 2 0 0 0 2 2V7zm14 0h-2v3a2 2 0 0 0 2-2z%22/></svg>';
+function feedSrcIcon(src){ return '<img class="srcico" src="'+(src==='rym'? FEED_ICON_RYM : (src==='gorillavsbear'? FEED_ICON_GVB : (src==='x'? FEED_ICON_X : (src==='aoty'? FEED_ICON_AOTY : (src==='inst'? FEED_ICON_INST : FEED_ICON_PF)))))+'" alt="">'; }
 /* Card tap opens the detail page (v3.77); taps that land on a link
    chip are left to the anchor itself, which still jumps to source. */
 function feedTap(e, i){
@@ -8165,6 +8182,7 @@ function feedDetailHtml(it){
   const rymUrl=links.rym || '';
   const gvbUrl=links.gorillavsbear || '';
   const xUrl=links.x || '';
+  const aotyUrl=links.aoty || '';
   let h='';
   if(it.kind==='album'){
     if(it.img) h+=feedCoverImg(it, 'feedbigimg', true);
@@ -8211,6 +8229,7 @@ function feedDetailHtml(it){
   if(rymUrl) btns.push('<a class="btn srcbtn" href="'+escA(rymUrl)+'" target="_blank" rel="noopener">'+feedSrcIcon('rym')+'<span>RYMで見る</span></a>');
   if(gvbUrl) btns.push('<a class="btn srcbtn" href="'+escA(gvbUrl)+'" target="_blank" rel="noopener">'+feedSrcIcon('gorillavsbear')+'<span>Gorilla vs. Bearで読む</span></a>');
   if(xUrl) btns.push('<a class="btn srcbtn" href="'+escA(xUrl)+'" target="_blank" rel="noopener">'+feedSrcIcon('x')+'<span>Xの投稿を見る</span></a>');
+  if(aotyUrl){ const rk=feedAotyRank(it); btns.push('<a class="btn srcbtn" href="'+escA(aotyUrl)+'" target="_blank" rel="noopener">'+feedSrcIcon('aoty')+'<span>年間ベスト集計'+(rk? ' '+rk+'位' : '')+'を見る</span></a>'); }
   if(btns.length) h+='<div class="btnrow" style="margin-top:18px">'+btns.join('')+'</div>';
   h+=feedXSiblingsHtml(it);
   return h;
@@ -8288,6 +8307,7 @@ function feedAlbumHtml(it, idx, hideXChip){
   if(links.rym) chips.push('<a class="fchip" href="'+escA(links.rym)+'" target="_blank" rel="noopener">'+feedSrcIcon('rym')+'RYM</a>');
   if(links.gorillavsbear) chips.push('<a class="fchip" href="'+escA(links.gorillavsbear)+'" target="_blank" rel="noopener">'+feedSrcIcon('gorillavsbear')+'Gorilla vs. Bear</a>');
   if(links.x && !hideXChip) chips.push('<a class="fchip" href="'+escA(links.x)+'" target="_blank" rel="noopener">'+feedSrcIcon('x')+'X</a>');
+  if(links.aoty){ const rk=feedAotyRank(it); chips.push('<a class="fchip" href="'+escA(links.aoty)+'" target="_blank" rel="noopener">'+feedSrcIcon('aoty')+'年間ベスト集計'+(rk? ' '+rk+'位' : '')+'</a>'); }
   if(feedItemSources(it).indexOf('inst')>=0) chips.push('<span class="fchip">'+feedSrcIcon('inst')+'インスト</span>');
   if(chips.length) h+='<div class="feedlinks">'+chips.join('')+'</div>';
   h+='</div>';
@@ -8659,6 +8679,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.345','2026-12-22','おすすめに年間ベスト集計の枠を付けた：100の音楽メディアの年間ベスト集計TOP50に入った44枚が、順位の順に並ぶ。カードには何位かも出る'],
   ['3.344','2026-12-22','クリック音を小さく固定した：音量のバーを消して、開発者モードも公開用も一番よかった2%の大きさで固定にした。オン／オフはその他の「サウンド」のまま'],
   ['3.343','2026-12-22','クリック音の音量バーを付けた：その他の「サウンド」に、開発者モードの時だけクリック音の大きさを変えるバーが出る。20%が今までの大きさで、公開用は今までどおり固定'],
   ['3.342','2026-12-22','使い道の例にコード図を出した：進行のコード名の下に押さえ方の図が並び、コードを押すとその音が鳴る。進行全体の「鳴らす」もそのまま'],
