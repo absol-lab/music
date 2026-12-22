@@ -4123,7 +4123,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.354';
+const APP_VERSION='3.355';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5177,16 +5177,22 @@ function artFacetBarHtml(){
    user's call — "Alternative" / "90s"). Display only: the
    filter keys stay the stored Japanese strings, and a genre
    with no mapping falls back to its stored name. */
-const GENRE_EN={'アート・ロック':'Art Rock','アートロック':'Art Rock','オルタナティブ':'Alternative','ロック':'Rock','エレクトロニカ':'Electronica','アート・ポップ':'Art Pop','ポストパンク':'Post-Punk','エクスペリメンタル・ロック':'Experimental Rock','エクスペリメンタル':'Experimental','インディー・フォーク':'Indie Folk','インディー・ロック':'Indie Rock','インディー':'Indie','シンガーソングライター':'Singer-Songwriter','プログレッシブ・ロック':'Progressive Rock','プログレッシヴ・ポップ':'Progressive Pop','フォーク':'Folk','トリップホップ':'Trip Hop','エレクトロニック':'Electronic','IDM':'IDM','アンビエント':'Ambient','ジャズ・ロック':'Jazz Rock','マスロック':'Math Rock','映画音楽':'Film Music','パワーポップ':'Power Pop','グラム・ロック':'Glam Rock','ハード・ロック':'Hard Rock','ハードロック':'Hard Rock','ブルース・ロック':'Blues Rock','グランジ':'Grunge','パンク・ロック':'Punk Rock','サイケデリック・ロック':'Psychedelic Rock','ニュー・ウェイヴ':'New Wave','フリージャズ':'Free Jazz'};
+const GENRE_EN={'アート・ロック':'Art Rock','アートロック':'Art Rock','オルタナティブ':'Alternative','ロック':'Rock','エレクトロニカ':'Electronica','アート・ポップ':'Art Pop','ポストパンク':'Post-Punk','エクスペリメンタル・ロック':'Experimental Rock','エクスペリメンタル':'Experimental','インディー・フォーク':'Indie Folk','インディー・ロック':'Indie Rock','インディー':'Indie','シンガーソングライター':'Singer-Songwriter','プログレッシブ・ロック':'Progressive Rock','プログレッシヴ・ポップ':'Progressive Pop','フォーク':'Folk','トリップホップ':'Trip Hop','エレクトロニック':'Electronic','IDM':'IDM','アンビエント':'Ambient','ジャズ・ロック':'Jazz Rock','マスロック':'Math Rock','映画音楽':'Film Music','パワーポップ':'Power Pop','グラム・ロック':'Glam Rock','ハード・ロック':'Hard Rock','ハードロック':'Hard Rock','ブルース・ロック':'Blues Rock','グランジ':'Grunge','パンク・ロック':'Punk Rock','サイケデリック・ロック':'Psychedelic Rock','ニュー・ウェイヴ':'New Wave','フリージャズ':'Free Jazz',"ヒップホップ":"Hip Hop","インディー・ポップ":"Indie Pop","インディーポップ":"Indie Pop","ジャズ":"Jazz","シティポップ":"City Pop","シティ・ポップ":"City Pop","ニューミュージック":"New Music","ポップス":"Pop","ポップ":"Pop","オルタナティブR&B":"Alternative R&B","ファンク":"Funk","ネオソウル":"Neo Soul","ネオ・ソウル":"Neo Soul","オルタナティブ・ロック":"Alternative Rock","オルタナティヴ・ロック":"Alternative Rock","ローファイ":"Lo-Fi","オルタナティブ・ヒップホップ":"Alternative Hip Hop","オルタナティヴ・ヒップホップ":"Alternative Hip Hop","ドリーム・ポップ":"Dream Pop","ドリームポップ":"Dream Pop","ソウル":"Soul","ポストロック":"Post-Rock","フォークロック":"Folk Rock","フォーク・ロック":"Folk Rock","ジャズ・ラップ":"Jazz Rap","ジャズラップ":"Jazz Rap","ポップ・ロック":"Pop Rock","カントリー":"Country","ジャズ・フュージョン":"Jazz Fusion","エクスペリメンタル・ヒップホップ":"Experimental Hip Hop","イージーリスニング":"Easy Listening","イージー・リスニング":"Easy Listening","ブルース":"Blues","日本語ラップ":"Japanese Hip Hop","ダウンテンポ":"Downtempo","ベッドルーム・ポップ":"Bedroom Pop","インディーロック":"Indie Rock","ボサノヴァ":"Bossa Nova","ハイパーポップ":"Hyperpop","ハウス":"House","ジャズ・ファンク":"Jazz Funk","トラップ":"Trap","オーケストラ":"Orchestral","エレクトロポップ":"Electropop","トロピカリア":"Tropicália","実験ロック":"Experimental Rock","サイケデリック・ソウル":"Psychedelic Soul","レゲエ":"Reggae","ソフトロック":"Soft Rock","ソフト・ロック":"Soft Rock","アウトサイダー・ミュージック":"Outsider Music","インダストリアル・ヒップホップ":"Industrial Hip Hop","ロカビリー":"Rockabilly","バラード":"Ballad","現代音楽":"Contemporary Classical","インストゥルメンタル":"Instrumental","実験音楽":"Experimental","ヘヴィメタル":"Heavy Metal","フュージョン":"Fusion","歌謡曲":"Kayōkyoku","アフロビート":"Afrobeat","サイケデリック・フォーク":"Psychedelic Folk","ブルースロック":"Blues Rock","アヴァンギャルド":"Avant-Garde","サイケデリック":"Psychedelic","サイケデリック・ポップ":"Psychedelic Pop","パンク":"Punk","オルタナティブ・カントリー":"Alternative Country","ジャングル・ポップ":"Jangle Pop","パンクロック":"Punk Rock","ガレージ・ロック":"Garage Rock","ガレージロック":"Garage Rock","フレンチ・ポップ":"French Pop","サザン・ソウル":"Southern Soul","ポストパンク・リバイバル":"Post-Punk Revival","サウンドトラック":"Soundtrack","オルタナティブ・ポップ":"Alternative Pop","アンダーグラウンド・ヒップホップ":"Underground Hip Hop","ノイズ・ロック":"Noise Rock","ノイズロック":"Noise Rock","ブルー・アイド・ソウル":"Blue-Eyed Soul","ポップ・ラップ":"Pop Rap","ポップラップ":"Pop Rap","ゲーム音楽":"Video Game Music","ダンス・ポップ":"Dance Pop","エレクトロ・ハウス":"Electro House","クラウトロック":"Krautrock","ニューウェーブ":"New Wave","フリースタイル":"Freestyle","エセリアル・ウェイヴ":"Ethereal Wave","シンセポップ":"Synth Pop","インディー・ソウル":"Indie Soul","スウィング":"Swing","実験ポップ":"Experimental Pop","ロックンロール":"Rock and Roll","ダブ":"Dub","ソウル／ファンク":"Soul/Funk","スムーズジャズ":"Smooth Jazz","スムース・ジャズ":"Smooth Jazz","ブレイクコア":"Breakcore","カントリー・ロック":"Country Rock","日本語ロック":"Japanese Rock","ポスト・バップ":"Post-Bop","フューチャー・ソウル":"Future Soul","チェンバー・ポップ":"Chamber Pop","ジャパニーズ・パンク":"Japanese Punk","ムード音楽":"Mood Music","ポスト・ダブステップ":"Post-Dubstep","サイケデリックロック":"Psychedelic Rock","ニュージャック・スウィング":"New Jack Swing","スローコア":"Slowcore","スロウコア":"Slowcore","ビートミュージック":"Beat Music","ラテン・ポップ":"Latin Pop","スピリチュアル・ジャズ":"Spiritual Jazz","アニメソング":"Anime Song","即興音楽":"Improvised Music","クラシック":"Classical","ウェストコースト・ヒップホップ":"West Coast Hip Hop","エモ・ラップ":"Emo Rap","フィールド・レコーディング":"Field Recording","ティーン・ポップ":"Teen Pop","電子音楽":"Electronic Music","フォークトロニカ":"Folktronica","インディーフォーク":"Indie Folk","スラッシュメタル":"Thrash Metal","ダンスパンク":"Dance-Punk","アイドル歌謡":"Idol Kayōkyoku","ディープハウス":"Deep House","デトロイト・テクノ":"Detroit Techno","フューチャー・ベース":"Future Bass","アメリカーナ":"Americana","ジャズ・ポップ":"Jazz Pop","キャバレー":"Cabaret","ブリットポップ":"Britpop","ヴェイパーウェイヴ":"Vaporwave","ワールドビート":"Worldbeat","エモ":"Emo","クワイエット・ストーム":"Quiet Storm","ソングライター":"Songwriter","ファンク／R&B":"Funk/R&B","ゴスペル":"Gospel","バロック・ポップ":"Baroque Pop","グライム":"Grime","パンク・ラップ":"Punk Rap","ノーウェイヴ":"No Wave","ドローン":"Drone","ギターポップ":"Guitar Pop","パワー・ポップ":"Power Pop","ゴシック・ロック":"Gothic Rock","コーラス":"Chorus","レゲエ・ロック":"Reggae Rock","インダストリアル":"Industrial","ニュー・ディスコ":"Nu-Disco","チルウェイヴ":"Chillwave","サイケデリック・ラップ":"Psychedelic Rap","UKガラージ":"UK Garage","ベース・ミュージック":"Bass Music","インド古典音楽":"Indian Classical","ブルーグラス":"Bluegrass","ノイズ・ポップ":"Noise Pop"};
+/* v3.355 (his word 2026-12-22 16:06 「これ、英語でいいかな」):
+   one English label per genre; spelling variants （シティポップ /
+   シティ・ポップ, ネオソウル / ネオ・ソウル…) merge under it.
+   Display-side only — stored names stay, so Japanese genre search
+   keeps hitting. Unmapped names render as stored. */
+function genreCanon(g){ return GENRE_EN[g]||g; }
 function artFacetPanelHtml(){
   if(artBrowse==='genre'){
     const counts=new Map();
-    artPop().forEach(a=>{ (a[3]||[]).forEach(g=>{ if(g) counts.set(g, (counts.get(g)||0)+1); }); });
+    artPop().forEach(a=>{ const seen=new Set(); (a[3]||[]).forEach(g=>{ if(!g) return; const c=genreCanon(g); if(seen.has(c)) return; seen.add(c); counts.set(c, (counts.get(c)||0)+1); }); });
     artGenreList=[...counts.entries()].map(([name,n])=>({name:name, n:n})).sort((x,y)=> (y.n-x.n) || x.name.localeCompare(y.name, 'ja'));
     if(!artGenreList.length) return '';
     return '<div class="taggrouprow">'
       +'<button class="tagchip'+(artGenreSel==null? ' on':'')+'" onclick="artSetGenreIdx(-1)">すべて</button>'
-      +artGenreList.map((g,i)=>'<button class="tagchip'+(artGenreSel===g.name? ' on':'')+'" onclick="artSetGenreIdx('+i+')">'+esc(GENRE_EN[g.name]||g.name)+' ('+g.n+')</button>').join('')
+      +artGenreList.map((g,i)=>'<button class="tagchip'+(artGenreSel===g.name? ' on':'')+'" onclick="artSetGenreIdx('+i+')">'+esc(g.name)+' ('+g.n+')</button>').join('')
       +'</div>';
   }
   if(artBrowse==='era'){
@@ -5374,7 +5380,7 @@ function artRelGenreHtml(cands){
   const groups=new Map();
   cands.forEach(c=>{
     const votes=new Map();
-    c.mentioners.forEach(m=>{ (m.genres||[]).forEach(g=>{ if(g) votes.set(g, (votes.get(g)||0)+1); }); });
+    c.mentioners.forEach(m=>{ (m.genres||[]).forEach(g=>{ if(g){ const c=genreCanon(g); votes.set(c, (votes.get(c)||0)+1); } }); });
     let best=null;
     votes.forEach((v,g)=>{
       if(!best || v>best.v || (v===best.v && (rankOf(g)<rankOf(best.g)
@@ -5390,7 +5396,7 @@ function artRelGenreHtml(cands){
     return (b[1].length-a[1].length) || a[0].localeCompare(b[0], 'ja');
   });
   return secs.map(([g, list])=>{
-    const lbl=g? (GENRE_EN[g]||g) : 'ジャンル不明';
+    const lbl=g? genreCanon(g) : 'ジャンル不明';
     return '<div class="gseclbl">'+esc(lbl)+' ('+list.length+')</div>'+(artRelDetail? artRelRows(list, true) : artRelChips(list));
   }).join('');
 }
@@ -5433,7 +5439,7 @@ function artRelLineHtml(cands){
   return secs.map(({head, list})=>{
     const g0=(head.genres||[])[0];
     let lbl=esc(head.name);
-    if(g0) lbl+=' ・ '+esc(GENRE_EN[g0]||g0);
+    if(g0) lbl+=' ・ '+esc(genreCanon(g0));
     if(head.years) lbl+=' ・ '+esc(head.years);
     return '<div class="gseclbl" style="cursor:pointer" onclick="openArtist(\''+escJs(head.id)+'\')">'+lbl+' ('+list.length+')</div>'+(artRelDetail? artRelRows(list, false) : artRelChips(list));
   }).join('');
@@ -5443,7 +5449,7 @@ function artRelLineHtml(cands){
    cards. No selection = the whole roster. */
 function artGenreListFiltered(){
   if(artGenreSel==null) return artPop();
-  return artPop().filter(a=>(a[3]||[]).indexOf(artGenreSel)>=0);
+  return artPop().filter(a=>(a[3]||[]).some(g=>genreCanon(g)===artGenreSel));
 }
 function artSetGenreIdx(i){ artGenreSel=(i==null || i<0 || !artGenreList[i])? null : artGenreList[i].name; refreshArtResults(); }
 /* 年代: artists bucketed by the decade their years begin in
@@ -5477,7 +5483,7 @@ function artEraKeyOf(a){
 }
 function artFacetFiltered(){
   let list=artPop();
-  if(artGenreSel!=null) list=list.filter(a=>(a[3]||[]).indexOf(artGenreSel)>=0);
+  if(artGenreSel!=null) list=list.filter(a=>(a[3]||[]).some(g=>genreCanon(g)===artGenreSel));
   if(artEraSel!=null) list=list.filter(a=>artEraKeyOf(a)===artEraSel);
   /* v3.242: the ★ filter stands with the facet selections */
   if(artFavOnly) list=list.filter(a=>isFav('artist', a[0]));
@@ -8723,7 +8729,7 @@ function artistTiles(list){
     const ph = p
       ? '<div class="ph"><img src="'+p+'" alt="" loading="lazy"'+(pos? ' style="object-position:'+esc(pos)+'"' : '')+' onerror="artPhErr(this)">'+favStarHtml('artist', a[0])+'</div>'
       : '<div class="ph noplate">'+artNoPhotoHTML()+favStarHtml('artist', a[0])+'</div>';
-    const yrs=[a[2], (a[3]&&a[3].length)? a[3].join('／') : ''].filter(Boolean).join(' ・ ');
+    const yrs=[a[2], (a[3]&&a[3].length)? [...new Set(a[3].map(genreCanon))].join('／') : ''].filter(Boolean).join(' ・ ');
     return '<figure class="work'+syncGoldCls(artistSyncDone(a))+'" role="button" tabindex="0" onclick="openArtist(\''+a[0]+'\')">'+ph
       +'<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">'+esc(a[1])+'</span></span></div>'
       +(yrs? '<div class="yrs">'+esc(yrs)+'</div>' : '')
@@ -8907,6 +8913,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.355','2026-12-22','図鑑のジャンル名を英語に統一した：ヒップホップはHip Hop、ジャズはJazzのように全部英語で並ぶ。シティポップとシティ・ポップのような表記ゆれはCity Popにまとめて、件数も合算した'],
   ['3.354','2026-12-22','今日のプレイリストの曲目にジャケットを付けた：左にジャケット、右に曲名とアーティスト名が2段で並ぶ、♫の曲行と同じ形にした。各曲を押すと、その曲が入っているアルバムの詳細ページに飛ぶ\n図鑑にリスト表示を付けた：大きさ切替の一番細かいボタンの右にリストのボタンが増えて、丸い肖像と名前と盤数が並ぶ行の表示に切り替えられる'],
   ['3.353','2026-12-22','Pitchforkなどの出典ピルとおすすめアルバム一覧を戻した：前の版で消しすぎていた。「今日のプレイリスト」が今までの「おすすめ」の代わりのピルになって、Pitchfork・RYM・Gorilla vs. Bear・X・年間ベスト集計はそのまま並ぶ。ピルを押しても開かなかったのは、どのピルでも今日のプレイリストが一番上に出ていて、切り替わった先が見えなかったため。ピルごとに中身がすぐ切り替わる形に直した\nプレイリスト詳細をすっきりさせた：「ミュージックを追加」は曲目の一番下に移し、曲の移動・削除は編集画面の中に集めた。通常表示の曲行はジャケット・曲名・アーティスト・「…」だけ。「…」は浮くポップアップにして、編集・追加・次に再生・あとに再生を入れた。編集画面はApple Musicの形に寄せて、選択してまとめて削除と、≡をドラッグして浮かせて並び替えができる。曲の「…」からプレイリスト削除もできる。「…」メニューの文字が濃い地に溶けて読めなかったのも直した'],
   ['3.352','2026-12-22','おすすめタブを丸ごと「今日のプレイリスト」一覧のタブに作り変えた：最新の分が大きく出て、過去の分は下に日付順に並び、押すとテーマと曲目が開く。おすすめアルバム一覧と出典のピルはこのタブから外した（ピルが押せなくなっていた不具合もこれで解消）。既存のプレイリストタブはそのまま'],
@@ -26035,7 +26042,7 @@ function playArtistCardHtml(a){
   const ph = p
     ? '<div class="ph"><img src="'+p+'" alt="" loading="lazy"'+(pos? ' style="object-position:'+esc(pos)+'"' : '')+' onerror="artPhErr(this)">'+favStarHtml('artist', a[0])+'</div>'
     : '<div class="ph noplate">'+artNoPhotoHTML()+favStarHtml('artist', a[0])+'</div>';
-  const yrs=[a[2], (a[3]&&a[3].length)? a[3].join('／') : ''].filter(Boolean).join(' ・ ');
+  const yrs=[a[2], (a[3]&&a[3].length)? [...new Set(a[3].map(genreCanon))].join('／') : ''].filter(Boolean).join(' ・ ');
   return '<figure class="work'+syncGoldCls(artistSyncDone(a))+'" role="button" tabindex="0" onclick="playDrillIntoArtist(\''+a[0]+'\')">'+ph
     +'<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">'+esc(a[1])+'</span></span></div>'
     +(yrs? '<div class="yrs">'+esc(yrs)+'</div>' : '')
