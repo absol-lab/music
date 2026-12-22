@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.365">
+<meta name="app-version" content="3.366">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -3221,6 +3221,8 @@ body.win95 .hookbox .areason{ color:var(--wfacetx); }
 .dailypl-title{ font-weight:800; font-size:1.12em; line-height:1.4; margin-top:3px; }
 .dailypl-meta{ color:var(--sub); font-size:.85em; margin-top:2px; }
 .dailypl .areason{ margin-top:6px; }
+/* v3.366: theme is a novel passage; author + title sit bottom-right. */
+.dailypl-src{ text-align:right; margin-top:4px; font-size:.92em; }
 .dailypl-tracks{ margin-top:10px; border-top:1px solid var(--line); }
 /* v3.354 (his word 2026-12-22 16:00 「左にジャケ」): track rows
    take the ♫ row form — jacket left (.ls-jacket 44px), title over
@@ -4159,7 +4161,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.365';
+const APP_VERSION='3.366';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8610,6 +8612,13 @@ function dailyTracksHtml(d){
     +(t.artist? '<span class="ls-ta">'+esc(t.artist)+'</span>' : '')
     +'</span></div>';}).join('')+'</div>';
 }
+function dailyThemeHtml(theme, cls){
+  const t=String(theme||'').trim(); if(!t) return '';
+  const m=t.match(/^([\s\S]*。)([^。\n]*『[^』]+』)\s*$/);
+  const body=m? m[1] : t, src=m? m[2].trim() : '';
+  return '<div class="areason '+(cls||'')+'" style="white-space:pre-wrap'+(cls?';margin-top:12px':';margin-top:6px')+'">'+esc(body)
+    +(src? '<div class="dailypl-src">'+esc(src)+'</div>' : '')+'</div>';
+}
 function dailyPlaylistsHtml(){
   if(typeof devMode!=='function' || !devMode()) return '';
   const list=dailySortedList();
@@ -8631,7 +8640,7 @@ function dailyPlaylistsHtml(){
         +'<span class="dailypl-arrow">'+(open?'▾':'▸')+'</span></button>';
     }
     if(open){
-      if(String(d.theme||'').trim()) h+='<div class="areason" style="white-space:pre-wrap">'+esc(String(d.theme).trim())+'</div>';
+      h+=dailyThemeHtml(d.theme);
       if(url) h+='<a class="btn small primary hookbtn" href="'+escA(url)+'" target="_blank" rel="noopener"><span>Apple Musicで開く</span></a>';
       h+=dailyTracksHtml(d);
     }
@@ -9178,6 +9187,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.366','2026-12-22','今日のプレイリストのテーマ文を、その日に合う実在の小説の一節にした。作家名とタイトルは文章の最後、右下に出る'],
   ['3.365','2026-12-22','♫のアルバム検索を直した：アルバム名で検索した時はアルバムだけが並ぶようにした（♫に入っている曲のグループは出ない）。nevermindでNirvanaの『Nevermind』が出なかったのは、探す範囲が狭くてシングルばかりに埋もれていたためで、範囲を広げて、名前がぴったり合うアルバムを先に出すようにした\n図鑑のカード表示が出なかったのも直した：ジャンルが文字列で入っていた1人の記録でカード描画が止まっていたため、読み込み時に配列へ揃えるようにした'],
   ['3.364','2026-12-22','♫のアーティスト検索をアルバム単位にした：アーティストを開くと曲が1曲ずつ散らばって並ぶのではなく、アルバムごとにまとまって並ぶ。アルバムを押すと下に開いて曲が並び、もう一度押すと閉じる。曲のリクエストボタンはそのまま。曲名で検索した時は今までどおり曲だけが並ぶ\nアルバムを開いたら全曲が並ぶようにした：Nevermindが3曲しか出なかったのは、♫に入っている曲だけを最初に出していたため。アルバム検索でもアーティスト検索のアルバムでも、全曲が並んで、入っていない曲はその場でリクエストできる'],
   ['3.363','2026-12-22','「旅」フォルダの「日本昼行」を95曲版にした：君の既存プレイリストに追加した分まで含めて全95曲を表示する。コンセプト文が背景に溶けて読めなかったのも直した'],
@@ -14625,7 +14635,7 @@ function lsPlaylistHTML(){
     h+='<div class="lspld-cover"><img alt="" src="'+lsPlGenCover('daily:'+dailyKeyOf(d))+'"></div>';
     h+='<div class="lspld-name">'+esc(String(d.title).trim())+'</div>';
     h+='<div class="lspld-upd">'+esc([tracks.length? tracks.length+'曲' : '', 'Human Voyager', d.date].filter(Boolean).join(' ・ '))+'</div>';
-    if(String(d.theme||'').trim()) h+='<div class="areason lspld-concept" style="white-space:pre-wrap;margin-top:12px">'+esc(String(d.theme).trim())+'</div>';
+    h+=dailyThemeHtml(d.theme,'lspld-concept');
     if(url) h+='<a class="btn small primary hookbtn" href="'+escA(url)+'" target="_blank" rel="noopener"><span>Apple Musicで開く</span></a>';
     h+=dailyTracksHtml(d);
     return h;
