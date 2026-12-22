@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.346">
+<meta name="app-version" content="3.347">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -3009,6 +3009,11 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 .usagedots .udot.on{ background:var(--acc); border-color:var(--acc); }
 body.win95 .usagedots .udot{ border-radius:0; border-color:var(--wdark); background:var(--wface2); }
 body.win95 .usagedots .udot.on{ background:var(--wchip); }
+.usageitem.yabai{ border-color:var(--acc); box-shadow:inset 3px 0 0 var(--acc); }
+.yabaibadge{ display:inline-block; background:var(--acc); color:#1c1508; font-weight:700; font-size:.68em; border-radius:5px; padding:2px 7px; letter-spacing:.05em; margin-left:7px; vertical-align:2px; }
+body.win95 .yabaibadge{ background:var(--wchip); color:var(--wchiptx); border-radius:0; }
+body.win95 .usageitem.yabai{ border-color:var(--wdark); box-shadow:inset 3px 0 0 var(--wchip), inset 1px 1px 0 var(--wlight); }
+.usagesong a{ color:inherit; }
 .usagesong{ font-size:.78em; line-height:1.5; opacity:.72; margin-top:3px; }
 .uchips.n5, .uchips.n6, .uchips.n7, .uchips.n8{ flex-wrap:wrap; row-gap:8px; }
 .uchips.n5 .uchord, .uchips.n6 .uchord{ flex:0 1 28%; }
@@ -3999,7 +4004,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.346';
+const APP_VERSION='3.347';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8734,6 +8739,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.347','2026-12-22','コード詳細に「やばい使い方」の印を付けた：各コードの意外で効く使い方に印が付き、TT／田口達也の動画で紹介されていた「にんげんっていいな」の進行（IVをマイナーに落とす、セブンスを重ねる等）を関係するコードへ出典付きで収録した'],
   ['3.346','2026-12-22','おすすめ詳細に「まずこれ聞け」を付けた：盤の入口になるフック曲と、このアーティストはまずこのアルバム、を理由付きで「この作品」より上に出す。データが入った盤から順に出る\nコード詳細の使い道の例を増やした：全22タイプで3例から8例に。5〜8コードの長い進行も入って、縦幅はそのまま横にフリックして次の組が出る。鳴らすボタンはスピーカーの印だけにした'],
   ['3.345','2026-12-22','おすすめに年間ベスト集計の枠を付けた：100の音楽メディアの年間ベスト集計TOP50に入った44枚が、順位の順に並ぶ。カードには何位かも出る'],
   ['3.344','2026-12-22','クリック音を小さく固定した：音量のバーを消して、開発者モードも公開用も一番よかった2%の大きさで固定にした。オン／オフはその他の「サウンド」のまま'],
@@ -31211,6 +31217,44 @@ const CHORD_USAGE_MORE={
   ['影を差して戻る','Imaj7–I aug7–IVmaj7–iv m7–Imaj7–V7–Imaj7',[[0,'maj7'],[0,'aug7'],[5,'maj7'],[5,'m7'],[0,'maj7'],[7,'7'],[0,'maj7']],'IVの借用で一瞬曇る']]
 };
 Object.keys(CHORD_USAGE_MORE).forEach(k=>{ if(CHORD_USAGE[k]) CHORD_USAGE[k].push(...CHORD_USAGE_MORE[k]); });
+
+/* v3.347 (his word 2026-12-22 11:29-11:30): 「やばい使い方」 —
+   the surprising / hard-hitting use of each chord, marked in the
+   examples list. First entry from a video he sent: TT/田口達也
+   「プロの作曲家がヤバいと思ったコード進行」on 「にんげんって
+   いいな」 (key of G: G-C-Bm7-Em-A7-D7-G-C-Cm-G/D-D7-G-B7/F#-Em-
+   Bm7-CM7-Bm7-Em-CM7-G-A7-D7-G-B7-C-C#dim7-G/D-Am/D-D-D7-G,
+   read off the video's on-screen chord names frame by frame).
+   The same progression is filed under each chord type it turns
+   on, spelled root-relative like every other example; slash
+   basses ride in the degree text (the diagrams draw the plain
+   fingering). ex[5]='yabai' marks the entry, ex[6] is a source
+   link. Every other type gets its most surprising existing
+   example marked the same way, so future videos he sends file
+   into the same shape. */
+const TT_YABAI_SRC='出典：TT／田口達也「プロの作曲家がヤバいと思ったコード進行」（にんげんっていいな）';
+const TT_YABAI_URL='https://youtube.com/shorts/r0WWjOAlQwM';
+const CHORD_USAGE_YABAI={
+ '':['IVをマイナーに落とす','I–IV–iv m–I/V–V7–I',[[0,''],[5,''],[5,'m'],[0,''],[7,'7'],[0,'']],'明るいIVを借用のiv mに落として「また明日の悲しさ」を作り、オンコードでVへ渡す',TT_YABAI_SRC,'yabai',TT_YABAI_URL],
+ 'm':['III7でviへ引き込む','III7–vi m–iii m7–IVmaj7–iii m7–vi m',[[7,'7'],[0,'m'],[7,'m7'],[8,'maj7'],[7,'m7'],[0,'m']],'B7/F#からEmへ。viを主音のように強く引き込んで悲壮感を出す',TT_YABAI_SRC,'yabai',TT_YABAI_URL],
+ '7':['セブンスを重ねる','vi m–II7–V7–I',[[7,'m'],[0,'7'],[5,'7'],[10,'']],'A7→D7の「追いセブンス」。II7のエモさでV7へ勢いを付ける',TT_YABAI_SRC,'yabai',TT_YABAI_URL],
+ 'maj7':['IVをmaj7にしてエモく','iii m7–IVmaj7–iii m7–vi m–IVmaj7–I',[[11,'m7'],[0,'maj7'],[11,'m7'],[4,'m'],[0,'maj7'],[7,'']],'ただのIVではなくCM7。iii m7と往復してエモさが爆増する',TT_YABAI_SRC,'yabai',TT_YABAI_URL],
+ 'm7':['iii m7で悲壮感','vi m–iii m7–IVmaj7–iii m7–vi m',[[5,'m'],[0,'m7'],[1,'maj7'],[0,'m7'],[5,'m']],'Bm7を挟んで歌詞に合わせた悲壮感を出す',TT_YABAI_SRC,'yabai',TT_YABAI_URL],
+ 'dim7':['#iv dim7からオンコード','IV–#iv dim7–I/V–ii m/V–V–I',[[11,''],[0,'dim7'],[6,''],[8,'m'],[1,''],[6,'']],'C#dim7の半音の橋から、G/D→Am/Dとベースを固定して統一感を出す',TT_YABAI_SRC,'yabai',TT_YABAI_URL]
+};
+Object.keys(CHORD_USAGE_YABAI).forEach(k=>{ if(CHORD_USAGE[k]) CHORD_USAGE[k].unshift(CHORD_USAGE_YABAI[k]); });
+const CHORD_USAGE_YABAI_MARK={
+ '':'カノン進行','m':'アンダルシア下降','7':'裏コード','maj7':'モーダルな横移動',
+ 'm7':'ドリアンの往復','mMaj7':'半音で沈むライン','6':'スウィングのつなぎ','m6':'ドリアンの往復',
+ 'sus4':'解決を外す','sus2':'viの透明な入口','dim':'借用して沈める','aug':'IVへ吸い込まれる',
+ '5':'マイナーの駆け上がり','dim7':'同じルートで沈む','m7b5':'影を深くしてVIへ','7sus4':'IVへ滑らせる',
+ 'add9':'VIを透かす','madd9':'下降の影','9':'裏コード','m9':'ドリアンの往復',
+ '7b5':'裏コードを尖らせる','aug7':'IVへの入口'
+};
+Object.keys(CHORD_USAGE_YABAI_MARK).forEach(k=>{
+  const ex=(CHORD_USAGE[k]||[]).find(e=>e[0]===CHORD_USAGE_YABAI_MARK[k] && !e[5]);
+  if(ex) ex[5]='yabai';
+});
 let usageTimers=[];
 function playUsageProg(btn, names){
   try{
@@ -31274,12 +31318,12 @@ function chartUsageHTML(rootIdx, suffix){
       +'<button type="button" class="uchord" aria-label="'+esc(names[i])+'を鳴らす" onclick="playUsageChord(this,\''+names[i]+'\')">'
       +'<span class="uchip'+((c[0]===0 && c[1]===suffix)? ' tgt':'')+'">'+esc(names[i])+'</span>'
       +'<span class="udiag">'+diagramSVG(names[i],{scale:2})+'</span></button>').join('');
-    return '<div class="usageitem"><div class="usagehead"><span class="usagetitle">'+esc(ex[0])+'</span>'
+    return '<div class="usageitem'+(ex[5]==='yabai'? ' yabai' : '')+'"><div class="usagehead"><span class="usagetitle">'+esc(ex[0])+(ex[5]==='yabai'? '<span class="yabaibadge">やばい使い方</span>' : '')+'</span>'
       +'<button class="ppill spkonly" aria-label="この進行を鳴らす" title="鳴らす" onclick="playUsageProg(this,['+names.map(n=>"'"+n+"'").join(',')+'])">'+SPEAKER_SVG+'</button></div>'
       +'<div class="usagedeg">'+esc(ex[1])+'</div>'
       +'<div class="uchips n'+names.length+'">'+chips+'</div>'
       +'<div class="usagenote">'+esc(ex[3])+'</div>'
-      +(ex[4]? '<div class="usagesong">'+esc(ex[4])+'</div>' : '')
+      +(ex[4]? '<div class="usagesong">'+(ex[6]? '<a href="'+escA(ex[6])+'" target="_blank" rel="noopener">'+esc(ex[4])+'</a>' : esc(ex[4]))+'</div>' : '')
       +'</div>';
   };
   const pages=[];
