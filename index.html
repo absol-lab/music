@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.368">
+<meta name="app-version" content="3.369">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -4189,7 +4189,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.368';
+const APP_VERSION='3.369';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4955,7 +4955,12 @@ function scoreOf(c, t){
 }
 /* ================= views ================= */
 const VIEW_ORDER=['rec','art','listen','pl','play','code','train','set'];
-let tabHist=[];
+/* v3.369: no tab history. Tabs are tops, not a stack — the
+   edge swipe used to pop a tab-history and land on whatever
+   tab was visited before (his word 2026-12-22 23:35: sliding
+   on the 図鑑 top jumped to the ♫ tab). Swipe-back now only
+   leaves a sub-state for the screen that opened it; see
+   swipeBackKind(). */
 /* v3.123: set by restorePlaceAfterUpdate while it navigates —
    a place restore after the update reload is not a user
    navigation and must not replay the slide-in animation on
@@ -5011,7 +5016,6 @@ function go(v, isBack){
   if(v==='code' && typeof lockSongOverlay==='function'){ lockSongOverlay($('v-code')); if(typeof scheduleOverlayLayout==='function') scheduleOverlayLayout(); }
   if(typeof devMode==='function' && !devMode() && v!=='listen' && v!=='set') v='listen';
   const prev=curView;
-  if(v!==prev && !isBack){ tabHist.push(prev); if(tabHist.length>30) tabHist.shift(); }
   curView=v;
   document.querySelectorAll('.view').forEach(el=>{ el.classList.remove('on','fwd','bwd'); el.style.transform=''; el.style.transition=''; });
   const el=$('v-'+v);
@@ -5037,7 +5041,6 @@ function go(v, isBack){
   if(v==='train') renderTrain();
   if(typeof syncNavClasses==='function') syncNavClasses();
 }
-function backTab(){ if(!tabHist.length) return false; const v=tabHist.pop(); go(v, true); return true; }
 function amLink(c){ return c[8] || ('https://music.apple.com/jp/search?term='+encodeURIComponent(c[2]+' '+c[1])); }
 const SCORES={
 "kind-of-blue":{pf:"10.0",rs:31},
@@ -37741,6 +37744,24 @@ function swallowClick(){
   setTimeout(()=>document.removeEventListener('click', h, true), 400);
 }
 let tabDrag=null;
+/* v3.369 (his word 2026-12-22 23:35 「アーティスト図鑑の
+   トップをスライドすると聴くタブに移動するのなに」): the
+   edge swipe is a back gesture for SUB-states only — artist
+   page -> 図鑑 grid, playlist detail/folder -> where it was
+   opened from (v3.360), song page -> 弾く list, ♫ search
+   results -> plain list (v3.279). At a tab top there is
+   nothing to go back to, so the drag never starts and the
+   view stays put; horizontal sliding between tabs is sealed
+   (the 使い道の例 pager keeps its own in-frame flick). */
+function swipeBackKind(){
+  if(curView==='art' && typeof artPageId!=='undefined' && artPageId) return 'art';
+  if(curView==='play' && typeof playState!=='undefined' && playState && playState.mode && playState.mode!=='list') return 'play';
+  if(curView==='listen' && typeof lsPlView!=='undefined'){
+    if(lsPlView!=null && lsPlView!=='list') return 'pl';
+    if(lsPlView==null && ((typeof lsSearch!=='undefined' && String(lsSearch||'').trim()) || (typeof lsExtDrill!=='undefined' && lsExtDrill))) return 'lssearch';
+  }
+  return null;
+}
 function initSwipe(){
   document.addEventListener('pointerdown', e=>{
     if(tabDrag) return;
@@ -37748,11 +37769,14 @@ function initSwipe(){
     /* v3.78 audit: while a full-screen sub-page is open (bell /
        feed detail), the edge swipe must not start at all — a scroll
        inside the page that begins near the left edge could lock
-       into 'h', drag the hidden view behind the layer and fire
-       backTab() under the user's finger. The pages carry their own
-       back pills; go() still closes them on nav taps. */
+       into 'h' and drag the hidden view behind the layer. The
+       pages carry their own back pills; go() still closes them
+       on nav taps. */
     if(typeof bellPageOpen!=='undefined' && bellPageOpen) return;
     if(typeof feedPageIdx!=='undefined' && feedPageIdx>=0) return;
+    /* v3.369: at a tab top the drag never starts (see
+       swipeBackKind) — no slide, no tab change. */
+    if(!swipeBackKind()) return;
     if(e.target && e.target.closest && e.target.closest('#nav, header, #dsheet, #lbox, #bellpage, #feedpage, input, textarea, select')) return;
     if(e.clientX>28) return;
     if(e.pointerType==='mouse' && e.button!==0) return;
@@ -37775,20 +37799,25 @@ function initSwipe(){
     if(!tabDrag || e.pointerId!==tabDrag.id) return;
     const d=tabDrag; tabDrag=null;
     if(d.mode!=='h') return;
-    /* v3.360 (his word 2026-12-22 18:51): playlist detail /
-       folder are sub-states of the listen view, not tabs —
-       swipe back from them returns to where they were opened
-       from (lsPlBack: detail -> folder or playlist top,
-       folder -> playlist top), not to the previous tab
-       (which landed on 今日のプレイリスト). Only the
-       playlist top itself falls through to backTab(). */
-    if(d.dx>80 && curView==='listen' && typeof lsPlView!=='undefined'
-       && lsPlView!=null && lsPlView!=='list'){
-      const el=$('v-'+curView);
-      if(el){ el.style.transition=''; el.style.transform=''; }
-      lsPlBack(); swallowClick(); return;
+    /* v3.360 + v3.369: swipe back leaves a sub-state for the
+       screen that opened it (lsPlBack: detail -> folder or
+       playlist top, folder -> playlist top; artist page ->
+       grid with its scroll restored; song page -> list;
+       search results -> plain list). It never changes tabs:
+       the old fall-through popped a tab history and landed
+       on the previously visited tab. */
+    if(d.dx>80){
+      const kind=swipeBackKind();
+      if(kind){
+        const el=$('v-'+curView);
+        if(el){ el.style.transition=''; el.style.transform=''; }
+        if(kind==='pl') lsPlBack();
+        else if(kind==='art') closeArtistPage(false);
+        else if(kind==='play') backToPlayList();
+        else if(kind==='lssearch'){ lsSearchClear(); const inp=$('lsSearchInput'); if(inp) inp.blur(); }
+        swallowClick(); return;
+      }
     }
-    if(d.dx>80 && backTab()){ swallowClick(); return; }
     const el=$('v-'+curView);
     if(el){ el.style.transition='transform .2s ease'; el.style.transform=''; setTimeout(()=>{ el.style.transition=''; }, 230); }
   };
