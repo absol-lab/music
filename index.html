@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.353">
+<meta name="app-version" content="3.356">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -109,7 +109,7 @@ h1 .en{ color:var(--acc); font-size:.58em; letter-spacing:.2em; margin-left:8px;
    The nav clearance the views used to carry themselves
    (v3.104's per-view padding-bottom) is the body's 108px now,
    exactly as in zukan. */
-main{ display:block; width:100%; padding:12px 14px 24px; max-width:640px; margin:0 auto; min-height:calc(100dvh + 1px); }
+main{ display:block; width:100%; padding:calc(12px + var(--headsp, 0px)) 14px 24px; max-width:640px; margin:0 auto; min-height:calc(100dvh + 1px); }
 /* v3.310: その他 drops main's artificial min-height (Shoma
    2026-12-21: 「この画面をスクロールできる意味ある？」 — the
    public rows end a third of the way down yet the page still
@@ -132,8 +132,8 @@ body.lsbar-on:has(#v-set.on){ padding-bottom:calc(env(safe-area-inset-bottom, 0p
 body:has(#v-set.on) main{ min-height:0; }
 .view{ display:none; touch-action:pan-y; }
 .view.on{ display:block; }
-.view.on.fwd{ animation:vinR .26s var(--ease); }
-.view.on.bwd{ animation:vinL .26s var(--ease); }
+.view.on.fwd>*:not(.rechead):not(.viewhead):not(.toolbar){ animation:vinR .26s var(--ease); }
+.view.on.bwd>*:not(.rechead):not(.viewhead):not(.toolbar){ animation:vinL .26s var(--ease); }
 @keyframes vinR{ from{ opacity:0; transform:translateX(30px);} to{ opacity:1; transform:none;} }
 @keyframes vinL{ from{ opacity:0; transform:translateX(-30px);} to{ opacity:1; transform:none;} }
 /* v3.105: ONE motion language for the whole app (the user's
@@ -2120,17 +2120,36 @@ figure.work .yrs{ font-size:11px; color:var(--sub); letter-spacing:.03em; line-h
    the block's own padding replaces the heading's old
    16px top margin. */
 .viewhead{ position:sticky; top:var(--hdrh, 0px); z-index:20; background:var(--bg); display:flex; flex-direction:column; gap:6px; padding:6px 0 7px; margin-top:-6px; }
-/* v3.330: sticky heads ride their own compositor layer. Without
-   it iOS repaints them on the main thread during async scroll
-   and they lag a few px behind the content, trembling up and
-   down (Shoma's 2026-12-22 video: the おすすめ head oscillated
-   ~4px while the fixed header stayed put; the full-screen
-   legacy-display backdrop overlay makes the repaint heavier).
-   Geometry is untouched: same top, same size, same seat. */
-.rechead,.viewhead,.toolbar,#view-settings .panelnav{
-  transform:translate3d(0,0,0);
-  -webkit-backface-visibility:hidden; backface-visibility:hidden;
+/* v3.356: the head band is FIXED, not sticky. v3.330 promoted
+   the sticky heads to their own layer (translate3d) and the
+   tremble stayed on his phone (2026-12-22 17:07「なおったない」).
+   The evidence from his own video: the fixed header and the
+   fixed nav never move during scroll, only the sticky band
+   oscillates ~4px — iOS repositions sticky elements on the
+   main thread during async scroll, and the full-screen
+   legacy-display backdrop-filter overlay makes that repaint
+   miss frames; a transform on a sticky element is itself a
+   known iOS jitter source. So the band now uses the one
+   mechanism proven calm on this phone: position:fixed, the
+   same as the header it sits under. It is taken out of flow;
+   syncHeadDock() publishes its height as --headsp and main's
+   top padding reserves exactly the seat it used to occupy
+   (re-measured on render/resize only, never on scroll, and
+   nothing writes geometry while scrolling). The per-class
+   top offsets reproduce each head's original in-flow seat
+   (main's 12px padding plus its old top margin), and the
+   upward box-shadow paints the band's background across the
+   gap to the header once content scrolls underneath, so the
+   stuck seat looks exactly as the sticky one did. */
+.rechead,.viewhead,.toolbar{
+  position:fixed; left:50%; transform:translateX(-50%);
+  width:min(640px, 100vw); box-sizing:border-box;
+  padding-left:14px; padding-right:14px; margin:0;
+  box-shadow:0 -14px 0 0 var(--bg);
 }
+.rechead{ top:calc(var(--hdrh, 0px) + 10px); }
+.viewhead{ top:calc(var(--hdrh, 0px) + 6px); }
+.toolbar{ top:calc(var(--hdrh, 0px) + 12px); }
 .viewhead .secttl{ margin:0 2px; }
 .viewhead .cetabs{ margin:0; }
 .viewhead .plhead{ margin-bottom:0; }
@@ -4123,7 +4142,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.355';
+const APP_VERSION='3.356';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4160,8 +4179,54 @@ function fitHeader(){
   hdrhApplied=want;
   root.style.setProperty('--hdrh', want+'px');
 }
+/* v3.356: reserve the fixed head band's seat. The band of the
+   ON view (its first child) is measured and its height, minus
+   the old in-flow top-margin compensation, is published as
+   --headsp for main's top padding. Runs on view switches,
+   head replacement and head resizes (facet panel opening,
+   pill wrap, rotation) — never on scroll. Writes only on a
+   real change, so a settled layout is never rewritten. */
+let headDockEl=null, headDockRO=null, headSpApplied=null;
+function syncHeadDock(){
+  const view=document.querySelector('.view.on');
+  let head=null;
+  if(view){
+    const c=view.firstElementChild;
+    if(c && (c.classList.contains('rechead')||c.classList.contains('viewhead')||c.classList.contains('toolbar'))) head=c;
+  }
+  if(head!==headDockEl){
+    if(headDockRO){ headDockRO.disconnect(); headDockRO=null; }
+    headDockEl=head;
+    if(head && window.ResizeObserver){
+      headDockRO=new ResizeObserver(()=>syncHeadDock());
+      headDockRO.observe(head);
+    }
+  }
+  let sp=0;
+  if(head){
+    const h=head.getBoundingClientRect().height;
+    if(h>0) sp=Math.max(0, h-(head.classList.contains('viewhead')?6:0));
+  }
+  sp=Math.round(sp*2)/2;
+  if(headSpApplied!==null && Math.abs(sp-headSpApplied)<=0.5) return;
+  headSpApplied=sp;
+  document.documentElement.style.setProperty('--headsp', sp+'px');
+}
+function initHeadDock(){
+  syncHeadDock();
+  /* head replacement (innerHTML renders) and view switches
+     (class on/off) rebind the measurement; childList on the
+     views only, never subtree, so grid renders stay free */
+  const mo=new MutationObserver(()=>syncHeadDock());
+  document.querySelectorAll('.view').forEach(v=>{
+    mo.observe(v,{childList:true, attributes:true, attributeFilter:['class']});
+  });
+  window.addEventListener('resize', syncHeadDock);
+  window.addEventListener('orientationchange', ()=>setTimeout(syncHeadDock, 60));
+}
 function initHeaderFit(){
   fitHeader();
+  initHeadDock();
   window.addEventListener('resize', fitHeader);
   window.addEventListener('orientationchange', ()=>setTimeout(fitHeader, 60));
   window.addEventListener('pageshow', fitHeader);
@@ -8913,6 +8978,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.356','2026-12-22','スクロールすると上の帯がガタガタするのを直した：帯の作り方そのものを変えて、上のヘッダーと同じ固定の形にした。図鑑でもおすすめでも、スクロール中に帯が動かない形になっている'],
   ['3.355','2026-12-22','図鑑のジャンル名を英語に統一した：ヒップホップはHip Hop、ジャズはJazzのように全部英語で並ぶ。シティポップとシティ・ポップのような表記ゆれはCity Popにまとめて、件数も合算した'],
   ['3.354','2026-12-22','今日のプレイリストの曲目にジャケットを付けた：左にジャケット、右に曲名とアーティスト名が2段で並ぶ、♫の曲行と同じ形にした。各曲を押すと、その曲が入っているアルバムの詳細ページに飛ぶ\n図鑑にリスト表示を付けた：大きさ切替の一番細かいボタンの右にリストのボタンが増えて、丸い肖像と名前と盤数が並ぶ行の表示に切り替えられる'],
   ['3.353','2026-12-22','Pitchforkなどの出典ピルとおすすめアルバム一覧を戻した：前の版で消しすぎていた。「今日のプレイリスト」が今までの「おすすめ」の代わりのピルになって、Pitchfork・RYM・Gorilla vs. Bear・X・年間ベスト集計はそのまま並ぶ。ピルを押しても開かなかったのは、どのピルでも今日のプレイリストが一番上に出ていて、切り替わった先が見えなかったため。ピルごとに中身がすぐ切り替わる形に直した\nプレイリスト詳細をすっきりさせた：「ミュージックを追加」は曲目の一番下に移し、曲の移動・削除は編集画面の中に集めた。通常表示の曲行はジャケット・曲名・アーティスト・「…」だけ。「…」は浮くポップアップにして、編集・追加・次に再生・あとに再生を入れた。編集画面はApple Musicの形に寄せて、選択してまとめて削除と、≡をドラッグして浮かせて並び替えができる。曲の「…」からプレイリスト削除もできる。「…」メニューの文字が濃い地に溶けて読めなかったのも直した'],
