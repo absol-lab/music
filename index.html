@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.364">
+<meta name="app-version" content="3.365">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -4159,7 +4159,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.364';
+const APP_VERSION='3.365';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4411,7 +4411,20 @@ function normalizeData(d){
   if(d.custom && typeof d.custom==='object') b.custom=d.custom;
   if(d.criteria && typeof d.criteria==='object'){ b.criteria={}; AXES.forEach(([k])=>{ b.criteria[k]=Math.min(5,Math.max(0,+d.criteria[k]||0)); }); }
   b.criteriaUpdatedAt=+d.criteriaUpdatedAt||0;
-  if(d.artists && typeof d.artists==='object') b.artists=d.artists;
+  if(d.artists && typeof d.artists==='object'){
+    b.artists=d.artists;
+    /* v3.365: a record whose genres arrived as a bare string
+       (Jim Williams '映画音楽', AM playlist registration batch)
+       killed the card grid — artistTiles maps a[3] and threw,
+       so switching from list to a card size updated the mode
+       bar and left the list rows standing (his 2026-12-22
+       22:53 screenshot). Coerce at the door: string -> [string],
+       anything else non-array -> []. */
+    Object.values(b.artists).forEach(x=>{
+      if(x && typeof x==='object' && !Array.isArray(x.genres))
+        x.genres=(typeof x.genres==='string' && x.genres)? [x.genres] : [];
+    });
+  }
   if(d.songs && typeof d.songs==='object') b.songs=d.songs;
   if(d.songMeta && typeof d.songMeta==='object') b.songMeta=d.songMeta;
   /* v3.112: the 作詞 tab's drafts (data.lyrics) — an explicit
@@ -5967,7 +5980,7 @@ function allArtists(){
      The built-in ARTISTS roster is intentionally no longer merged in, so
      unregistered people never surface as content anywhere. */
   const map=new Map();
-  Object.values(data.artists||{}).forEach(x=>{ if(x && x.id && !x.del && x.name) map.set(x.id, [x.id, x.name, x.years||'', x.genres||[], x.bio||'', x.works||'', x.portrait||'', (x.region==='jp')? 'jp' : 'intl']); });
+  Object.values(data.artists||{}).forEach(x=>{ if(x && x.id && !x.del && x.name) map.set(x.id, [x.id, x.name, x.years||'', (Array.isArray(x.genres)? x.genres : (x.genres? [x.genres] : [])), x.bio||'', x.works||'', x.portrait||'', (x.region==='jp')? 'jp' : 'intl']); });
   return [...map.values()];
 }
 /* v3.358: the 図鑑 showed no photos/jackets on his iPhone after the
@@ -8950,7 +8963,10 @@ function memberPhErr(img){
    names the field explicitly, so a data-side value survives every
    device save. */
 function artistPortraitPos(a){
-  const rec=Object.values(data.artists||{}).find(x=>x && x.id===(a && a[0]));
+  /* v3.365: key-direct lookup (artRecOf) — the old
+     Object.values().find() per card made the grid O(n^2),
+     ~2.4M record visits at 1,558 artists. */
+  const rec=a? artRecOf(a) : null;
   return (rec && typeof rec.portrait_pos==='string' && rec.portrait_pos.trim())? rec.portrait_pos.trim() : '';
 }
 function artistTiles(list){
@@ -9162,6 +9178,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.365','2026-12-22','♫のアルバム検索を直した：アルバム名で検索した時はアルバムだけが並ぶようにした（♫に入っている曲のグループは出ない）。nevermindでNirvanaの『Nevermind』が出なかったのは、探す範囲が狭くてシングルばかりに埋もれていたためで、範囲を広げて、名前がぴったり合うアルバムを先に出すようにした\n図鑑のカード表示が出なかったのも直した：ジャンルが文字列で入っていた1人の記録でカード描画が止まっていたため、読み込み時に配列へ揃えるようにした'],
   ['3.364','2026-12-22','♫のアーティスト検索をアルバム単位にした：アーティストを開くと曲が1曲ずつ散らばって並ぶのではなく、アルバムごとにまとまって並ぶ。アルバムを押すと下に開いて曲が並び、もう一度押すと閉じる。曲のリクエストボタンはそのまま。曲名で検索した時は今までどおり曲だけが並ぶ\nアルバムを開いたら全曲が並ぶようにした：Nevermindが3曲しか出なかったのは、♫に入っている曲だけを最初に出していたため。アルバム検索でもアーティスト検索のアルバムでも、全曲が並んで、入っていない曲はその場でリクエストできる'],
   ['3.363','2026-12-22','「旅」フォルダの「日本昼行」を95曲版にした：君の既存プレイリストに追加した分まで含めて全95曲を表示する。コンセプト文が背景に溶けて読めなかったのも直した'],
   ['3.362','2026-12-22','コンセプトプレイリスト「日本昼行」を作った：日本の曲で昼間の車や移動中に聴きたい曲を15曲集めた。プレイリストタブの「旅」フォルダの中にあって、押すとコンセプトと曲目が開く。これから作るコンセプトプレイリストも「旅」に溜まっていく'],
@@ -14901,16 +14918,38 @@ async function lsExtFetch(q, kind, key){
   const attribute=kind==='album'? 'albumTerm' : kind==='artist'? 'artistTerm' : 'songTerm';
   let results=null;
   try{
-    const r=await fetch('https://itunes.apple.com/search?term='+encodeURIComponent(q)
-      +'&country=JP&entity='+entity+'&attribute='+attribute+'&limit=25', {signal:sig});
-    if(!r.ok) throw new Error(r.status);
-    const j=await r.json();
-    results=(j && j.results) || [];
+    if(kind==='album'){
+      /* v3.365: 'nevermind' at limit=25 came back as nothing
+         but Nevermind - Single rows — Nirvana's album never
+         made the cut. Album search now looks at the API's
+         widest window and merges the albumTerm search with a
+         plain term search (either one failing still leaves
+         the other); lsExtAlbumFilter dedupes and puts the
+         exact-name album first. */
+      const base='https://itunes.apple.com/search?term='+encodeURIComponent(q)
+        +'&country=JP&entity=album&limit=200';
+      const grab=async function(url){
+        const r=await fetch(url, {signal:sig});
+        if(!r.ok) throw new Error(r.status);
+        const j=await r.json();
+        return (j && j.results) || [];
+      };
+      const both=await Promise.all([
+        grab(base+'&attribute=albumTerm').catch(function(){ return null; }),
+        grab(base).catch(function(){ return null; })]);
+      if(both[0] || both[1]) results=(both[0]||[]).concat(both[1]||[]);
+    }else{
+      const r=await fetch('https://itunes.apple.com/search?term='+encodeURIComponent(q)
+        +'&country=JP&entity='+entity+'&attribute='+attribute+'&limit=25', {signal:sig});
+      if(!r.ok) throw new Error(r.status);
+      const j=await r.json();
+      results=(j && j.results) || [];
+    }
   }catch(e){ results=null; }
   clearTimeout(killer);
   if(seq!==lsExtSeq || key!==lsExtQ) return; /* a newer query owns the frame */
   if(!results){ lsExtState='error'; lsExtRender(); return; }
-  lsExtItems=kind==='album'? lsExtAlbumFilter(results)
+  lsExtItems=kind==='album'? lsExtAlbumFilter(results, q)
     : kind==='artist'? lsExtArtistFilter(results) : lsExtFilter(results);
   lsExtState='done'; lsExtRender();
 }
@@ -14985,7 +15024,7 @@ function lsExtRequested(x){
       && normText(h.artist)===normText(x.artistName);
   });
 }
-function lsExtAlbumFilter(results){
+function lsExtAlbumFilter(results, q){
   const local=new Set();
   LISTEN_TRACKS.forEach(function(t){
     const album=LS_ALBUMS[t.id]; if(!album) return;
@@ -15004,8 +15043,23 @@ function lsExtAlbumFilter(results){
     if(!(key in best)){ best[key]=x; order.push(key); }
     else if(lsCollectionPenalty(x) < lsCollectionPenalty(best[key])) best[key]=x;
   });
+  /* v3.365: the album whose name is exactly the query comes
+     first (Nevermind over a wall of Nevermind - Single),
+     then the compilation penalty; API order breaks ties. */
+  const nq=normText(q||'');
+  const exactRank=function(x){
+    if(!nq) return 0;
+    const base=normText(lsExtTitleBase(x.collectionName));
+    if(base===nq) return 0;
+    if(base.indexOf(nq)===0) return 1;
+    if(base.indexOf(nq)>=0) return 2;
+    return 3;
+  };
   return order.map(function(k){ return best[k]; })
-    .sort(function(a,b){ return lsCollectionPenalty(a)-lsCollectionPenalty(b); });
+    .sort(function(a,b){
+      return (exactRank(a)-exactRank(b))
+        || (lsCollectionPenalty(a)-lsCollectionPenalty(b));
+    });
 }
 function lsExtArtistFilter(results){
   const seen=new Set(), seenName=new Set(), out=[];
@@ -15292,7 +15346,12 @@ function lsExtArtistAlbumsHtml(d){
 }
 function lsExtRender(){
   const el=$('lsExtWrap'); if(!el) return;
-  if(lsPlView!=null || !lsExtQ || lsExtState==='idle' || lsExtState==='error'){ el.innerHTML=''; return; }
+  if(lsPlView!=null || !lsExtQ || lsExtState==='idle'){ el.innerHTML=''; return; }
+  if(lsExtState==='error'){
+    el.innerHTML=(lsExtKind==='album' && !lsExtDrill)
+      ? '<div class="extnote">探せなかった。少し待って、もう一度試してね</div>' : '';
+    return;
+  }
   if(lsExtDrill){
     const d=lsExtDrill;
     if(d.kind==='album'){ el.innerHTML=lsAlbumHtml(d); return; }
@@ -15315,7 +15374,11 @@ function lsExtRender(){
   if(lsExtState==='waiting' || lsExtState==='loading'){
     el.innerHTML=h+'<div class="extnote">探しています…</div>'; return;
   }
-  if(!lsExtItems.length){ el.innerHTML=''; return; }
+  if(!lsExtItems.length){
+    el.innerHTML=(lsExtKind==='album')
+      ? '<div class="extnote">見つからなかった</div>' : '';
+    return;
+  }
   h+=lsExtItems.slice(0, lsExtShow).map(function(x, i){
     if(lsExtKind==='album'){
       const art=String(x.artworkUrl100||'').replace('100x100bb', '200x200bb');
@@ -15585,6 +15648,13 @@ function lsArtistPhotoHtml(author, tracks){
     +' onerror="lsAphotoErr(this)"></span>';
 }
 function lsListHTML(){
+  /* v3.365: album search lists albums only. The local ♫
+     tracks whose album matches used to sit on top as an
+     artist group (nevermind -> 'Nirvana 3曲' over the album
+     results); the album rows below open into every song,
+     registered ones included, so nothing is lost. */
+  if(String(lsSearch||'').trim() && lsSearchKind==='album') return '';
+  if(lsExtDrill && lsExtDrill.kind==='album') return '';
   const rows=lsSearchRows(listenRows());
   const groups=[], byAuthor={};
   rows.forEach(function(t){
