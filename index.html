@@ -1192,6 +1192,10 @@ body.win95 .lspld-total{ color:var(--wfacesub); }
 .lspld-name{ margin:22px 10px 0; text-align:center; font-size:26px;
   font-weight:800; line-height:1.25; overflow-wrap:anywhere; }
 .lspld-upd{ margin-top:7px; text-align:center; font-size:13.5px; color:var(--sub); }
+/* concept/theme prose sits on --bg (not a panel face), so it
+   takes --tx, which flips with the theme; .areason's fixed
+   light color dissolved into light themes (2026-12-22). */
+.lspld-concept{ color:var(--tx); }
 .lspld-playrow{ display:flex; gap:10px; margin:18px 2px 4px; }
 .lspld-playrow button{ flex:1; height:44px; border-radius:12px;
   display:flex; align-items:center; justify-content:center; gap:7px;
@@ -4148,7 +4152,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.362';
+const APP_VERSION='3.363';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -9151,6 +9155,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.363','2026-12-22','「旅」フォルダの「日本昼行」を95曲版にした：君の既存プレイリストに追加した分まで含めて全95曲を表示する。コンセプト文が背景に溶けて読めなかったのも直した'],
   ['3.362','2026-12-22','コンセプトプレイリスト「日本昼行」を作った：日本の曲で昼間の車や移動中に聴きたい曲を15曲集めた。プレイリストタブの「旅」フォルダの中にあって、押すとコンセプトと曲目が開く。これから作るコンセプトプレイリストも「旅」に溜まっていく'],
   ['3.361','2026-12-22','修練にOlivia Rodrigoの泡ウォームアップを収録した：水のボトルにストローを差して泡を立てながら発声する形を、ボイトレの「発声のウォームアップ（SOVT）」の中に手順・目安・注意・動画リンク付きで入れた'],
   ['3.360','2026-12-22','今日のプレイリストがプレイリストタブにも溜まるようになった：プレイリストタブの「Human Voyager」フォルダの中に、毎日の今日のプレイリストが新しい順に並ぶ。押すとテーマと曲目が開いて、各曲からアルバム詳細にも飛べる。おすすめタブの今日のプレイリストはそのまま\nプレイリストの表紙を生成画像にした：収録曲のジャケットをランダムに出すのをやめて、プレイリストごとに決まる抽象画をアプリの中で生成して表紙にする。自分で選んだ写真を設定している場合はそちらが優先\nプレイリスト詳細からスライドで戻る先を直した：詳細画面から端をスライドして戻ると、プレイリストの一覧ではなく今日のプレイリストの画面に飛んでいた。開いた元の画面（プレイリスト一覧かフォルダの中）に戻る形にした'],  
@@ -14573,7 +14578,7 @@ function lsPlaylistHTML(){
     h+='<div class="lspld-cover"><img alt="" src="'+lsPlGenCover('concept:'+conceptKeyOf(d))+'"></div>';
     h+='<div class="lspld-name">'+esc(String(d.title).trim())+'</div>';
     h+='<div class="lspld-upd">'+esc([tracks.length? tracks.length+'曲' : '', '旅', d.date].filter(Boolean).join(' ・ '))+'</div>';
-    if(String(d.concept||'').trim()) h+='<div class="areason" style="white-space:pre-wrap;margin-top:12px">'+esc(String(d.concept).trim())+'</div>';
+    if(String(d.concept||'').trim()) h+='<div class="areason lspld-concept" style="white-space:pre-wrap;margin-top:12px">'+esc(String(d.concept).trim())+'</div>';
     if(url) h+='<a class="btn small primary hookbtn" href="'+escA(url)+'" target="_blank" rel="noopener"><span>Apple Musicで開く</span></a>';
     h+=dailyTracksHtml(d);
     return h;
@@ -14595,7 +14600,7 @@ function lsPlaylistHTML(){
     h+='<div class="lspld-cover"><img alt="" src="'+lsPlGenCover('daily:'+dailyKeyOf(d))+'"></div>';
     h+='<div class="lspld-name">'+esc(String(d.title).trim())+'</div>';
     h+='<div class="lspld-upd">'+esc([tracks.length? tracks.length+'曲' : '', 'Human Voyager', d.date].filter(Boolean).join(' ・ '))+'</div>';
-    if(String(d.theme||'').trim()) h+='<div class="areason" style="white-space:pre-wrap;margin-top:12px">'+esc(String(d.theme).trim())+'</div>';
+    if(String(d.theme||'').trim()) h+='<div class="areason lspld-concept" style="white-space:pre-wrap;margin-top:12px">'+esc(String(d.theme).trim())+'</div>';
     if(url) h+='<a class="btn small primary hookbtn" href="'+escA(url)+'" target="_blank" rel="noopener"><span>Apple Musicで開く</span></a>';
     h+=dailyTracksHtml(d);
     return h;
