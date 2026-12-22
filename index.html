@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.347">
+<meta name="app-version" content="3.349">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -4021,7 +4021,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.348';
+const APP_VERSION='3.349';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8756,6 +8756,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.349','2026-12-22','コード詳細の「やばい使い方」を見直した：王道のつなぎや定番の進行に付いていた印を外し、聞いた人が「マジか」となる転換だけに付け直した。各コードの最後に、予想を裏切る使い方と、どこで裏切るかが分かる説明が入る'],
   ['3.348','2026-12-22','コード詳細の使い道の例のスライドを直した：横にフリックした時に前後の例が重なって二重に見えたり、コードが多い例で図がはみ出したりしていたのをなくした。3〜4コードの図は今までの大きさのまま、コードが多い例だけ図を小さくして同じ縦幅に収めた'],
   ['3.347','2026-12-22','コード詳細に「やばい使い方」の印を付けた：各コードの意外で効く使い方に印が付き、TT／田口達也の動画で紹介されていた「にんげんっていいな」の進行（IVをマイナーに落とす、セブンスを重ねる等）を関係するコードへ出典付きで収録した'],
   ['3.346','2026-12-22','おすすめ詳細に「まずこれ聞け」を付けた：盤の入口になるフック曲と、このアーティストはまずこのアルバム、を理由付きで「この作品」より上に出す。データが入った盤から順に出る\nコード詳細の使い道の例を増やした：全22タイプで3例から8例に。5〜8コードの長い進行も入って、縦幅はそのまま横にフリックして次の組が出る。鳴らすボタンはスピーカーの印だけにした'],
@@ -31253,26 +31254,54 @@ Object.keys(CHORD_USAGE_MORE).forEach(k=>{ if(CHORD_USAGE[k]) CHORD_USAGE[k].pus
 const TT_YABAI_SRC='出典：TT／田口達也「プロの作曲家がヤバいと思ったコード進行」（にんげんっていいな）';
 const TT_YABAI_URL='https://youtube.com/shorts/r0WWjOAlQwM';
 const CHORD_USAGE_YABAI={
- '':['IVをマイナーに落とす','I–IV–iv m–I/V–V7–I',[[0,''],[5,''],[5,'m'],[0,''],[7,'7'],[0,'']],'明るいIVを借用のiv mに落として「また明日の悲しさ」を作り、オンコードでVへ渡す',TT_YABAI_SRC,'yabai',TT_YABAI_URL],
- 'm':['III7でviへ引き込む','III7–vi m–iii m7–IVmaj7–iii m7–vi m',[[7,'7'],[0,'m'],[7,'m7'],[8,'maj7'],[7,'m7'],[0,'m']],'B7/F#からEmへ。viを主音のように強く引き込んで悲壮感を出す',TT_YABAI_SRC,'yabai',TT_YABAI_URL],
- '7':['セブンスを重ねる','vi m–II7–V7–I',[[7,'m'],[0,'7'],[5,'7'],[10,'']],'A7→D7の「追いセブンス」。II7のエモさでV7へ勢いを付ける',TT_YABAI_SRC,'yabai',TT_YABAI_URL],
- 'maj7':['IVをmaj7にしてエモく','iii m7–IVmaj7–iii m7–vi m–IVmaj7–I',[[11,'m7'],[0,'maj7'],[11,'m7'],[4,'m'],[0,'maj7'],[7,'']],'ただのIVではなくCM7。iii m7と往復してエモさが爆増する',TT_YABAI_SRC,'yabai',TT_YABAI_URL],
- 'm7':['iii m7で悲壮感','vi m–iii m7–IVmaj7–iii m7–vi m',[[5,'m'],[0,'m7'],[1,'maj7'],[0,'m7'],[5,'m']],'Bm7を挟んで歌詞に合わせた悲壮感を出す',TT_YABAI_SRC,'yabai',TT_YABAI_URL],
- 'dim7':['#iv dim7からオンコード','IV–#iv dim7–I/V–ii m/V–V–I',[[11,''],[0,'dim7'],[6,''],[8,'m'],[1,''],[6,'']],'C#dim7の半音の橋から、G/D→Am/Dとベースを固定して統一感を出す',TT_YABAI_SRC,'yabai',TT_YABAI_URL]
+ '':['IVをマイナーに落とす','I–IV–iv m–I/V–V7–I',[[0,''],[5,''],[5,'m'],[0,''],[7,'7'],[0,'']],'明るいIVが同じルートのままiv mに沈み、童謡が急に夕方の顔になる',TT_YABAI_SRC,'yabai',TT_YABAI_URL],
+ 'm':['IVをマイナーに落とす','I–IV–iv m–I/V–V7–I',[[7,''],[0,''],[0,'m'],[7,''],[2,'7'],[7,'']],'IVの3度だけ半音落とすと、明るい場面が「また明日」の悲しさに反転',TT_YABAI_SRC,'yabai',TT_YABAI_URL],
+ '7':['III7をIVへ裏切る','III7–IV–#iv dim7–I/V–ii m/V–V–V7–I',[[0,'7'],[1,''],[2,'dim7'],[8,''],[10,'m'],[3,''],[3,'7'],[8,'']],'B7はEmへ解決するはずが、半音上のCへ滑り込んで行き先ごと裏切る',TT_YABAI_SRC,'yabai',TT_YABAI_URL],
+ 'maj7':['IVをmaj7に置く','iii m7–IVmaj7–iii m7–vi m–IVmaj7–I',[[11,'m7'],[0,'maj7'],[11,'m7'],[4,'m'],[0,'maj7'],[7,'']],'IVをmaj7にしてiii m7と往復する、動画の中の置き方',TT_YABAI_SRC,null,TT_YABAI_URL],
+ 'm7':['iii m7を挟む','vi m–iii m7–IVmaj7–iii m7–vi m',[[5,'m'],[0,'m7'],[1,'maj7'],[0,'m7'],[5,'m']],'viとIVmaj7の間にiii m7を挟む、動画の中の置き方',TT_YABAI_SRC,null,TT_YABAI_URL],
+ 'dim7':['#iv dim7からオンコード','IV–#iv dim7–I/V–ii m/V–V–I',[[11,''],[0,'dim7'],[6,''],[8,'m'],[1,''],[6,'']],'C#dim7の半音の橋から、G/D→Am/Dとベースを固定する、動画の中の置き方',TT_YABAI_SRC,null,TT_YABAI_URL]
 };
-Object.keys(CHORD_USAGE_YABAI).forEach(k=>{ if(CHORD_USAGE[k]) CHORD_USAGE[k].unshift(CHORD_USAGE_YABAI[k]); });
-const CHORD_USAGE_YABAI_MARK={
- '':'カノン進行','m':'アンダルシア下降','7':'裏コード','maj7':'モーダルな横移動',
- 'm7':'ドリアンの往復','mMaj7':'半音で沈むライン','6':'スウィングのつなぎ','m6':'ドリアンの往復',
- 'sus4':'解決を外す','sus2':'viの透明な入口','dim':'借用して沈める','aug':'IVへ吸い込まれる',
- '5':'マイナーの駆け上がり','dim7':'同じルートで沈む','m7b5':'影を深くしてVIへ','7sus4':'IVへ滑らせる',
- 'add9':'VIを透かす','madd9':'下降の影','9':'裏コード','m9':'ドリアンの往復',
- '7b5':'裏コードを尖らせる','aug7':'IVへの入口'
+Object.keys(CHORD_USAGE_YABAI).forEach(k=>{ if(CHORD_USAGE[k]) CHORD_USAGE[k].push(CHORD_USAGE_YABAI[k]); });
+/* v3.349 (his word 2026-12-22 11:59: 「先頭に使うのってあんま
+   やばくなくない？ちゃんとやばいの意味わかってる？」「そうそう、
+   プロが唸るやつ。マジかって。天才かよって」): the v3.347 marks
+   were audited against that definition and every one of them was
+   orthodox -- canon, Andalusian descent, tritone sub, dorian
+   vamp, swing passing chord, line cliche. All marks removed;
+   those examples stay as normal ones. Below is one new example
+   per type that actually betrays the expected resolution:
+   borrowed colour flips, deceptive landings on bVI / IV,
+   enharmonic pivots through dim7/aug, a ii that becomes the
+   tonic, a I6 that is secretly vi7. The note says where the
+   「マジか」 happens. TT entries above keep the mark only where
+   the cut itself turns (borrowed iv m, III7 deceiving to IV);
+   the maj7/m7/dim7 cuts were plain placements, so they stay as
+   sourced normal examples. */
+const CHORD_USAGE_YABAI_NEW={
+ '':['最後だけメジャーに開く','i m–iv m–V7–I',[[0,'m'],[5,'m'],[7,'7'],[0,'']],'マイナーで閉じるはずの最後の1音、3度だけを上げてIにする。暗い部屋のドアが最後の瞬間に開くピカルディの反転',null,'yabai'],
+ 'm':['主音をマイナーに落とす','Imaj7–i m–♭VImaj7–♭VII–Imaj7',[[0,'maj7'],[0,'m'],[8,'maj7'],[10,''],[0,'maj7']],'家のImaj7が同じルートのままi mに沈み、世界が平行マイナーに反転する',null,'yabai'],
+ '7':['V7から♭VIへ落ちる','ii m7–V7–♭VImaj7–♭VII–I',[[7,'m7'],[0,'7'],[1,'maj7'],[3,''],[5,'']],'V7の解決先はIのはず。半音上の♭VImaj7に落ちて、映画の場面転換みたいに景色が切り替わる',null,'yabai'],
+ 'maj7':['♭II maj7で影を落とす','i m–♭IImaj7–V7–i m',[[11,'m'],[0,'maj7'],[6,'7'],[11,'m']],'マイナーの主音の半音上にmaj7が現れる。ナポリの和音をmaj7にした分厚い影で、V7への落下が余計に効く',null,'yabai'],
+ 'm7':['iiが主音になる','Imaj7–V7–ii m7–IV7–ii m7',[[10,'maj7'],[5,'7'],[0,'m7'],[5,'7'],[0,'m7']],'V7がii m7に着地し、そのiiが主音としてIV7と往復し始める転調',null,'yabai'],
+ 'mMaj7':['明るい家に影を差す','Imaj7–i mMaj7–IVmaj7–iv m7–Imaj7',[[0,'maj7'],[0,'mMaj7'],[5,'maj7'],[5,'m7'],[0,'maj7']],'Imaj7の家に同じルートのi mMaj7が割り込み、明るい進行が夢の顔になる',null,'yabai'],
+ '6':['I6がvi7に化ける','Imaj7–I6–vi m7–vii m7♭5–III7–vi m',[[0,'maj7'],[0,'6'],[9,'m7'],[11,'m7b5'],[4,'7'],[9,'m']],'I6とvi7は同じ4音。読み替えると主音がviに化け、平行マイナーへ引っ越す',null,'yabai'],
+ 'm6':['iv m6で裏口から入る','Imaj7–iv m6–♭VII7–Imaj7',[[7,'maj7'],[0,'m6'],[5,'7'],[7,'maj7']],'借用のiv m6が沈み、♭VII7の裏口からIへ戻る。V7を使わない帰り方',null,'yabai'],
+ 'sus4':['Vsus4がIVに着地する','ii m7–Vsus4–IVmaj7–♭VII–IVmaj7',[[7,'m7'],[0,'sus4'],[10,'maj7'],[3,''],[10,'maj7']],'Vsus4はIへ解決するはずがIVmaj7に降りて、そこが新しい家になる。ためた緊張の行き先ごとすり替わる',null,'yabai'],
+ 'sus2':['♭II sus2で影だけ落とす','i m–♭II sus2–V7–i m',[[11,'m'],[0,'sus2'],[6,'7'],[11,'m']],'主音の半音上に、3度のないsus2が浮く。明暗が決まらないまま影だけが落ちて、V7で主音へ吸い込まれる',null,'yabai'],
+ 'dim':['橋の先がviに落ちる','IV–#iv dim–vi m–ii m–V–I',[[11,''],[0,'dim'],[3,'m'],[8,'m'],[1,''],[6,'']],'#iv dimはVへ渡す橋のはず。なのにvi mへ落ちて、明るく着地するはずの場面が影の側に倒れる',null,'yabai'],
+ 'aug':['I augから♭VIへ跳ぶ','Imaj7–I aug–♭VImaj7–♭VII–Imaj7',[[0,'maj7'],[0,'aug'],[8,'maj7'],[10,''],[0,'maj7']],'I augの#5が異名同音で♭VIのルートに化け、長3度下の別世界へ跳ぶ',null,'yabai'],
+ '5':['♭II5を叩きつける','i5–♭II5–♭VII5–i5',[[0,'5'],[1,'5'],[10,'5'],[0,'5']],'主音の半音上のパワーコードを叩きつけてから♭VII5で回す。3度がない分、半音の衝突だけが剥き出しになる',null,'yabai'],
+ 'dim7':['dim7で遠くへ転調する','Imaj7–vii dim7–♭IIImaj7–♭VImaj7–Imaj7',[[1,'maj7'],[0,'dim7'],[4,'maj7'],[9,'maj7'],[1,'maj7']],'vii dim7は同じ4音の読み替えで♭IIIのviiでもある。帰り道で転調する',null,'yabai'],
+ 'm7b5':['メジャーにiiøを割り込ませる','Imaj7–ii m7♭5–V7–vi m7',[[10,'maj7'],[0,'m7b5'],[5,'7'],[7,'m7']],'iiがマイナー側のiiøに化け、V7の解決先もvi m7に倒れる二重の裏切り',null,'yabai'],
+ '7sus4':['裏口の♭VII7sus4','iv m7–♭VII7sus4–Imaj7',[[7,'m7'],[0,'7sus4'],[2,'maj7']],'V7を使わず裏口の♭VII7sus4でIへ入る。緊張がないのに一番帰ってきた感じ',null,'yabai'],
+ 'add9':['♭VIadd9で景色が替わる','Imaj7–♭VIadd9–♭VIImaj7–Imaj7',[[4,'maj7'],[0,'add9'],[2,'maj7'],[4,'maj7']],'家のImaj7から長3度下の♭VIadd9へ跳ぶ。透明な9thのまま景色だけが映画のカットみたいに切り替わる',null,'yabai'],
+ 'madd9':['ナポリの影を透かす','i madd9–♭IImaj7–V7–i madd9',[[0,'madd9'],[1,'maj7'],[7,'7'],[0,'madd9']],'透明なi madd9の半音上に♭IImaj7が割り込む。光っていたマイナーに分厚い影が落ちて、V7で主音へ戻る',null,'yabai'],
+ '9':['V9がIVへ倒れる','ii m7–V9–IVmaj7–iv m7–Imaj7',[[7,'m7'],[0,'9'],[10,'maj7'],[10,'m7'],[5,'maj7']],'分厚いV9の解決先がIではなくIVmaj7。さらにiv m7へ沈んでからIへ戻る、二段の裏切り',null,'yabai'],
+ 'm9':['iv m9で色を反転させる','Imaj7–iv m9–Imaj7–iv m9–♭VII7–Imaj7',[[7,'maj7'],[0,'m9'],[7,'maj7'],[0,'m9'],[5,'7'],[7,'maj7']],'Imaj7と借用のiv m9を往復するたび、部屋の照明が昼と夕方に切り替わる',null,'yabai'],
+ '7b5':['主音がドミナントに化ける','Imaj7–I7♭5–IVmaj7–iv m7–Imaj7',[[0,'maj7'],[0,'7b5'],[5,'maj7'],[5,'m7'],[0,'maj7']],'家のImaj7がI7♭5に化けてIVへ引く。帰る場所が「次へ行け」と言い出す',null,'yabai'],
+ 'aug7':['I aug7から♭IIIへ跳ぶ','Imaj7–I aug7–♭IIImaj7–♭VImaj7–Imaj7',[[0,'maj7'],[0,'aug7'],[3,'maj7'],[8,'maj7'],[0,'maj7']],'I aug7の牽引で短3度上の♭IIImaj7へ跳ぶ。主音が転調の発射台になる',null,'yabai']
 };
-Object.keys(CHORD_USAGE_YABAI_MARK).forEach(k=>{
-  const ex=(CHORD_USAGE[k]||[]).find(e=>e[0]===CHORD_USAGE_YABAI_MARK[k] && !e[5]);
-  if(ex) ex[5]='yabai';
-});
+Object.keys(CHORD_USAGE_YABAI_NEW).forEach(k=>{ if(CHORD_USAGE[k]) CHORD_USAGE[k].push(CHORD_USAGE_YABAI_NEW[k]); });
 let usageTimers=[];
 function playUsageProg(btn, names){
   try{
