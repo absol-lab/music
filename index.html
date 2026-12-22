@@ -4148,7 +4148,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.361';
+const APP_VERSION='3.362';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8428,8 +8428,8 @@ function reqOpenSong(id){ if(curView!=='play') go('play'); openPlaySong(id); }
    (v3.75: the standalone 読む view is retired; this feed is now the
    Pitchfork × RYM tab inside おすすめ — same data, same cards.) */
 const FEED_FILE='music-feed.json'; const LS_FEED='music.feed.cache.v1';
-let feedCache={updated:null, items:[], daily_playlists:[]};
-try{ const fc=JSON.parse(storeGet(LS_FEED)||'null'); if(fc && Array.isArray(fc.items)) feedCache={updated:fc.updated||null, items:fc.items, daily_playlists:Array.isArray(fc.daily_playlists)? fc.daily_playlists : []}; }catch(e){}
+let feedCache={updated:null, items:[], daily_playlists:[], concept_playlists:[]};
+try{ const fc=JSON.parse(storeGet(LS_FEED)||'null'); if(fc && Array.isArray(fc.items)) feedCache={updated:fc.updated||null, items:fc.items, daily_playlists:Array.isArray(fc.daily_playlists)? fc.daily_playlists : [], concept_playlists:Array.isArray(fc.concept_playlists)? fc.concept_playlists : []}; }catch(e){}
 let feedLoaded=false;
 let feedList=[];
 async function loadFeed(){
@@ -8443,10 +8443,10 @@ async function loadFeed(){
       const stamp=(st && typeof st.updated==='number')? st.updated : null;
       if(stamp!==null && stamp===syncMetaGet().feedStamp && feedCache.items.length) return;
       const j=await relayCall('get', FEED_FILE); const d=JSON.parse(j.content);
-      if(d && Array.isArray(d.items)){ feedCache={updated:d.updated||null, items:d.items, daily_playlists:Array.isArray(d.daily_playlists)? d.daily_playlists : []}; storeSet(LS_FEED, JSON.stringify(feedCache)); if(stamp!==null) syncMetaSet({feedStamp:stamp}); renderFeed(); }
+      if(d && Array.isArray(d.items)){ feedCache={updated:d.updated||null, items:d.items, daily_playlists:Array.isArray(d.daily_playlists)? d.daily_playlists : [], concept_playlists:Array.isArray(d.concept_playlists)? d.concept_playlists : []}; storeSet(LS_FEED, JSON.stringify(feedCache)); if(stamp!==null) syncMetaSet({feedStamp:stamp}); renderFeed(); }
       return;
     }
-    const j=relayReady()? await relayCall('get', FEED_FILE) : await publicGet(FEED_FILE); const d=JSON.parse(j.content); if(d && Array.isArray(d.items)){ feedCache={updated:d.updated||null, items:d.items, daily_playlists:Array.isArray(d.daily_playlists)? d.daily_playlists : []}; storeSet(LS_FEED, JSON.stringify(feedCache)); renderFeed(); }
+    const j=relayReady()? await relayCall('get', FEED_FILE) : await publicGet(FEED_FILE); const d=JSON.parse(j.content); if(d && Array.isArray(d.items)){ feedCache={updated:d.updated||null, items:d.items, daily_playlists:Array.isArray(d.daily_playlists)? d.daily_playlists : [], concept_playlists:Array.isArray(d.concept_playlists)? d.concept_playlists : []}; storeSet(LS_FEED, JSON.stringify(feedCache)); renderFeed(); }
   }catch(e){}
 }
 function feedIsBothHigh(it){ return !!it && it.score!=null && (+it.score)>=8.0 && it.rating!=null && (+it.rating)>=3.7; }
@@ -8552,6 +8552,19 @@ function dailySortedList(){
     .slice().sort((x,y)=> String(y.date||'')<String(x.date||'')? -1 : (String(y.date||'')>String(x.date||'')? 1 : 0));
 }
 function dailyKeyOf(d){ return String(d.date||'')+'|'+String(d.title||'').trim(); }
+/* v3.362 (his word 2026-12-22 19:10-19:11): concept playlists
+   (気分・コンセプト・場面) live in the playlist tab's 「旅」
+   folder, separate from Human Voyager (daily only). Data rides
+   on music-feed.json as top-level concept_playlists:
+   [{id, title, folder, date, concept, url, tracks:[...]}].
+   Developer mode only, read-only. */
+function conceptSortedList(){
+  if(typeof devMode!=='function' || !devMode()) return [];
+  return (Array.isArray(feedCache.concept_playlists)? feedCache.concept_playlists : [])
+    .filter(d=>d && typeof d==='object' && String(d.title||'').trim())
+    .slice().sort((x,y)=> String(y.date||'')<String(x.date||'')? -1 : (String(y.date||'')>String(x.date||'')? 1 : 0));
+}
+function conceptKeyOf(d){ return String(d.id||d.title||'').trim(); }
 function dailyTracksOf(d){ return Array.isArray(d.tracks)? d.tracks.filter(t=>t && (t.artist || t.title)) : []; }
 function dailyJacketsOf(d){
   const out=[];
@@ -9138,6 +9151,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.362','2026-12-22','コンセプトプレイリスト「日本昼行」を作った：日本の曲で昼間の車や移動中に聴きたい曲を15曲集めた。プレイリストタブの「旅」フォルダの中にあって、押すとコンセプトと曲目が開く。これから作るコンセプトプレイリストも「旅」に溜まっていく'],
   ['3.361','2026-12-22','修練にOlivia Rodrigoの泡ウォームアップを収録した：水のボトルにストローを差して泡を立てながら発声する形を、ボイトレの「発声のウォームアップ（SOVT）」の中に手順・目安・注意・動画リンク付きで入れた'],
   ['3.360','2026-12-22','今日のプレイリストがプレイリストタブにも溜まるようになった：プレイリストタブの「Human Voyager」フォルダの中に、毎日の今日のプレイリストが新しい順に並ぶ。押すとテーマと曲目が開いて、各曲からアルバム詳細にも飛べる。おすすめタブの今日のプレイリストはそのまま\nプレイリストの表紙を生成画像にした：収録曲のジャケットをランダムに出すのをやめて、プレイリストごとに決まる抽象画をアプリの中で生成して表紙にする。自分で選んだ写真を設定している場合はそちらが優先\nプレイリスト詳細からスライドで戻る先を直した：詳細画面から端をスライドして戻ると、プレイリストの一覧ではなく今日のプレイリストの画面に飛んでいた。開いた元の画面（プレイリスト一覧かフォルダの中）に戻る形にした'],  
   ['3.359','2026-12-22','軽くした：同期のたびに図鑑の全データを丸ごと取り直していたのをやめて、変わっていない時は取りに行かない形にした。起動時に全タブを一度に作るのもやめて、開いたタブだけ作る。図鑑のカードは画面の外の分を描かない形にした'],
@@ -13295,6 +13309,9 @@ function lsPlDailyFolder(){
 }
 function lsPlDailyKey(){ return (typeof lsPlView==='string' && lsPlView.indexOf('daily:')===0)? lsPlView.slice(6) : null; }
 function lsPlDailyOpen(key){ lsPlView='daily:'+key; lsPlCreating=null; lsPlSuggestSeed=0; renderListen(); }
+function lsPlConceptKey(){ return (typeof lsPlView==='string' && lsPlView.indexOf('concept:')===0)? lsPlView.slice(8) : null; }
+function lsPlConceptOpen(key){ lsPlView='concept:'+key; lsPlCreating=null; lsPlSuggestSeed=0; renderListen(); }
+function lsPlConceptFolderOpen(){ lsPlView='conceptfolder'; lsPlSearch=''; lsPlCreating=null; renderListen(); }
 function lsPlCurFolderId(){ return (typeof lsPlView==='string' && lsPlView.indexOf('folder:')===0)? lsPlView.slice(7) : null; }
 function lsPlDateOf(x, field){
   if(x[field]) return x[field];
@@ -13323,6 +13340,8 @@ function lsPlFolderOpen(id){ lsPlView='folder:'+id; lsPlSearch=''; lsPlCreating=
 function lsPlBack(){
   if(lsPlView==='list') lsPlView=null;
   else if(lsPlDailyKey()!=null){ const f=lsPlDailyFolder(); lsPlView=f? 'folder:'+f.id : 'list'; }
+  else if(lsPlConceptKey()!=null){ lsPlView='conceptfolder'; }
+  else if(lsPlView==='conceptfolder'){ lsPlView='list'; }
   else if(lsPlCurFolderId()) lsPlView='list';
   else{
     const pl=lsPlById(lsPlView);
@@ -13884,6 +13903,13 @@ function lsPlEntries(){
   const fid=lsPlCurFolderId();
   const q=lsPlSearch.trim().toLowerCase();
   const entries=[]; let i=0;
+  if(lsPlView==='conceptfolder'){
+    return conceptSortedList()
+      .filter(function(d){ return !q || String(d.title).toLowerCase().indexOf(q)>=0; })
+      .map(function(d){ return {kind:'concept', x:d, i:i++}; });
+  }
+  if(!fid && conceptSortedList().length && (!q || '旅'.indexOf(q)>=0))
+    entries.push({kind:'conceptfolder', x:{name:'旅'}, i:i++});
   if(!fid) lsPlFolders.forEach(function(f){
     if(!q || f.name.toLowerCase().indexOf(q)>=0) entries.push({kind:'folder', x:f, i:i++});
   });
@@ -13923,6 +13949,24 @@ function lsPlRowsHTML(){
         +lsPlFolderMosaicHTML(f)
         +'<span class="ls-plmeta"><span class="ls-plname">'+esc(f.name)+'</span>'
         +'<span class="ls-plsub">'+lsPlFolderCount(f.id)+'件のプレイリスト・0個のフォルダ</span></span>'
+        +(grid? '' : '<span class="ls-plchev">›</span>')+'</button>';
+    }else if(e.kind==='conceptfolder'){
+      const covers=conceptSortedList().slice(0,4).map(function(d){ return lsPlGenCover('concept:'+conceptKeyOf(d)); });
+      let mos;
+      if(covers.length===1) mos='<span class="ls-plmosaic single"><img alt="" loading="lazy" src="'+covers[0]+'"></span>';
+      else { mos='<span class="ls-plmosaic">'; for(let k=0;k<4;k++) mos+='<img alt="" loading="lazy" src="'+covers[k%covers.length]+'">'; mos+='</span>'; }
+      h+='<button type="button" class="'+(grid?'ls-plgriditem':'ls-plitem')+'" onclick="lsPlConceptFolderOpen()">'
+        +mos
+        +'<span class="ls-plmeta"><span class="ls-plname">旅</span>'
+        +'<span class="ls-plsub">'+conceptSortedList().length+'件のプレイリスト・0個のフォルダ</span></span>'
+        +(grid? '' : '<span class="ls-plchev">›</span>')+'</button>';
+    }else if(e.kind==='concept'){
+      const d=e.x;
+      const n=dailyTracksOf(d).length;
+      h+='<button type="button" class="'+(grid?'ls-plgriditem':'ls-plitem')+'" onclick="lsPlConceptOpen(\''+escJs(conceptKeyOf(d))+'\')">'
+        +'<span class="ls-plmosaic single"><img alt="" src="'+lsPlGenCover('concept:'+conceptKeyOf(d))+'"></span>'
+        +'<span class="ls-plmeta"><span class="ls-plname">'+esc(String(d.title).trim())+'</span>'
+        +'<span class="ls-plsub">'+esc([d.date, n? n+'曲' : ''].filter(Boolean).join(' ・ '))+'</span></span>'
         +(grid? '' : '<span class="ls-plchev">›</span>')+'</button>';
     }else if(e.kind==='daily'){
       const d=e.x;
@@ -14506,6 +14550,32 @@ function lsPlaylistHTML(){
       +'<span class="ls-searchactions"><button type="button" id="lsPlSearchClear" class="ls-searchclear" aria-label="検索を消す" title="検索を消す" style="display:'+(lsPlSearch? '' : 'none')+'" onclick="lsPlSearchClear()">×</button></span>'
       +'</span></div>';
     h+='<div id="lsPlRows">'+lsPlRowsHTML()+'</div>';
+    return h;
+  }
+  if(lsPlView==='conceptfolder'){
+    let h='<div class="lspld-top">'
+      +'<button type="button" class="lspld-round" aria-label="プレイリスト一覧へ戻る" title="戻る" onclick="lsPlBack()">'
+      +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5L8 12l6.5 7"/></svg></button>'
+      +'</div>';
+    h+='<div class="ls-plbig" style="font-size:32px;margin:10px 2px 2px">旅</div>';
+    h+='<div id="lsPlRows" style="margin-top:8px">'+lsPlRowsHTML()+'</div>';
+    return h;
+  }
+  if(lsPlConceptKey()!=null){
+    const d=conceptSortedList().find(function(x){ return conceptKeyOf(x)===lsPlConceptKey(); });
+    if(!d){ lsPlView='conceptfolder'; return lsPlaylistHTML(); }
+    const tracks=dailyTracksOf(d);
+    const url=hookSafeUrl(d.url);
+    let h='<div class="lspld-top">'
+      +'<button type="button" class="lspld-round" aria-label="フォルダへ戻る" title="戻る" onclick="lsPlBack()">'
+      +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5L8 12l6.5 7"/></svg></button>'
+      +'</div>';
+    h+='<div class="lspld-cover"><img alt="" src="'+lsPlGenCover('concept:'+conceptKeyOf(d))+'"></div>';
+    h+='<div class="lspld-name">'+esc(String(d.title).trim())+'</div>';
+    h+='<div class="lspld-upd">'+esc([tracks.length? tracks.length+'曲' : '', '旅', d.date].filter(Boolean).join(' ・ '))+'</div>';
+    if(String(d.concept||'').trim()) h+='<div class="areason" style="white-space:pre-wrap;margin-top:12px">'+esc(String(d.concept).trim())+'</div>';
+    if(url) h+='<a class="btn small primary hookbtn" href="'+escA(url)+'" target="_blank" rel="noopener"><span>Apple Musicで開く</span></a>';
+    h+=dailyTracksHtml(d);
     return h;
   }
   /* v3.360: daily playlist detail inside Human Voyager — the
