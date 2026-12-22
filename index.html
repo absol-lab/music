@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.356">
+<meta name="app-version" content="3.357">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -4142,7 +4142,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.356';
+const APP_VERSION='3.357';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4891,7 +4891,7 @@ function go(v, isBack){
   if(typeof renderListenBar==='function' && typeof lsKey!=='undefined' && lsKey) renderListenBar();
   const sb=$('setbtn'); if(sb) sb.classList.toggle('on', v==='set');
   viewScrollTo(0);
-  if(v==='art'){ loadRequests(); if(typeof wireArtMarquees==='function'){ wireArtMarquees(); scheduleArtMarquees(); } }
+  if(v==='art'){ loadRequests(); if(typeof maybeSync==='function') maybeSync('art'); if(typeof wireArtMarquees==='function'){ wireArtMarquees(); scheduleArtMarquees(); } }
   if(v==='rec') loadFeed();
   if(v==='listen'){ renderListen(); }
   /* v3.111: the code view renders lazily on first entry and then
@@ -8978,6 +8978,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.357','2026-12-22','図鑑の人数が古いままになるのを直した：アプリを開いたまま新しいアーティストが登録されても、画面に戻った時や図鑑を開いた時に取り直すようになった。書き戻しに失敗しても、取ってきた新しい分は表示される'],
   ['3.356','2026-12-22','スクロールすると上の帯がガタガタするのを直した：帯の作り方そのものを変えて、上のヘッダーと同じ固定の形にした。図鑑でもおすすめでも、スクロール中に帯が動かない形になっている'],
   ['3.355','2026-12-22','図鑑のジャンル名を英語に統一した：ヒップホップはHip Hop、ジャズはJazzのように全部英語で並ぶ。シティポップとシティ・ポップのような表記ゆれはCity Popにまとめて、件数も合算した'],
   ['3.354','2026-12-22','今日のプレイリストの曲目にジャケットを付けた：左にジャケット、右に曲名とアーティスト名が2段で並ぶ、♫の曲行と同じ形にした。各曲を押すと、その曲が入っているアルバムの詳細ページに飛ぶ\n図鑑にリスト表示を付けた：大きさ切替の一番細かいボタンの右にリストのボタンが増えて、丸い肖像と名前と盤数が並ぶ行の表示に切り替えられる'],
@@ -10502,12 +10503,15 @@ async function loadPublicData(){
   try{
     const j=await publicGet(DRIVE_FILE_NAME);
     const d=normalizeData(JSON.parse(j.content));
-    const stamp=+storeGet('music.public.stamp')||0;
-    if(d.updatedAt>stamp || !Object.keys(data.artists||{}).length){
-      data.artists=d.artists; data.relInfo=d.relInfo; data.world=d.world; data.jazz=d.jazz;
-      storeSet('music.public.stamp', String(d.updatedAt||0));
-      storeSet(LS_DATA, JSON.stringify(data));
-    }
+    /* v3.357: the public fields are authoritative from the
+       server, so apply them whenever fetched. Gating on the
+       top-level updatedAt froze the roster: data-side writes
+       stamp each record's u but not the file's updatedAt, so
+       455 new artists arrived under an unchanged stamp and
+       were skipped forever. */
+    data.artists=d.artists; data.relInfo=d.relInfo; data.world=d.world; data.jazz=d.jazz;
+    storeSet('music.public.stamp', String(d.updatedAt||0));
+    storeSet(LS_DATA, JSON.stringify(data));
     syncStatus='synced'; lastSyncAt=Date.now(); renderSyncStatus();
     deferrableRender('rec', ()=>{ renderRec(); });
     deferrableRender('art', ()=>{ renderArtists(); });
@@ -36871,9 +36875,10 @@ function openSongSrcSig(){
   const src=songEditSource(s); if(!src) return null;
   return src.kind+'\n'+(src.text||'');
 }
+let lastSyncAttemptAt=0;
 async function syncNow(reason){
   if(syncRunning || !relayReady()) return;
-  syncRunning=true; syncStatus='syncing'; renderSyncStatus();
+  syncRunning=true; lastSyncAttemptAt=Date.now(); syncStatus='syncing'; renderSyncStatus();
   try{
     const st=await relayCall('stat', DRIVE_FILE_NAME);
     let remote=null;
@@ -36882,7 +36887,18 @@ async function syncNow(reason){
     let merged=remote? mergeData(data, remote) : data;
     const genAtMerge=dataGen;
     const changed=!remote || JSON.stringify(merged)!==JSON.stringify(remote);
-    if(changed) await relayCall('put', DRIVE_FILE_NAME, JSON.stringify(merged));
+    /* v3.357: the merged data becomes the live data BEFORE the
+       put back, and a failed put no longer discards it. The old
+       order (put, then assign) meant one failed write-back —
+       the file is ~12MB now, so the put is the fragile leg —
+       threw away everything the get had just delivered, and
+       the 図鑑 kept showing the pre-registration roster (297名
+       after 455 registrations, 2026-12-22). The put is only
+       about pushing local differences up; what arrived must
+       show either way, with the sync dot reporting the error. */
+    data=merged; storeSet(LS_DATA, JSON.stringify(data));
+    let putErr=null;
+    if(changed){ try{ await relayCall('put', DRIVE_FILE_NAME, JSON.stringify(merged)); }catch(e){ putErr=e; } }
     /* v3.141: the put above is a long await — while it was in
        flight the user may have kept editing (every keystroke
        saveLocal()s into the live data and bumps dataGen, and
@@ -36899,8 +36915,6 @@ async function syncNow(reason){
       merged=mergeData(data, merged);
       data=merged; storeSet(LS_DATA, JSON.stringify(data));
       scheduleSync();
-    }else{
-      data=merged; storeSet(LS_DATA, JSON.stringify(data));
     }
     /* v3.128: the merge moved the open song's source — the
        on-screen sheet is a stale snapshot now. Rebuild it from
@@ -36914,7 +36928,8 @@ async function syncNow(reason){
       if(busy) songSheetStale=true;
       else { songSheetStale=false; try{ renderPlay(); }catch(e){} }
     }
-    syncStatus='synced'; lastSyncAt=Date.now();
+    if(putErr){ syncStatus='error'; syncErr=(putErr&&putErr.message)||String(putErr); }
+    else { syncStatus='synced'; lastSyncAt=Date.now(); }
     flushReqOutbox(); /* v3.69: a completed sync is a retry trigger for queued requests */
     /* v3.129: these rebuilds are deferrable — while the user is
        typing anywhere (a 作詞 draft, the 図鑑 search, a chord
@@ -36938,6 +36953,21 @@ async function syncNow(reason){
 }
 let syncErr='';
 function scheduleSync(){ if(!relayReady()) return; if(syncTimer) clearTimeout(syncTimer); syncTimer=setTimeout(()=>syncNow('auto'), 1500); }
+/* v3.357: an app left open never re-synced. syncNow fired only
+   at boot, on a local save, or from the sync dot — so artists
+   registered server-side while the app sat open (455 people on
+   2026-12-22) never arrived and the 図鑑 stayed at 297名.
+   Returning to the foreground and entering the 図鑑 now ask
+   again, throttled to once a minute because a sync downloads
+   the whole ~12MB file. The public cut re-fetches the same way. */
+function maybeSync(reason){
+  if(syncRunning) return;
+  if(Date.now()-Math.max(lastSyncAt,lastSyncAttemptAt)<60000) return;
+  if(relayReady()){ syncNow(reason); return; }
+  if(!devMode() && typeof loadPublicData==='function'){ publicLoaded=false; lastSyncAttemptAt=Date.now(); loadPublicData(); }
+}
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) maybeSync('foreground'); });
+window.addEventListener('pageshow', ()=>maybeSync('pageshow'));
 function fmtTime(ts){ const d=new Date(ts); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
 function renderSyncStatus(){
   const dot=$('syncdot'); if(!dot) return;
