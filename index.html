@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.358">
+<meta name="app-version" content="3.359">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -1955,6 +1955,12 @@ a.intvthumb{display:block; text-decoration:none;}
 .worksreq .seg button svg{ width:17px; height:17px; display:block; }
 .worksreq .wcount{ flex:none; white-space:nowrap; font-size:11px; color:var(--sub); }
 figure.work{ margin:0; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:6px; cursor:pointer; overflow:hidden; }
+/* v3.359: 764 cards / 601 feed cards — offscreen ones skip layout+paint
+   (the zukan content-visibility form). Intrinsic sizes are the measured
+   card heights; `auto` remembers the real size once rendered. */
+#artgrid figure.work{ content-visibility:auto; contain-intrinsic-size:auto 190px; }
+#artgrid .artlist-row{ content-visibility:auto; contain-intrinsic-size:auto 46px; }
+#v-rec .feedcard{ content-visibility:auto; contain-intrinsic-size:auto 170px; }
 figure.work:active{ background:var(--panel2); }
 /* v3.218: the sync-complete gold frame — the app's own
    registered / collected frame (cf. .tagchip.reg,
@@ -4142,7 +4148,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.358';
+const APP_VERSION='3.359';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4435,7 +4441,67 @@ function normalizeData(d){
   return b;
 }
 function loadLocal(){ try{ return normalizeData(JSON.parse(storeGet(LS_DATA)||'null')); }catch(e){ return blankData(); } }
-function saveLocal(){ data.updatedAt=Date.now(); dataGen++; storeSet(LS_DATA, JSON.stringify(data)); scheduleSync(); }
+/* v3.359 (lightweight pass, his word 2026-12-22 18:08 「ちょっと重いから
+   軽量化して。arcanumも膨大な情報量だけどもっと軽い」): the data file is
+   ~12MB now. Measured before: every sync re-downloaded all of it (the stat
+   stamp was read and thrown away), saveLocal JSON.stringify'd all of it on
+   every edit into a localStorage that cannot hold it (quota — the write
+   silently failed, so an offline restart fell back to a stale roster),
+   and boot rendered every tab (9,958 DOM nodes, the 図鑑 grid alone
+   739KB of HTML) before the first frame. Arcanum stays light at a far
+   larger roster with: stat-stamp skip + getSince delta, IndexedDB
+   storage, lazy first render per view, offscreen render skipping.
+   Those forms are transplanted here (source, not screenshot).
+   dataDirty = local edits not yet pushed; persisted in the sync meta so
+   a restart still knows it must do the full merge+put. */
+const LS_SYNC_META='music.syncmeta.v1';
+function syncMetaGet(){ try{ return JSON.parse(storeGet(LS_SYNC_META)||'null')||{}; }catch(e){ return {}; } }
+function syncMetaSet(patch){ try{ storeSet(LS_SYNC_META, JSON.stringify(Object.assign(syncMetaGet(), patch))); }catch(e){} }
+let dataDirty=!!syncMetaGet().dirty;
+function markDataDirty(){ if(!dataDirty){ dataDirty=true; syncMetaSet({dirty:1}); } }
+function clearDataDirty(){ if(dataDirty){ dataDirty=false; syncMetaSet({dirty:0}); } }
+/* IndexedDB mirror of `data` (structured clone, no 12MB stringify).
+   Writes are debounced; the boot hydrate swaps in the mirror only when
+   it is newer than what localStorage held. */
+let idbDbP=null, idbWriteTimer=null;
+function idbOpen(){
+  if(idbDbP) return idbDbP;
+  idbDbP=new Promise(res=>{
+    try{
+      if(!window.indexedDB) return res(null);
+      const rq=indexedDB.open('music-store',1);
+      rq.onupgradeneeded=()=>{ try{ rq.result.createObjectStore('kv'); }catch(e){} };
+      rq.onsuccess=()=>res(rq.result);
+      rq.onerror=()=>res(null);
+    }catch(e){ res(null); }
+  });
+  return idbDbP;
+}
+function idbPutData(){
+  if(idbWriteTimer) clearTimeout(idbWriteTimer);
+  idbWriteTimer=setTimeout(async()=>{
+    idbWriteTimer=null;
+    const db=await idbOpen(); if(!db) return;
+    try{ const tx=db.transaction('kv','readwrite'); tx.objectStore('kv').put(data,'data'); }catch(e){}
+  }, 400);
+}
+async function idbHydrate(){
+  const db=await idbOpen(); if(!db) return;
+  const stored=await new Promise(res=>{
+    try{ const rq=db.transaction('kv','readonly').objectStore('kv').get('data');
+      rq.onsuccess=()=>res(rq.result||null); rq.onerror=()=>res(null);
+    }catch(e){ res(null); }
+  });
+  if(!stored || typeof stored!=='object') return;
+  const cand=normalizeData(stored);
+  const liveN=d=>Object.values(d.artists||{}).filter(a=>a&&!a.del).length;
+  if((+cand.updatedAt||0) <= (+data.updatedAt||0) && liveN(cand) <= liveN(data)) return;
+  if(dataDirty) return; /* unsynced local edits win; sync merges anyway */
+  data=cand;
+  if(typeof markViewsStale==='function') markViewsStale();
+  if(typeof refreshCurrentView==='function') refreshCurrentView();
+}
+function saveLocal(){ data.updatedAt=Date.now(); dataGen++; markDataDirty(); idbPutData(); scheduleSync(); }
 function catById(id){ for(const c of CATALOG) if(c[0]===id) return c; if(data.custom[id]){ const x=data.custom[id]; return [id,x.title,x.artist,x.year||0,x.genre||'記録',[3,3,3,3,3,3],'']; } return null; }
 function mergeData(a,b){
   const out=blankData();
@@ -4841,6 +4907,17 @@ let tabHist=[];
    navigation and must not replay the slide-in animation on
    top of whatever the reload itself is still settling. */
 let suppressViewAnim=false;
+/* v3.359: per-view staleness for lazy rendering (see boot). A sync that
+   changed the data marks views stale instead of rebuilding hidden ones;
+   the visible one repaints through refreshCurrentView. */
+const viewStale={rec:true, art:true, play:true};
+function markViewsStale(){ viewStale.rec=true; viewStale.art=true; viewStale.play=true; }
+function refreshCurrentView(){
+  if(curView==='art'){ viewStale.art=false; deferrableRender('art', ()=>{ renderArtists(); }); }
+  else if(curView==='rec'){ viewStale.rec=false; deferrableRender('rec', ()=>{ renderRec(); }); }
+  else if(curView==='listen'){ deferrableRender('listen', ()=>{ if(typeof lsRenderList==='function') lsRenderList(); }); }
+  else if(curView==='play' && !(typeof playState!=='undefined' && playState && playState.mode && playState.mode!=='list')){ viewStale.play=false; deferrableRender('play', ()=>{ renderPlay(); }); }
+}
 function go(v, isBack){
   /* v3.282: the playlist tab (right of ♫) is the playlist face
      of the ♫ view — same section, lsPlView decides which face.
@@ -4891,8 +4968,12 @@ function go(v, isBack){
   if(typeof renderListenBar==='function' && typeof lsKey!=='undefined' && lsKey) renderListenBar();
   const sb=$('setbtn'); if(sb) sb.classList.toggle('on', v==='set');
   viewScrollTo(0);
-  if(v==='art'){ loadRequests(); if(typeof maybeSync==='function') maybeSync('art'); if(typeof wireArtMarquees==='function'){ wireArtMarquees(); scheduleArtMarquees(); } }
-  if(v==='rec') loadFeed();
+  /* v3.359: views render lazily on first entry and re-render only when
+     a sync marked them stale — boot no longer builds every tab. */
+  if(v==='art'){ if(viewStale.art || !$('v-art').innerHTML){ viewStale.art=false; renderArtists(); } loadRequests(); if(typeof maybeSync==='function') maybeSync('art'); if(typeof wireArtMarquees==='function'){ wireArtMarquees(); scheduleArtMarquees(); } }
+  if(v==='rec'){ if(viewStale.rec || !$('v-rec').innerHTML){ viewStale.rec=false; renderRec(); } loadFeed(); }
+  if(v==='play' && (viewStale.play || !$('v-play').innerHTML)){ viewStale.play=false; try{ renderPlay(); }catch(e){} }
+  if(v==='set') renderSet();
   if(v==='listen'){ renderListen(); }
   /* v3.111: the code view renders lazily on first entry and then
      KEEPS its DOM (board session, drill state) across tab switches,
@@ -6061,7 +6142,9 @@ return out;
    names \u2014 a Musilabo-only widening, so a band is findable by
    its members). Musilabo records have no tags or section
    field, so those zukan slots have no counterpart here. */
-function artRecOf(a){ return Object.values(data.artists||{}).find(x=>x && x.id===a[0]) || null; }
+/* v3.359: direct key lookup — the old Object.values().find() ran once
+   per card/search hit, O(n^2) over 764 artists with a fresh array each. */
+function artRecOf(a){ const m=data.artists||{}; const r=m[a[0]]; return (r && r.id===a[0])? r : (Object.values(m).find(x=>x && x.id===a[0]) || null); }
 function artistHayText(a){
   const rec=artRecOf(a);
   const parts=[a[1], a[2], (a[3]||[]).join(' '), a[4], a[5], (ALIASES[a[0]]||[]).join(' ')];
@@ -8352,7 +8435,19 @@ let feedList=[];
 async function loadFeed(){
   renderFeed();
   if(feedLoaded) return; feedLoaded=true;
-  try{ const j=relayReady()? await relayCall('get', FEED_FILE) : await publicGet(FEED_FILE); const d=JSON.parse(j.content); if(d && Array.isArray(d.items)){ feedCache={updated:d.updated||null, items:d.items, daily_playlists:Array.isArray(d.daily_playlists)? d.daily_playlists : []}; storeSet(LS_FEED, JSON.stringify(feedCache)); renderFeed(); } }catch(e){}
+  try{
+    /* v3.359: the feed is ~1.1MB; when the relay stamp matches the last
+       fetch and the cache holds items, skip the download entirely. */
+    if(relayReady()){
+      const st=await relayCall('stat', FEED_FILE);
+      const stamp=(st && typeof st.updated==='number')? st.updated : null;
+      if(stamp!==null && stamp===syncMetaGet().feedStamp && feedCache.items.length) return;
+      const j=await relayCall('get', FEED_FILE); const d=JSON.parse(j.content);
+      if(d && Array.isArray(d.items)){ feedCache={updated:d.updated||null, items:d.items, daily_playlists:Array.isArray(d.daily_playlists)? d.daily_playlists : []}; storeSet(LS_FEED, JSON.stringify(feedCache)); if(stamp!==null) syncMetaSet({feedStamp:stamp}); renderFeed(); }
+      return;
+    }
+    const j=relayReady()? await relayCall('get', FEED_FILE) : await publicGet(FEED_FILE); const d=JSON.parse(j.content); if(d && Array.isArray(d.items)){ feedCache={updated:d.updated||null, items:d.items, daily_playlists:Array.isArray(d.daily_playlists)? d.daily_playlists : []}; storeSet(LS_FEED, JSON.stringify(feedCache)); renderFeed(); }
+  }catch(e){}
 }
 function feedIsBothHigh(it){ return !!it && it.score!=null && (+it.score)>=8.0 && it.rating!=null && (+it.rating)>=3.7; }
 function feedDateDesc(a,b){ const da=String((a&&a.date)||''), db=String((b&&b.date)||''); return da<db? 1 : (da>db? -1 : 0); }
@@ -9019,6 +9114,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.359','2026-12-22','軽くした：同期のたびに図鑑の全データを丸ごと取り直していたのをやめて、変わっていない時は取りに行かない形にした。起動時に全タブを一度に作るのもやめて、開いたタブだけ作る。図鑑のカードは画面の外の分を描かない形にした'],
   ['3.358','2026-12-22','図鑑の写真とジャケットが出ないのを直した：764人分の写真を原寸のまま読み込んでいたので、表示の大きさに合わせた軽い画像で出す形にした。同期のたびに図鑑を作り直して読み込みを最初からやり直していたのもやめた'],
   ['3.357','2026-12-22','図鑑の人数が古いままになるのを直した：アプリを開いたまま新しいアーティストが登録されても、画面に戻った時や図鑑を開いた時に取り直すようになった。書き戻しに失敗しても、取ってきた新しい分は表示される'],
   ['3.356','2026-12-22','スクロールすると上の帯がガタガタするのを直した：帯の作り方そのものを変えて、上のヘッダーと同じ固定の形にした。図鑑でもおすすめでも、スクロール中に帯が動かない形になっている'],
@@ -10554,14 +10650,11 @@ async function loadPublicData(){
        were skipped forever. */
     data.artists=d.artists; data.relInfo=d.relInfo; data.world=d.world; data.jazz=d.jazz;
     storeSet('music.public.stamp', String(d.updatedAt||0));
-    storeSet(LS_DATA, JSON.stringify(data));
+    idbPutData(); /* v3.359: IDB mirror, not a 12MB localStorage stringify */
     syncStatus='synced'; lastSyncAt=Date.now(); renderSyncStatus();
     /* v3.358: same repaint gate as syncNow — an unchanged public
        fetch must not rebuild the grid and restart image loads. */
-    if(syncDataSig(data)!==pubSigBefore){
-      deferrableRender('rec', ()=>{ renderRec(); });
-      deferrableRender('art', ()=>{ renderArtists(); });
-    }
+    if(syncDataSig(data)!==pubSigBefore){ markViewsStale(); refreshCurrentView(); }
     if(curView==='listen') deferrableRender('listen', ()=>{ lsRenderList(); });
   }catch(e){ publicLoaded=false; syncStatus='error'; syncErr=(e&&e.message)||String(e); renderSyncStatus(); }
 }
@@ -36801,9 +36894,9 @@ const LS_RELAY='music.relay';
 const RELAY_URL_DEFAULT='https://script.google.com/macros/s/AKfycbziV1Wpv7AWSUJJgaKyRzFeBR81Td4CjryGGuq4avt1xAo-e2mbeyS2vBpCuqx4_KI/exec';
 function relayCfg(){ try{ const r=JSON.parse(storeGet(LS_RELAY)||'null'); return (r && r.secret)? {url:r.url||RELAY_URL_DEFAULT, secret:r.secret} : null; }catch(e){ return null; } }
 function relayReady(){ return !!relayCfg(); }
-async function relayCall(op, name, content){
+async function relayCall(op, name, content, extra){
   const c=relayCfg(); if(!c) throw new Error('中継が未設定です');
-  const res=await fetch(c.url,{method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({secret:c.secret, op:op, name:name, content:content})});
+  const res=await fetch(c.url,{method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(Object.assign({secret:c.secret, op:op, name:name, content:content}, extra||{}))});
   if(!res.ok) throw new Error('中継 HTTP '+res.status);
   const j=JSON.parse(await res.text());
   if(!j || !j.ok) throw new Error('中継エラー：'+((j&&j.error)||'unknown'));
@@ -36934,18 +37027,72 @@ function syncDataSig(d){
     Object.keys(d.relInfo||{}).length,
     JSON.stringify(d.favs||{}).length].join('|');
 }
+function dataMaxU(d){
+  let mx=0;
+  ['artists','songs','lyrics','wordfolders','ratings','custom'].forEach(k=>{
+    const o=d[k]||{}; for(const id in o){ const u=+(o[id]&&o[id].u)||0; if(u>mx) mx=u; }
+  });
+  return mx;
+}
 async function syncNow(reason){
   if(syncRunning || !relayReady()) return;
   syncRunning=true; lastSyncAttemptAt=Date.now(); syncStatus='syncing'; renderSyncStatus();
   try{
     const st=await relayCall('stat', DRIVE_FILE_NAME);
+    const stamp=(st && typeof st.updated==='number')? st.updated : null;
+    const meta=syncMetaGet();
+    /* v3.359 B (Arcanum form): stamp unchanged + no local edits =
+       nothing moved on either side — skip the ~12MB download. */
+    if(st.exists && stamp!==null && meta.stamp===stamp && !dataDirty){
+      syncStatus='synced'; lastSyncAt=Date.now(); syncRunning=false; renderSyncStatus();
+      flushReqOutbox(); return;
+    }
     let remote=null;
+    /* v3.359 C: stamp moved but local side is clean — try the delta
+       (getSince) and merge only what changed. A clean side never puts,
+       so a partial delta can never become an upload base. An empty
+       delta under a moved stamp is distrusted (watermark can run
+       ahead of every record) and falls through to the full get.
+       Any delta error also falls through. */
+    if(st.exists && stamp!==null && !dataDirty && meta.maxU>0){
+      try{
+        const j=await relayCall('getSince', DRIVE_FILE_NAME, undefined, {since:meta.maxU});
+        if(j && typeof j.content==='string'){
+          const delta=normalizeData(JSON.parse(j.content));
+          const nDelta=Object.keys(delta.artists||{}).length+Object.keys(delta.songs||{}).length
+            +Object.keys(delta.lyrics||{}).length+Object.keys(delta.ratings||{}).length;
+          if(nDelta>0){
+            const sigBefore=openSongSrcSig();
+            const dataSigBefore=syncDataSig(data);
+            const liveBefore=Object.values(data.artists||{}).filter(a=>a&&!a.del).length;
+            const mergedD=mergeData(data, delta);
+            const liveAfter=Object.values(mergedD.artists||{}).filter(a=>a&&!a.del).length;
+            if(liveAfter>=liveBefore){
+              data=mergedD; idbPutData();
+              syncMetaSet({stamp:stamp, maxU:Math.max(meta.maxU||0, dataMaxU(data))});
+              if(sigBefore!=null && openSongSrcSig()!==sigBefore){
+                const busy=!!chordDrag || (typeof lyricEditCtx!=='undefined' && lyricEditCtx && !lyricEditCtx.consumed) || isTextEditing();
+                if(busy) songSheetStale=true; else { songSheetStale=false; try{ renderPlay(); }catch(e){} }
+              }
+              syncStatus='synced'; lastSyncAt=Date.now();
+              flushReqOutbox();
+              if(syncDataSig(data)!==dataSigBefore){ markViewsStale(); refreshCurrentView(); }
+              syncRunning=false; renderSyncStatus(); return;
+            }
+          }
+        }
+      }catch(e){ /* fall through to full get */ }
+    }
     if(st.exists){ const j=await relayCall('get', DRIVE_FILE_NAME); remote=normalizeData(JSON.parse(j.content)); }
     const sigBefore=openSongSrcSig();
     const dataSigBefore=syncDataSig(data);
     let merged=remote? mergeData(data, remote) : data;
     const genAtMerge=dataGen;
-    const changed=!remote || JSON.stringify(merged)!==JSON.stringify(remote);
+    /* v3.359: a clean local side has nothing to push — merged equals
+       remote by construction, so skip the two ~12MB stringifies that
+       used to prove it. Dirty side keeps the exact compare. */
+    const changed=!remote || dataDirty;
+    const needPut=changed && (!remote || JSON.stringify(merged)!==JSON.stringify(remote));
     /* v3.357: the merged data becomes the live data BEFORE the
        put back, and a failed put no longer discards it. The old
        order (put, then assign) meant one failed write-back —
@@ -36955,9 +37102,9 @@ async function syncNow(reason){
        after 455 registrations, 2026-12-22). The put is only
        about pushing local differences up; what arrived must
        show either way, with the sync dot reporting the error. */
-    data=merged; storeSet(LS_DATA, JSON.stringify(data));
+    data=merged; idbPutData();
     let putErr=null;
-    if(changed){ try{ await relayCall('put', DRIVE_FILE_NAME, JSON.stringify(merged)); }catch(e){ putErr=e; } }
+    if(needPut){ try{ await relayCall('put', DRIVE_FILE_NAME, JSON.stringify(merged)); }catch(e){ putErr=e; } }
     /* v3.141: the put above is a long await — while it was in
        flight the user may have kept editing (every keystroke
        saveLocal()s into the live data and bumps dataGen, and
@@ -36972,7 +37119,7 @@ async function syncNow(reason){
        difference up. */
     if(dataGen!==genAtMerge){
       merged=mergeData(data, merged);
-      data=merged; storeSet(LS_DATA, JSON.stringify(data));
+      data=merged; idbPutData();
       scheduleSync();
     }
     /* v3.128: the merge moved the open song's source — the
@@ -36988,7 +37135,16 @@ async function syncNow(reason){
       else { songSheetStale=false; try{ renderPlay(); }catch(e){} }
     }
     if(putErr){ syncStatus='error'; syncErr=(putErr&&putErr.message)||String(putErr); }
-    else { syncStatus='synced'; lastSyncAt=Date.now(); }
+    else {
+      syncStatus='synced'; lastSyncAt=Date.now();
+      /* v3.359: remember the server stamp + watermark so the next sync
+         can skip or delta. After our own put the stamp moved — re-stat
+         so we do not re-download our own upload. */
+      let stampAfter=stamp;
+      if(needPut){ try{ const s2=await relayCall('stat', DRIVE_FILE_NAME); stampAfter=(s2 && typeof s2.updated==='number')? s2.updated : null; }catch(e){ stampAfter=null; } }
+      if(dataGen===genAtMerge) clearDataDirty();
+      syncMetaSet({stamp:stampAfter, maxU:dataMaxU(data)});
+    }
     flushReqOutbox(); /* v3.69: a completed sync is a retry trigger for queued requests */
     /* v3.129: these rebuilds are deferrable — while the user is
        typing anywhere (a 作詞 draft, the 図鑑 search, a chord
@@ -37001,10 +37157,7 @@ async function syncNow(reason){
        portraits that is how the grid stayed blank on his phone
        (2026-12-22 17:46). Only a real change repaints. */
     const dataChanged=syncDataSig(data)!==dataSigBefore;
-    if(dataChanged){
-      deferrableRender('rec', ()=>{ renderRec(); });
-      deferrableRender('art', ()=>{ renderArtists(); });
-    }
+    if(dataChanged){ markViewsStale(); refreshCurrentView(); }
     /* v3.33: background sync must never rebuild an open 弾く sub-view. The
        merge above already updated the data layer, but renderPlay() here used
        to rebuild the open song sheet (a fresh #sheetWrap starts at
@@ -37012,9 +37165,7 @@ async function syncNow(reason){
        the play-count bump when a song is merely opened. That was the
        "sheet jumps back to the top on its own" bug. The deferred views
        re-render when the user returns to them (backToPlayList etc.). */
-    if(dataChanged && !(typeof playState!=='undefined' && playState && playState.mode && playState.mode!=='list')){
-      deferrableRender('play', ()=>{ renderPlay(); });
-    }
+    /* (play repaint rides refreshCurrentView above, same guard) */
   }catch(e){ syncStatus='error'; syncErr=(e&&e.message)||String(e); }
   syncRunning=false; renderSyncStatus();
 }
@@ -37248,7 +37399,11 @@ function boot(){
   $('verBadge').onclick=updBadgeTap; /* v3.273: manual update only */
   initHeaderFit(); /* v3.107: publish --hdrh (the fixed header's height) from the first frame */
   applyUi(); renderBell(); initSwipe(); initSheetSwipe(); initChordDrag(); initSimChips(); initFbSlide(); initTextEditGuard();
-  applyDevMode(); renderRec(); renderListen(); renderSet(); renderArtists(); renderSyncStatus(); try{ renderPlay(); }catch(e){} try{ renderTrain(); }catch(e){}
+  /* v3.359: boot renders only the home view (♫). おすすめ/図鑑/弾く/修練/設定
+     build on first entry (go) — measured before: 9,958 DOM nodes and
+     739KB of 図鑑 HTML built before the first frame. */
+  applyDevMode(); renderListen(); renderSyncStatus();
+  idbHydrate(); /* swap in the IDB mirror if newer than localStorage */
   lsRestoreResume(); /* v3.299: dev mode reopens paused at the last track's spot */
   loadRequests(); /* v3.47: fetch requests at boot too, so the bell badge/panel can show completions (zukan-style notifications) */
   loadFeed(); /* v3.66: same cache-first pattern for the 読む feed */
