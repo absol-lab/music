@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.349">
+<meta name="app-version" content="3.350">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -3024,14 +3024,25 @@ body.win95 .usageitem.yabai{ border-color:var(--wdark); box-shadow:inset 3px 0 0
    the same height and nothing can burst it. 3-4 chord diagrams
    keep their v3.343 size; 5+ chord examples shrink their
    diagrams (two rows) to fit the same card. */
-.usageitem{ border:1px solid var(--line); background:var(--panel2); border-radius:10px; padding:8px 10px; margin-top:8px; height:232px; box-sizing:border-box; display:flex; flex-direction:column; overflow:hidden; }
+.usageitem{ border:1px solid var(--line); background:var(--panel2); border-radius:10px; padding:6px 10px; margin-top:8px; height:232px; box-sizing:border-box; display:flex; flex-direction:column; overflow:hidden; }
 .usagehead{ display:flex; align-items:flex-start; gap:8px; flex:none; }
 .usagetitlewrap{ flex:1; min-width:0; }
 .usagetitlerow{ display:flex; align-items:center; gap:7px; }
 .usagetitle{ font-weight:700; color:var(--acc); font-size:.88em; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .usagehead .yabaibadge{ flex:none; margin-left:0; }
 .usagedeg{ font-size:.74em; opacity:.72; margin-top:2px; flex:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.uchips{ display:flex; flex-wrap:nowrap; align-items:center; gap:4px; margin-top:6px; flex:none; height:120px; }
+.usagedeg .ubars{ margin-left:8px; opacity:.8; }
+/* v3.350: one segment per chord, width in proportion to its
+   beats, so the length of each chord is visible before playing.
+   The segment of the sounding chord lights with its chip. */
+.ubeats{ display:flex; gap:2px; height:5px; margin-top:3px; flex:none; }
+.ubeatseg{ background:var(--panel); border:1px solid var(--line); box-sizing:border-box; min-width:0; }
+.ubeatseg.tgt{ background:var(--acc); border-color:var(--acc); opacity:.55; }
+.ubeatseg.now{ background:var(--acc); border-color:var(--acc); opacity:1; }
+body.win95 .ubeatseg{ background:var(--wface2); border-color:var(--wdark); }
+body.win95 .ubeatseg.tgt{ background:var(--wchip); border-color:var(--wdark); }
+body.win95 .ubeatseg.now{ background:var(--wchip); border-color:var(--wdark); }
+.uchips{ display:flex; flex-wrap:nowrap; align-items:center; gap:4px; margin-top:2px; flex:none; height:120px; }
 .uchips.n5, .uchips.n6, .uchips.n7, .uchips.n8{ display:grid; grid-template-rows:1fr 1fr; row-gap:4px; column-gap:4px; }
 .uchips.n5, .uchips.n6{ grid-template-columns:repeat(3,1fr); }
 .uchips.n7, .uchips.n8{ grid-template-columns:repeat(4,1fr); }
@@ -4021,7 +4032,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.349';
+const APP_VERSION='3.350';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8756,6 +8767,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.350','2026-12-22','コード詳細の使い道の例の再生を小節に合わせた：今まではコードが全部同じ間隔で進んでいたので、6コードの例が小節に合わなかった。各コードに長さを持たせて、進行全体が4小節に収まる形にした。経過のコードは短く、着地のコードは長く鳴る。コード名の下の帯の長さが、そのコードの長さを表す'],
   ['3.349','2026-12-22','コード詳細の「やばい使い方」を見直した：王道のつなぎや定番の進行に付いていた印を外し、聞いた人が「マジか」となる転換だけに付け直した。各コードの最後に、予想を裏切る使い方と、どこで裏切るかが分かる説明が入る'],
   ['3.348','2026-12-22','コード詳細の使い道の例のスライドを直した：横にフリックした時に前後の例が重なって二重に見えたり、コードが多い例で図がはみ出したりしていたのをなくした。3〜4コードの図は今までの大きさのまま、コードが多い例だけ図を小さくして同じ縦幅に収めた'],
   ['3.347','2026-12-22','コード詳細に「やばい使い方」の印を付けた：各コードの意外で効く使い方に印が付き、TT／田口達也の動画で紹介されていた「にんげんっていいな」の進行（IVをマイナーに落とす、セブンスを重ねる等）を関係するコードへ出典付きで収録した'],
@@ -31303,27 +31315,78 @@ const CHORD_USAGE_YABAI_NEW={
 };
 Object.keys(CHORD_USAGE_YABAI_NEW).forEach(k=>{ if(CHORD_USAGE[k]) CHORD_USAGE[k].push(CHORD_USAGE_YABAI_NEW[k]); });
 let usageTimers=[];
-function playUsageProg(btn, names){
+/* v3.350 (his word 2026-12-22 14:40-14:41: 「6個のコード進行
+   ってよくわからない」「4か8こじゃないの？」「再生すると6個が
+   等間隔に進むから小節に合わない」): every example now carries
+   a length in beats per chord, audited over all 204 examples so
+   the whole progression sits in whole bars -- four bars (16
+   beats) for everything, two bars for the 2-chord vamps. The
+   shape follows the musical roles, not the chord count:
+   3 chords ii-V-I style land long (4+4+8); 4 chords one bar
+   each; 5 chords head and landing take a bar, the middle pair
+   shares one (4+2+2+4+4); 6 chords 4+2+2+2+2+4; 7 chords pair
+   up for three bars and land for the fourth; 8 chords two
+   beats each, two per bar. Passing dim/dim7 chords are short
+   (the chord before them stretches to 6 so the passing chord
+   falls on beat 3 and the next chord lands on a bar head), and
+   a sus4 resolving to the same root shares its bar (2+2) with
+   the landing held for two bars. No example needed rewriting:
+   every 5-7 chord progression here is a 4-bar phrase with some
+   bars split in two. */
+function usageBeats(ex){
+  const ch=ex[2], n=ch.length, suf=i=>ch[i][1];
+  if(n===2) return [4,4];
+  if(n===3) return (suf(1)==='dim'||suf(1)==='dim7')? [6,2,8] : [4,4,8];
+  if(n===4){
+    if(suf(1)==='dim'||suf(1)==='dim7') return [6,2,4,4];
+    if((suf(1)==='sus4'||suf(1)==='7sus4') && ch[1][0]===ch[2][0]) return [4,2,2,8];
+    return [4,4,4,4];
+  }
+  if(n===5) return [4,2,2,4,4];
+  if(n===6) return [4,2,2,2,2,4];
+  if(n===7) return [2,2,2,2,2,2,4];
+  return ch.map(()=>2);
+}
+const USAGE_BEAT_MS=400;
+function playUsageProg(btn, names, beats){
   try{
     usageTimers.forEach(t=>clearTimeout(t)); usageTimers=[];
-    document.querySelectorAll('.uchord.now').forEach(c=>c.classList.remove('now'));
+    document.querySelectorAll('.uchord.now,.ubeatseg.now').forEach(c=>c.classList.remove('now'));
     if(!chartEnsure()) return;
     stopChartStrum();
     const item=btn && btn.closest? btn.closest('.usageitem') : null;
     const chips=item? item.querySelectorAll('.uchord') : [];
+    const segs=item? item.querySelectorAll('.ubeatseg') : [];
+    if(!beats || beats.length!==names.length) beats=names.map(()=>4);
     if(btn && btn.classList) btn.classList.add('playing');
+    let at=0;
     names.forEach((nm,i)=>{
+      const t=at*USAGE_BEAT_MS; at+=beats[i];
       usageTimers.push(setTimeout(()=>{
         if(btn && !btn.isConnected) return;
         chips.forEach(c=>c.classList.remove('now'));
+        segs.forEach(c=>c.classList.remove('now'));
         if(chips[i]) chips[i].classList.add('now');
+        if(segs[i]) segs[i].classList.add('now');
         progStrumAt(nm, chartAC.currentTime+0.03);
-      }, i*900));
+      }, t));
     });
+    /* the head chord once more on the next bar line, so the
+       phrase is heard returning to its start (the loop point),
+       then everything goes dark. */
+    usageTimers.push(setTimeout(()=>{
+      if(btn && !btn.isConnected) return;
+      chips.forEach(c=>c.classList.remove('now'));
+      segs.forEach(c=>c.classList.remove('now'));
+      if(chips[0]) chips[0].classList.add('now');
+      if(segs[0]) segs[0].classList.add('now');
+      progStrumAt(names[0], chartAC.currentTime+0.03);
+    }, at*USAGE_BEAT_MS));
     usageTimers.push(setTimeout(()=>{
       chips.forEach(c=>c.classList.remove('now'));
+      segs.forEach(c=>c.classList.remove('now'));
       if(btn && btn.classList) btn.classList.remove('playing');
-    }, names.length*900+500));
+    }, at*USAGE_BEAT_MS+700));
   }catch(e){ /* audio unavailable: stay silent */ }
 }
 /* v3.342: tapping one chord in a usage example strums it (the
@@ -31332,7 +31395,7 @@ function playUsageProg(btn, names){
 function playUsageChord(el, name){
   try{
     usageTimers.forEach(t=>clearTimeout(t)); usageTimers=[];
-    document.querySelectorAll('.uchord.now').forEach(c=>c.classList.remove('now'));
+    document.querySelectorAll('.uchord.now,.ubeatseg.now').forEach(c=>c.classList.remove('now'));
     document.querySelectorAll('.usageitem .ppill.playing').forEach(b=>b.classList.remove('playing'));
     if(el && el.classList) el.classList.add('now');
     playChartFingering(getFingering(name));
@@ -31390,12 +31453,16 @@ function chartUsageHTML(rootIdx, suffix){
   const list=raw.slice().sort((a,b)=>yrank(a)-yrank(b));
   const itemHtml=ex=>{
     const names=ex[2].map(c=>NOTES[(rootIdx+c[0])%12]+c[1]);
+    const beats=usageBeats(ex);
+    const bars=beats.reduce((a,b)=>a+b,0)/4;
+    const segs=beats.map((b,i)=>'<span class="ubeatseg'+((ex[2][i][0]===0 && ex[2][i][1]===suffix)? ' tgt':'')+'" style="flex:'+b+' 1 0" title="'+b+'拍"></span>').join('');
     const chips=ex[2].map((c,i)=>((i && names.length<=4)? '<span class="uarw">→</span>':'')
       +'<button type="button" class="uchord" aria-label="'+esc(names[i])+'を鳴らす" onclick="playUsageChord(this,\''+names[i]+'\')">'
       +'<span class="uchip'+((c[0]===0 && c[1]===suffix)? ' tgt':'')+'">'+esc(names[i])+'</span>'
       +'<span class="udiag">'+diagramSVG(names[i],{scale:2})+'</span></button>').join('');
-    return '<div class="usageitem'+(ex[5]==='yabai'? ' yabai' : '')+(ex[4]? ' hassong' : '')+'"><div class="usagehead"><div class="usagetitlewrap"><div class="usagetitlerow"><span class="usagetitle">'+esc(ex[0])+'</span>'+(ex[5]==='yabai'? '<span class="yabaibadge">やばい使い方</span>' : '')+'</div><div class="usagedeg">'+esc(ex[1])+'</div></div>'
-      +'<button class="ppill spkonly" aria-label="この進行を鳴らす" title="鳴らす" onclick="playUsageProg(this,['+names.map(n=>"'"+n+"'").join(',')+'])">'+SPEAKER_SVG+'</button></div>'
+    return '<div class="usageitem'+(ex[5]==='yabai'? ' yabai' : '')+(ex[4]? ' hassong' : '')+'"><div class="usagehead"><div class="usagetitlewrap"><div class="usagetitlerow"><span class="usagetitle">'+esc(ex[0])+'</span>'+(ex[5]==='yabai'? '<span class="yabaibadge">やばい使い方</span>' : '')+'</div><div class="usagedeg">'+esc(ex[1])+'<span class="ubars">'+bars+'小節</span></div></div>'
+      +'<button class="ppill spkonly" aria-label="この進行を鳴らす" title="鳴らす" onclick="playUsageProg(this,['+names.map(n=>"'"+n+"'").join(',')+'],['+beats.join(',')+'])">'+SPEAKER_SVG+'</button></div>'
+      +'<div class="ubeats" aria-hidden="true">'+segs+'</div>'
       +'<div class="uchips n'+names.length+'">'+chips+'</div>'
       +'<div class="usagenote">'+esc(ex[3])+'</div>'
       +(ex[4]? '<div class="usagesong">'+(ex[6]? '<a href="'+escA(ex[6])+'" target="_blank" rel="noopener">'+esc(ex[4])+'</a>' : esc(ex[4]))+'</div>' : '')
