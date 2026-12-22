@@ -728,6 +728,9 @@ button.extmain{ appearance:none; background:none; border:0; padding:2px 0;
 .ls-artist{ margin:0; padding:2px 4px; background:none; border:0; border-radius:0;
   font-size:15px; gap:10px; }
 .ls-artist.open{ border:0; }
+/* v3.354: 図鑑 list rows — the ♫ artist row, stacked tight. */
+.artlist{ display:flex; flex-direction:column; gap:6px; }
+.artlist-row .lschev{ font-size:10px; }
 .ls-artist .ls-count{ font-size:12px; font-weight:normal; color:var(--sub); }
 /* artist photo in the ♫ head row: a round photo at the row's
    own height (32px inside the unchanged 36px row — not the
@@ -3183,9 +3186,15 @@ body.win95 .hookbox .areason{ color:var(--wfacetx); }
 .dailypl-meta{ color:var(--sub); font-size:.85em; margin-top:2px; }
 .dailypl .areason{ margin-top:6px; }
 .dailypl-tracks{ margin-top:10px; border-top:1px solid var(--line); }
-.dailypl-track{ display:flex; gap:9px; align-items:baseline; padding:5px 0; border-bottom:1px solid var(--line); font-size:.92em; line-height:1.45; }
+/* v3.354 (his word 2026-12-22 16:00 「左にジャケ」): track rows
+   take the ♫ row form — jacket left (.ls-jacket 44px), title over
+   artist (.ls-tt/.ls-ta). Number stays small at the far left. */
+.dailypl-track{ display:flex; gap:10px; align-items:center; padding:6px 0; border-bottom:1px solid var(--line); font-size:.95em; line-height:1.35; }
+.dailypl-tmeta{ flex:1; min-width:0; }
+.dailypl-track .ls-ta{ margin-top:1px; }
+body.win95 .dailypl-track .ls-ta{ color:var(--wfacesub); }
 .dailypl-track:last-child{ border-bottom:none; }
-.dailypl-no{ color:var(--acc); font-weight:700; min-width:1.6em; text-align:right; flex:none; }
+.dailypl-no{ color:var(--acc); font-weight:700; font-size:.82em; min-width:1.3em; text-align:right; flex:none; }
 .dailypl-artist{ font-weight:700; }
 .dailypl-past{ display:flex; gap:9px; align-items:baseline; padding:8px 2px; border-bottom:1px solid var(--line); color:var(--tx); text-decoration:none; font-size:.9em; }
 .dailypl-past:last-child{ border-bottom:none; }
@@ -4114,7 +4123,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.353';
+const APP_VERSION='3.354';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5045,7 +5054,7 @@ try{
   if(savedArtUi){
     if(savedArtUi.sort==='era' || savedArtUi.sort==='reg') artSort=savedArtUi.sort;
     artSortRev=!!savedArtUi.rev;
-    if(['wide','def','compact','mini','micro'].indexOf(savedArtUi.mode)>=0) artGridMode=savedArtUi.mode;
+    if(['wide','def','compact','mini','micro','list'].indexOf(savedArtUi.mode)>=0) artGridMode=savedArtUi.mode;
     if(savedArtUi.region==='jp' || savedArtUi.region==='intl') artRegion=savedArtUi.region;
   }
 }catch(e){}
@@ -5136,9 +5145,18 @@ const ART_MODE_GLYPHS={
   mini: artModeGlyph([3,7.9,12.8,17.7], 3.3),
   micro: artModeGlyph([3,6.9,10.8,14.8,18.7], 2.3)
 };
-const ART_MODE_LABELS={ wide:'ワイド', def:'標準', compact:'コンパクト', mini:'ミニ', micro:'マイクロ' };
-function artModeBarHtml(){
-  return ['wide','def','compact','mini','micro'].map(m=>'<button type="button" data-m="'+m+'" class="'+(artGridMode===m? 'on':'')+'" onclick="artSetGridMode(\''+m+'\')" aria-label="'+ART_MODE_LABELS[m]+'">'+ART_MODE_GLYPHS[m]+'</button>').join('');
+const ART_MODE_LABELS={ wide:'ワイド', def:'標準', compact:'コンパクト', mini:'ミニ', micro:'マイクロ', list:'リスト表示' };
+/* v3.354: the list glyph — three rows, dot + bar, same 24 box. */
+const ART_LIST_GLYPH='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'
+  +[5,11,17].map(y=>'<rect x="3" y="'+y+'" width="3.4" height="3.4" rx="1.7"/><rect x="8.6" y="'+(y+0.4)+'" width="12.4" height="2.6" rx="1"/>').join('')+'</svg>';
+function artModeBarHtml(withList){
+  const modes=['wide','def','compact','mini','micro'];
+  let h=modes.map(m=>'<button type="button" data-m="'+m+'" class="'+(artGridMode===m? 'on':'')+'" onclick="artSetGridMode(\''+m+'\')" aria-label="'+ART_MODE_LABELS[m]+'">'+ART_MODE_GLYPHS[m]+'</button>').join('');
+  /* the list stop sits right of the finest size (micro), developer
+     mode only — the play tab's shared bar never carries it. */
+  if(withList && typeof devMode==='function' && devMode())
+    h+='<button type="button" data-m="list" class="'+(artGridMode==='list'? 'on':'')+'" onclick="artSetGridMode(\'list\')" aria-label="'+ART_MODE_LABELS.list+'" title="'+ART_MODE_LABELS.list+'">'+ART_LIST_GLYPH+'</button>';
+  return h;
 }
 function artSortSegHtml(){
   return '<button type="button" class="'+(artSort==='reg'? 'on':'')+'" onclick="artSetSort(\'reg\')">登録順</button>'
@@ -5469,7 +5487,7 @@ function refreshArtResults(){
   const g=$('artgrid'), s=$('artsugg'), al=$('artalbums'), lb=$('artlbl');
   const bw=$('artbrowse'); if(bw) bw.innerHTML=artFacetBarHtml();
   const fp=$('artfacet'); if(fp) fp.innerHTML=artFacetPanelHtml();
-  const mb=$('artmodes'); if(mb) mb.innerHTML=artModeBarHtml();
+  const mb=$('artmodes'); if(mb) mb.innerHTML=artModeBarHtml(true);
   const ss=$('artsortseg'); if(ss) ss.innerHTML=artSortSegHtml();
   const fs=$('artfavseg'); if(fs) fs.innerHTML=artFavBtnHtml();
   const rs2=$('artregseg'); if(rs2) rs2.innerHTML=artRegionSegHtml();
@@ -8308,7 +8326,9 @@ function hookHtml(o, withTrack){
    — Muse picks from this feed, builds the Apple Music playlist,
    and publishes it at the top of おすすめ. Data rides on
    music-feed.json as top-level daily_playlists:
-   [{date, title, theme, url, tracks:[{artist, title}]}].
+   [{date, title, theme, url, tracks:[{artist, title, jacket, album_id}]}] (jacket = the source
+   album's img URL, album_id = its feed item id, v3.354; missing
+   jacket renders the ♫ placeholder, missing album_id = no tap).
    Latest day big (date / theme / track count / open button /
    track list), past days as small link rows below. No data (or
    an old feed without the field) renders nothing. Developer
@@ -8339,15 +8359,31 @@ function dailyPlaylistsHtml(){
       if(String(d.theme||'').trim()) h+='<div class="areason" style="white-space:pre-wrap">'+esc(String(d.theme).trim())+'</div>';
       if(url) h+='<a class="btn small primary hookbtn" href="'+escA(url)+'" target="_blank" rel="noopener"><span>Apple Musicで開く</span></a>';
       if(tracks.length){
-        h+='<div class="dailypl-tracks">'+tracks.map((t,i)=>
-          '<div class="dailypl-track"><span class="dailypl-no">'+(i+1)+'</span><span>'
-          +(t.artist? '<span class="dailypl-artist">'+esc(t.artist)+'</span> ' : '')
-          +esc(t.title||'')+'</span></div>').join('')+'</div>';
+        h+='<div class="dailypl-tracks">'+tracks.map((t,i)=>{
+          const jk=hookSafeUrl(t.jacket);
+          const aid=String(t.album_id||'').trim();
+          return '<div class="dailypl-track"'+(aid? ' style="cursor:pointer" onclick="openDailyAlbum(\''+escJs(aid)+'\')"' : '')+'><span class="dailypl-no">'+(i+1)+'</span>'
+          +'<span class="ls-jacket">♫'+(jk? '<img alt="" loading="lazy" width="44" height="44" src="'+escA(jk)+'" onerror="this.style.display=\'none\'">' : '')+'</span>'
+          +'<span class="dailypl-tmeta"><span class="ls-tt">'+esc(t.title||'')+'</span>'
+          +(t.artist? '<span class="ls-ta">'+esc(t.artist)+'</span>' : '')
+          +'</span></div>';}).join('')+'</div>';
       }
     }
     return h+'</div>';
   };
   return list.map((d,i)=>card(d, i===0)).join('');
+}
+/* v3.354 (his word 2026-12-22 16:01 「各曲押すとそのアルバムの
+   これに飛ぶみたいな」): a daily track row opens the album detail
+   of the feed item it was picked from (track.album_id). Scroll is
+   saved first so 「一覧へ戻る」lands back on the same row. */
+function openDailyAlbum(id){
+  const it=(feedCache.items||[]).find(x=>x && x.id===id);
+  if(!it) return;
+  feedSavedScroll=viewScrollTop();
+  feedPageIdx=feedList.indexOf(it);
+  if(feedPageIdx<0) feedPageIdx=0;
+  openFeedItem(it);
 }
 function feedDetailHtml(it){
   const links=it.links||{};
@@ -8663,7 +8699,25 @@ function artistPortraitPos(a){
   return (rec && typeof rec.portrait_pos==='string' && rec.portrait_pos.trim())? rec.portrait_pos.trim() : '';
 }
 function artistTiles(list){
-  return '<div class="grid '+artGridMode+'">'+list.map(a=>{
+  /* v3.354 (his word 2026-12-22 16:03 「図鑑もさ、こういう表示も
+     作って欲しい」): list mode — the ♫ artist row form transplanted:
+     round portrait, name, registered-album count, chevron. Search /
+     facet / sort feed the same list, so they compose unchanged. */
+  if(artGridMode==='list' && typeof devMode==='function' && devMode()){
+    return '<div class="artlist">'+list.map(a=>{
+      const p=artistPortrait(a);
+      const pos=p? artistPortraitPos(a) : '';
+      const rec=artRecOf(a);
+      const n=(rec && Array.isArray(rec.works_list))? rec.works_list.filter(w=>w && w.title).length : 0;
+      const ini=esc(String(a[1]||'').trim().charAt(0).toUpperCase());
+      return '<button type="button" class="ls-artist artlist-row" onclick="openArtist(\''+escJs(a[0])+'\')">'
+        +'<span class="ls-aphoto">'+ini+(p? '<img src="'+escA(p)+'" alt="" loading="lazy"'+(pos? ' style="object-position:'+esc(pos)+'"' : '')+' onerror="this.style.display=\'none\'">' : '')+'</span>'
+        +'<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(a[1])
+        +(n? ' <span class="ls-count">'+n+'盤</span>' : '')+'</span>'
+        +'<span class="lschev" aria-hidden="true">▶</span></button>';
+    }).join('')+'</div>';
+  }
+  return '<div class="grid '+(artGridMode==='list'? 'compact' : artGridMode)+'">'+list.map(a=>{
     const p=artistPortrait(a);
     const pos=p? artistPortraitPos(a) : '';
     const ph = p
@@ -8853,6 +8907,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.354','2026-12-22','今日のプレイリストの曲目にジャケットを付けた：左にジャケット、右に曲名とアーティスト名が2段で並ぶ、♫の曲行と同じ形にした。各曲を押すと、その曲が入っているアルバムの詳細ページに飛ぶ\n図鑑にリスト表示を付けた：大きさ切替の一番細かいボタンの右にリストのボタンが増えて、丸い肖像と名前と盤数が並ぶ行の表示に切り替えられる'],
   ['3.353','2026-12-22','Pitchforkなどの出典ピルとおすすめアルバム一覧を戻した：前の版で消しすぎていた。「今日のプレイリスト」が今までの「おすすめ」の代わりのピルになって、Pitchfork・RYM・Gorilla vs. Bear・X・年間ベスト集計はそのまま並ぶ。ピルを押しても開かなかったのは、どのピルでも今日のプレイリストが一番上に出ていて、切り替わった先が見えなかったため。ピルごとに中身がすぐ切り替わる形に直した\nプレイリスト詳細をすっきりさせた：「ミュージックを追加」は曲目の一番下に移し、曲の移動・削除は編集画面の中に集めた。通常表示の曲行はジャケット・曲名・アーティスト・「…」だけ。「…」は浮くポップアップにして、編集・追加・次に再生・あとに再生を入れた。編集画面はApple Musicの形に寄せて、選択してまとめて削除と、≡をドラッグして浮かせて並び替えができる。曲の「…」からプレイリスト削除もできる。「…」メニューの文字が濃い地に溶けて読めなかったのも直した'],
   ['3.352','2026-12-22','おすすめタブを丸ごと「今日のプレイリスト」一覧のタブに作り変えた：最新の分が大きく出て、過去の分は下に日付順に並び、押すとテーマと曲目が開く。おすすめアルバム一覧と出典のピルはこのタブから外した（ピルが押せなくなっていた不具合もこれで解消）。既存のプレイリストタブはそのまま'],
   ['3.351','2026-12-22','おすすめの上に「今日のプレイリスト」を付けた：毎日、おすすめの中から選んだ曲でプレイリストを作って、ここに出す。最新の分はテーマと曲目つきで大きく、ボタンからApple Musicで開ける。過去の分は下に小さく並ぶ'],
@@ -26115,7 +26170,7 @@ function playListParts(songs){
   });
   const head='<div class="plhead">'+reqBtn+playFavBtnHtml()+(cards.length? '<div class="modebar">'+artModeBarHtml()+'</div>' : '')+'</div>';
   let body='';
-  if(cards.length) body+='<div class="grid '+artGridMode+'">'+cards.join('')+'</div>';
+  if(cards.length) body+='<div class="grid '+(artGridMode==='list'? 'compact' : artGridMode)+'">'+cards.join('')+'</div>';
   loose.forEach(s=>{ body+=playSongCardHtml(s); });
   return {head:head, body:body};
 }
