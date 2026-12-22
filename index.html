@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.357">
+<meta name="app-version" content="3.358">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -4142,7 +4142,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.357';
+const APP_VERSION='3.358';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5410,7 +5410,7 @@ function artRelRowHtml(c, withEra){
   segs.push('言及'+c.n+'件');
   if(withEra){ const span=artRelEraSpan(c.mentioners); if(span) segs.push(span); }
   if(ri && ri.album) segs.push('代表作：'+esc(ri.album)+(ri.year? '（'+ri.year+'）' : ''));
-  const thumb='<span class="relthumb">'+((ri && ri.img)? '<img src="'+esc(ri.img)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '')+'</span>';
+  const thumb='<span class="relthumb">'+((ri && ri.img)? imgTag(ri.img, 96, 'onerror="if(!imgFallback(this))this.style.display=\'none\'"') : '')+'</span>';
   return '<div class="grow2"><div style="flex:1;min-width:0">'
     +'<div class="relrow1">'+thumb+similarChipHtml(c.name)+artRelAmHtml(c.name)+'</div>'
     +'<div class="ameta relmeta">'+segs.join(' ・ ')+'</div>'
@@ -5877,6 +5877,45 @@ function allArtists(){
   const map=new Map();
   Object.values(data.artists||{}).forEach(x=>{ if(x && x.id && !x.del && x.name) map.set(x.id, [x.id, x.name, x.years||'', x.genres||[], x.bio||'', x.works||'', x.portrait||'', (x.region==='jp')? 'jp' : 'intl']); });
   return [...map.values()];
+}
+/* v3.358: the 図鑑 showed no photos/jackets on his iPhone after the
+   roster jumped 297 -> 764 (2026-12-22 17:46). The data was fine
+   (every live record carries portrait + works img, all hosts answer
+   200 with the github.io referer, headless Chrome loads them), but
+   the grid asked for the ORIGINAL files: mzstatic 1000x1000bb,
+   dzcdn 1000x1000, 113 Wikimedia originals — a 30-artist sample
+   averaged 256KB per portrait for a ~120px card. Dozens of lazy
+   images at that weight, competing with the ~12MB sync download,
+   never finished on mobile data, and every sync rebuilt the whole
+   grid (renderArtists in syncNow), restarting every load.
+   imgSized asks each host for a display-sized variant instead;
+   the original rides in data-orig and imgFallback swaps back to
+   it once if the sized variant ever fails, so a host that does
+   not honour the size form can never blank a plate. */
+function imgSized(u, px){
+  u=String(u||''); if(!u || !px) return u;
+  if(/mzstatic\.com/.test(u)) return u.replace(/\/\d+x\d+bb\.(jpg|png)$/, '/'+px+'x'+px+'bb.$1');
+  if(/dzcdn\.net\/images\/(artist|cover)\//.test(u)) return u.replace(/\/(\d+)x(\d+)-/, '/'+px+'x'+px+'-');
+  if(/coverartarchive\.org/.test(u)) return u.replace(/\/front-\d+$/, '/front-'+(px<=250?250:500));
+  /* Wikimedia only serves its standard thumb widths (250/330/500
+     measured 200; 320/640 are 400), so snap to those. */
+  const wpx=px<=250?250:(px<=330?330:500);
+  let m=u.match(/^https:\/\/thumb\.wikimedia\.org\/(.+)\/(\d+)px-([^/]+)$/);
+  if(m) return 'https://thumb.wikimedia.org/'+m[1]+'/'+wpx+'px-'+m[3];
+  m=u.match(/^https:\/\/upload\.wikimedia\.org\/(wikipedia\/(?:commons|en))\/([^/]+\/[^/]+)\/([^/?#]+)$/);
+  if(m && /\.(jpe?g|png|gif|webp)$/i.test(m[3]))
+    return 'https://thumb.wikimedia.org/'+m[1]+'/thumb/'+m[2]+'/'+m[3]+'/'+wpx+'px-'+m[3];
+  return u;
+}
+function imgFallback(img){
+  const orig=img && img.getAttribute && img.getAttribute('data-orig');
+  if(orig && img.src!==orig){ img.removeAttribute('data-orig'); img.src=orig; return true; }
+  return false;
+}
+function imgTag(u, px, attrs){
+  const sized=imgSized(u, px);
+  return '<img src="'+escA(sized)+'"'+(sized!==u? ' data-orig="'+escA(u)+'"' : '')
+    +' alt="" loading="lazy" decoding="async" '+(attrs||'')+'>';
 }
 function artistPortrait(a){ return (a && a[6]) || PORTRAITS[a[0]] || ''; }
 function normText(s){
@@ -6769,7 +6808,7 @@ function profileBandHTML(rec, portrait){
   }
   let h = '<div class="profband' + (introHTML? ' hasintro': '') + '">';
   if(hasPortrait){
-    h += '<div class="pfthumb"><button class="bioportraitbtn" onclick="openArtistLbox(\'' + esc(String(a.id || '')) + '\')" aria-label="肖像写真を大きく見る"><span class="ph"><img src="' + esc(portrait) + '" alt="" loading="lazy" onload="artPfFit(this)" onerror="this.style.display=\'none\'"></span><span class="biozoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3L21 21"/><path d="M10.5 7.5v6M7.5 10.5h6"/></svg></span></button>' + favStarHtml('artist', String(a.id || '')) + '</div>';
+    h += '<div class="pfthumb"><button class="bioportraitbtn" onclick="openArtistLbox(\'' + esc(String(a.id || '')) + '\')" aria-label="肖像写真を大きく見る"><span class="ph">' + imgTag(portrait, 600, 'onload="artPfFit(this)" onerror="if(!imgFallback(this))this.style.display=\'none\'"') + '</span><span class="biozoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3L21 21"/><path d="M10.5 7.5v6M7.5 10.5h6"/></svg></span></button>' + favStarHtml('artist', String(a.id || '')) + '</div>';
   }
   if(rows.length){
     h += '<div class="pfrows">' + rows.map(r => '<span class="pfk">' + r[0] + '</span><span class="pfv">' + esc(r[1]) + '</span>').join('') + '</div>';
@@ -7033,7 +7072,7 @@ function buildAlbumsPanelHTML(rec, a){
         const tap = cat? ' onclick="openAlbum(\'' + cat[0] + '\')"'
           : ((w.note || (Array.isArray(w.tracks) && w.tracks.length) || w.producer || w.label)? ' onclick="openWorkDetail(' + i + ')"' : '');
         return '<figure class="work' + syncGoldCls(albumSyncDone(w, a[1])) + '"' + tap + '>'
-        + '<div class="ph"' + (w.img? ' onclick="event.stopPropagation();openWorkJacketAM(' + i + ')" style="cursor:pointer"': '') + '>' + (w.img? '<img src="' + esc(w.img) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">': '<span class="noimg">' + esc(w.title) + '</span>') + (w.essential? '<span class="mschip onimg" style="right:44px">必聴</span>': '') + favStarHtml('album', favAlbumKey(a[0], w.title)) + '</div>'
+        + '<div class="ph"' + (w.img? ' onclick="event.stopPropagation();openWorkJacketAM(' + i + ')" style="cursor:pointer"': '') + '>' + (w.img? imgTag(w.img, 320, 'onerror="if(!imgFallback(this))this.style.display=\'none\'"'): '<span class="noimg">' + esc(w.title) + '</span>') + (w.essential? '<span class="mschip onimg" style="right:44px">必聴</span>': '') + favStarHtml('album', favAlbumKey(a[0], w.title)) + '</div>'
         + '<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">' + esc(w.title) + '</span></span></div>'
         + (w.year? '<div class="yrs">' + esc(String(w.year)) + '</div>': '')
         + '</figcaption></figure>';
@@ -7068,7 +7107,7 @@ function buildPhotosPanelHTML(rec){
       const isCur = !!cur && p.img === cur;
       const cap = (isCur || p.src)? '<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">' + (p.src? esc(p.src): '') + '</span></span>' + (isCur? '<span class="mschip">いまのサムネ</span>': '') + '</div></figcaption>': '';
       return '<figure class="work" onclick="openPhotoLbox(' + i + ')">'
-        + '<div class="ph"><img src="' + esc(p.img) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'"></div>'
+        + '<div class="ph">' + imgTag(p.img, 320, 'onerror="if(!imgFallback(this))this.style.display=\'none\'"') + '</div>'
         + cap + '</figure>';
     }).join('')
     + '</div>';
@@ -7363,7 +7402,7 @@ function buildMembersPanelHTML(rec){
        .noplate shrink the jacket-less album cards use would
        break the row's alignment with photographed members. */
     const ph = m.img
-      ? '<div class="ph"><img src="' + esc(m.img) + '" alt="" loading="lazy" onerror="memberPhErr(this)"></div>'
+      ? '<div class="ph">' + imgTag(m.img, 320, 'onerror="memberPhErr(this)"') + '</div>'
       : '<div class="ph">' + memberSilhouetteHTML() + '</div>';
     const meta = [m.role, m.note].filter(Boolean).join(' ・ ');
     /* v3.106: every card — photo or not — opens the member's
@@ -8725,6 +8764,7 @@ function artNoPhotoHTML(){
    no-photo plate as a missing portrait (the zukan card does the
    same swap instead of leaving a blank/broken image). */
 function artPhErr(img){
+  if(typeof imgFallback==='function' && imgFallback(img)) return;
   const ph=img && img.parentNode;
   if(!ph) return;
   ph.classList.add('noplate');
@@ -8747,6 +8787,7 @@ function memberSilhouetteHTML(){
    the same silhouette plate (artPhErr's member counterpart —
    no .noplate shrink, the plate keeps the photo's 4/3). */
 function memberPhErr(img){
+  if(typeof imgFallback==='function' && imgFallback(img)) return;
   const ph=img && img.parentNode;
   if(!ph) return;
   ph.innerHTML=memberSilhouetteHTML();
@@ -8782,7 +8823,7 @@ function artistTiles(list){
       const n=(rec && Array.isArray(rec.works_list))? rec.works_list.filter(w=>w && w.title).length : 0;
       const ini=esc(String(a[1]||'').trim().charAt(0).toUpperCase());
       return '<button type="button" class="ls-artist artlist-row" onclick="openArtist(\''+escJs(a[0])+'\')">'
-        +'<span class="ls-aphoto">'+ini+(p? '<img src="'+escA(p)+'" alt="" loading="lazy"'+(pos? ' style="object-position:'+esc(pos)+'"' : '')+' onerror="this.style.display=\'none\'">' : '')+'</span>'
+        +'<span class="ls-aphoto">'+ini+(p? imgTag(p, 96, (pos? 'style="object-position:'+esc(pos)+'" ' : '')+'onerror="if(!imgFallback(this))this.style.display=\'none\'"') : '')+'</span>'
         +'<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(a[1])
         +(n? ' <span class="ls-count">'+n+'盤</span>' : '')+'</span>'
         +'<span class="lschev" aria-hidden="true">▶</span></button>';
@@ -8792,7 +8833,7 @@ function artistTiles(list){
     const p=artistPortrait(a);
     const pos=p? artistPortraitPos(a) : '';
     const ph = p
-      ? '<div class="ph"><img src="'+p+'" alt="" loading="lazy"'+(pos? ' style="object-position:'+esc(pos)+'"' : '')+' onerror="artPhErr(this)">'+favStarHtml('artist', a[0])+'</div>'
+      ? '<div class="ph">'+imgTag(p, 320, (pos? 'style="object-position:'+esc(pos)+'" ' : '')+'onerror="artPhErr(this)"')+favStarHtml('artist', a[0])+'</div>'
       : '<div class="ph noplate">'+artNoPhotoHTML()+favStarHtml('artist', a[0])+'</div>';
     const yrs=[a[2], (a[3]&&a[3].length)? [...new Set(a[3].map(genreCanon))].join('／') : ''].filter(Boolean).join(' ・ ');
     return '<figure class="work'+syncGoldCls(artistSyncDone(a))+'" role="button" tabindex="0" onclick="openArtist(\''+a[0]+'\')">'+ph
@@ -8978,6 +9019,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.358','2026-12-22','図鑑の写真とジャケットが出ないのを直した：764人分の写真を原寸のまま読み込んでいたので、表示の大きさに合わせた軽い画像で出す形にした。同期のたびに図鑑を作り直して読み込みを最初からやり直していたのもやめた'],
   ['3.357','2026-12-22','図鑑の人数が古いままになるのを直した：アプリを開いたまま新しいアーティストが登録されても、画面に戻った時や図鑑を開いた時に取り直すようになった。書き戻しに失敗しても、取ってきた新しい分は表示される'],
   ['3.356','2026-12-22','スクロールすると上の帯がガタガタするのを直した：帯の作り方そのものを変えて、上のヘッダーと同じ固定の形にした。図鑑でもおすすめでも、スクロール中に帯が動かない形になっている'],
   ['3.355','2026-12-22','図鑑のジャンル名を英語に統一した：ヒップホップはHip Hop、ジャズはJazzのように全部英語で並ぶ。シティポップとシティ・ポップのような表記ゆれはCity Popにまとめて、件数も合算した'],
@@ -10503,6 +10545,7 @@ async function loadPublicData(){
   try{
     const j=await publicGet(DRIVE_FILE_NAME);
     const d=normalizeData(JSON.parse(j.content));
+    const pubSigBefore=syncDataSig(data);
     /* v3.357: the public fields are authoritative from the
        server, so apply them whenever fetched. Gating on the
        top-level updatedAt froze the roster: data-side writes
@@ -10513,8 +10556,12 @@ async function loadPublicData(){
     storeSet('music.public.stamp', String(d.updatedAt||0));
     storeSet(LS_DATA, JSON.stringify(data));
     syncStatus='synced'; lastSyncAt=Date.now(); renderSyncStatus();
-    deferrableRender('rec', ()=>{ renderRec(); });
-    deferrableRender('art', ()=>{ renderArtists(); });
+    /* v3.358: same repaint gate as syncNow — an unchanged public
+       fetch must not rebuild the grid and restart image loads. */
+    if(syncDataSig(data)!==pubSigBefore){
+      deferrableRender('rec', ()=>{ renderRec(); });
+      deferrableRender('art', ()=>{ renderArtists(); });
+    }
     if(curView==='listen') deferrableRender('listen', ()=>{ lsRenderList(); });
   }catch(e){ publicLoaded=false; syncStatus='error'; syncErr=(e&&e.message)||String(e); renderSyncStatus(); }
 }
@@ -26110,7 +26157,7 @@ function playArtistCardHtml(a){
   const p=artistPortrait(a);
   const pos=p? artistPortraitPos(a) : '';
   const ph = p
-    ? '<div class="ph"><img src="'+p+'" alt="" loading="lazy"'+(pos? ' style="object-position:'+esc(pos)+'"' : '')+' onerror="artPhErr(this)">'+favStarHtml('artist', a[0])+'</div>'
+    ? '<div class="ph">'+imgTag(p, 320, (pos? 'style="object-position:'+esc(pos)+'" ' : '')+'onerror="artPhErr(this)"')+favStarHtml('artist', a[0])+'</div>'
     : '<div class="ph noplate">'+artNoPhotoHTML()+favStarHtml('artist', a[0])+'</div>';
   const yrs=[a[2], (a[3]&&a[3].length)? [...new Set(a[3].map(genreCanon))].join('／') : ''].filter(Boolean).join(' ・ ');
   return '<figure class="work'+syncGoldCls(artistSyncDone(a))+'" role="button" tabindex="0" onclick="playDrillIntoArtist(\''+a[0]+'\')">'+ph
@@ -26123,7 +26170,7 @@ function playArtistCardHtml(a){
 function playAlbumCardHtml(w, artistName){
   const art=findArtistByName(artistName);
   return '<figure class="work'+syncGoldCls(albumSyncDone(w, artistName))+'" role="button" tabindex="0" onclick="playDrillIntoAlbum(\''+escJs(w.title||'')+'\')">'
-    +'<div class="ph">'+(w.img? '<img src="'+esc(w.img)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">': '<span class="noimg">'+esc(w.title)+'</span>')+(w.essential? '<span class="mschip onimg" style="right:44px">必聴</span>': '')+(art? favStarHtml('album', favAlbumKey(art[0], w.title)) : '')+'</div>'
+    +'<div class="ph">'+(w.img? imgTag(w.img, 320, 'onerror="if(!imgFallback(this))this.style.display=\'none\'"'): '<span class="noimg">'+esc(w.title)+'</span>')+(w.essential? '<span class="mschip onimg" style="right:44px">必聴</span>': '')+(art? favStarHtml('album', favAlbumKey(art[0], w.title)) : '')+'</div>'
     +'<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">'+esc(w.title)+'</span></span></div>'
     +(w.year? '<div class="yrs">'+esc(String(w.year))+'</div>': '')
     +'</figcaption></figure>';
@@ -27580,7 +27627,7 @@ function lyricGuideHtml(){
     const p=a? artistPortrait(a) : '';
     const pos=p? artistPortraitPos(a) : '';
     const ph=p
-      ? '<div class="ph"><img src="'+p+'" alt="" loading="lazy"'+(pos? ' style="object-position:'+esc(pos)+'"' : '')+' onerror="memberPhErr(this)"></div>'
+      ? '<div class="ph">'+imgTag(p, 320, (pos? 'style="object-position:'+esc(pos)+'" ' : '')+'onerror="memberPhErr(this)"')+'</div>'
       : '<div class="ph">'+memberSilhouetteHTML()+'</div>';
     const titles=g.techniques.slice(0, 2).map(t=>t.title).join('／');
     return '<figure class="work" role="button" tabindex="0" onclick="openLyricGuide(\''+g.slug+'\')">'
@@ -36876,6 +36923,17 @@ function openSongSrcSig(){
   return src.kind+'\n'+(src.text||'');
 }
 let lastSyncAttemptAt=0;
+/* v3.358: cheap identity of the live data for the sync repaint
+   gate above — counts and newest stamps per collection, never a
+   full stringify of the ~12MB file. */
+function syncDataSig(d){
+  if(!d) return '';
+  const part=o=>{ let n=0, mx=0; if(o) for(const k in o){ n++; const u=+(o[k]&&o[k].u)||0; if(u>mx) mx=u; } return n+':'+mx; };
+  return [d.updatedAt||0, part(d.artists), part(d.songs), part(d.songMeta),
+    part(d.ratings), part(d.custom), part(d.lyrics), part(d.songLyrics),
+    Object.keys(d.relInfo||{}).length,
+    JSON.stringify(d.favs||{}).length].join('|');
+}
 async function syncNow(reason){
   if(syncRunning || !relayReady()) return;
   syncRunning=true; lastSyncAttemptAt=Date.now(); syncStatus='syncing'; renderSyncStatus();
@@ -36884,6 +36942,7 @@ async function syncNow(reason){
     let remote=null;
     if(st.exists){ const j=await relayCall('get', DRIVE_FILE_NAME); remote=normalizeData(JSON.parse(j.content)); }
     const sigBefore=openSongSrcSig();
+    const dataSigBefore=syncDataSig(data);
     let merged=remote? mergeData(data, remote) : data;
     const genAtMerge=dataGen;
     const changed=!remote || JSON.stringify(merged)!==JSON.stringify(remote);
@@ -36936,8 +36995,16 @@ async function syncNow(reason){
        name…), a background sync must not rebuild the view out
        from under the field. The data layer above is already
        merged either way; the paint lands when editing ends. */
-    deferrableRender('rec', ()=>{ renderRec(); });
-    deferrableRender('art', ()=>{ renderArtists(); });
+    /* v3.358: a sync whose merge changed nothing must not rebuild
+       the views. Rebuilding #v-art replaces all 764 card <img>
+       elements and restarts every lazy load — with original-size
+       portraits that is how the grid stayed blank on his phone
+       (2026-12-22 17:46). Only a real change repaints. */
+    const dataChanged=syncDataSig(data)!==dataSigBefore;
+    if(dataChanged){
+      deferrableRender('rec', ()=>{ renderRec(); });
+      deferrableRender('art', ()=>{ renderArtists(); });
+    }
     /* v3.33: background sync must never rebuild an open 弾く sub-view. The
        merge above already updated the data layer, but renderPlay() here used
        to rebuild the open song sheet (a fresh #sheetWrap starts at
@@ -36945,7 +37012,7 @@ async function syncNow(reason){
        the play-count bump when a song is merely opened. That was the
        "sheet jumps back to the top on its own" bug. The deferred views
        re-render when the user returns to them (backToPlayList etc.). */
-    if(!(typeof playState!=='undefined' && playState && playState.mode && playState.mode!=='list')){
+    if(dataChanged && !(typeof playState!=='undefined' && playState && playState.mode && playState.mode!=='list')){
       deferrableRender('play', ()=>{ renderPlay(); });
     }
   }catch(e){ syncStatus='error'; syncErr=(e&&e.message)||String(e); }
