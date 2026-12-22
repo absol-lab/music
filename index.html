@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.361">
+<meta name="app-version" content="3.364">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -717,6 +717,13 @@ button.extmain{ appearance:none; background:none; border:0; padding:2px 0;
   font-family:inherit; text-align:left; cursor:pointer; color:inherit;
   display:flex; align-items:center; gap:11px; flex:1; min-width:0; }
 .ls-extchev{ flex:none; color:var(--sub); font-size:18px; padding:0 2px; }
+/* v3.364: artist search results grouped by album — tap an
+   album row and its songs open underneath (accordion). */
+.ls-extalbchev{ flex:none; color:var(--sub); font-size:15px; padding:0 4px;
+  transition:transform .18s ease; }
+.ls-extalbchev.open{ transform:rotate(90deg); }
+.ls-extalb-songs{ margin:0 0 8px 16px; padding-left:10px;
+  border-left:2px solid var(--line); }
 .ls-toolbtn{ flex:none; width:36px; height:36px; border-radius:50%;
   display:flex; align-items:center; justify-content:center;
   border:1px solid var(--line); background:var(--panel); color:var(--sub);
@@ -4152,7 +4159,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.363';
+const APP_VERSION='3.364';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -9155,6 +9162,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.364','2026-12-22','♫のアーティスト検索をアルバム単位にした：アーティストを開くと曲が1曲ずつ散らばって並ぶのではなく、アルバムごとにまとまって並ぶ。アルバムを押すと下に開いて曲が並び、もう一度押すと閉じる。曲のリクエストボタンはそのまま。曲名で検索した時は今までどおり曲だけが並ぶ\nアルバムを開いたら全曲が並ぶようにした：Nevermindが3曲しか出なかったのは、♫に入っている曲だけを最初に出していたため。アルバム検索でもアーティスト検索のアルバムでも、全曲が並んで、入っていない曲はその場でリクエストできる'],
   ['3.363','2026-12-22','「旅」フォルダの「日本昼行」を95曲版にした：君の既存プレイリストに追加した分まで含めて全95曲を表示する。コンセプト文が背景に溶けて読めなかったのも直した'],
   ['3.362','2026-12-22','コンセプトプレイリスト「日本昼行」を作った：日本の曲で昼間の車や移動中に聴きたい曲を15曲集めた。プレイリストタブの「旅」フォルダの中にあって、押すとコンセプトと曲目が開く。これから作るコンセプトプレイリストも「旅」に溜まっていく'],
   ['3.361','2026-12-22','修練にOlivia Rodrigoの泡ウォームアップを収録した：水のボトルにストローを差して泡を立てながら発声する形を、ボイトレの「発声のウォームアップ（SOVT）」の中に手順・目安・注意・動画リンク付きで入れた'],
@@ -15049,7 +15057,7 @@ async function lsExtOpenDrill(kind, i){
     title:kind==='album'? x.collectionName : x.artistName,
     subtitle:kind==='album'? x.artistName : (x.primaryGenreName||''),
     artwork:x.artworkUrl100||'', state:'loading', songs:[], show:25,
-    complete:false, year:String(x.releaseDate||'').slice(0,4),
+    complete:false, openAlbums:{}, year:String(x.releaseDate||'').slice(0,4),
     genre:x.primaryGenreName||''};
   lsExtRender();
   let results=null;
@@ -15079,7 +15087,11 @@ function lsExtDrillClose(){ lsExtDrill=null; lsExtRender(); }
 function lsExtDrillMore(){ if(lsExtDrill){ lsExtDrill.show+=25; lsExtRender(); } }
 async function lsExtRequest(i, ev, src){
   if(ev){ ev.preventDefault(); ev.stopPropagation(); }
-  const x=(src==='drill' && lsExtDrill)? lsExtDrill.songs[i] : lsExtItems[i];
+  const x=(src==='drill' && lsExtDrill)? lsExtDrill.songs[i]
+    : (src && src.indexOf('alb:')===0 && lsExtDrill && lsExtDrill.albumFull
+        && lsExtDrill.albumFull[decodeURIComponent(src.slice(4))])
+      ? lsExtDrill.albumFull[decodeURIComponent(src.slice(4))].songs[i]
+      : lsExtItems[i];
   if(!x) return;
   const key=String(x.trackId || (x.trackName+'|'+x.artistName));
   if(lsExtSending.has(key) || lsExtRequested(x)){ lsExtRender(); return; }
@@ -15152,7 +15164,7 @@ function lsAlbumPlay(shuffle, key){
   listenPlay(key && items.indexOf(key)>=0? key : items[0]);
 }
 function lsAlbumComplete(){ if(lsExtDrill){ lsExtDrill.complete=true; lsExtRender(); } }
-function lsAlbumRow(y, i){
+function lsAlbumRow(y, i, src){
   const num=y.trackNumber || (i+1);
   const dur=y.trackTimeMillis? Math.floor(y.trackTimeMillis/60000)+':'+String(Math.floor(y.trackTimeMillis/1000)%60).padStart(2,'0') : '';
   if(y._haveKey){
@@ -15164,7 +15176,7 @@ function lsAlbumRow(y, i){
   }
   const key=String(y.trackId || (y.trackName+'|'+y.artistName));
   const state=lsExtSending.has(key)? '送信中…' : (lsExtRequested(y)? '♫リクエスト済み' : '♫リクエスト');
-  return '<button type="button" class="ls-alb-row missing" onclick="lsExtRequest('+i+',event,\'drill\')">'
+  return '<button type="button" class="ls-alb-row missing" onclick="lsExtRequest('+i+',event,\''+(src||'drill')+'\')">'
     +'<span class="ls-alb-num">'+num+'</span>'
     +'<span style="flex:1;min-width:0"><span class="ls-tt">'+esc(y.trackName)+'</span></span>'
     +'<span class="ls-alb-req">'+state+'</span></button>';
@@ -15172,7 +15184,7 @@ function lsAlbumRow(y, i){
 function lsAlbumHtml(d){
   const art=String(d.artwork||'').replace('100x100bb', '600x600bb');
   const have=d.songs.filter(function(y){ return y._haveKey; });
-  const shown=d.complete? d.songs : have;
+  const shown=d.songs; /* v3.364: all tracks, not only ♫ ones (Nevermind showed 3 of 12) */
   const meta=[d.year, d.genre, d.songs.length? d.songs.length+'曲' : ''].filter(Boolean).join(' ・ ');
   let h='<div class="lspld-top"><button type="button" class="lspld-round" aria-label="検索結果に戻る" title="戻る" onclick="lsExtDrillClose()">'
     +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button></div>'
@@ -15187,12 +15199,96 @@ function lsAlbumHtml(d){
   if(d.state==='loading') h+='<div class="extnote">探しています…</div>';
   else if(d.state==='error') h+='<div class="extnote">読み込めなかった。戻って、もう一度開いてね</div>';
   else{
-    if(!shown.length) h+='<div class="extnote">♫に入っている曲はまだないよ</div>';
+    if(!shown.length) h+='<div class="extnote">曲が見つからなかった</div>';
     h+=shown.map(function(y){ return lsAlbumRow(y, d.songs.indexOf(y)); }).join('');
-    if(!d.complete && d.songs.length>have.length)
-      h+='<button type="button" class="ls-alb-complete" onclick="lsAlbumComplete()">コンプリートアルバムを表示</button>';
   }
   return h;
+}
+/* v3.364: in the artist drill, songs arrive flat and the
+   same album's tracks scatter (his screenshot: Gia Margaret
+   with Romantic Piano / Singing interleaved). Group them by
+   album; tapping an album opens its songs underneath,
+   tapping again closes. Song rows keep the request button
+   (index into d.songs, src 'drill'). Song search and album
+   search are untouched. */
+function lsExtAlbumToggle(keyEnc){
+  if(!lsExtDrill) return;
+  const key=decodeURIComponent(keyEnc);
+  if(!lsExtDrill.openAlbums) lsExtDrill.openAlbums={};
+  lsExtDrill.openAlbums[key]=!lsExtDrill.openAlbums[key];
+  lsExtRender();
+  /* v3.364: the artist lookup only carries some of an
+     album's songs; opening the album fetches its full
+     tracklist so every song shows (Nevermind 3 -> 12). */
+  if(lsExtDrill.openAlbums[key]) lsExtAlbumFullLoad(key);
+}
+async function lsExtAlbumFullLoad(key){
+  const d=lsExtDrill; if(!d || key.indexOf('id:')!==0) return;
+  if(!d.albumFull) d.albumFull={};
+  if(d.albumFull[key]) return;
+  d.albumFull[key]={state:'loading', songs:[]};
+  let results=null;
+  try{
+    const r=await fetch('https://itunes.apple.com/lookup?id='+encodeURIComponent(key.slice(3))
+      +'&country=JP&entity=song&limit=200');
+    if(!r.ok) throw new Error(r.status);
+    const j=await r.json();
+    results=((j && j.results) || []).filter(function(y){ return y && y.wrapperType==='track' && y.trackName && y.trackViewUrl; });
+  }catch(e){ results=null; }
+  if(lsExtDrill!==d) return;
+  if(!results || !results.length){ delete d.albumFull[key]; lsExtRender(); return; }
+  results.sort(function(a,b){
+    return ((a.discNumber||1)-(b.discNumber||1)) || ((a.trackNumber||0)-(b.trackNumber||0));
+  });
+  results.forEach(function(y){ y._haveKey=lsAlbumHaveKey(y); });
+  d.albumFull[key]={state:'done', songs:results};
+  lsExtRender();
+}
+function lsExtArtistAlbumsHtml(d){
+  const order=[], byKey={};
+  d.songs.forEach(function(x, i){
+    const key=x.collectionId? 'id:'+x.collectionId
+      : 'name:'+normText(x.collectionName||'')+'|'+normText(x.artistName||'');
+    if(!byKey[key]){ byKey[key]={key:key, name:x.collectionName||'（アルバム名なし）',
+      artist:x.artistName||'', art:x.artworkUrl100||'', total:0,
+      year:String(x.releaseDate||'').slice(0,4), rows:[]}; order.push(key); }
+    if(x.trackCount) byKey[key].total=Math.max(byKey[key].total, x.trackCount);
+    byKey[key].rows.push({x:x, i:i});
+  });
+  return order.map(function(key){
+    const g=byKey[key];
+    const open=!!(d.openAlbums && d.openAlbums[key]);
+    const art=String(g.art||'').replace('100x100bb', '200x200bb');
+    const full=(d.albumFull && d.albumFull[key] && d.albumFull[key].state==='done')
+      ? d.albumFull[key].songs : null;
+    const meta=[g.artist, g.year, (full? full.length : (g.total || g.rows.length))+'曲'].filter(Boolean).join(' ・ ');
+    let h='<div class="hv-bgm-track-card lsextrow">'
+      +'<button type="button" class="extmain lsextmain" aria-expanded="'+(open?'true':'false')+'"'
+      +' onclick="lsExtAlbumToggle(\''+encodeURIComponent(key)+'\')" aria-label="'+esc(g.name)+' の曲を'+(open?'閉じる':'開く')+'">'
+      +'<span class="ls-jacket">♫'
+      +(art? '<img alt="" loading="lazy" width="44" height="44" src="'+esc(art)+'" onerror="this.style.display=\'none\'">' : '')
+      +'</span>'
+      +'<span style="flex:1;min-width:0"><span class="ls-tt">'+esc(g.name)+'</span>'
+      +'<span class="ls-ta">'+esc(meta)+'</span></span></button>'
+      +'<span class="ls-extalbchev'+(open?' open':'')+'" aria-hidden="true">›</span></div>';
+    if(open){
+      if(full){
+        h+='<div class="ls-extalb-songs">'
+          +full.map(function(y, i){ return lsAlbumRow(y, i, 'alb:'+encodeURIComponent(key)); }).join('')
+          +'</div>';
+      }else{
+        const rows=g.rows.slice().sort(function(a,b){
+          return ((a.x.discNumber||1)-(b.x.discNumber||1))
+            || ((a.x.trackNumber||0)-(b.x.trackNumber||0));
+        });
+        h+='<div class="ls-extalb-songs">'
+          +rows.map(function(r){ return lsExtSongRow(r.x, r.i, 'drill'); }).join('')
+          +((d.albumFull && d.albumFull[key])? '<div class="extnote">全曲を読み込んでいます…</div>' : '')
+          +'</div>';
+      }
+    }
+    return h;
+  }).join('');
 }
 function lsExtRender(){
   const el=$('lsExtWrap'); if(!el) return;
@@ -15211,10 +15307,7 @@ function lsExtRender(){
     if(d.state==='loading') h+='<div class="extnote">探しています…</div>';
     else if(d.state==='error') h+='<div class="extnote">読み込めなかった。×で戻って、もう一度開いてね</div>';
     else if(!d.songs.length) h+='<div class="extnote">まだ入っていない曲はないよ</div>';
-    else{
-      h+=d.songs.slice(0, d.show).map(function(x,i){ return lsExtSongRow(x,i,'drill'); }).join('');
-      if(d.songs.length>d.show) h+='<button type="button" class="extmore" onclick="lsExtDrillMore()">もっと見る（あと'+(d.songs.length-d.show)+'件）</button>';
-    }
+    else h+=lsExtArtistAlbumsHtml(d);
     el.innerHTML=h; return;
   }
   /* v3.279: no heading or explanation over the external rows — just the rows themselves */
