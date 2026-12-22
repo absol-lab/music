@@ -3001,9 +3001,14 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 .cmtlbl{ flex:none; width:44px; color:var(--acc); font-weight:700; }
 .ppill.spkonly{ min-width:48px; min-height:36px; padding:5px 12px; }
 .ppill.spkonly .spkico{ width:17px; height:17px; }
-.usagepager{ display:flex; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; scrollbar-width:none; -webkit-overflow-scrolling:touch; touch-action:pan-x pan-y; overscroll-behavior-x:contain; align-items:flex-start; }
-.usagepager::-webkit-scrollbar{ display:none; }
-.usagepage{ flex:0 0 100%; min-width:0; scroll-snap-align:start; scroll-snap-stop:always; box-sizing:border-box; }
+/* v3.348: pager rebuilt after his 2026-12-22 11:37 device video
+   (ghosting/overlap mid-flick, tall examples bursting the page).
+   The scroll-snap + animated-height pair is gone: a clipped
+   viewport, a track moved by transform only, fixed page height.
+   Nothing scrolls sideways natively, so pages cannot double up. */
+.usagepager{ overflow:hidden; touch-action:pan-y; }
+.usagetrack{ display:flex; transition:transform .34s cubic-bezier(.25,.8,.3,1); will-change:transform; }
+.usagepage{ flex:0 0 100%; min-width:0; box-sizing:border-box; }
 .usagedots{ display:flex; gap:6px; justify-content:center; margin-top:9px; }
 .usagedots .udot{ width:7px; height:7px; border-radius:50%; border:1px solid var(--line); background:var(--panel2); padding:0; cursor:pointer; }
 .usagedots .udot.on{ background:var(--acc); border-color:var(--acc); }
@@ -3014,16 +3019,27 @@ body.win95 .usagedots .udot.on{ background:var(--wchip); }
 body.win95 .yabaibadge{ background:var(--wchip); color:var(--wchiptx); border-radius:0; }
 body.win95 .usageitem.yabai{ border-color:var(--wdark); box-shadow:inset 3px 0 0 var(--wchip), inset 1px 1px 0 var(--wlight); }
 .usagesong a{ color:inherit; }
-.usagesong{ font-size:.78em; line-height:1.5; opacity:.72; margin-top:3px; }
-.uchips.n5, .uchips.n6, .uchips.n7, .uchips.n8{ flex-wrap:wrap; row-gap:8px; }
-.uchips.n5 .uchord, .uchips.n6 .uchord{ flex:0 1 28%; }
-.uchips.n7 .uchord, .uchips.n8 .uchord{ flex:0 1 19%; }
-.usagepager.fit{ transition:height .25s ease; }
-.usageitem{ border:1px solid var(--line); background:var(--panel2); border-radius:10px; padding:9px 10px; margin-top:8px; }
-.usagehead{ display:flex; align-items:center; gap:8px; }
-.usagetitle{ font-weight:700; color:var(--acc); font-size:.88em; flex:1; min-width:0; }
-.usagedeg{ font-size:.74em; opacity:.72; margin-top:2px; }
-.uchips{ display:flex; flex-wrap:nowrap; align-items:stretch; gap:4px; margin-top:7px; }
+.usagesong{ font-size:.74em; line-height:1.4; opacity:.72; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* Every example card is the same fixed height, so every page is
+   the same height and nothing can burst it. 3-4 chord diagrams
+   keep their v3.343 size; 5+ chord examples shrink their
+   diagrams (two rows) to fit the same card. */
+.usageitem{ border:1px solid var(--line); background:var(--panel2); border-radius:10px; padding:8px 10px; margin-top:8px; height:232px; box-sizing:border-box; display:flex; flex-direction:column; overflow:hidden; }
+.usagehead{ display:flex; align-items:flex-start; gap:8px; flex:none; }
+.usagetitlewrap{ flex:1; min-width:0; }
+.usagetitlerow{ display:flex; align-items:center; gap:7px; }
+.usagetitle{ font-weight:700; color:var(--acc); font-size:.88em; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.usagehead .yabaibadge{ flex:none; margin-left:0; }
+.usagedeg{ font-size:.74em; opacity:.72; margin-top:2px; flex:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.uchips{ display:flex; flex-wrap:nowrap; align-items:center; gap:4px; margin-top:6px; flex:none; height:120px; }
+.uchips.n5, .uchips.n6, .uchips.n7, .uchips.n8{ display:grid; grid-template-rows:1fr 1fr; row-gap:4px; column-gap:4px; }
+.uchips.n5, .uchips.n6{ grid-template-columns:repeat(3,1fr); }
+.uchips.n7, .uchips.n8{ grid-template-columns:repeat(4,1fr); }
+.uchips.n2 .uchord svg{ width:98px; height:auto; margin:0 auto; }
+.uchips.n5 .uchip, .uchips.n6 .uchip, .uchips.n7 .uchip, .uchips.n8 .uchip{ font-size:.76em; padding:1px 2px; line-height:1.3; }
+.uchips.n5 .udiag, .uchips.n6 .udiag, .uchips.n7 .udiag, .uchips.n8 .udiag{ margin-top:2px; }
+.uchips.n5 .uchord svg, .uchips.n6 .uchord svg{ width:40px; height:auto; margin:0 auto; }
+.uchips.n7 .uchord svg, .uchips.n8 .uchord svg{ width:38px; height:auto; margin:0 auto; }
 /* v3.342: each progression chord is a tappable cell -- name chip on
    top, its diagram below; tapping strums that chord. Cells share
    the row width evenly so 3- and 4-chord progressions both fit. */
@@ -3036,7 +3052,8 @@ body.win95 .usageitem.yabai{ border-color:var(--wdark); box-shadow:inset 3px 0 0
 .uchord.now .uchip{ box-shadow:0 0 0 2px var(--acc); }
 .uchord.now .udiag{ box-shadow:0 0 0 2px var(--acc); }
 .uarw{ font-size:.8em; opacity:.6; align-self:center; flex:none; }
-.usagenote{ font-size:.8em; line-height:1.5; opacity:.78; margin-top:6px; }
+.usagenote{ font-size:.8em; line-height:1.45; opacity:.78; margin-top:auto; padding-top:5px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.usageitem.hassong .usagenote{ -webkit-line-clamp:1; }
 .esschip{ display:inline-block; font-size:.6em; font-weight:700; color:#1c1508; background:var(--acc); border-radius:5px; padding:1px 5px; margin-left:5px; vertical-align:3px; letter-spacing:.05em; }
 .chartname{ color:var(--acc); font-weight:800; font-size:.88em; margin-top:6px; line-height:1.25; }
 .chartnotes{ color:var(--sub); font-size:.66em; margin-top:3px; line-height:1.45; }
@@ -4004,7 +4021,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.347';
+const APP_VERSION='3.348';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8739,6 +8756,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.348','2026-12-22','コード詳細の使い道の例のスライドを直した：横にフリックした時に前後の例が重なって二重に見えたり、コードが多い例で図がはみ出したりしていたのをなくした。3〜4コードの図は今までの大きさのまま、コードが多い例だけ図を小さくして同じ縦幅に収めた'],
   ['3.347','2026-12-22','コード詳細に「やばい使い方」の印を付けた：各コードの意外で効く使い方に印が付き、TT／田口達也の動画で紹介されていた「にんげんっていいな」の進行（IVをマイナーに落とす、セブンスを重ねる等）を関係するコードへ出典付きで収録した'],
   ['3.346','2026-12-22','おすすめ詳細に「まずこれ聞け」を付けた：盤の入口になるフック曲と、このアーティストはまずこのアルバム、を理由付きで「この作品」より上に出す。データが入った盤から順に出る\nコード詳細の使い道の例を増やした：全22タイプで3例から8例に。5〜8コードの長い進行も入って、縦幅はそのまま横にフリックして次の組が出る。鳴らすボタンはスピーカーの印だけにした'],
   ['3.345','2026-12-22','おすすめに年間ベスト集計の枠を付けた：100の音楽メディアの年間ベスト集計TOP50に入った44枚が、順位の順に並ぶ。カードには何位かも出る'],
@@ -31292,35 +31310,63 @@ function playUsageChord(el, name){
     usageTimers.push(setTimeout(()=>{ if(el && el.classList) el.classList.remove('now'); }, 900));
   }catch(e){ /* audio unavailable: stay silent */ }
 }
-/* v3.346: the examples page sideways — three per page, the same
-   vertical height as the old three-example list, flicked across
-   inside this frame only (scroll-snap; the sheet keeps pan-y for
-   its own scroll and the pager takes pan-x, so a flick never
-   strums and a tap never turns the page). Dots under the frame
-   show the page and jump to it. */
-function usagePagerScroll(el){
-  const wrap=el.closest('.usagewrap'); if(!wrap) return;
-  const page=Math.round(el.scrollLeft/Math.max(1,el.clientWidth));
+/* v3.348: the examples page sideways, rebuilt. The v3.346
+   scroll-snap pager animated its own height on every scroll
+   event, which on his iPhone doubled the pages up mid-flick
+   (ghosting) and let tall examples burst the page. Now: a
+   clipped viewport and a track moved by transform only, fixed
+   card/page height, swipe read from pointer movement. The sheet
+   keeps vertical scrolling (touch-action:pan-y); a sideways
+   swipe turns one page and swallows the click it would have
+   fired, so a flick never strums and a tap never turns. */
+function usagePagerSet(wrap, page){
+  const pager=wrap.querySelector('.usagepager'); if(!pager) return;
+  const track=pager.querySelector('.usagetrack');
+  const total=track.children.length;
+  page=Math.max(0, Math.min(total-1, page));
+  pager.dataset.page=page;
+  track.style.transform='translateX('+(-page*100)+'%)';
   wrap.querySelectorAll('.udot').forEach((d,i)=>d.classList.toggle('on', i===page));
-  const pg=el.querySelectorAll('.usagepage')[page];
-  if(pg){ el.classList.add('fit'); el.style.height=pg.offsetHeight+'px'; }
 }
 function usagePagerGo(btn, page){
   const wrap=btn.closest('.usagewrap'); if(!wrap) return;
-  const pager=wrap.querySelector('.usagepager'); if(!pager) return;
-  pager.scrollTo({left:page*pager.clientWidth, behavior:'smooth'});
+  usagePagerSet(wrap, page);
+}
+function usagePagerDown(ev){
+  const pager=ev.currentTarget;
+  pager._ux=ev.clientX; pager._uy=ev.clientY; pager._uswiped=false;
+}
+function usagePagerUp(ev){
+  const pager=ev.currentTarget;
+  if(pager._ux==null) return;
+  const dx=ev.clientX-pager._ux, dy=ev.clientY-pager._uy;
+  pager._ux=null;
+  if(Math.abs(dx)>42 && Math.abs(dx)>Math.abs(dy)*1.4){
+    pager._uswiped=true;
+    const wrap=pager.closest('.usagewrap');
+    usagePagerSet(wrap, (+pager.dataset.page||0)+(dx<0?1:-1));
+  }
+}
+function usagePagerClick(ev){
+  const pager=ev.currentTarget;
+  if(pager._uswiped){ pager._uswiped=false; ev.preventDefault(); ev.stopPropagation(); }
 }
 function chartUsageHTML(rootIdx, suffix){
-  const list=CHORD_USAGE[suffix]; if(!list || !list.length) return '';
+  const raw=CHORD_USAGE[suffix]; if(!raw || !raw.length) return '';
+  /* v3.348 (his word 2026-12-22 11:40): order is orthodox first,
+     applications in the middle, やばい使い方 last -- the first
+     page opens on the standard use, the surprising one is the
+     final page. Stable sort keeps the written order otherwise. */
+  const yrank=e=>(e[5]==='yabai')?(e[6]?2:1):0;
+  const list=raw.slice().sort((a,b)=>yrank(a)-yrank(b));
   const itemHtml=ex=>{
     const names=ex[2].map(c=>NOTES[(rootIdx+c[0])%12]+c[1]);
-    const chips=ex[2].map((c,i)=>(i? '<span class="uarw">→</span>':'')
+    const chips=ex[2].map((c,i)=>((i && names.length<=4)? '<span class="uarw">→</span>':'')
       +'<button type="button" class="uchord" aria-label="'+esc(names[i])+'を鳴らす" onclick="playUsageChord(this,\''+names[i]+'\')">'
       +'<span class="uchip'+((c[0]===0 && c[1]===suffix)? ' tgt':'')+'">'+esc(names[i])+'</span>'
       +'<span class="udiag">'+diagramSVG(names[i],{scale:2})+'</span></button>').join('');
-    return '<div class="usageitem'+(ex[5]==='yabai'? ' yabai' : '')+'"><div class="usagehead"><span class="usagetitle">'+esc(ex[0])+(ex[5]==='yabai'? '<span class="yabaibadge">やばい使い方</span>' : '')+'</span>'
+    return '<div class="usageitem'+(ex[5]==='yabai'? ' yabai' : '')+(ex[4]? ' hassong' : '')+'"><div class="usagehead"><div class="usagetitlewrap"><div class="usagetitlerow"><span class="usagetitle">'+esc(ex[0])+'</span>'+(ex[5]==='yabai'? '<span class="yabaibadge">やばい使い方</span>' : '')+'</div><div class="usagedeg">'+esc(ex[1])+'</div></div>'
       +'<button class="ppill spkonly" aria-label="この進行を鳴らす" title="鳴らす" onclick="playUsageProg(this,['+names.map(n=>"'"+n+"'").join(',')+'])">'+SPEAKER_SVG+'</button></div>'
-      +'<div class="usagedeg">'+esc(ex[1])+'</div>'
       +'<div class="uchips n'+names.length+'">'+chips+'</div>'
       +'<div class="usagenote">'+esc(ex[3])+'</div>'
       +(ex[4]? '<div class="usagesong">'+(ex[6]? '<a href="'+escA(ex[6])+'" target="_blank" rel="noopener">'+esc(ex[4])+'</a>' : esc(ex[4]))+'</div>' : '')
@@ -31329,9 +31375,9 @@ function chartUsageHTML(rootIdx, suffix){
   const pages=[];
   for(let i=0;i<list.length;i+=3) pages.push(list.slice(i,i+3));
   let h='<div class="gseclbl">使い道の例</div><div class="usagewrap">'
-    +'<div class="usagepager" onscroll="usagePagerScroll(this)">'
+    +'<div class="usagepager" data-page="0" onpointerdown="usagePagerDown(event)" onpointerup="usagePagerUp(event)" onpointercancel="usagePagerUp(event)" onclick="usagePagerClick(event)"><div class="usagetrack">'
     +pages.map(pg=>'<div class="usagepage">'+pg.map(itemHtml).join('')+'</div>').join('')
-    +'</div>';
+    +'</div></div>';
   if(pages.length>1){
     h+='<div class="usagedots">'+pages.map((pg,i)=>'<button type="button" class="udot'+(i===0?' on':'')+'" aria-label="使い道の例 '+(i+1)+'ページ目" onclick="usagePagerGo(this,'+i+')"></button>').join('')+'</div>';
   }
@@ -31363,8 +31409,6 @@ function openChartDetail(fi){
   }
   h+=chartUsageHTML(chartRoot, f[0]);
   openSheet(h);
-  const up=document.querySelector('#dcard .usagepager');
-  if(up){ const pg0=up.querySelector('.usagepage'); if(pg0) up.style.height=pg0.offsetHeight+'px'; }
 }
 /* Strumming (v3.47): Karplus-Strong plucked strings, Web Audio only, no
    samples. Pitch comes straight from the fingering (absolute frets, the
