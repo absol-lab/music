@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.367">
+<meta name="app-version" content="3.368">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -4189,7 +4189,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.367';
+const APP_VERSION='3.368';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5719,7 +5719,7 @@ function refreshArtResults(){
     /* the 関連 ranking IS its own order — the sort row steps aside */
     if(sr) sr.style.display=(artBrowse==='rel')? 'none' : '';
     if(cntEl) cntEl.textContent=(cnt==null)? '' : cnt+'名';
-    wireArtMarqueesIn($('v-art'));
+    wireArtMarqueesIn($('v-art')); artWinObserve();
     return;
   }
   if(sr) sr.style.display='';
@@ -5730,21 +5730,31 @@ function refreshArtResults(){
   extSearchSchedule();
   if(cntEl){
     const toks=artQueryToks();
-    cntEl.textContent=artPop().filter(a=>artistMatchesQuery(a, toks)).filter(a=>!artFavOnly || isFav('artist', a[0])).length+'名';
+    cntEl.textContent=artQueryList().length+'名';
   }
-  wireArtMarqueesIn($('v-art'));
+  wireArtMarqueesIn($('v-art')); artWinObserve();
 }
 /* v3.38: query changes (typing or clear) refresh results, toggle the
    in-field clear button, and bring the list back to the top. */
 function onArtQueryInput(el){ artQuery=el.value; refreshArtResults(); syncArtClear(); viewScrollTo(0); }
 function syncArtClear(){ const b=$('artqx'); if(!b || !b.classList) return; b.classList.toggle('hidden', !artQuery); }
 function clearArtQuery(){ const inp=$('artq'); artQuery=''; if(inp) inp.value=''; refreshArtResults(); syncArtClear(); viewScrollTo(0); if(inp) inp.focus({preventScroll:true}); }
-function artGridHtml(){ const toks=artQueryToks(); const all=artPop(); const list=all.filter(a=>artistMatchesQuery(a, toks)).filter(a=>!artFavOnly || isFav('artist', a[0])); if(!list.length){ if(artFavOnly && !toks.length) return '<div class="note">お気に入りのアーティストはまだいません。カードの星で付けられます。</div>'; if(!all.length && !toks.length) return '<div class="note">まだ誰も登録されていません。追加したい人は、上の検索欄に名前を入れるとそのままリクエストできます。</div>'; return ''; } return artistTiles(artSorted(list)); }
+let artMatchKey='', artMatchList=null;
+function artQueryList(){
+  const key=artistsSig()+'|'+artRegion+'|'+(artFavOnly?1:0)+'|'+artQuery;
+  if(artMatchList && artMatchKey===key) return artMatchList;
+  const toks=artQueryToks();
+  artMatchList=artPop().filter(a=>artistMatchesQuery(a, toks)).filter(a=>!artFavOnly || isFav('artist', a[0]));
+  artMatchKey=key;
+  return artMatchList;
+}
+function artGridHtml(){ const toks=artQueryToks(); const all=artPop(); const list=artQueryList(); if(!list.length){ if(artFavOnly && !toks.length) return '<div class="note">お気に入りのアーティストはまだいません。カードの星で付けられます。</div>'; if(!all.length && !toks.length) return '<div class="note">まだ誰も登録されていません。追加したい人は、上の検索欄に名前を入れるとそのままリクエストできます。</div>'; return ''; } return artistTiles(artSorted(list)); }
 /* v3.272: album search haystack — title + artist + genre +
    the artist's kana name and aliases, so a kana query hits
    the albums too, not just the artist grid. */
 function catalogHay(c){
-  const rec=Object.values(data.artists||{}).find(x=>x && !x.del && (x.name===c[2] || x.name_latin===c[2]));
+  const rid=artistNameIndex().get(String(c[2]||'').trim().toLowerCase());
+  const rec=rid? (data.artists||{})[rid] : null;
   const extra=rec? ((rec.name_kana||'')+' '+((ALIASES[rec.id]||[]).join(' '))) : '';
   return normSearch(c[1]+' '+c[2]+' '+(c[4]||'')+' '+extra);
 }
@@ -5920,15 +5930,15 @@ function artQueryExactNameHit(){
      each name form is compared as well as the folded string. */
   const splitToks=s=>String(s||'').split(/[\s　・･]+/).map(normSearch).filter(Boolean).sort().join(' ');
   const qToks=splitToks(raw);
-  return allArtists().some(a=>{
-    const rec=artRecOf(a);
-    const names=[a[1], rec? (rec.name_latin||'') : '', rec? (rec.name_native||'') : '', rec? (rec.name_kana||'') : ''].concat(ALIASES[a[0]]||[]);
-    return names.some(n=>n && (normSearch(n)===q || splitToks(n)===qToks));
-  });
+  /* v3.368: folded-name set built once per roster generation —
+     this used to normSearch every name form of every artist on
+     every keystroke. */
+  const set=artistFoldedNames();
+  return set.has(q) || set.has(qToks);
 }
 function artSuggestHtml(){
   const toks=artQueryToks(); if(!toks.length) return '';
-  const hit=artPop().some(a=>artistMatchesQuery(a, toks));
+  const hit=artQueryList().length>0;
   let h='';
   if(!hit){
     const q=normSearch(artQuery);
@@ -6005,13 +6015,63 @@ function renderArtists(){
 
 const ALIASES={"armstrong": ["ルイ・アームストロング", "サッチモ", "Satchmo"], "ellington": ["デューク・エリントン"], "hawkins": ["コールマン・ホーキンス"], "basie": ["カウント・ベイシー"], "young": ["レスター・ヤング", "プレズ"], "tatum": ["アート・テイタム"], "parker": ["チャーリー・パーカー", "バード", "Bird"], "gillespie": ["ディジー・ガレスピー"], "monk": ["セロニアス・モンク"], "powell": ["バド・パウエル"], "getz": ["スタン・ゲッツ"], "brubeck": ["デイヴ・ブルーベック"], "baker": ["チェット・ベイカー"], "miles": ["マイルス・デイヴィス", "マイルス・デウィス"], "mingus": ["チャールズ・ミンガス"], "evans": ["ビル・エヴァンス", "ビル・エバンス"], "cannonball": ["キャノンボール・アダレイ"], "silver": ["ホレス・シルヴァー"], "rollins": ["ソニー・ロリンズ"], "brown": ["クリフォード・ブラウン"], "blakey": ["アート・ブレイキー"], "coltrane": ["ジョン・コルトレーン", "トレーン", "Trane"], "shorter": ["ウェイン・ショーター"], "tyner": ["マッコイ・タイナー"], "ornette": ["オーネット・コールマン"], "dolphy": ["エリック・ドルフィー"], "sunra": ["サン・ラ"], "cecil": ["セシル・テイラー"], "alice": ["アリス・コルトレーン"], "pharoah": ["ファラオ・サンダース"], "hancock": ["ハービー・ハンコック"], "hubbard": ["フレディ・ハバード"], "corea": ["チック・コリア"], "jarrett": ["キース・ジャレット"], "metheny": ["パット・メセニー"], "marsalis": ["ウィントン・マルサリス"], "kamasi": ["カマシ・ワシントン"], "gleason": ["ジャッキー・グリーソン"], "badalamenti": ["アンジェロ・バダラメンティ"], "cruise": ["ジュリー・クルーズ"], "fiona": ["フィオナ・アップル"], "buckley": ["ジェフ・バックリィ", "ジェフ・バックリー"], "walker": ["スコット・ウォーカー"], "johnston": ["ダニエル・ジョンストン"], "bjork": ["ビョーク"], "kate": ["ケイト・ブッシュ"], "waits": ["トム・ウェイツ"], "nina": ["ニーナ・シモン"], "paert": ["アルヴォ・ペルト"], "krall": ["ダイアナ・クラール"], "morton": ["ジェリー・ロール・モートン"], "oliver": ["キング・オリヴァー"], "bechet": ["シドニー・ベシェ"], "henderson": ["フレッチャー・ヘンダーソン"], "goodman": ["ベニー・グッドマン"], "django": ["ジャンゴ・ラインハルト"], "christian": ["チャーリー・クリスチャン"], "hines": ["アール・ハインズ"], "marylouwilliams": ["メアリー・ルー・ウィリアムズ"], "hodges": ["ジョニー・ホッジス"], "webster": ["ベン・ウェブスター"], "eldridge": ["ロイ・エルドリッジ"], "holiday": ["ビリー・ホリデイ", "レディ・デイ"], "ella": ["エラ・フィッツジェラルド"], "vaughan": ["サラ・ヴォーン"], "natkingcole": ["ナット・キング・コール"], "roach": ["マックス・ローチ"], "kennyclarke": ["ケニー・クラーク"], "gordon": ["デクスター・ゴードン"], "navarro": ["ファッツ・ナヴァロ"], "morgan": ["リー・モーガン"], "joehenderson": ["ジョー・ヘンダーソン"], "elvin": ["エルヴィン・ジョーンズ"], "roncarter": ["ロン・カーター"], "chambers": ["ポール・チェンバース"], "wes": ["ウェス・モンゴメリー"], "gilevans": ["ギル・エヴァンス"], "jamal": ["アーマッド・ジャマル"], "peterson": ["オスカー・ピーターソン"], "miltjackson": ["ミルト・ジャクソン"], "mulligan": ["ジェリー・マリガン"], "konitz": ["リー・コニッツ"], "pepper": ["アート・ペッパー"], "ayler": ["アルバート・アイラー"], "doncherry": ["ドン・チェリー"], "shepp": ["アーチー・シェップ"], "haden": ["チャーリー・ヘイデン"], "carlabley": ["カーラ・ブレイ"], "braxton": ["アンソニー・ブラクストン"], "tonywilliams": ["トニー・ウィリアムス"], "mclaughlin": ["ジョン・マクラフリン"], "zawinul": ["ジョー・ザヴィヌル"], "jaco": ["ジャコ・パストリアス"], "frisell": ["ビル・フリゼール"], "scofield": ["ジョン・スコフィールド"], "mehldau": ["ブラッド・メルドー"], "glasper": ["ロバート・グラスパー"], "spalding": ["エスペランサ・スポルディング"], "nubya": ["ヌビア・ガルシア"], "makaya": ["マカヤ・マクレイヴン"], "vijay": ["ヴィジェイ・アイヤー"], "toshiko": ["秋吉敏子"], "sadao": ["渡辺貞夫"], "hino": ["日野皓正"], "yamashita": ["山下洋輔"]};
 const CONCERTS=[{"a": "krall", "name": "Diana Krall", "date": "2026-12-03", "venue": "Niterra日本特殊陶業市民会館 ビレッジホール", "city": "名古屋", "title": "DIANA KRALL 2026", "url": "https://www.udo.jp/shows/DianaKrall26"}, {"a": "krall", "name": "Diana Krall", "date": "2026-12-04", "venue": "グランキューブ大阪（大阪国際会議場）", "city": "大阪", "title": "DIANA KRALL 2026", "url": "https://www.udo.jp/shows/DianaKrall26"}, {"a": "krall", "name": "Diana Krall", "date": "2026-12-07", "venue": "Kanadevia Hall（東京ドームシティホール）", "city": "東京", "title": "DIANA KRALL 2026", "url": "https://www.udo.jp/shows/DianaKrall26"}, {"a": "krall", "name": "Diana Krall", "date": "2026-12-09", "venue": "Kanadevia Hall（東京ドームシティホール）", "city": "東京", "title": "DIANA KRALL 2026", "url": "https://www.udo.jp/shows/DianaKrall26"}, {"a": "krall", "name": "Diana Krall", "date": "2026-12-10", "venue": "Kanadevia Hall（東京ドームシティホール）", "city": "東京", "title": "DIANA KRALL 2026（追加公演）", "url": "https://www.udo.jp/shows/DianaKrall26"}, {"a": "metheny", "name": "Pat Metheny（ゲスト出演）", "date": "2027-03-06", "venue": "東京国際フォーラム ホールA", "city": "東京", "title": "矢野顕子 50th Anniversary Live 〜ピアノ弾き語り 2027〜", "url": "https://www.sma.co.jp/s/sma/news/detail/115466"}, {"a": "metheny", "name": "Pat Metheny（ゲスト出演）", "date": "2027-03-08", "venue": "大阪国際会議場（グランキューブ大阪）メインホール", "city": "大阪", "title": "矢野顕子 50th Anniversary Live 〜ピアノ弾き語り 2027〜", "url": "https://www.sma.co.jp/s/sma/news/detail/115466"}];
+/* v3.368 (freeze fix, his word 2026-12-22 23:22 「アプリフリーズする
+   ようになった」23:24 「ついに開けなくなった」): the roster doubled
+   in a day (819 -> 1,613 records, music.json 16MB, live 1,581) while
+   the AM-playlist registration batch keeps writing, and every surface
+   that rebuilt the whole roster per call turned quadratic in feel.
+   Measured headless with the real 1,581-artist data: entering 図鑑
+   20.8s, one refreshArtResults 8.5s, a mode switch 5.4-17.2s, search
+   'a' 23.5s, DOM 17,984 nodes / 1,644 imgs, scroll frames 90-280ms.
+   The grid now renders in windows (see artistTiles), and the roster
+   tuples / name index / search haystacks are cached per data
+   generation so repeated reads stop rebuilding 1,600 tuples. */
+let artCacheKey='', artCacheList=null, artNameIndex=null, artHayCache=null, artFoldedNames=null;
+function artistsSig(){
+  const o=data.artists||{}; let n=0, mx=0;
+  for(const k in o){ n++; const u=+(o[k]&&o[k].u)||0; if(u>mx) mx=u; }
+  return dataGen+'|'+n+':'+mx;
+}
 function allArtists(){
   /* v3.29: the encyclopedia lists ONLY artists registered in data (Drive).
      The built-in ARTISTS roster is intentionally no longer merged in, so
      unregistered people never surface as content anywhere. */
+  const key=artistsSig();
+  if(artCacheList && artCacheKey===key) return artCacheList;
   const map=new Map();
   Object.values(data.artists||{}).forEach(x=>{ if(x && x.id && !x.del && x.name) map.set(x.id, [x.id, x.name, x.years||'', (Array.isArray(x.genres)? x.genres : (x.genres? [x.genres] : [])), x.bio||'', x.works||'', x.portrait||'', (x.region==='jp')? 'jp' : 'intl']); });
-  return [...map.values()];
+  artCacheKey=key; artCacheList=[...map.values()];
+  artNameIndex=null; artHayCache=null; artFoldedNames=null;
+  return artCacheList;
+}
+function artistNameIndex(){
+  allArtists();
+  if(artNameIndex) return artNameIndex;
+  const idx=new Map();
+  const put=(v,id)=>{ const k=String(v||'').trim().toLowerCase(); if(k && !idx.has(k)) idx.set(k,id); };
+  Object.values(data.artists||{}).forEach(x=>{
+    if(!x || x.del || !x.name || !x.id) return;
+    put(x.name,x.id); put(x.name_latin,x.id); put(x.name_kana,x.id);
+    (ALIASES[x.id]||[]).forEach(v=>put(v,x.id));
+  });
+  artNameIndex=idx;
+  return idx;
+}
+function artistFoldedNames(){
+  allArtists();
+  if(artFoldedNames) return artFoldedNames;
+  const set=new Set();
+  const splitToks=v=>String(v||'').split(/[\s　・･]+/).map(normSearch).filter(Boolean).sort().join(' ');
+  Object.values(data.artists||{}).forEach(x=>{
+    if(!x || x.del || !x.name) return;
+    [x.name, x.name_latin, x.name_native, x.name_kana].concat(ALIASES[x.id]||[]).forEach(n=>{
+      if(!n) return;
+      set.add(normSearch(n));
+      set.add(splitToks(n));
+    });
+  });
+  artFoldedNames=set;
+  return set;
 }
 /* v3.358: the 図鑑 showed no photos/jackets on his iPhone after the
    roster jumped 297 -> 764 (2026-12-22 17:46). The data was fine
@@ -6200,6 +6260,12 @@ return out;
    per card/search hit, O(n^2) over 764 artists with a fresh array each. */
 function artRecOf(a){ const m=data.artists||{}; const r=m[a[0]]; return (r && r.id===a[0])? r : (Object.values(m).find(x=>x && x.id===a[0]) || null); }
 function artistHayText(a){
+  /* v3.368: haystacks (bio + every work title + members + similar)
+     were rebuilt for all 1,581 artists on every search keystroke. */
+  allArtists();
+  if(!artHayCache) artHayCache=new Map();
+  const hit=artHayCache.get(a[0]);
+  if(hit!==undefined) return hit;
   const rec=artRecOf(a);
   const parts=[a[1], a[2], (a[3]||[]).join(' '), a[4], a[5], (ALIASES[a[0]]||[]).join(' ')];
   if(rec){
@@ -6210,7 +6276,9 @@ function artistHayText(a){
     parts.push(influencesOf(rec).map(s=>s.name||'').join(' '));
     parts.push(influencedOf(rec).map(s=>s.name||'').join(' '));
   }
-  return normSearch(parts.join('\n'));
+  const hay=normSearch(parts.join('\n'));
+  artHayCache.set(a[0], hay);
+  return hay;
 }
 function artQueryToks(){
   const q=String(artQuery||'');
@@ -6241,8 +6309,10 @@ function findArtistIdByAnyName(name){
      (ビョーク for the artist registered as Björk); without these the
      chip fell through to "unregistered" and offered an add request
      for an artist who is already in the 図鑑. */
-  const rec=Object.values(data.artists||{}).find(x=>x && !x.del && x.name && (eq(x.name) || eq(x.name_latin) || eq(x.name_kana) || (ALIASES[x.id]||[]).some(eq)));
-  return rec? rec.id : null;
+  /* v3.368: name index instead of a full roster scan per call —
+     syncGoldArtistMap alone called this once per song, and the
+     関連 ranking once per similar name (1,600-record scans each). */
+  return artistNameIndex().get(k) || null;
 }
 /* v3.49: one similar-artist chip. Registered -> tap switches the sheet to
    that artist. An already pending name renders in the waiting state
@@ -9006,13 +9076,63 @@ function artistPortraitPos(a){
   const rec=a? artRecOf(a) : null;
   return (rec && typeof rec.portrait_pos==='string' && rec.portrait_pos.trim())? rec.portrait_pos.trim() : '';
 }
+/* v3.368: windowed rendering. The whole roster used to land in the
+   DOM at once — 1,581 cards, ~1.5MB of HTML, 1,644 <img>, 17,984
+   nodes — and every refresh / mode switch / keystroke / sync repaint
+   rebuilt it (measured 5-23s headless; on his iPhone the tab froze
+   and then would not open at all). content-visibility skipped paint
+   but not DOM, style, layout or image bookkeeping. Now the first
+   ART_WIN_CHUNK render and a sentinel appends the next chunk as it
+   nears the viewport, so cost stays flat however large the roster
+   grows (the registration batch will take it toward ~2,900). */
+const ART_WIN_CHUNK=120;
+let artWinList=[], artWinShown=0, artWinObserver=null;
 function artistTiles(list){
+  artWinList=list;
+  artWinShown=Math.min(ART_WIN_CHUNK, list.length);
+  return artistTilesHtml(list.slice(0, artWinShown))
+    +(artWinShown<list.length? '<div id="artWinSentinel" style="height:1px"></div>' : '');
+}
+function artWinObserve(){
+  const sen=$('artWinSentinel');
+  if(!sen || typeof IntersectionObserver!=='function') return;
+  if(!artWinObserver){
+    artWinObserver=new IntersectionObserver(entries=>{
+      entries.forEach(en=>{ if(en.isIntersecting) artWinMore(); });
+    }, { rootMargin:'1200px 0px' });
+  }
+  try{ artWinObserver.unobserve(sen); artWinObserver.observe(sen); }catch(e){}
+}
+function artWinMore(){
+  if(artWinShown>=artWinList.length) return;
+  const grid=document.querySelector('#artgrid .grid, #artgrid .artlist');
+  if(!grid) return;
+  const from=artWinShown;
+  artWinShown=Math.min(artWinShown+ART_WIN_CHUNK, artWinList.length);
+  grid.insertAdjacentHTML('beforeend', artistTilesInner(artWinList.slice(from, artWinShown)));
+  if(artWinShown>=artWinList.length){
+    const sen=$('artWinSentinel'); if(sen) sen.remove();
+  }else artWinObserve();
+  /* marquee wiring for the new chunk only */
+  const kids=grid.children;
+  for(let i=from;i<kids.length;i++){
+    const w=kids[i].querySelector? kids[i].querySelector('.nmwrap') : null;
+    if(w && typeof mqMeasure==='function'){ if(mqMeasure(w, mqNow())) mqUnobserve(w); else mqObserve(w); }
+  }
+}
+function artistTilesHtml(list){
+  const inner=artistTilesInner(list);
+  if(artGridMode==='list' && typeof devMode==='function' && devMode())
+    return '<div class="artlist">'+inner+'</div>';
+  return '<div class="grid '+(artGridMode==='list'? 'compact' : artGridMode)+'">'+inner+'</div>';
+}
+function artistTilesInner(list){
   /* v3.354 (his word 2026-12-22 16:03 「図鑑もさ、こういう表示も
      作って欲しい」): list mode — the ♫ artist row form transplanted:
      round portrait, name, registered-album count, chevron. Search /
      facet / sort feed the same list, so they compose unchanged. */
   if(artGridMode==='list' && typeof devMode==='function' && devMode()){
-    return '<div class="artlist">'+list.map(a=>{
+    return list.map(a=>{
       const p=artistPortrait(a);
       const pos=p? artistPortraitPos(a) : '';
       const rec=artRecOf(a);
@@ -9023,9 +9143,9 @@ function artistTiles(list){
         +'<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(a[1])
         +(n? ' <span class="ls-count">'+n+'盤</span>' : '')+'</span>'
         +'<span class="lschev" aria-hidden="true">▶</span></button>';
-    }).join('')+'</div>';
+    }).join('');
   }
-  return '<div class="grid '+(artGridMode==='list'? 'compact' : artGridMode)+'">'+list.map(a=>{
+  return list.map(a=>{
     const p=artistPortrait(a);
     const pos=p? artistPortraitPos(a) : '';
     const ph = p
@@ -9036,7 +9156,7 @@ function artistTiles(list){
       +'<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">'+esc(a[1])+'</span></span></div>'
       +(yrs? '<div class="yrs">'+esc(yrs)+'</div>' : '')
       +'</figcaption></figure>';
-  }).join('')+'</div>';
+  }).join('');
 }
 
 
