@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.352">
+<meta name="app-version" content="3.353">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -1020,10 +1020,11 @@ button.lsf-author{ display:block; max-width:100%; background:none; border:0;
 .lsplpick-ttl{ font-size:15px; font-weight:700; margin:2px 0 6px; }
 /* v3.276: track … menu — floating rounded panel, icon+label
    rows with dividers, black+gold (Apple Music form) */
-#lsmenu,#lsplmenu,#trkmenu{ position:fixed; inset:0; z-index:72; display:none; align-items:flex-end;
-  justify-content:center; background:rgba(0,0,0,.55); padding:0 10px; box-sizing:border-box; }
+#lsmenu,#lsplmenu,#trkmenu{ position:fixed; inset:0; z-index:72; display:none; align-items:flex-start;
+  justify-content:flex-end; background:rgba(0,0,0,.45);
+  padding:calc(env(safe-area-inset-top,0px) + 64px) 12px 12px; box-sizing:border-box; }
 #lsmenu.on,#lsplmenu.on,#trkmenu.on{ display:flex; }
-.lsmenu-card{ width:min(430px,100%); margin-bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
+.lsmenu-card{ width:min(330px,88vw); max-height:calc(100dvh - 96px); overflow-y:auto;
   background:rgba(30,26,20,.97); border:1px solid var(--line); border-radius:18px;
   box-shadow:0 18px 44px rgba(0,0,0,.55); overflow:hidden; animation:sheetUp .24s var(--ease); }
 .lsmenu-head{ display:flex; align-items:center; gap:11px; padding:13px 16px 11px; }
@@ -1045,6 +1046,44 @@ button.lsf-author{ display:block; max-width:100%; background:none; border:0;
 .lsmenu-row svg.gold{ color:var(--acc); }
 .lsmenu-row svg.sky{ color:var(--sky); }
 .lsmenu-row svg.green{ color:var(--green); }
+/* v3.353: playlist edit sheet track rows (move / delete / add) */
+.lspledit{ margin-top:14px; text-align:left; }
+.lspledit-ttl{ font-size:13px; font-weight:700; margin:0 2px 6px; }
+.lspledit-row{ display:flex; align-items:center; gap:8px; padding:6px 2px; border-bottom:1px solid var(--line); }
+.lspledit-row .ls-jacket{ flex:0 0 36px; width:36px; height:36px; }
+.lspledit-btn{ flex:none; appearance:none; background:none; border:1px solid var(--line); color:inherit;
+  width:34px; height:34px; font-size:14px; cursor:pointer; font-family:inherit; }
+.lspledit-add{ display:flex; align-items:center; gap:10px; width:100%; box-sizing:border-box;
+  padding:10px 2px; background:none; border:0; border-bottom:1px solid var(--line);
+  color:inherit; font-family:inherit; font-size:15px; text-align:left; cursor:pointer; }
+body.win95 .lspledit{ color:var(--wfacetx); }
+body.win95 .lspledit-btn{ border-radius:0; color:var(--wfacetx); background:var(--wface2); }
+body.win95 .lspledit-add{ color:var(--wfacetx); }
+.lspledit-sel{ flex:none; appearance:none; width:26px; height:26px; border-radius:50%;
+  border:2px solid var(--sub); background:none; color:transparent; cursor:pointer;
+  font-size:14px; line-height:1; padding:0; font-family:inherit; }
+.lspledit-sel.on{ background:var(--acc); border-color:var(--acc); color:#1c1508; }
+.lspledit-handle{ flex:none; appearance:none; background:none; border:0; color:var(--sub);
+  font-size:18px; line-height:1; padding:10px 8px; cursor:grab; font-family:inherit;
+  touch-action:none; -webkit-touch-callout:none; user-select:none; }
+.lspledit-row{ position:relative; transition:transform .18s var(--ease); background:transparent; }
+.lspledit-row.dragging{ transition:none; z-index:5; background:var(--panel);
+  box-shadow:0 10px 24px rgba(0,0,0,.45); border-bottom-color:transparent; }
+body.win95 .lspledit-row.dragging{ background:var(--panel); }
+.lspledit-row .ls-ta{ color:var(--sub); }
+body.win95 .lspledit-row .ls-ta{ color:var(--wfacesub); }
+.lspledit-bar{ position:sticky; bottom:0; display:flex; justify-content:space-between;
+  padding:10px 2px 2px; margin-top:8px; }
+.lspledit-round{ width:48px; height:48px; border-radius:50%; appearance:none; cursor:pointer;
+  border:1px solid var(--line); background:var(--panel2); color:inherit; font-size:20px;
+  display:flex; align-items:center; justify-content:center; font-family:inherit; }
+.lspledit-round:disabled{ opacity:.35; cursor:default; }
+.lspld-total{ padding:10px 2px 4px; font-size:14px; color:var(--sub); }
+body.win95 .lspledit-sel{ border-color:var(--wfacesub); }
+body.win95 .lspledit-sel.on{ background:var(--wchip); border-color:var(--wchip); color:var(--wchiptx); }
+body.win95 .lspledit-handle{ color:var(--wfacesub); }
+body.win95 .lspledit-round{ border-radius:0; background:var(--wface2); color:var(--wfacetx); }
+body.win95 .lspld-total{ color:var(--wfacesub); }
 /* v3.283: create-playlist sheet (Apple Music form) — × top
    left, title centred, ✓ top right, big square cover frame
    (tap = pick a photo from the device), big centred title
@@ -3162,6 +3201,15 @@ body.win95 .dailypl-past{ color:var(--wfacetx); }
 .dailypl-head .dailypl-title{ flex:1; min-width:0; margin-top:0; }
 .dailypl-arrow{ flex:none; color:var(--acc); font-weight:700; }
 body.win95 .dailypl-arrow{ color:#631319; }
+/* v3.353: six pills in the rec head (今日のプレイリスト + five
+   source icons). Narrower source pills so all six fit one row on
+   a phone — no horizontal scroll to swallow the tap. The head is
+   sticky with its own stacking context above the list below. */
+.rechead{ pointer-events:auto; }
+.rechead .cetabs{ flex-wrap:nowrap; }
+.rechead .cetab{ flex:0 1 auto; padding:5px 8px; }
+.rechead .cetab.srcpill{ flex:0 0 auto; padding:5px 11px; }
+.rechead .cetab.dailypill{ font-size:11.5px; padding:5px 6px; letter-spacing:-.03em; }
 .srcbtn{ display:inline-flex; align-items:center; gap:9px; text-decoration:none; padding:7px 16px 7px 8px; }
 .srcbtn img.srcico{ width:28px; height:28px; border-radius:50%; object-fit:cover; flex:none; background:#fff; }
 .fchip img.srcico{ width:12px; height:12px; border-radius:50%; object-fit:cover; vertical-align:-2px; margin-right:4px; background:#fff; }
@@ -3699,7 +3747,7 @@ body.win95 .ls-artist.open{
 body.win95 #dcard, body.win95 #bellpage, body.win95 #feedpage,
 body.win95 .lsplpick-card, body.win95 .lsplsheet-card,
 body.win95 .lspladd-card, body.win95 .lpmenu, body.win95 .ctlpop,
-body.win95 .reppop, body.win95 #toast{
+body.win95 .reppop, body.win95 #toast, body.win95 .lsmenu-card{
   background:var(--wface); color:var(--tx); border-radius:0;
   border:1px solid; border-color:var(--whi) var(--wdark) var(--wdark) var(--whi);
   box-shadow:inset 1px 1px 0 var(--wlight), inset -1px -1px 0 var(--wshadow),
@@ -3825,8 +3873,14 @@ body.win95 .ls-artist.open{ background:var(--wsel); color:var(--wseltx); }
 body.win95 #dcard, body.win95 #bellpage, body.win95 #feedpage,
 body.win95 .lsplpick-card, body.win95 .lsplsheet-card,
 body.win95 .lspladd-card, body.win95 .lpmenu, body.win95 .ctlpop,
-body.win95 .reppop, body.win95 #toast,
+body.win95 .reppop, body.win95 #toast, body.win95 .lsmenu-card,
 body.win95 #lsbar{ background:var(--panel); color:var(--wfacetx); }
+body.win95 .lsmenu-card{ border-radius:0; }
+body.win95 .lsmenu-ttl{ color:var(--wfacetx); }
+body.win95 .lsmenu-sub, body.win95 .lsmenu-row .lsmenu-sub2{ color:var(--wfacesub); }
+body.win95 .lsmenu-row{ color:var(--wfacetx); border-top-color:var(--line); }
+body.win95 .lsmenu-row svg{ color:var(--wfacesub); }
+body.win95 .lsmenu-row:disabled{ color:var(--wfacesub); }
 body.win95 .lsbtn{ color:var(--wfacetx); }
 body.win95 .lsbtn.ls-play{ background:var(--wplay); color:var(--wplaytx);
   border:1px solid; border-color:var(--whi) var(--wdark) var(--wdark) var(--whi);
@@ -4060,7 +4114,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.352';
+const APP_VERSION='3.353';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4852,23 +4906,54 @@ function axesChips(c){
   const pairs=AXES.map(([k,l],i)=>[l,c[5][i]]).filter(p=>p[1]>=4).sort((a,b)=>b[1]-a[1]).slice(0,3);
   return '<div class="axchips">'+pairs.map(p=>'<span class="axchip">'+p[0]+' <b>'+p[1]+'</b></span>').join('')+'</div>';
 }
-/* v3.352 (his word 2026-12-22 15:38-15:39): the おすすめ tab is
-   remade wholesale into the 「今日のプレイリスト」 list tab.
-   The source pills (Pitchfork / RYM / Gorilla vs. Bear / X /
-   年間ベスト集計) and the おすすめ album list are gone from this
-   tab — which also removes the v3.351 pill-tap failure he hit on
-   device. The feed data itself (items) stays for playlist
-   picking, and feed detail pages stay reachable from elsewhere.
-   The view id stays 'rec' so stale saved state lands here safely.
-   Developer mode only; public mode renders nothing here. */
-let recFeedSrc='pitchfork'; /* feedAlbums() filter default, data path only */
+/* v3.353 (his correction 2026-12-22 15:43-15:44): v3.352 read
+   「おすすめを丸ごとプレイリストのタブに作り変えよう」 too far and
+   removed the source pills + おすすめ album list; he meant the
+   「今日のプレイリスト」 pill takes the place of the old おすすめ
+   pill. Six pills: 今日のプレイリスト / Pitchfork / RYM /
+   Gorilla vs. Bear / X / 年間ベスト集計. The source pills show
+   the feed album list restored from v3.351 (same cards, X groups,
+   AOTY rank order, detail pages).
+   Pill-tap failure root cause (v3.351, his 15:39 report): the
+   daily card (15 tracks, most of a screen) was rendered above
+   the list on EVERY pill, so tapping Pitchfork switched the
+   list below the fold while the visible screen stayed the daily
+   card — the pill looked dead. Verified in headless Chrome:
+   elementFromPoint hits the pill and a real tap did switch
+   recTab/recFeedSrc, but the first screen was unchanged.
+   Fix: the daily list lives only on its own pill, source pills
+   show their list immediately under the head, the heading
+   switches per pill, and a pill change scrolls back to the top
+   so the switch is visible. Developer mode only. */
+const LS_REC_TAB='music.rec.tab.v1';
+const LS_REC_SRC='music.rec.src.v1';
+const REC_FEED_SRCS=[['pitchfork','Pitchfork'],['rym','RYM'],['gorillavsbear','Gorilla vs. Bear'],['x','X'],['aoty','年間ベスト集計']];
+/* stale saved state: old 'mine' (おすすめ) lands on the daily pill
+   that replaced it; 'feed' keeps its source. */
+let recTab=(storeGet(LS_REC_TAB)==='feed')? 'feed' : 'daily';
+let recFeedSrc=(function(){ const s=storeGet(LS_REC_SRC); return (s==='rym'||s==='gorillavsbear'||s==='x'||s==='aoty')? s : 'pitchfork'; })();
 let dailyOpen={};
 function dailyToggle(key){ dailyOpen[key]=!dailyOpen[key]; renderRec(); }
+function recSetTab(t, src){
+  if(t==='feed' && src){ recFeedSrc=(src==='rym'||src==='gorillavsbear'||src==='x'||src==='aoty')? src : 'pitchfork'; storeSet(LS_REC_SRC, recFeedSrc); }
+  recTab=(t==='feed')? 'feed' : 'daily';
+  storeSet(LS_REC_TAB, recTab);
+  renderRec();
+  viewScrollTo(0);
+  loadFeed();
+}
+function recHeadHtml(){
+  const srcLabel=(REC_FEED_SRCS.find(function(s){ return s[0]===recFeedSrc; })||[])[1]||'おすすめ';
+  const title=(recTab==='daily')? '今日のプレイリスト' : srcLabel;
+  return '<div class="rechead"><div class="secttl" style="margin:0 2px 6px">'+esc(title)+'</div>'
+    +'<div class="cetabs" style="margin:0"><button class="cetab dailypill'+(recTab==='daily'?' on':'')+'" onclick="recSetTab(\'daily\')">今日のプレイリスト</button>'
+    +REC_FEED_SRCS.map(function(s){ return '<button class="cetab srcpill'+((recTab==='feed'&&recFeedSrc===s[0])?' on':'')+'" onclick="recSetTab(\'feed\',\''+s[0]+'\')" aria-label="'+s[1]+'" title="'+s[1]+'">'+feedSrcIcon(s[0]==='pitchfork'?'pf':s[0])+'</button>'; }).join('')
+    +'</div></div>';
+}
 function renderRec(){
   const el=$('v-rec'); if(!el) return;
   if(typeof devMode!=='function' || !devMode()){ el.innerHTML=''; return; }
-  el.innerHTML='<div class="rechead"><div class="secttl" style="margin:0 2px 6px">今日のプレイリスト</div></div>'
-    + dailyPlaylistsHtml();
+  el.innerHTML=recHeadHtml()+(recTab==='daily'? dailyPlaylistsHtml() : feedBodyHtml());
 }
 
 const ARTISTS=[
@@ -8768,6 +8853,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.353','2026-12-22','Pitchforkなどの出典ピルとおすすめアルバム一覧を戻した：前の版で消しすぎていた。「今日のプレイリスト」が今までの「おすすめ」の代わりのピルになって、Pitchfork・RYM・Gorilla vs. Bear・X・年間ベスト集計はそのまま並ぶ。ピルを押しても開かなかったのは、どのピルでも今日のプレイリストが一番上に出ていて、切り替わった先が見えなかったため。ピルごとに中身がすぐ切り替わる形に直した\nプレイリスト詳細をすっきりさせた：「ミュージックを追加」は曲目の一番下に移し、曲の移動・削除は編集画面の中に集めた。通常表示の曲行はジャケット・曲名・アーティスト・「…」だけ。「…」は浮くポップアップにして、編集・追加・次に再生・あとに再生を入れた。編集画面はApple Musicの形に寄せて、選択してまとめて削除と、≡をドラッグして浮かせて並び替えができる。曲の「…」からプレイリスト削除もできる。「…」メニューの文字が濃い地に溶けて読めなかったのも直した'],
   ['3.352','2026-12-22','おすすめタブを丸ごと「今日のプレイリスト」一覧のタブに作り変えた：最新の分が大きく出て、過去の分は下に日付順に並び、押すとテーマと曲目が開く。おすすめアルバム一覧と出典のピルはこのタブから外した（ピルが押せなくなっていた不具合もこれで解消）。既存のプレイリストタブはそのまま'],
   ['3.351','2026-12-22','おすすめの上に「今日のプレイリスト」を付けた：毎日、おすすめの中から選んだ曲でプレイリストを作って、ここに出す。最新の分はテーマと曲目つきで大きく、ボタンからApple Musicで開ける。過去の分は下に小さく並ぶ'],
   ['3.350','2026-12-22','コード詳細の使い道の例の再生を小節に合わせた：今まではコードが全部同じ間隔で進んでいたので、6コードの例が小節に合わなかった。各コードに長さを持たせて、進行全体が4小節に収まる形にした。経過のコードは短く、着地のコードは長く鳴る。コード名の下の帯の長さが、そのコードの長さを表す'],
@@ -12997,7 +13083,7 @@ function lsPlMenuAct(kind){
   lsPlMenuClose(); lsPlCreating=kind; lsPlEditing=null; lsPlCoverDraft=null;
   lsPlSheetOpen();
 }
-function lsPlCreateCancel(){ lsPlCreating=null; lsPlEditing=null; lsPlCoverDraft=null; lsPlSheetClose(); }
+function lsPlCreateCancel(){ lsPlCreating=null; lsPlEditing=null; lsPlEditItems=null; lsPlEditSel={}; lsPlCoverDraft=null; lsPlSheetClose(); }
 /* v3.283: create sheet / folder popup, over the list. */
 function lsPlSheetEl(){
   let el=$('lsplsheet');
@@ -13103,6 +13189,7 @@ function lsPlSheetOpen(){
       +'oninput="lsPlSheetNameInput(this)" onkeydown="if(event.key===\'Enter\')lsPlCreate()">'
       +'<input id="lsPlNewDesc" class="lsplsheet-desc" type="text" placeholder="説明（任意）" autocomplete="off" value="'+(editing && editing.desc? esc(editing.desc) : '')+'">'
       +'<div id="lsPlSheetNote" class="lsplsheet-note"></div>'
+      +((editing && typeof devMode==='function' && devMode())? '<div id="lsPlEditTracks">'+lsPlEditTracksHTML()+'</div>' : '')
       +'</div>';
   }
   el.classList.add('on');
@@ -13117,8 +13204,10 @@ function lsPlCreate(){
     const pl=lsPlById(lsPlEditing);
     const descEl=$('lsPlNewDesc');
     const desc=descEl? descEl.value.trim() : '';
-    lsPlEditing=null; lsPlSheetClose();
+    const draftItems=lsPlEditItems;
+    lsPlEditing=null; lsPlEditItems=null; lsPlEditSel={}; lsPlSheetClose();
     if(pl){
+      if(draftItems && typeof devMode==='function' && devMode()) pl.items=draftItems.slice();
       pl.name=name;
       if(desc) pl.desc=desc; else delete pl.desc;
       if(lsPlCoverDraft){ pl.cover=lsPlCoverDraft; delete pl.coverAuto; }
@@ -13208,9 +13297,11 @@ function lsFavKey(row){
   }catch(e){}
   return 'listen:'+row.id;
 }
-function lsMenuOpen(key){
+let lsMenuPl=null;
+function lsMenuOpen(key, plId, plIdx){
   const row=lsRowByKey(key); if(!row) return;
   lsMenuKey=key;
+  lsMenuPl=(plId && typeof devMode==='function' && devMode())? {id:plId, idx:plIdx} : null;
   let el=$('lsmenu');
   if(!el){
     el=document.createElement('div'); el.id='lsmenu';
@@ -13234,7 +13325,12 @@ function lsMenuOpen(key){
     +rowBtn('next', ic('<path d="M5 5.5v13l9-6.5z"/><path d="M17.5 5.5v13"/>'), '次に再生')
     +rowBtn('later', ic('<path d="M4 6h16M4 11h16M4 16h9"/><path d="M16.5 15.5l5 3-5 3z"/>'), 'あとに再生')
     +((typeof LS_ALBUMS!=='undefined' && LS_ALBUMS[row.id])
-      ? rowBtn('album', ic('<rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="12" cy="12" r="3.2"/>'), 'アルバムを開く') : '')
+      ? rowBtn('album', ic('<rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="12" cy="12" r="3.2"/>'),
+          'アルバムへ移動<span class="lsmenu-sub2">'+esc(LS_ALBUMS[row.id])+'</span>') : '')
+    +(lsMenuPl
+      ? '<button type="button" class="lsmenu-row" style="color:#c0392b" onclick="lsMenuAct(\'plremove\')">'
+        +ic('<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6.5 7l1 13h9l1-13"/>')
+        +'<span>プレイリストから削除</span></button>' : '')
     +'</div>';
   el.classList.add('on');
 }
@@ -13244,7 +13340,16 @@ function lsMenuClose(){
 }
 function lsMenuAct(act){
   const key=lsMenuKey; const row=key? lsRowByKey(key) : null;
+  const plCtx=lsMenuPl; lsMenuPl=null;
   lsMenuClose();
+  if(act==='plremove' && plCtx){
+    const pl=lsPlById(plCtx.id);
+    if(pl && pl.items[plCtx.idx]===key){
+      pl.items.splice(plCtx.idx,1); lsPlTouch(pl); lsPlSave();
+      lsNote='プレイリストから外したよ';
+    }
+    renderListen(); return;
+  }
   if(!row) return;
   if(act==='fav'){
     toggleFav('song', lsFavKey(row));
@@ -13456,6 +13561,104 @@ function lsPlRowsHTML(){
    mark advances. */
 let lsPlSuggestSeed=0;
 let lsPlEditing=null; /* playlist id while the create sheet edits it */
+let lsPlEditItems=null; /* v3.353: draft track order while editing (dev);
+   move/delete/add touch only this copy until 保存, やめる discards it. */
+let lsPlAddFromEdit=false;
+let lsPlEditSel={};
+function lsPlEditTracksHTML(){
+  if(!lsPlEditItems) return '';
+  let h='<div class="lspledit"><div class="lspledit-ttl">曲（'+lsPlEditItems.length+'曲）</div>';
+  lsPlEditItems.forEach(function(key, idx){
+    const t=lsRowByKey(key); if(!t) return;
+    const on=!!lsPlEditSel[idx];
+    h+='<div class="lspledit-row">'
+      +'<button type="button" class="lspledit-sel'+(on?' on':'')+'" aria-pressed="'+on+'" aria-label="'+esc(t.title)+' を選択" onclick="lsPlEditToggleSel('+idx+')">✓</button>'
+      +'<span class="ls-jacket">♫'+(t.jacket? '<img alt="" loading="lazy" src="'+t.jacket+'" onerror="this.style.display=\'none\'">' : '')+'</span>'
+      +'<span style="flex:1;min-width:0"><span class="ls-tt">'+esc(t.title)+'</span>'
+      +'<span class="ls-ta">'+esc(t.author)+'</span></span>'
+      +'<button type="button" class="lspledit-handle" aria-label="ドラッグして並び替え" title="ドラッグして並び替え" onpointerdown="lsPlEditDragStart(event,'+idx+')">≡</button>'
+      +'</div>';
+  });
+  const selCount=Object.keys(lsPlEditSel).length;
+  h+='<div class="lspledit-bar">'
+    +'<button type="button" class="lspledit-round" aria-label="選択した曲を削除" title="選択した曲を削除"'
+    +(selCount? '' : ' disabled')+' onclick="lsPlEditDeleteSel()">'
+    +'<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6.5 7l1 13h9l1-13"/></svg></button>'
+    +'<button type="button" class="lspledit-round" aria-label="ミュージックを追加" title="ミュージックを追加" onclick="lsPlAddOpen(\''+escJs(lsPlEditing)+'\',true)">＋</button>'
+    +'</div>';
+  return h+'</div>';
+}
+function lsPlEditToggleSel(idx){
+  if(lsPlEditSel[idx]) delete lsPlEditSel[idx]; else lsPlEditSel[idx]=true;
+  lsPlEditRefresh();
+}
+function lsPlEditDeleteSel(){
+  if(!lsPlEditItems) return;
+  lsPlEditItems=lsPlEditItems.filter(function(k,i){ return !lsPlEditSel[i]; });
+  lsPlEditSel={}; lsPlEditRefresh();
+}
+function lsPlEditRefresh(){ const w=$('lsPlEditTracks'); if(w) w.innerHTML=lsPlEditTracksHTML(); }
+function lsPlEditMove(idx, dir){
+  if(!lsPlEditItems) return;
+  const j=idx+dir; if(j<0 || j>=lsPlEditItems.length) return;
+  const t=lsPlEditItems[idx]; lsPlEditItems[idx]=lsPlEditItems[j]; lsPlEditItems[j]=t;
+  lsPlEditRefresh();
+}
+/* v3.353: drag the ≡ handle — the row lifts (shadow + slight scale),
+   follows the finger, neighbours slide aside to show the gap, and
+   releasing drops it into the draft order. Handle-only start with
+   touch-action:none so sheet scrolling never fights it; cancel
+   leaves the draft untouched. */
+let lsPlEditDrag=null;
+function lsPlEditDragStart(e, idx){
+  if(!lsPlEditItems || lsPlEditDrag) return;
+  const handle=e.currentTarget;
+  const rows=[].slice.call(document.querySelectorAll('.lspledit-row'));
+  const row=rows[idx]; if(!row) return;
+  e.preventDefault();
+  const d={idx:idx, target:idx, startY:e.clientY, rowH:row.offsetHeight||56,
+    rows:rows, row:row, id:e.pointerId};
+  lsPlEditDrag=d;
+  row.classList.add('dragging');
+  try{ handle.setPointerCapture(e.pointerId); }catch(err){}
+  const move=function(ev){
+    if(!lsPlEditDrag || ev.pointerId!==d.id) return;
+    const dy=ev.clientY-d.startY;
+    d.row.style.transform='translateY('+dy+'px) scale(1.02)';
+    let target=d.idx+Math.round(dy/d.rowH);
+    target=Math.max(0, Math.min(d.rows.length-1, target));
+    d.target=target;
+    d.rows.forEach(function(r,i){
+      if(i===d.idx) return;
+      let shift=0;
+      if(d.idx<target && i>d.idx && i<=target) shift=-d.rowH;
+      else if(target<d.idx && i>=target && i<d.idx) shift=d.rowH;
+      r.style.transform=shift? 'translateY('+shift+'px)' : '';
+    });
+  };
+  const finish=function(commit){
+    handle.removeEventListener('pointermove', move);
+    handle.removeEventListener('pointerup', up);
+    handle.removeEventListener('pointercancel', cancel);
+    const from=d.idx, to=d.target;
+    lsPlEditDrag=null;
+    if(commit && lsPlEditItems && from!==to){
+      const item=lsPlEditItems.splice(from,1)[0];
+      lsPlEditItems.splice(to,0,item);
+      lsPlEditSel={};
+    }
+    lsPlEditRefresh();
+  };
+  const up=function(ev){ if(ev.pointerId===d.id) finish(true); };
+  const cancel=function(ev){ if(ev.pointerId===d.id) finish(false); };
+  handle.addEventListener('pointermove', move);
+  handle.addEventListener('pointerup', up);
+  handle.addEventListener('pointercancel', cancel);
+}
+function lsPlEditRemove(idx){
+  if(!lsPlEditItems) return;
+  lsPlEditItems.splice(idx,1); lsPlEditRefresh();
+}
 let lsPlAddId=null, lsPlAddView='home', lsPlAddSel='', lsPlAddQ='';
 let lsPlAddPending=null, lsPlAddSeed=0;
 function lsPlRelTime(ts){
@@ -13574,10 +13777,16 @@ function lsPlDetailMenu(id){
     +'<span class="lsmenu-sub" style="display:block">'+pl.items.length+'曲</span></span></div>'
     +row("lsPlEditOpen('"+escJs(pl.id)+"')",
       lsPlMenuIcon('<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M13.5 6.5l3 3"/>'),
-      '名前と表紙を変更')
+      (typeof devMode==='function' && devMode())? '編集' : '名前と表紙を変更')
     +row("lsPlAddOpen('"+escJs(pl.id)+"')",
       lsPlMenuIcon('<path d="M12 5v14M5 12h14"/>'),
-      'ミュージックを追加');
+      'ミュージックを追加')
+    +row("lsPlQueue('"+escJs(pl.id)+"','next')",
+      lsPlMenuIcon('<path d="M5 5.5v13l9-6.5z"/><path d="M17.5 5.5v13"/>'),
+      '次に再生')
+    +row("lsPlQueue('"+escJs(pl.id)+"','later')",
+      lsPlMenuIcon('<path d="M4 6h16M4 11h16M4 16h9"/><path d="M16.5 15.5l5 3-5 3z"/>'),
+      'あとに再生');
   if(lsPlFolders.length){
     h+='<div style="height:8px;background:rgba(255,255,255,.04);border-top:1px solid var(--line)"></div>';
     h+=row("lsPlMenuFolder('"+escJs(pl.id)+"','')", lsPlFolderSvg(), 'フォルダなし',
@@ -13597,11 +13806,21 @@ function lsPlDetailMenu(id){
   el.classList.add('on');
 }
 function lsPlMenuFolder(id, fid){ lsPlMenuClose(); lsPlSetFolder(id, fid); }
+function lsPlQueue(id, mode){
+  const pl=lsPlById(id); lsPlMenuClose(); if(!pl) return;
+  const items=pl.items.filter(function(k){ return !!lsRowByKey(k); });
+  if(!items.length){ lsNote='曲が入ってないよ'; renderListen(); return; }
+  const up=lsKey? lsQueueUpcomingKeys().filter(function(k){ return items.indexOf(k)<0; }) : [];
+  lsQueueApplyUpcoming(mode==='next'? items.concat(up) : up.concat(items));
+  lsNote=(mode==='next')? '次に「'+pl.name+'」が流れるよ' : 'あとに「'+pl.name+'」が流れるよ';
+  renderListen();
+}
 function lsPlMenuDelete(id){ lsPlMenuClose(); lsPlDelete(id); }
 function lsPlEditOpen(id){
   const pl=lsPlById(id); if(!pl) return;
   lsPlMenuClose();
   lsPlEditing=id; lsPlCreating=null;
+  lsPlEditItems=pl.items.slice(); lsPlEditSel={};
   lsPlCoverDraft=(pl.cover && !pl.coverAuto)? pl.cover : null;
   lsPlSheetOpen();
 }
@@ -13615,11 +13834,12 @@ function lsPlAddEl(){
   }
   return el;
 }
-function lsPlAddOpen(id){
+function lsPlAddOpen(id, fromEdit){
   const pl=lsPlById(id); if(!pl) return;
   lsPlMenuClose();
+  lsPlAddFromEdit=!!(fromEdit && lsPlEditItems);
   lsPlAddId=id; lsPlAddView='home'; lsPlAddSel=''; lsPlAddQ='';
-  lsPlAddPending=pl.items.slice();
+  lsPlAddPending=(lsPlAddFromEdit? lsPlEditItems : pl.items).slice();
   const el=lsPlAddEl();
   el.innerHTML='<div class="lspladd-card" role="dialog" aria-label="'+esc(pl.name)+'に追加">'
     +'<div class="lspladd-top">'
@@ -13643,8 +13863,13 @@ function lsPlAddClose(){
   const el=$('lspladd');
   if(el){ el.classList.remove('on'); el.innerHTML=''; }
 }
-function lsPlAddCancel(){ lsPlAddClose(); }
+function lsPlAddCancel(){ lsPlAddFromEdit=false; lsPlAddClose(); }
 function lsPlAddDone(){
+  if(lsPlAddFromEdit && lsPlAddPending){
+    lsPlEditItems=lsPlAddPending.slice();
+    lsPlAddFromEdit=false; lsPlAddClose(); lsPlEditRefresh(); return;
+  }
+  lsPlAddFromEdit=false;
   const pl=lsPlById(lsPlAddId);
   if(pl && lsPlAddPending){
     const changed=JSON.stringify(pl.items)!==JSON.stringify(lsPlAddPending);
@@ -13929,9 +14154,7 @@ function lsPlaylistHTML(){
       +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>シャッフル</button>'
       +'</div>';
   }
-  h+='<button type="button" class="lspld-addrow" onclick="lsPlAddOpen(\''+escJs(pl.id)+'\')">'
-    +'<span class="lspld-addtile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>'
-    +'<span>ミュージックを追加</span></button>';
+  /* v3.353: add row is at the bottom of the tracks, below. */
   pl.items.forEach(function(key, idx){
     const t=lsRowByKey(key);
     if(!t) return;
@@ -13944,14 +14167,31 @@ function lsPlaylistHTML(){
       +(cur&&playing? '<span class="ls-eqbars" aria-hidden="true"><i></i><i></i><i></i></span>' : '')
       +'</span><span class="ls-ta">'+esc(t.author)+'</span></span>'
       +'</button></div>'
-      +'<span class="ls-plmove"><button type="button" aria-label="上へ" onclick="lsPlMove(\''+escJs(pl.id)+'\','+idx+',-1)">▲</button>'
-      +'<button type="button" aria-label="下へ" onclick="lsPlMove(\''+escJs(pl.id)+'\','+idx+',1)">▼</button></span>'
-      +'<button type="button" class="ls-pldel" aria-label="この曲を外す" title="外す" onclick="lsPlRemove(\''+escJs(pl.id)+'\','+idx+')">✕</button>'
-      +'<button type="button" class="ls-pladd" aria-label="'+esc(t.title)+' のメニュー" title="メニュー" onclick="lsMenuOpen(\''+escJs(key)+'\')">…</button>'
+      +((typeof devMode==='function' && devMode())? ''
+        : '<span class="ls-plmove"><button type="button" aria-label="上へ" onclick="lsPlMove(\''+escJs(pl.id)+'\','+idx+',-1)">▲</button>'
+          +'<button type="button" aria-label="下へ" onclick="lsPlMove(\''+escJs(pl.id)+'\','+idx+',1)">▼</button></span>'
+          +'<button type="button" class="ls-pldel" aria-label="この曲を外す" title="外す" onclick="lsPlRemove(\''+escJs(pl.id)+'\','+idx+')">✕</button>')
+      +'<button type="button" class="ls-pladd" aria-label="'+esc(t.title)+' のメニュー" title="メニュー" onclick="lsMenuOpen(\''+escJs(key)+'\',\''+escJs(pl.id)+'\','+idx+')">…</button>'
       +'</div>';
   });
+  h+='<button type="button" class="lspld-addrow" onclick="lsPlAddOpen(\''+escJs(pl.id)+'\')">'
+    +'<span class="lspld-addtile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>'
+    +'<span>ミュージックを追加</span></button>';
+  h+=lsPlTotalHTML(pl);
   h+=lsPlSuggestHTML(pl);
   return h;
+}
+function lsPlTotalHTML(pl){
+  let sec=0, unknown=0;
+  pl.items.forEach(function(key){
+    const t=lsRowByKey(key);
+    const info=(t && typeof lsXfInfo==='function')? lsXfInfo(t) : null;
+    if(info && info.d>0) sec+=info.d; else unknown++;
+  });
+  let txt=pl.items.length+'曲';
+  if(sec>0) txt+='、'+Math.max(1,Math.round(sec/60))+'分'+(unknown? '以上（長さ不明'+unknown+'曲）' : '');
+  else if(pl.items.length) txt+='（長さ不明）';
+  return '<div class="lspld-total">'+txt+'</div>';
 }
 function lsPlPlayFrom(id, idx){
   const pl=lsPlById(id); if(!pl) return;
