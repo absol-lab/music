@@ -127,8 +127,8 @@ body:has(#v-set.on){ padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 44px
 /* mini player on every tab: #lsbar lives at body level now;
    while a track is loaded (body.lsbar-on) every view gets
    clearance to scroll its last row clear of the bar. */
-body.lsbar-on{ padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 172px); }
-body.lsbar-on:has(#v-set.on){ padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 140px); }
+body.lsbar-on{ padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 164px); }
+body.lsbar-on:has(#v-set.on){ padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 132px); }
 body:has(#v-set.on) main{ min-height:0; }
 .view{ display:none; touch-action:pan-y; }
 .view.on{ display:block; }
@@ -771,12 +771,17 @@ button.extmain{ appearance:none; background:none; border:0; padding:2px 0;
 .hv-bgm-vo-btn svg{ width:20px; height:20px; display:block; pointer-events:none; }
 .hv-bgm-vo-btn[aria-pressed="false"] svg{ opacity:.72; }
 .ls-stop{ padding:11px 4px; background:none; border:0; border-radius:0; font-size:14px; }
-#lsbar{ padding:7px 10px; gap:10px; border-radius:14px;
+/* v3.382: slim mini player, Apple Music width (his word
+   2026-12-23「amだともっと幅狭い」): bar 48px tall —
+   jacket 36, buttons 36, tighter text. */
+#lsbar{ padding:5px 8px 5px 6px; gap:7px; border-radius:12px;
   background:rgba(28,24,18,.92); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
-#lsbar .ls-jacket{ flex-basis:40px; width:40px; height:40px; }
-.lsbtn{ width:38px; height:38px; border:0; display:flex; align-items:center; justify-content:center; }
-.lsbtn svg{ width:22px; height:22px; }
-.lsbtn.ls-play svg{ width:26px; height:26px; }
+#lsbar .ls-jacket{ flex-basis:36px; width:36px; height:36px; border-radius:6px; }
+#lsbar .ls-tt{ font-size:13.5px !important; line-height:1.2; }
+#lsbar .ls-ta{ font-size:11.5px; line-height:1.2; }
+.lsbtn{ width:36px; height:36px; border:0; display:flex; align-items:center; justify-content:center; }
+.lsbtn svg{ width:19px; height:19px; }
+.lsbtn.ls-play svg{ width:22px; height:22px; }
 
 /* v3.267: full-screen now-playing (Apple Music form, black+gold)
    + playlists. */
@@ -1360,7 +1365,7 @@ body.win95 .lspld-total{ color:var(--wfacesub); }
   #view-settings .textin{padding:7px 10px;font-size:16px}
   #view-settings .syncstat{font-size:13px;line-height:1.4}
 }
-#lsbar{ position:fixed; left:50%; transform:translateX(-50%); width:min(430px,calc(100vw - 24px)); bottom:calc(env(safe-area-inset-bottom,0px) + 74px); z-index:41; display:none; align-items:center; gap:8px; padding:8px 12px; background:var(--panel); border:1px solid var(--line); border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,.45); box-sizing:border-box; transition:transform .45s var(--ease); }
+#lsbar{ position:fixed; left:50%; transform:translateX(-50%); width:min(430px,calc(100vw - 24px)); bottom:calc(env(safe-area-inset-bottom,0px) + 74px); z-index:41; display:none; align-items:center; gap:7px; padding:5px 8px 5px 6px; background:var(--panel); border:1px solid var(--line); border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,.45); box-sizing:border-box; transition:transform .45s var(--ease); }
 #nav{ transition:transform .45s var(--ease), opacity .35s var(--ease); }
 /* v3.300 (dev mode only): while a track is playing the
    playback bar takes the pill tab's seat (bottom safe+10,
@@ -1385,7 +1390,7 @@ body.win95 .lspld-total{ color:var(--wfacesub); }
 body.lsnavswap #nav{ transform:translateY(calc(100% + 26px)); opacity:0; }
 body.lsnavswap #lsbar{ transform:translate(-50%,64px); }
 body:not(.public) #lsbar{ touch-action:none; }
-.lsbtn{ flex:none; width:40px; height:40px; border-radius:50%; border:1px solid var(--line); background:none; color:var(--tx); font-size:16px; cursor:pointer; }
+.lsbtn{ flex:none; width:36px; height:36px; border-radius:50%; border:1px solid var(--line); background:none; color:var(--tx); font-size:16px; cursor:pointer; }
 .setgroup{ background:var(--panel); border:1px solid var(--line); border-radius:18px; overflow:hidden; margin-bottom:12px; }
 .setgroup>*:last-child{ border-bottom:none; }
 .setrow{ display:flex; align-items:center; gap:10px; width:100%; background:none; border:none; border-bottom:1px solid var(--line); padding:13px 14px; color:var(--tx); font-size:.95em; font-family:inherit; cursor:pointer; text-align:left; min-height:52px; }
@@ -1797,7 +1802,7 @@ html.artlock, body.artlock{ overflow:hidden !important; overscroll-behavior:none
    172px mini-player clearance, so the last row (the old
    page-end request button) sat hidden under the pill nav.
    Match the body clearances plus air, mini player included. */
-body.lsbar-on .ascroll{ padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 188px); }
+body.lsbar-on .ascroll{ padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 180px); }
 /* v3.53: artist page format PORTED from the writer-zukan source
    (absol-lab/zukan artists/index.html v5.82.106) — .detailhead /
    .dhbar / button.backbtn / .dname / .dlatin(row) / .dnwrap / .dfuri /
@@ -4342,7 +4347,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.381';
+const APP_VERSION='3.382';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -9609,6 +9614,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.382','2026-12-23','下のミニプレイヤーを細くした：Apple Musicと同じくらい幅を狭くし、ジャケットとボタンも比例して小さくした'],
   ['3.381','2026-12-23','図鑑の上の部分をArcanumと同じ形にした：細い1行ヘッダー（ロゴ＋同期ドット＋金字サブタイトル、版は右に小さく、ベルと歯車も小さい四角ボタン）、検索・フィルタ・サイズ切替・並び替え・地域は全部四角いボタンでピル型をやめた。図鑑カードのフリガナも一段小さくした'],
   ['3.380','2026-12-23','図鑑のアーティスト一覧カードにフリガナを付けた：外国語の名前の上に小さく読みが出る。大きさ切替とリスト表示でも出る。読みが名前そのものと同じ人や、読みが入っていない人は行自体が出ない'],
   ['3.379','2026-12-23','図鑑の並び替えに「履歴」を追加：アーティスト詳細を開くと端末内に記録され、最近見た人が一覧の上に来る（未閲覧はその下）'],
