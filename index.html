@@ -3223,6 +3223,13 @@ body.win95 .hookbox .areason{ color:var(--wfacetx); }
 .dailypl .areason{ margin-top:6px; }
 /* v3.366: theme is a novel passage; author + title sit bottom-right. */
 .dailypl-src{ text-align:right; margin-top:4px; font-size:.92em; }
+/* v3.374: furigana on hard kanji in theme passages (his word
+   2026-12-23 「ふりがなないと読めない漢字ある」). Ruby rides
+   above at ~half size; line-height opens a little so rows do
+   not collide. Data notation: {棹|さお} in theme_ruby. */
+.areason ruby{ ruby-position:over; white-space:nowrap; }
+.areason rt{ font-size:.52em; letter-spacing:.02em; font-weight:400; }
+.areason:has(ruby){ line-height:1.95; }
 .dailypl-tracks{ margin-top:10px; border-top:1px solid var(--line); }
 /* v3.354 (his word 2026-12-22 16:00 「左にジャケ」): track rows
    take the ♫ row form — jacket left (.ls-jacket 44px), title over
@@ -4189,7 +4196,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.373';
+const APP_VERSION='3.374';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8749,12 +8756,20 @@ function dailyTracksHtml(d){
     +(t.artist? '<span class="ls-ta">'+esc(t.artist)+'</span>' : '')
     +'</span></div>';}).join('')+'</div>';
 }
-function dailyThemeHtml(theme, cls){
-  const t=String(theme||'').trim(); if(!t) return '';
+/* v3.374: furigana notation {漢字|よみ} in theme_ruby /
+   concept_ruby. Everything is escaped first; only the brace
+   pairs become <ruby>. Plain theme (no ruby field) renders
+   exactly as before. */
+function rubyHtml(text){
+  return esc(String(text||'')).replace(/\{([^{}|]+)\|([^{}|]+)\}/g,
+    function(_,base,read){ return '<ruby>'+base+'<rt>'+read+'</rt></ruby>'; });
+}
+function dailyThemeHtml(theme, cls, ruby){
+  const t=String(ruby||theme||'').trim(); if(!t) return '';
   const m=t.match(/^([\s\S]*。)([^。\n]*『[^』]+』)\s*$/);
   const body=m? m[1] : t, src=m? m[2].trim() : '';
-  return '<div class="areason '+(cls||'')+'" style="white-space:pre-wrap'+(cls?';margin-top:12px':';margin-top:6px')+'">'+esc(body)
-    +(src? '<div class="dailypl-src">'+esc(src)+'</div>' : '')+'</div>';
+  return '<div class="areason '+(cls||'')+'" style="white-space:pre-wrap'+(cls?';margin-top:12px':';margin-top:6px')+'">'+rubyHtml(body)
+    +(src? '<div class="dailypl-src">'+rubyHtml(src)+'</div>' : '')+'</div>';
 }
 function dailyPlaylistsHtml(){
   if(typeof devMode!=='function' || !devMode()) return '';
@@ -8777,7 +8792,7 @@ function dailyPlaylistsHtml(){
         +'<span class="dailypl-arrow">'+(open?'▾':'▸')+'</span></button>';
     }
     if(open){
-      h+=dailyThemeHtml(d.theme);
+      h+=dailyThemeHtml(d.theme,'',d.theme_ruby);
       if(url) h+='<a class="btn small primary hookbtn" href="'+escA(url)+'" target="_blank" rel="noopener"><span>Apple Musicで開く</span></a>';
       h+=dailyTracksHtml(d);
     }
@@ -9374,6 +9389,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.374','2026-12-23','プレイリストのテーマ文の難しい漢字にふりがなが付いた：棹（さお）・窮屈（きゅうくつ）のような読みにくい漢字の上に小さく読みが出る。作家名とタイトルは今までどおり右下'],
   ['3.373','2026-12-23','コンセプトプレイリスト「Kitchen」を旅フォルダに追加（台所で流す15曲、表紙は朝の光の台所の写真、テーマ文は吉本ばなな『キッチン』の一節）。コンセプト詳細でもテーマ文の作家名とタイトルが右下に出るようにした'],
   ['3.372','2026-12-23','プレイリストとフォルダの表紙を、イメージに合う実在の写真にした（Pinterest等から探す。生成画像・収録曲ジャケットの流用はしない）。今日のプレイリストは雪の森の写真、Human VoyagerフォルダはHuman Voyagerの写真、旅フォルダは車窓の写真。自分で選んだ写真を設定している場合はそちらが優先。表紙写真が無いものは空の♫タイル'],
   ['3.371','2026-12-23','プレイリストの表紙を生成画像から実在の写真に戻した：表紙はそのプレイリストの収録曲のジャケットから、解像度が高く色のはっきりした良い1枚を選んで出す。同じプレイリストでは表紙は固定。自分で選んだ写真を設定している場合はそちらが優先'],
@@ -14737,8 +14753,8 @@ function lsPlaylistHTML(){
     h+=conceptCoverSrc(d)? '<div class="lspld-cover"><img alt="" src="'+escA(conceptCoverSrc(d))+'" onerror="this.style.display=\'none\'"></div>' : '<div class="lspld-cover empty">♫</div>';
     h+='<div class="lspld-name">'+esc(String(d.title).trim())+'</div>';
     h+='<div class="lspld-upd">'+esc([tracks.length? tracks.length+'曲' : '', '旅', d.date].filter(Boolean).join(' ・ '))+'</div>';
-    if(String(d.theme||'').trim()) h+=dailyThemeHtml(d.theme,'lspld-concept');
-    else if(String(d.concept||'').trim()) h+='<div class="areason lspld-concept" style="white-space:pre-wrap;margin-top:12px">'+esc(String(d.concept).trim())+'</div>';
+    if(String(d.theme||'').trim()) h+=dailyThemeHtml(d.theme,'lspld-concept',d.theme_ruby);
+    else if(String(d.concept||'').trim()) h+='<div class="areason lspld-concept" style="white-space:pre-wrap;margin-top:12px">'+rubyHtml(String(d.concept_ruby||d.concept).trim())+'</div>';
     if(url) h+='<a class="btn small primary hookbtn" href="'+escA(url)+'" target="_blank" rel="noopener"><span>Apple Musicで開く</span></a>';
     h+=dailyTracksHtml(d);
     return h;
@@ -14760,7 +14776,7 @@ function lsPlaylistHTML(){
     h+=dailyCoverSrc(d)? '<div class="lspld-cover"><img alt="" src="'+escA(dailyCoverSrc(d))+'" onerror="this.style.display=\'none\'"></div>' : '<div class="lspld-cover empty">♫</div>';
     h+='<div class="lspld-name">'+esc(String(d.title).trim())+'</div>';
     h+='<div class="lspld-upd">'+esc([tracks.length? tracks.length+'曲' : '', 'Human Voyager', d.date].filter(Boolean).join(' ・ '))+'</div>';
-    h+=dailyThemeHtml(d.theme,'lspld-concept');
+    h+=dailyThemeHtml(d.theme,'lspld-concept',d.theme_ruby);
     if(url) h+='<a class="btn small primary hookbtn" href="'+escA(url)+'" target="_blank" rel="noopener"><span>Apple Musicで開く</span></a>';
     h+=dailyTracksHtml(d);
     return h;
