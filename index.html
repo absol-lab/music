@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.370">
+<meta name="app-version" content="3.372">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -4189,7 +4189,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.371';
+const APP_VERSION='3.372';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8591,8 +8591,8 @@ function reqOpenSong(id){ if(curView!=='play') go('play'); openPlaySong(id); }
    (v3.75: the standalone 読む view is retired; this feed is now the
    Pitchfork × RYM tab inside おすすめ — same data, same cards.) */
 const FEED_FILE='music-feed.json'; const LS_FEED='music.feed.cache.v1';
-let feedCache={updated:null, items:[], daily_playlists:[], concept_playlists:[]};
-try{ const fc=JSON.parse(storeGet(LS_FEED)||'null'); if(fc && Array.isArray(fc.items)) feedCache={updated:fc.updated||null, items:fc.items, daily_playlists:Array.isArray(fc.daily_playlists)? fc.daily_playlists : [], concept_playlists:Array.isArray(fc.concept_playlists)? fc.concept_playlists : []}; }catch(e){}
+let feedCache={updated:null, items:[], daily_playlists:[], concept_playlists:[], folder_covers:{}};
+try{ const fc=JSON.parse(storeGet(LS_FEED)||'null'); if(fc && Array.isArray(fc.items)) feedCache={updated:fc.updated||null, items:fc.items, daily_playlists:Array.isArray(fc.daily_playlists)? fc.daily_playlists : [], concept_playlists:Array.isArray(fc.concept_playlists)? fc.concept_playlists : [], folder_covers:(fc.folder_covers&&typeof fc.folder_covers==='object')? fc.folder_covers : {}}; }catch(e){}
 let feedLoaded=false;
 let feedList=[];
 async function loadFeed(){
@@ -8606,10 +8606,10 @@ async function loadFeed(){
       const stamp=(st && typeof st.updated==='number')? st.updated : null;
       if(stamp!==null && stamp===syncMetaGet().feedStamp && feedCache.items.length) return;
       const j=await relayCall('get', FEED_FILE); const d=JSON.parse(j.content);
-      if(d && Array.isArray(d.items)){ feedCache={updated:d.updated||null, items:d.items, daily_playlists:Array.isArray(d.daily_playlists)? d.daily_playlists : [], concept_playlists:Array.isArray(d.concept_playlists)? d.concept_playlists : []}; storeSet(LS_FEED, JSON.stringify(feedCache)); if(stamp!==null) syncMetaSet({feedStamp:stamp}); renderFeed(); }
+      if(d && Array.isArray(d.items)){ feedCache={updated:d.updated||null, items:d.items, daily_playlists:Array.isArray(d.daily_playlists)? d.daily_playlists : [], concept_playlists:Array.isArray(d.concept_playlists)? d.concept_playlists : [], folder_covers:(d.folder_covers&&typeof d.folder_covers==='object')? d.folder_covers : {}}; storeSet(LS_FEED, JSON.stringify(feedCache)); if(stamp!==null) syncMetaSet({feedStamp:stamp}); renderFeed(); }
       return;
     }
-    const j=relayReady()? await relayCall('get', FEED_FILE) : await publicGet(FEED_FILE); const d=JSON.parse(j.content); if(d && Array.isArray(d.items)){ feedCache={updated:d.updated||null, items:d.items, daily_playlists:Array.isArray(d.daily_playlists)? d.daily_playlists : [], concept_playlists:Array.isArray(d.concept_playlists)? d.concept_playlists : []}; storeSet(LS_FEED, JSON.stringify(feedCache)); renderFeed(); }
+    const j=relayReady()? await relayCall('get', FEED_FILE) : await publicGet(FEED_FILE); const d=JSON.parse(j.content); if(d && Array.isArray(d.items)){ feedCache={updated:d.updated||null, items:d.items, daily_playlists:Array.isArray(d.daily_playlists)? d.daily_playlists : [], concept_playlists:Array.isArray(d.concept_playlists)? d.concept_playlists : [], folder_covers:(d.folder_covers&&typeof d.folder_covers==='object')? d.folder_covers : {}}; storeSet(LS_FEED, JSON.stringify(feedCache)); renderFeed(); }
   }catch(e){}
 }
 function feedIsBothHigh(it){ return !!it && it.score!=null && (+it.score)>=8.0 && it.rating!=null && (+it.rating)>=3.7; }
@@ -9374,6 +9374,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.372','2026-12-23','プレイリストとフォルダの表紙を、イメージに合う実在の写真にした（Pinterest等から探す。生成画像・収録曲ジャケットの流用はしない）。今日のプレイリストは雪の森の写真、Human VoyagerフォルダはHuman Voyagerの写真、旅フォルダは車窓の写真。自分で選んだ写真を設定している場合はそちらが優先。表紙写真が無いものは空の♫タイル'],
   ['3.371','2026-12-23','プレイリストの表紙を生成画像から実在の写真に戻した：表紙はそのプレイリストの収録曲のジャケットから、解像度が高く色のはっきりした良い1枚を選んで出す。同じプレイリストでは表紙は固定。自分で選んだ写真を設定している場合はそちらが優先'],
   ['3.370','2026-12-23','アーティストページに「由来」タブを付けた：その人がいつ・どこから図鑑に入ったか（Apple Musicのプレイリスト／おすすめの出典／X投稿など）が読める。記録が残っていない人は「由来不明（記録なし）」と出る'],
   ['3.369','2026-12-22','図鑑トップをスライドすると聴くタブへ移動していたのを直した：タブの一番上ではスライドしても別タブへ移らない。アーティスト詳細からのスライド戻りは図鑑に戻る'],
@@ -11404,9 +11405,8 @@ function lsRowByKey(key){
   return {key:key, id:t.id, kind:kind, title:t.title, author:t.author, sub:t.sub, file:v.file,
     instOnly:!!t.instOnly, both:!!(other && other.file && (devMode() || !other.devOnly)), devOnly:!!(v.devOnly||t.devOnly), jacket:LS_JACKETS[t.id]||(t.id.indexOf('dsotm-')===0? (LS_JACKETS['dsotm']||'') : '')};
 }
-/* coverless playlists get no stored cover — the cover is a
-   jacket picked from their tracks at render time
-   (lsPlCoverSrc), fixed per playlist without storing. */
+/* coverless playlists get no stored cover — a recorded
+   cover photo (cover_url) or the empty tile (v3.372). */
 function lsB64ToBlob(b64){
   return new Promise(function(resolve,reject){
     const parts=[]; let i=0; const SLICE=1048576;
@@ -13664,8 +13664,8 @@ function lsPlCoverHTML(){
     return '<img alt="選んだ表紙" src="'+lsPlCoverDraft+'">'
       +'<span class="lsplcover-clear" role="button" aria-label="表紙を外す" title="表紙を外す" '
       +'onclick="event.stopPropagation();lsPlCoverClear()">×</span>';
-  /* editing a playlist without a chosen photo shows the
-     jacket picked from its tracks (tap to replace). */
+  /* editing a playlist shows its recorded cover photo
+     if it has one (tap to replace). */
   if(lsPlEditing){
     const cur=lsPlById(lsPlEditing);
     const src=cur? lsPlCoverSrc(cur) : '';
@@ -14018,61 +14018,31 @@ function lsPlFolderPlay(fid, shuffle){
   folder.lastPlayedAt=Date.now(); lsPlSave();
   listenPlay(items[0]);
 }
-/* v3.371 (his word 2026-12-23 09:28-09:29 「プレイリストの
-   ジャケなにこれ」「生成するんじゃない」「プレイリストに
-   あったいい写真を」): a playlist cover is a real photo from
-   inside the playlist — one jacket picked from its tracks.
-   The v3.360 generated abstract cover is retired. Picking is
-   deterministic per playlist (seed = playlist id / daily date|
-   title / concept id), preferring jackets whose URL carries a
-   larger size (higher resolution) and saturated-looking hosts;
-   among the best half, the seed chooses, so different
-   playlists wear different jackets and one playlist never
-   changes its cover between list, detail and edit sheet.
-   A photo the user chose themselves still wins. No jacket at
-   all = the empty ♫ tile, never a generated picture. */
-function lsPlSeedHash(key){
-  let h=0x811c9dc5; const k=String(key||'');
-  for(let i=0;i<k.length;i++){ h^=k.charCodeAt(i); h=Math.imul(h,0x01000193); }
-  return h>>>0;
+/* v3.372 (his word 2026-12-23 09:28-09:39 「プレイリストの
+   ジャケなにこれ」「生成するんじゃない」「プレイリストの
+   イメージに合ういい写真」「pinterestとかから探すといい」
+   「フォルダにもジャケつけよう」「君の写真でいいよ」):
+   a playlist / folder cover is one real photo that fits its
+   image, chosen when the playlist is made (Pinterest etc.) and
+   recorded as cover_url + cover_credit in music-feed.json
+   (daily/concept) or folder_covers (Human Voyager = Human
+   Voyager's own picture, 旅 = a travel photo). Never a
+   generated picture, never a track jacket, never an artist
+   portrait. No recorded photo = the empty ♫ tile. A photo
+   the user chose themselves still wins. */
+function lsPlRecordedCover(x){
+  const u=x? String(x.cover_url||'').trim() : '';
+  return /^https:\/\//.test(u)? u : '';
 }
-function lsPlJacketScore(src){
-  const u=String(src||'');
-  let score=0;
-  const m=u.match(/(\d{2,4})x(\d{2,4})/) || u.match(/=w(\d{2,4})/) || u.match(/\/(\d{3,4})\//);
-  if(m) score+=Math.min(1200, parseInt(m[1],10)||0);
-  if(/^https:\/\//.test(u)) score+=50;
-  if(/mzstatic\.com|googleusercontent\.com|bandcamp|discogs|pitchfork/.test(u)) score+=30;
-  return score;
+function dailyCoverSrc(d){ return lsPlRecordedCover(d); }
+function conceptCoverSrc(d){ return lsPlRecordedCover(d); }
+function lsPlFolderCoverSrc(key){
+  const fc=(feedCache&&feedCache.folder_covers)||{};
+  return lsPlRecordedCover(fc[key]);
 }
-function lsPlPickJacket(seedKey, srcs){
-  const uniq=[];
-  (srcs||[]).forEach(function(src){
-    const u=String(src||'').trim();
-    if(u && uniq.indexOf(u)<0) uniq.push(u);
-  });
-  if(!uniq.length) return '';
-  const ranked=uniq.slice().sort(function(a,b){
-    const d=lsPlJacketScore(b)-lsPlJacketScore(a);
-    return d || (a<b? -1 : 1);
-  });
-  const pool=ranked.slice(0, Math.max(1, Math.ceil(ranked.length/2)));
-  return pool[lsPlSeedHash(seedKey)%pool.length];
-}
-function lsPlTrackJackets(d){
-  return dailyTracksOf(d).map(function(t){ return hookSafeUrl(t.jacket); }).filter(Boolean);
-}
-function dailyCoverSrc(d){ return lsPlPickJacket('daily:'+dailyKeyOf(d), lsPlTrackJackets(d)); }
-function conceptCoverSrc(d){ return lsPlPickJacket('concept:'+conceptKeyOf(d), lsPlTrackJackets(d)); }
 function lsPlCoverSrc(pl){
   if(pl.cover && !pl.coverAuto) return pl.cover;
-  const jackets=[];
-  (pl.items||[]).forEach(function(k){
-    try{ const row=lsRowByKey(k); if(row && row.jacket) jackets.push(row.jacket); }catch(e){}
-  });
-  const picked=lsPlPickJacket('pl:'+pl.id, jackets);
-  if(picked) return picked;
-  return (pl.cover && pl.coverAuto)? pl.cover : '';
+  return lsPlRecordedCover(pl);
 }
 function lsPlMosaicHTML(pl){
   const src=lsPlCoverSrc(pl);
@@ -14083,29 +14053,12 @@ function lsPlMosaicHTML(pl){
    the playlists inside it (Apple Music form); an empty
    folder keeps the folder tile. */
 function lsPlFolderMosaicHTML(f){
-  const covers=[];
-  /* daily playlists inside Human Voyager lend their picked
-     jackets to the folder mosaic, newest first. */
-  if(lsPlIsDailyFolder(f)){
-    dailySortedList().forEach(function(d){
-      if(covers.length>=4) return;
-      const src=dailyCoverSrc(d);
-      if(covers.indexOf(src)<0) covers.push(src);
-    });
-  }
-  lsPlaylists.forEach(function(pl){
-    if(pl.folder!==f.id || covers.length>=4) return;
-    const src=lsPlCoverSrc(pl);
-    if(src && covers.indexOf(src)<0) covers.push(src);
-  });
-  if(!covers.length)
-    return '<span class="ls-plfoldertile">'+lsPlFolderSvg()+'</span>';
-  if(covers.length===1)
-    return '<span class="ls-plmosaic single"><img alt="" loading="lazy" src="'+covers[0]+'" onerror="this.style.display=\'none\'"></span>';
-  let h='<span class="ls-plmosaic">';
-  for(let i=0;i<4;i++)
-    h+='<img alt="" loading="lazy" src="'+covers[i%covers.length]+'" onerror="this.style.display=\'none\'">';
-  return h+'</span>';
+  /* v3.372: a folder wears one photo that fits the folder
+     itself, not a mosaic of the playlists inside. Human
+     Voyager = Human Voyager's picture (folder_covers). */
+  const src=lsPlIsDailyFolder(f)? lsPlFolderCoverSrc('human_voyager') : lsPlRecordedCover(f);
+  if(!src) return '<span class="ls-plfoldertile">'+lsPlFolderSvg()+'</span>';
+  return '<span class="ls-plmosaic single"><img alt="" loading="lazy" src="'+escA(src)+'" onerror="this.style.display=\'none\'"></span>';
 }
 function lsPlEntries(){
   const fid=lsPlCurFolderId();
@@ -14161,10 +14114,8 @@ function lsPlRowsHTML(){
         +'<span class="ls-plsub">'+lsPlFolderCount(f.id)+'件のプレイリスト・0個のフォルダ</span></span>'
         +(grid? '' : '<span class="ls-plchev">›</span>')+'</button>';
     }else if(e.kind==='conceptfolder'){
-      const covers=conceptSortedList().slice(0,4).map(function(d){ return conceptCoverSrc(d); }).filter(Boolean);
-      let mos;
-      if(covers.length===1) mos='<span class="ls-plmosaic single"><img alt="" loading="lazy" src="'+covers[0]+'"></span>';
-      else { mos='<span class="ls-plmosaic">'; for(let k=0;k<4;k++) mos+='<img alt="" loading="lazy" src="'+covers[k%covers.length]+'">'; mos+='</span>'; }
+      const fsrc=lsPlFolderCoverSrc('tabi');
+      const mos=fsrc? '<span class="ls-plmosaic single"><img alt="" loading="lazy" src="'+escA(fsrc)+'" onerror="this.style.display=\'none\'"></span>' : '<span class="ls-plfoldertile">'+lsPlFolderSvg()+'</span>';
       h+='<button type="button" class="'+(grid?'ls-plgriditem':'ls-plitem')+'" onclick="lsPlConceptFolderOpen()">'
         +mos
         +'<span class="ls-plmeta"><span class="ls-plname">旅</span>'
