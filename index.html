@@ -4347,7 +4347,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.382';
+const APP_VERSION='3.383';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7093,6 +7093,25 @@ function dispName(a){
   if(regionOfSection(a.section || '') === '日本') return nm;
   return lat;
 }
+/* v3.383: Japanese artists display in Japanese (本人 2026-12-23
+   「日本語でいいよ」「吉村」). Feed/playlist rows carry the Latin
+   name (Hiroshi Yoshimura); the zukan record already holds the
+   Japanese name (吉村弘) with region 'jp', so resolve through the
+   name index and prefer it. Latin-styled stage names (betcover!!,
+   Fishmans) have no Japanese name in the record and stay as-is.
+   Album titles are untouched. */
+const JP_NAME_ALIASES={'utada':'宇多田ヒカル'};
+function jpDispName(name){
+  const nm=String(name||'').trim(); if(!nm) return nm;
+  if(/[぀-ヿ㐀-鿿]/.test(nm)) return nm;
+  const alias=JP_NAME_ALIASES[nm.toLowerCase()]; if(alias) return alias;
+  try{
+    const id=artistNameIndex().get(nm.toLowerCase());
+    const rec=id? (data.artists||{})[id] : null;
+    if(rec && rec.region==='jp' && /[぀-ヿ㐀-鿿]/.test(String(rec.name||''))) return rec.name;
+  }catch(e){}
+  return nm;
+}
 function subName(a){
   if(!a) return '';
   const nm = String(a.name || ''), lat = String(a.name_latin || '').trim(), nat = String(a.name_native || '').trim();
@@ -8964,7 +8983,7 @@ function dailyTracksHtml(d){
     return '<div class="dailypl-track"'+(aid? ' style="cursor:pointer" onclick="openDailyAlbum(\''+escJs(aid)+'\')"' : '')+'><span class="dailypl-no">'+(i+1)+'</span>'
     +'<span class="ls-jacket">♫'+(jk? '<img alt="" loading="lazy" width="44" height="44" src="'+escA(jk)+'" onerror="this.style.display=\'none\'">' : '')+'</span>'
     +'<span class="dailypl-tmeta"><span class="ls-tt">'+esc(t.title||'')+'</span>'
-    +(t.artist? '<span class="ls-ta">'+esc(t.artist)+'</span>' : '')
+    +(t.artist? '<span class="ls-ta">'+esc(jpDispName(t.artist))+'</span>' : '')
     +'</span></div>';}).join('')+'</div>';
 }
 /* v3.374: furigana notation {漢字|よみ} in theme_ruby /
@@ -9035,7 +9054,7 @@ function feedDetailHtml(it){
     if(it.img) h+=feedCoverImg(it, 'feedbigimg', true);
     if(feedIsBothHigh(it)) h+='<div style="margin:12px 0 2px"><span class="bothbadge">両方高評価</span></div>';
     h+='<div'+feedNameAttrs(it,true)+' style="font-weight:800;font-size:1.3em;line-height:1.35;margin-top:10px;cursor:pointer">'+esc(it.album||it.title||'')+'</div>';
-    if(it.artist) h+='<div class="aartist"'+feedNameAttrs(it,true)+' style="font-size:1.05em;margin-top:3px;cursor:pointer">'+esc(it.artist)+'</div>';
+    if(it.artist) h+='<div class="aartist"'+feedNameAttrs(it,true)+' style="font-size:1.05em;margin-top:3px;cursor:pointer">'+esc(jpDispName(it.artist))+'</div>';
     const meta=[it.date, it.genre].filter(Boolean).map(x=>esc(x)).join(' ・ ');
     if(meta) h+='<div class="ameta" style="margin-top:4px">'+meta+'</div>';
     if(it.title_ja) h+='<div class="ameta feedtitleja" style="margin-top:2px">'+esc(it.title_ja)+'</div>';
@@ -9054,7 +9073,7 @@ function feedDetailHtml(it){
     h+='<div class="feedchips"><span class="fchip src">'+feedSrcIcon('pf')+'Pitchfork</span><span class="fchip">'+esc(FEED_KIND_LBL[it.kind]||it.kind||'')+'</span></div>';
     h+='<div style="font-weight:800;font-size:1.18em;line-height:1.4;margin-top:8px">'+esc(it.title||'')+'</div>';
     if(it.title_ja) h+='<div class="feedtitleja" style="font-size:.95em;margin-top:4px">'+esc(it.title_ja)+'</div>';
-    const meta=[it.artist, it.album, it.date].filter(Boolean).map(x=>esc(x)).join(' ・ ');
+    const meta=[jpDispName(it.artist), it.album, it.date].filter(Boolean).map(x=>esc(x)).join(' ・ ');
     if(meta) h+='<div class="ameta" style="margin-top:5px">'+meta+'</div>';
     if(it.img) h+=feedCoverImg(it, 'feedbigimg wide', true, 'margin-top:12px');
   }
@@ -9132,7 +9151,7 @@ function feedAlbumHtml(it, idx, hideXChip){
   h+='<div style="flex:1;min-width:0">';
   if(feedIsBothHigh(it)) h+='<div style="margin-bottom:5px"><span class="bothbadge">両方高評価</span></div>';
   h+='<div class="atitle">'+esc(it.album||it.title||'')+'</div>';
-  if(it.artist) h+='<div class="aartist">'+esc(it.artist)+'</div>';
+  if(it.artist) h+='<div class="aartist">'+esc(jpDispName(it.artist))+'</div>';
   const meta=[it.date, it.genre].filter(Boolean).map(x=>esc(x)).join(' ・ ');
   if(meta) h+='<div class="ameta">'+meta+'</div>';
   if(it.title_ja) h+='<div class="ameta feedtitleja">'+esc(it.title_ja)+'</div>';
@@ -9170,7 +9189,7 @@ function feedArticleHtml(it, idx){
   h+='<div class="feedchips"><span class="fchip src">'+feedSrcIcon('pf')+'Pitchfork</span><span class="fchip">'+esc(FEED_KIND_LBL[it.kind]||it.kind||'')+'</span></div>';
   h+='<div class="atitle" style="font-size:14px">'+esc(it.title||'')+'</div>';
   if(it.title_ja) h+='<div class="feedtitleja" style="font-size:.86em;margin-top:2px">'+esc(it.title_ja)+'</div>';
-  const meta=[it.artist, it.album, it.date].filter(Boolean).map(x=>esc(x)).join(' ・ ');
+  const meta=[jpDispName(it.artist), it.album, it.date].filter(Boolean).map(x=>esc(x)).join(' ・ ');
   if(meta) h+='<div class="ameta">'+meta+'</div>';
   h+='</div></div>';
   const sum=it.summary_ja||it.summary;
@@ -9219,7 +9238,7 @@ function feedXSiblingsHtml(it){
     return '<div class="xsib'+(cur?' cur':'')+'"'+(cur? '' : ' onclick="openFeedSibling(\''+escJs(x.id||'')+'\')"')+'>'
       +(x.img? '<img src="'+escA(x.img)+'" alt="" loading="lazy">' : '')
       +'<div style="flex:1;min-width:0"><div class="atitle" style="font-size:14px">'+esc(x.album||x.title||'')+'</div>'
-      +(x.artist? '<div class="aartist">'+esc(x.artist)+'</div>' : '')+'</div>'
+      +(x.artist? '<div class="aartist">'+esc(jpDispName(x.artist))+'</div>' : '')+'</div>'
       +(cur? '<span class="xsibcur">今これ</span>' : '')+'</div>';
   }).join('');
   return h;
