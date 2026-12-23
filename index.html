@@ -524,7 +524,7 @@ svg .node.sel text{ fill:#141210; font-weight:700; }
    translucent backdrop-sampling layer for the same ghosting
    reason. No JavaScript positions this bar, ever (see the body
    note): shellSync and its visualViewport ladder are gone. */
-#nav{ position:fixed; pointer-events:auto; left:0; right:0; margin-left:auto; margin-right:auto; z-index:40; bottom:calc(env(safe-area-inset-bottom, 0px) + 10px); width:calc(100vw - 92px); max-width:430px; height:56px; display:flex; gap:0; padding:3px; box-sizing:border-box; background:var(--panel); border:1px solid var(--line); border-radius:999px; box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.10), inset 0 -8px 16px rgba(255,255,255,.03); }
+#nav{ position:fixed; pointer-events:auto; left:0; right:0; margin-left:auto; margin-right:auto; z-index:42; bottom:calc(env(safe-area-inset-bottom, 0px) + 10px); width:calc(100vw - 92px); max-width:430px; height:56px; display:flex; gap:0; padding:3px; box-sizing:border-box; background:var(--panel); border:1px solid var(--line); border-radius:999px; box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.10), inset 0 -8px 16px rgba(255,255,255,.03); }
 #nav button{ position:relative; z-index:1; flex:1; min-width:0; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:0; background:none; border:1px solid transparent; border-radius:999px; color:var(--sub); font-size:10px; line-height:1.15; white-space:nowrap; cursor:pointer; font-family:inherit; transition:background var(--mot) var(--ease), color var(--mot) var(--ease); }
 #nav button svg{ width:24px; height:24px; flex:none; }
 #nav button.on{ color:var(--tx); background:rgba(216,162,74,.22); box-shadow:inset 0 0 0 1px rgba(216,162,74,.55); }
@@ -1374,7 +1374,14 @@ body.win95 .lspld-total{ color:var(--wfacesub); }
    still tucks the pill by itself; on the other screens
    both show first and sliding the bar down tucks the
    pill (his word, 2026-12-22 01:55). */
-body.lsnavswap #nav{ transform:translateY(calc(100% + 26px)); opacity:0; pointer-events:none; }
+/* v3.378: the tucked nav keeps pointer-events:auto. It sits below
+   the viewport when tucked, so it cannot be tapped then; but while
+   it is still visible sliding away (or if the slide is interrupted
+   on iOS) a tap on the visible tab must hit the tab, never fall
+   through to the playback bar's play button underneath (his report
+   2026-12-23: pill tab dead, play button pressed instead). #nav
+   also rides above #lsbar (z 42 > 41) for the same reason. */
+body.lsnavswap #nav{ transform:translateY(calc(100% + 26px)); opacity:0; }
 body.lsnavswap #lsbar{ transform:translate(-50%,64px); }
 body:not(.public) #lsbar{ touch-action:none; }
 .lsbtn{ flex:none; width:40px; height:40px; border-radius:50%; border:1px solid var(--line); background:none; color:var(--tx); font-size:16px; cursor:pointer; }
@@ -4202,7 +4209,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.377';
+const APP_VERSION='3.378';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -9420,6 +9427,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.378','2026-12-23','下のピルタブが押せなくて再生ボタンが押されてしまう不具合を直した：見えているタブは必ずタブとして押せるようにし、再生バーがタブの上に被らないようにした。アーティスト詳細の一番下のリクエストボタンも消えている（プロフィールのボタンはそのまま）'],
   ['3.377','2026-12-23','アーティスト詳細の一番下のリクエストボタンを消した：プロフィールのボタンはそのまま。詳細の最下部が下のピルタブに隠れないよう下余白も直した'],
   ['3.376','2026-12-23','プレイリストタブに「DJ」フォルダを作った：まだ中身は空で、これから入っていく。表紙は炎が上がるターンテーブルの写真'],
   ['3.375','2026-12-23','プレイリストのフォルダ整理：「時間」フォルダを作ってKitchenを旅フォルダから移した。昼の移動とSwitchは旅のまま。時間フォルダの表紙は、暗い部屋にブラインドの光と人影・空の椅子が写る写真'],
@@ -12830,8 +12838,19 @@ function lsBarNavSync(){
   const playing=devMode() && !!lsKey && lsAnyPlaying();
   if(!playing){ lsNavRevealed=false; lsNavTucked=false; }
   const inListen=(typeof curView!=='undefined' && curView==='listen');
-  const tucked=playing && (inListen? !lsNavRevealed : lsNavTucked);
+  const bar=document.getElementById('lsbar');
+  const barShown=!!(bar && bar.style.display!=='none' && bar.innerHTML);
+  const tucked=playing && barShown && (inListen? !lsNavRevealed : lsNavTucked);
   document.body.classList.toggle('lsnavswap', !!tucked);
+  /* v3.378: no leftover inline geometry. A swipe writes inline
+     transform/opacity on the bar and the nav while the finger
+     moves; if that touch ends abnormally on iOS the inline values
+     could strand the bar over the nav seat (or the nav half-faded)
+     with the class saying otherwise. Every sync re-asserts the
+     stylesheet seats. */
+  if(bar){ bar.style.transition=''; bar.style.transform=''; }
+  const nav=document.getElementById('nav');
+  if(nav){ nav.style.transition=''; nav.style.transform=''; nav.style.opacity=''; }
 }
 function lsBarWireSwipe(bar){
   let startY=null, dy=0, baseY=64;
@@ -33372,6 +33391,15 @@ function navSeatCheck(afterHeal){
     /* the tab sync's rail: 60px wide at the left edge,
        stretched over most of the height */
     if(Math.abs(r.width-60)>3 || r.left>44 || r.top>64 || r.height<ih*0.5) bad=true;
+  }else if(document.body.classList.contains('win95') && !document.body.classList.contains('tsnav')){
+    /* v3.378: the win95 taskbar (v3.322) is flush with both edges
+       and the very bottom, 66px + safe-area tall. The old pill
+       geometry check read every healthy taskbar as misplaced and
+       display-toggled it on every pageshow/resize. */
+    if(Math.abs(r.width-iw)>4) bad=true;
+    if(r.height<60 || r.height>110) bad=true;
+    const gap=ih-r.bottom;
+    if(gap<-3 || gap>4) bad=true;
   }else{
     /* the pill: 56 tall, the base rule's width, centred,
        its bottom edge riding the safe-area offset
