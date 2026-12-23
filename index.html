@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="app-version" content="3.377">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#190A05">
 <meta name="apple-mobile-web-app-title" content="33RPM">
 <title>33RPM</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -4153,6 +4154,13 @@ body.win95 header{
   background:var(--panel2); color:var(--tx);
   padding:0; border-bottom:1px solid var(--wdark);
   box-shadow:inset 0 1px 0 var(--wlight), inset 0 -1px 0 var(--wshadow);
+  /* v3.384 header blur (Shoma 2026-12-23 22:28 「上がボケてる」
+     「これと同じにして」, Arcanum v5.82.374 as the reference):
+     Arcanum carries neither font-smoothing:none nor
+     optimizeSpeed, and no full-screen backdrop-filter overlay.
+     Keep the header's own text rendering at the browser
+     default so the dot type stays crisp. */
+  -webkit-font-smoothing:auto; text-rendering:auto;
 }
 body.win95 .toprow{
   display:flex; align-items:center; gap:4px;
@@ -4160,19 +4168,26 @@ body.win95 .toprow{
   max-width:640px; margin:0 auto; box-sizing:border-box;
 }
 body.win95 h1.appname{
-  font-size:16px; font-weight:700; letter-spacing:.04em;
+  /* v3.384: Arcanum live v5.82.374 final form (19px, ls .12).
+     v3.381 transplanted the older 16px block; at 16px the dot
+     type + 20px icons read as blurred beside Arcanum. */
+  font-size:19px; font-weight:700; letter-spacing:.12em;
   margin:0; white-space:nowrap; flex:none; line-height:1.2;
 }
 body.win95 .appsub{
-  font-size:11px; font-weight:700; letter-spacing:.1em;
+  font-size:11px; font-weight:700; letter-spacing:.22em;
   color:var(--acc); white-space:nowrap; flex:none;
 }
 body.win95 .topsp{ flex:1; }
 body.win95 #syncdot{ margin-left:2px; vertical-align:0; }
+body.win95 .toprow{ position:relative; }
 body.win95 #verBadge{
-  font-size:11px; letter-spacing:.03em; color:var(--sub);
-  white-space:nowrap; flex:none; margin-right:2px;
+  /* Arcanum v5.82.374: 9px, opacity .7, seated low at right:88px */
+  position:absolute; right:82px; bottom:3px;
+  font-size:9px; letter-spacing:.03em; color:var(--sub); opacity:.7;
+  white-space:nowrap; margin:0;
 }
+body.win95.public #verBadge{ right:7px; }
 body.win95 #bell, body.win95 #setbtn{
   width:32px; height:28px; min-height:28px; flex:none;
   background:var(--wface2); color:var(--wbtntx); border-radius:0;
@@ -4347,7 +4362,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.383';
+const APP_VERSION='3.384';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -9633,6 +9648,8 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.384','2026-12-23','上のヘッダーのボケを直した：Arcanumと同じ大きさ・字間にして、画面の質感の重ね方もヘッダーが滲まない形にした'],
+  ['3.383','2026-12-23','日本人アーティストの名前を日本語で出すようにした：吉村弘・宇多田ヒカル・坂本龍一など。betcover!!みたいな英字の芸名はそのまま'],
   ['3.382','2026-12-23','下のミニプレイヤーを細くした：Apple Musicと同じくらい幅を狭くし、ジャケットとボタンも比例して小さくした'],
   ['3.381','2026-12-23','図鑑の上の部分をArcanumと同じ形にした：細い1行ヘッダー（ロゴ＋同期ドット＋金字サブタイトル、版は右に小さく、ベルと歯車も小さい四角ボタン）、検索・フィルタ・サイズ切替・並び替え・地域は全部四角いボタンでピル型をやめた。図鑑カードのフリガナも一段小さくした'],
   ['3.380','2026-12-23','図鑑のアーティスト一覧カードにフリガナを付けた：外国語の名前の上に小さく読みが出る。大きさ切替とリスト表示でも出る。読みが名前そのものと同じ人や、読みが入っていない人は行自体が出ない'],
@@ -10810,9 +10827,16 @@ function apply(){
  var bleedA=(p.colorBleed/100)*0.10;
  var gamma=p.gamma/100;
  var bright=Math.pow(0.5,gamma-1);
- var backdrop='contrast('+(p.contrast/100)+') saturate('+(p.saturation/100)+') brightness('+bright.toFixed(3)+')';
+ /* v3.384: no backdrop-filter on the full-screen overlay.
+    On iOS a backdrop-filter layer over the whole screen makes
+    the fixed header strip (under the translucent status bar)
+    rasterise soft -- Shoma's 2026-12-23 screenshot shows the
+    logo, version, bell and gear all blurred while the body
+    and nav stay sharp, and Arcanum (no such overlay) is crisp.
+    The gradient/dither texture stays; only the contrast /
+    saturation / brightness backdrop approximation goes (the
+    light retreat already dropped it for frame cost). */
  overlay.style.cssText='position:fixed;inset:0;z-index:2147483000;pointer-events:none;'
-   +'-webkit-backdrop-filter:'+backdrop+';backdrop-filter:'+backdrop+';'
    +'background:'
    +'repeating-linear-gradient(90deg,rgba(0,0,0,'+edgeA.toFixed(3)+') 0 1px,transparent 1px '+pitch.toFixed(2)+'px),'
    +'repeating-linear-gradient(0deg,rgba(0,0,0,'+(edgeA*0.8).toFixed(3)+') 0 1px,transparent 1px '+pitch.toFixed(2)+'px),'
