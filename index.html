@@ -162,7 +162,7 @@ body:has(#v-set.on) main{ min-height:0; }
 @keyframes popInC{ from{ opacity:0; transform:translate(-50%,6px) scale(.97);} to{ opacity:1; transform:translate(-50%,0);} }
 .lpmenu,.ctlpop,.reppop,.gwpick{ animation:popIn var(--mot) var(--ease); }
 .tsadjbar{ animation:popInC var(--mot) var(--ease); }
-#lsmenu.on .lsmenu-card,#lsplmenu.on .lsmenu-card,#trkmenu.on .lsmenu-card{ animation:popIn var(--mot) var(--ease); }
+#lsmenu.on .lsmenu-card,#lsplmenu.on .lsmenu-card,#trkmenu.on .lsmenu-card{ animation:sheetUp .24s ease-out; }
 @keyframes sheetUp{ from{ transform:translateY(46px); opacity:.4; } to{ transform:none; opacity:1; } }
 #dsheet.on #dcard{ animation:sheetUp .24s ease-out; }
 @keyframes toastIn{ from{ opacity:0; transform:translate(-50%,8px);} to{ opacity:1; transform:translate(-50%,0);} }
@@ -1055,13 +1055,19 @@ button.lsf-author{ display:block; max-width:100%; background:none; border:0;
 .lsplpick-ttl{ font-size:15px; font-weight:700; margin:2px 0 6px; }
 /* v3.276: track … menu — floating rounded panel, icon+label
    rows with dividers, black+gold (Apple Music form) */
-#lsmenu,#lsplmenu,#trkmenu{ position:fixed; inset:0; z-index:72; display:none; align-items:flex-start;
-  justify-content:flex-end; background:rgba(0,0,0,.45);
-  padding:calc(env(safe-area-inset-top,0px) + 64px) 12px 12px; box-sizing:border-box; }
+/* v3.386 (his word 2026-12-24 05:46 「これなんでこんな位置に
+   ポップアップでるの？指届かん」): these menus were pinned
+   top-right by align-items:flex-start + padding-top safe+64,
+   wherever the tapped … sat. They are bottom sheets now
+   (the B-plan sheet form), thumb-reachable. */
+#lsmenu,#lsplmenu,#trkmenu{ position:fixed; inset:0; z-index:72; display:none; align-items:flex-end;
+  justify-content:center; background:rgba(0,0,0,.45);
+  padding:12px 12px calc(env(safe-area-inset-bottom,0px) + 12px); box-sizing:border-box; }
 #lsmenu.on,#lsplmenu.on,#trkmenu.on{ display:flex; }
-.lsmenu-card{ width:min(330px,88vw); max-height:calc(100dvh - 96px); overflow-y:auto;
+.lsmenu-card{ width:min(560px,100%); max-height:calc(100dvh - 96px);
   background:rgba(30,26,20,.97); border:1px solid var(--line); border-radius:18px;
-  box-shadow:0 18px 44px rgba(0,0,0,.55); overflow:hidden; animation:popIn var(--mot) var(--ease); }
+  box-shadow:0 18px 44px rgba(0,0,0,.55); overflow-y:auto; overflow-x:hidden;
+  padding-bottom:env(safe-area-inset-bottom,0px); box-sizing:border-box; }
 .lsmenu-head{ display:flex; align-items:center; gap:11px; padding:13px 16px 11px; }
 .lsmenu-head .ls-jacket{ flex-basis:42px; width:42px; height:42px; }
 .lsmenu-ttl{ font-size:15.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -1128,7 +1134,7 @@ body.win95 .lspld-total{ color:var(--wfacesub); }
 #lsplsheet{ position:fixed; inset:0; z-index:74; display:none; align-items:flex-end;
   justify-content:center; background:rgba(0,0,0,.55); }
 #lsplsheet.on{ display:flex; }
-#lsplsheet.pop{ align-items:center; padding:24px; box-sizing:border-box; }
+#lsplsheet.pop{ align-items:flex-end; padding:12px 12px calc(env(safe-area-inset-bottom,0px) + 12px); box-sizing:border-box; }
 .lsplsheet-card{ width:min(560px,100%); height:calc(100dvh - 46px - env(safe-area-inset-top,0px));
   max-height:calc(100dvh - 46px - env(safe-area-inset-top,0px));
   overflow-y:auto; overflow-x:hidden;
@@ -1172,9 +1178,9 @@ body.win95 .lspld-total{ color:var(--wfacesub); }
   color:var(--tx); font-family:inherit; font-size:16px; padding:11px 12px;
   outline:none; -webkit-appearance:none; appearance:none; }
 .lsplsheet-desc:focus{ border-color:var(--acc); }
-.lsplpop-card{ width:min(342px,100%); background:rgba(34,29,23,.98);
+.lsplpop-card{ width:min(560px,100%); background:rgba(34,29,23,.98);
   border:1px solid var(--line); border-radius:18px; overflow:hidden;
-  box-shadow:0 18px 44px rgba(0,0,0,.55); animation:popIn var(--mot) var(--ease);
+  box-shadow:0 18px 44px rgba(0,0,0,.55); animation:sheetUp .24s ease-out;
   padding:20px 18px 0; box-sizing:border-box; }
 .lsplpop-ttl{ text-align:center; font-size:17px; font-weight:700; }
 .lsplpop-msg{ text-align:center; color:var(--sub); font-size:13.5px; margin-top:6px; }
@@ -1545,7 +1551,7 @@ select.textin{ appearance:none; }
    their own head — the song page's .ctlpop top offset
    is measured for that page's taller head stack and
    would float this one over the player. */
-.ctlpop.syncpop{ top:calc(env(safe-area-inset-top, 0px) + 56px); }
+.ctlpop.syncpop{ bottom:calc(env(safe-area-inset-bottom, 0px) + 76px); }
 /* v3.230: the manual-alignment bar (手動で合わせる). It
    floats over the foot of the tab sync view, above the
    nav, while the mode is on — small, two rows, in the
@@ -1922,7 +1928,7 @@ button.backbtn{ background:var(--bg); border:1.5px solid var(--line); border-rad
    --serif -> the .dname Mincho stack, --sans -> the app stack).
    The reader's .bodytext is the zukan's reading panel, scoped
    to the reader so the profile band's own .bodytext is untouched. */
-#intvreader{position:fixed; inset:0; z-index:700; background:var(--bg); display:flex; flex-direction:column;}
+#intvreader{position:fixed; inset:0; z-index:700; touch-action:pan-y; background:var(--bg); display:flex; flex-direction:column;}
 #intvreader.hidden{display:none;}
 #intvreader .irhead{flex:none; padding:calc(10px + env(safe-area-inset-top)) 14px 8px; display:flex; align-items:center;}
 #intvreader .irbody{flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:6px 16px calc(22px + env(safe-area-inset-bottom));}
@@ -1932,7 +1938,7 @@ button.backbtn{ background:var(--bg); border:1.5px solid var(--line); border-rad
    overlay shell under its own id, plus the two-tier line:
    a foreign lyric's 意訳 rides small above its original
    (the ruby-like layout), a stanza break is a gap. */
-#lyrreader{position:fixed; inset:0; z-index:700; background:var(--bg); display:flex; flex-direction:column;}
+#lyrreader{position:fixed; inset:0; z-index:700; touch-action:pan-y; background:var(--bg); display:flex; flex-direction:column;}
 #lyrreader.hidden{display:none;}
 #lyrreader .irhead{flex:none; padding:calc(10px + env(safe-area-inset-top)) 14px 8px; display:flex; align-items:center;}
 #lyrreader .irbody{flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:6px 16px calc(22px + env(safe-area-inset-bottom));}
@@ -2474,7 +2480,7 @@ h3.subhead:first-child{ margin-top:8px; }
    right side, just below the button (right edge aligned with the frame's right
    edge); the settings are stacked vertically, one per row. Its top is
    set by layoutSheetWrap() (button top + 42px); the top here is a fallback. */
-.ctlpop{ position:fixed; top:calc(env(safe-area-inset-top, 0px) + 170px); right:14px; z-index:28; width:236px; max-width:calc(100vw - 28px); background:rgba(30,26,23,.97); border:1px solid var(--acc); border-radius:14px; padding:12px 14px; box-shadow:0 8px 24px rgba(0,0,0,.55); display:flex; flex-direction:column; gap:12px; font-family:inherit; }
+.ctlpop{ position:fixed; bottom:calc(env(safe-area-inset-bottom, 0px) + 76px); right:14px; z-index:28; width:236px; max-width:calc(100vw - 28px); background:rgba(30,26,23,.97); border:1px solid var(--acc); border-radius:14px; padding:12px 14px; box-shadow:0 8px 24px rgba(0,0,0,.55); display:flex; flex-direction:column; gap:12px; font-family:inherit; }
 .ctlpop.off{ display:none; }
 .ctlpop-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .ctlpop-lbl{ font-size:.8em; font-weight:700; color:var(--sub); flex:none; }
@@ -4380,7 +4386,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.385';
+const APP_VERSION='3.386';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -9666,6 +9672,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.386','2026-12-24','右から入る画面（通知・フィード詳細・インタビュー／歌詞・開発者キー）は、左へ払うと一個前の画面に戻れるようにした。曲の…メニューと新規プレイリスト／フォルダのメニューは画面の上ではなく下から出るようにした（指が届く位置）。調整ポップアップと新規フォルダの入力も下側へ'],
   ['3.385','2026-12-23','ポップアップの出方を統一した：下シートはPopcorn型、全画面は右スライド、小メニューはpopIn、写真はフェード'],
   ['3.384','2026-12-23','上のヘッダーのボケを直した：Arcanumと同じ大きさ・字間にして、画面の質感の重ね方もヘッダーが滲まない形にした'],
   ['3.383','2026-12-23','日本人アーティストの名前を日本語で出すようにした：吉村弘・宇多田ヒカル・坂本龍一など。betcover!!みたいな英字の芸名はそのまま'],
@@ -11156,7 +11163,7 @@ function devCalcOpen(){
   let ov=$('devcalc-ov');
   if(!ov){
     ov=document.createElement('div'); ov.id='devcalc-ov';
-    ov.style.cssText='position:fixed;inset:0;z-index:10010;animation:enterR .28s cubic-bezier(.3,.9,.3,1);overflow-y:auto;background:var(--bg);padding:calc(18px + env(safe-area-inset-top,0px)) 0 calc(104px + env(safe-area-inset-bottom,0px));box-sizing:border-box';
+    ov.style.cssText='position:fixed;inset:0;z-index:10010;animation:enterR .28s cubic-bezier(.3,.9,.3,1);overflow-y:auto;touch-action:pan-y;background:var(--bg);padding:calc(18px + env(safe-area-inset-top,0px)) 0 calc(104px + env(safe-area-inset-bottom,0px));box-sizing:border-box';
     ov.onclick=function(ev){
       const t=ev && ev.target;
       if(t && t.closest && t.closest('.fxcase')) return;
@@ -38091,6 +38098,9 @@ function initSwipe(){
        on nav taps. */
     if(typeof bellPageOpen!=='undefined' && bellPageOpen) return;
     if(typeof feedPageIdx!=='undefined' && feedPageIdx>=0) return;
+    const _ir=$('intvreader'), _lr=$('lyrreader'), _dc=$('devcalc-ov');
+    if((_ir && !_ir.classList.contains('hidden')) || (_lr && !_lr.classList.contains('hidden'))
+       || (_dc && _dc.style.display==='block')) return;
     /* v3.369: at a tab top the drag never starts (see
        swipeBackKind) — no slide, no tab change. */
     if(!swipeBackKind()) return;
@@ -38137,6 +38147,80 @@ function initSwipe(){
     }
     const el=$('v-'+curView);
     if(el){ el.style.transition='transform .2s ease'; el.style.transform=''; setTimeout(()=>{ el.style.transition=''; }, 230); }
+  };
+  document.addEventListener('pointerup', end);
+  document.addEventListener('pointercancel', end);
+}
+/* v3.386 (his word 2026-12-24 05:45 「右スライドにしたやつは
+   左スライドしたら一個前の画面に戻れるようにして」): the
+   enterR full-screen panels (bell / feed detail / interview &
+   lyrics readers / developer key) go back to the screen that
+   opened them on a leftward swipe (right-to-left flick),
+   following the finger; past 80px the panel's own close runs
+   (the established return target), short of it the panel
+   snaps back. Starts only inside an open panel, so a tab top
+   never drags; inputs, sliders and horizontal scrollers keep
+   their own gestures. */
+let rslideDrag=null;
+function rslideOpenPanel(t){
+  if(!t || !t.closest) return null;
+  const dc=t.closest('#devcalc-ov');
+  if(dc && dc.style.display==='block') return {el:dc, close:()=>devCalcClose()};
+  const ir=t.closest('#intvreader');
+  if(ir && !ir.classList.contains('hidden')) return {el:ir, close:()=>closeIntvReader()};
+  const lr=t.closest('#lyrreader');
+  if(lr && !lr.classList.contains('hidden')) return {el:lr, close:()=>closeLyricsReader()};
+  const bp=t.closest('#bellpage');
+  if(bp && bp.classList.contains('on')) return {el:bp, close:()=>closeBellPage()};
+  const fp=t.closest('#feedpage');
+  if(fp && fp.classList.contains('on')) return {el:fp, close:()=>closeFeedPage()};
+  return null;
+}
+function rslideHScroll(t, panel){
+  let n=t;
+  while(n && n!==panel && n.nodeType===1){
+    if(n.matches && n.matches('input,textarea,select,.dpager,.usagepager,.fbcell')) return true;
+    if(n.scrollWidth>n.clientWidth+4){
+      const ox=getComputedStyle(n).overflowX;
+      if(ox==='auto'||ox==='scroll') return true;
+    }
+    n=n.parentElement;
+  }
+  return false;
+}
+function initRslideBack(){
+  document.addEventListener('pointerdown', e=>{
+    if(rslideDrag) return;
+    if(e.pointerType==='mouse' && e.button!==0) return;
+    const panel=rslideOpenPanel(e.target);
+    if(!panel) return;
+    if(rslideHScroll(e.target, panel.el)) return;
+    rslideDrag={id:e.pointerId, x0:e.clientX, y0:e.clientY, dx:0, mode:null, panel:panel};
+  }, {passive:true});
+  document.addEventListener('pointermove', e=>{
+    if(!rslideDrag || e.pointerId!==rslideDrag.id) return;
+    const dx=e.clientX-rslideDrag.x0, dy=e.clientY-rslideDrag.y0;
+    if(!rslideDrag.mode){
+      if(Math.abs(dx)>8 || Math.abs(dy)>8)
+        rslideDrag.mode=(dx<0 && Math.abs(dx)>Math.abs(dy))? 'h':'v';
+      if(rslideDrag.mode==='v'){ rslideDrag=null; return; }
+      if(rslideDrag.mode==='h'){
+        const el=rslideDrag.panel.el;
+        el.style.animation='none'; el.style.transition='none';
+      }
+    }
+    if(rslideDrag.mode==='h'){
+      rslideDrag.dx=Math.min(0, dx);
+      rslideDrag.panel.el.style.transform='translateX('+rslideDrag.dx+'px)';
+    }
+  }, {passive:true});
+  const end=e=>{
+    if(!rslideDrag || e.pointerId!==rslideDrag.id) return;
+    const d=rslideDrag; rslideDrag=null;
+    if(d.mode!=='h') return;
+    const el=d.panel.el;
+    el.style.transform=''; el.style.transition=''; el.style.animation='';
+    if(d.dx<-80){ d.panel.close(); swallowClick(); }
   };
   document.addEventListener('pointerup', end);
   document.addEventListener('pointercancel', end);
@@ -38285,7 +38369,7 @@ function boot(){
   $('verBadge').textContent='v'+APP_VERSION;
   $('verBadge').onclick=updBadgeTap; /* v3.273: manual update only */
   initHeaderFit(); /* v3.107: publish --hdrh (the fixed header's height) from the first frame */
-  applyUi(); renderBell(); initSwipe(); initSheetSwipe(); initChordDrag(); initSimChips(); initFbSlide(); initTextEditGuard();
+  applyUi(); renderBell(); initSwipe(); initSheetSwipe(); initRslideBack(); initChordDrag(); initSimChips(); initFbSlide(); initTextEditGuard();
   /* v3.359: boot renders only the home view (♫). おすすめ/図鑑/弾く/修練/設定
      build on first entry (go) — measured before: 9,958 DOM nodes and
      739KB of 図鑑 HTML built before the first frame. */
