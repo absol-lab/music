@@ -739,6 +739,7 @@ button.extmain{ appearance:none; background:none; border:0; padding:2px 0;
 .artlist{ display:flex; flex-direction:column; gap:6px; }
 .artlist-row .lschev{ font-size:10px; }
 .ls-artist .ls-count{ font-size:12px; font-weight:normal; color:var(--sub); }
+.artlist-row .ls-kana{ display:block; font-size:11px; font-weight:normal; color:var(--sub); line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 /* artist photo in the ♫ head row: a round photo at the row's
    own height (32px inside the unchanged 36px row — not the
    wide Apple Music artist row). The initial sits behind the
@@ -2087,6 +2088,7 @@ figure.work .nm{ font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mi
   100%{ transform:translateX(0); opacity:1; }
 }
 figure.work .sub{ font-size:10.5px; color:var(--sub); line-height:1.4; margin-top:1px; }
+figure.work .akana{ font-size:10.5px; color:var(--sub); line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 figure.work .yrs{ font-size:11px; color:var(--sub); letter-spacing:.03em; line-height:1.35; margin-top:1px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 /* v3.107: the encyclopedia list format, ported wholesale from the
    writer-zukan source (v5.82.122, commit 4f015901) — the facet bar
@@ -2273,6 +2275,10 @@ figure.work .yrs{ font-size:11px; color:var(--sub); letter-spacing:.03em; line-h
 .grid.mini figure.work .ph.noplate{ aspect-ratio:4/3; height:auto; }
 .grid.micro figure.work .ph.noplate{ aspect-ratio:4/3; height:auto; }
 .grid.wide figure.work .nm{ font-size:18px; }
+.grid.wide figure.work .akana{ font-size:12px; }
+.grid.compact figure.work .akana{ font-size:9.5px; }
+.grid.mini figure.work .akana{ font-size:8.5px; }
+.grid.micro figure.work .akana{ font-size:7.5px; }
 .grid.compact figure.work .nm{ font-size:12px; }
 .grid.compact figure.work .sub{ display:none; }
 .grid.mini figure.work .nm{ font-size:10.5px; }
@@ -4211,7 +4217,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.379';
+const APP_VERSION='3.380';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -9248,6 +9254,23 @@ function artistTilesHtml(list){
     return '<div class="artlist">'+inner+'</div>';
   return '<div class="grid '+(artGridMode==='list'? 'compact' : artGridMode)+'">'+inner+'</div>';
 }
+/* v3.380 (his word 2026-12-23 12:09, via Arcanum 「33rpmでも
+   よろしく」): furigana on the artist list card, small above the
+   (foreign-language) name — his follow-up 12:11 「外国語の
+   名前の上に小さくフリガナがいいな」 — the Arcanum card form. The
+   reading is the record's name_kana as stored (never guessed);
+   a missing reading, or one that merely repeats the displayed
+   name (kana primary, B.G./DMX-style), draws no line at all so
+   those cards keep their old shape. Unlike the detail page's
+   kanaName, a kanji primary DOES get its reading here — that is
+   the point of a list furigana. */
+function cardKana(a){
+  const rec=a? artRecOf(a) : null;
+  const k=rec? String(rec.name_kana||'').trim() : '';
+  if(!k) return '';
+  const norm=v=>String(v||'').replace(/[ぁ-ん]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60)).replace(/[\s・･.,，、&＆/／+＋\-ー]/g,'').toLowerCase();
+  return norm(k)===norm(a[1])? '' : k;
+}
 function artistTilesInner(list){
   /* v3.354 (his word 2026-12-22 16:03 「図鑑もさ、こういう表示も
      作って欲しい」): list mode — the ♫ artist row form transplanted:
@@ -9262,8 +9285,10 @@ function artistTilesInner(list){
       const ini=esc(String(a[1]||'').trim().charAt(0).toUpperCase());
       return '<button type="button" class="ls-artist artlist-row" onclick="openArtist(\''+escJs(a[0])+'\')">'
         +'<span class="ls-aphoto">'+ini+(p? imgTag(p, 96, (pos? 'style="object-position:'+esc(pos)+'" ' : '')+'onerror="if(!imgFallback(this))this.style.display=\'none\'"') : '')+'</span>'
-        +'<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(a[1])
-        +(n? ' <span class="ls-count">'+n+'盤</span>' : '')+'</span>'
+        +'<span style="flex:1;min-width:0">'
+        +(cardKana(a)? '<span class="ls-kana">'+esc(cardKana(a))+'</span>' : '')
+        +'<span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(a[1])
+        +(n? ' <span class="ls-count">'+n+'盤</span>' : '')+'</span></span>'
         +'<span class="lschev" aria-hidden="true">▶</span></button>';
     }).join('');
   }
@@ -9275,7 +9300,9 @@ function artistTilesInner(list){
       : '<div class="ph noplate">'+artNoPhotoHTML()+favStarHtml('artist', a[0])+'</div>';
     const yrs=[a[2], (a[3]&&a[3].length)? [...new Set(a[3].map(genreCanon))].join('／') : ''].filter(Boolean).join(' ・ ');
     return '<figure class="work'+syncGoldCls(artistSyncDone(a))+'" role="button" tabindex="0" onclick="openArtist(\''+a[0]+'\')">'+ph
-      +'<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">'+esc(a[1])+'</span></span></div>'
+      +'<figcaption>'
+      +(cardKana(a)? '<div class="akana">'+esc(cardKana(a))+'</div>' : '')
+      +'<div class="nm"><span class="nmwrap"><span class="nmtx">'+esc(a[1])+'</span></span></div>'
       +(yrs? '<div class="yrs">'+esc(yrs)+'</div>' : '')
       +'</figcaption></figure>';
   }).join('');
@@ -9457,6 +9484,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.380','2026-12-23','図鑑のアーティスト一覧カードにフリガナを付けた：外国語の名前の上に小さく読みが出る。大きさ切替とリスト表示でも出る。読みが名前そのものと同じ人や、読みが入っていない人は行自体が出ない'],
   ['3.379','2026-12-23','図鑑の並び替えに「履歴」を追加：アーティスト詳細を開くと端末内に記録され、最近見た人が一覧の上に来る（未閲覧はその下）'],
   ['3.378','2026-12-23','下のピルタブが押せなくて再生ボタンが押されてしまう不具合を直した：見えているタブは必ずタブとして押せるようにし、再生バーがタブの上に被らないようにした。アーティスト詳細の一番下のリクエストボタンも消えている（プロフィールのボタンはそのまま）'],
   ['3.377','2026-12-23','アーティスト詳細の一番下のリクエストボタンを消した：プロフィールのボタンはそのまま。詳細の最下部が下のピルタブに隠れないよう下余白も直した'],
@@ -26869,7 +26897,9 @@ function playArtistCardHtml(a){
     : '<div class="ph noplate">'+artNoPhotoHTML()+favStarHtml('artist', a[0])+'</div>';
   const yrs=[a[2], (a[3]&&a[3].length)? [...new Set(a[3].map(genreCanon))].join('／') : ''].filter(Boolean).join(' ・ ');
   return '<figure class="work'+syncGoldCls(artistSyncDone(a))+'" role="button" tabindex="0" onclick="playDrillIntoArtist(\''+a[0]+'\')">'+ph
-    +'<figcaption><div class="nm"><span class="nmwrap"><span class="nmtx">'+esc(a[1])+'</span></span></div>'
+    +'<figcaption>'
+    +(cardKana(a)? '<div class="akana">'+esc(cardKana(a))+'</div>' : '')
+    +'<div class="nm"><span class="nmwrap"><span class="nmtx">'+esc(a[1])+'</span></span></div>'
     +(yrs? '<div class="yrs">'+esc(yrs)+'</div>' : '')
     +'</figcaption></figure>';
 }
