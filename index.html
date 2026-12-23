@@ -4196,7 +4196,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.374';
+const APP_VERSION='3.375';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8735,6 +8735,29 @@ function conceptSortedList(){
     .slice().sort((x,y)=> String(y.date||'')<String(x.date||'')? -1 : (String(y.date||'')>String(x.date||'')? 1 : 0));
 }
 function conceptKeyOf(d){ return String(d.id||d.title||'').trim(); }
+/* v3.375 (his word 2026-12-23 10:04 「てかなんでkitchenは
+   旅の中にあるの？」「kitchenは時間っていうフォルダ作って
+   そこに入れて」): each concept playlist carries its own
+   folder name in the data (folder field); folders are the
+   distinct names present, 旅 first, then 時間, then any
+   others in appearance order. No folder field = 旅 (the
+   original home). Switch stays in 旅 until he says move it. */
+function conceptFolderOf(d){ const f=String((d&&d.folder)||'').trim(); return f || '旅'; }
+function conceptFolders(){
+  const seen=[];
+  conceptSortedList().forEach(function(d){ const f=conceptFolderOf(d); if(seen.indexOf(f)<0) seen.push(f); });
+  const head=['旅','時間'].filter(function(f){ return seen.indexOf(f)>=0; });
+  return head.concat(seen.filter(function(f){ return head.indexOf(f)<0; }));
+}
+function conceptInFolder(name){
+  return conceptSortedList().filter(function(d){ return conceptFolderOf(d)===name; });
+}
+/* folder_covers keys: legacy romanised keys for 旅 / 時間,
+   the folder name itself for any future folder. */
+function conceptFolderCoverSrc(name){
+  const legacy={'旅':'tabi','時間':'jikan'};
+  return lsPlFolderCoverSrc(name) || (legacy[name]? lsPlFolderCoverSrc(legacy[name]) : '');
+}
 function dailyTracksOf(d){ return Array.isArray(d.tracks)? d.tracks.filter(t=>t && (t.artist || t.title)) : []; }
 function dailyJacketsOf(d){
   const out=[];
@@ -9389,6 +9412,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.375','2026-12-23','プレイリストのフォルダ整理：「時間」フォルダを作ってKitchenを旅フォルダから移した。昼の移動とSwitchは旅のまま。時間フォルダの表紙は、暗い部屋にブラインドの光と人影・空の椅子が写る写真'],
   ['3.374','2026-12-23','プレイリストのテーマ文の難しい漢字にふりがなが付いた：棹（さお）・窮屈（きゅうくつ）のような読みにくい漢字の上に小さく読みが出る。作家名とタイトルは今までどおり右下'],
   ['3.373','2026-12-23','コンセプトプレイリスト「Kitchen」を旅フォルダに追加（台所で流す15曲、表紙は朝の光の台所の写真、テーマ文は吉本ばなな『キッチン』の一節）。コンセプト詳細でもテーマ文の作家名とタイトルが右下に出るようにした'],
   ['3.372','2026-12-23','プレイリストとフォルダの表紙を、イメージに合う実在の写真にした（Pinterest等から探す。生成画像・収録曲ジャケットの流用はしない）。今日のプレイリストは雪の森の写真、Human VoyagerフォルダはHuman Voyagerの写真、旅フォルダは車窓の写真。自分で選んだ写真を設定している場合はそちらが優先。表紙写真が無いものは空の♫タイル'],
@@ -13559,7 +13583,11 @@ function lsPlDailyKey(){ return (typeof lsPlView==='string' && lsPlView.indexOf(
 function lsPlDailyOpen(key){ lsPlView='daily:'+key; lsPlCreating=null; lsPlSuggestSeed=0; renderListen(); }
 function lsPlConceptKey(){ return (typeof lsPlView==='string' && lsPlView.indexOf('concept:')===0)? lsPlView.slice(8) : null; }
 function lsPlConceptOpen(key){ lsPlView='concept:'+key; lsPlCreating=null; lsPlSuggestSeed=0; renderListen(); }
-function lsPlConceptFolderOpen(){ lsPlView='conceptfolder'; lsPlSearch=''; lsPlCreating=null; renderListen(); }
+function lsPlConceptFolderName(){
+  if(lsPlView==='conceptfolder') return '旅';
+  return (typeof lsPlView==='string' && lsPlView.indexOf('conceptfolder:')===0)? lsPlView.slice(14) : null;
+}
+function lsPlConceptFolderOpen(name){ lsPlView='conceptfolder:'+(name||'旅'); lsPlSearch=''; lsPlCreating=null; renderListen(); }
 function lsPlCurFolderId(){ return (typeof lsPlView==='string' && lsPlView.indexOf('folder:')===0)? lsPlView.slice(7) : null; }
 function lsPlDateOf(x, field){
   if(x[field]) return x[field];
@@ -13588,8 +13616,11 @@ function lsPlFolderOpen(id){ lsPlView='folder:'+id; lsPlSearch=''; lsPlCreating=
 function lsPlBack(){
   if(lsPlView==='list') lsPlView=null;
   else if(lsPlDailyKey()!=null){ const f=lsPlDailyFolder(); lsPlView=f? 'folder:'+f.id : 'list'; }
-  else if(lsPlConceptKey()!=null){ lsPlView='conceptfolder'; }
-  else if(lsPlView==='conceptfolder'){ lsPlView='list'; }
+  else if(lsPlConceptKey()!=null){
+    const d=conceptSortedList().find(function(x){ return conceptKeyOf(x)===lsPlConceptKey(); });
+    lsPlView='conceptfolder:'+(d? conceptFolderOf(d) : '旅');
+  }
+  else if(lsPlConceptFolderName()!=null){ lsPlView='list'; }
   else if(lsPlCurFolderId()) lsPlView='list';
   else{
     const pl=lsPlById(lsPlView);
@@ -14081,13 +14112,16 @@ function lsPlEntries(){
   const fid=lsPlCurFolderId();
   const q=lsPlSearch.trim().toLowerCase();
   const entries=[]; let i=0;
-  if(lsPlView==='conceptfolder'){
-    return conceptSortedList()
+  const cfName=lsPlConceptFolderName();
+  if(cfName!=null){
+    return conceptInFolder(cfName)
       .filter(function(d){ return !q || String(d.title).toLowerCase().indexOf(q)>=0; })
       .map(function(d){ return {kind:'concept', x:d, i:i++}; });
   }
-  if(!fid && conceptSortedList().length && (!q || '旅'.indexOf(q)>=0))
-    entries.push({kind:'conceptfolder', x:{name:'旅'}, i:i++});
+  if(!fid) conceptFolders().forEach(function(name){
+    if(!q || name.toLowerCase().indexOf(q)>=0)
+      entries.push({kind:'conceptfolder', x:{name:name}, i:i++});
+  });
   if(!fid) lsPlFolders.forEach(function(f){
     if(!q || f.name.toLowerCase().indexOf(q)>=0) entries.push({kind:'folder', x:f, i:i++});
   });
@@ -14131,12 +14165,13 @@ function lsPlRowsHTML(){
         +'<span class="ls-plsub">'+lsPlFolderCount(f.id)+'件のプレイリスト・0個のフォルダ</span></span>'
         +(grid? '' : '<span class="ls-plchev">›</span>')+'</button>';
     }else if(e.kind==='conceptfolder'){
-      const fsrc=lsPlFolderCoverSrc('tabi');
+      const fname=e.x.name;
+      const fsrc=conceptFolderCoverSrc(fname);
       const mos=fsrc? '<span class="ls-plmosaic single"><img alt="" loading="lazy" src="'+escA(fsrc)+'" onerror="this.style.display=\'none\'"></span>' : '<span class="ls-plfoldertile">'+lsPlFolderSvg()+'</span>';
-      h+='<button type="button" class="'+(grid?'ls-plgriditem':'ls-plitem')+'" onclick="lsPlConceptFolderOpen()">'
+      h+='<button type="button" class="'+(grid?'ls-plgriditem':'ls-plitem')+'" onclick="lsPlConceptFolderOpen(\''+escJs(fname)+'\')">'
         +mos
-        +'<span class="ls-plmeta"><span class="ls-plname">旅</span>'
-        +'<span class="ls-plsub">'+conceptSortedList().length+'件のプレイリスト・0個のフォルダ</span></span>'
+        +'<span class="ls-plmeta"><span class="ls-plname">'+esc(fname)+'</span>'
+        +'<span class="ls-plsub">'+conceptInFolder(fname).length+'件のプレイリスト・0個のフォルダ</span></span>'
         +(grid? '' : '<span class="ls-plchev">›</span>')+'</button>';
     }else if(e.kind==='concept'){
       const d=e.x;
@@ -14732,18 +14767,18 @@ function lsPlaylistHTML(){
     h+='<div id="lsPlRows">'+lsPlRowsHTML()+'</div>';
     return h;
   }
-  if(lsPlView==='conceptfolder'){
+  if(lsPlConceptFolderName()!=null){
     let h='<div class="lspld-top">'
       +'<button type="button" class="lspld-round" aria-label="プレイリスト一覧へ戻る" title="戻る" onclick="lsPlBack()">'
       +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5L8 12l6.5 7"/></svg></button>'
       +'</div>';
-    h+='<div class="ls-plbig" style="font-size:32px;margin:10px 2px 2px">旅</div>';
+    h+='<div class="ls-plbig" style="font-size:32px;margin:10px 2px 2px">'+esc(lsPlConceptFolderName())+'</div>';
     h+='<div id="lsPlRows" style="margin-top:8px">'+lsPlRowsHTML()+'</div>';
     return h;
   }
   if(lsPlConceptKey()!=null){
     const d=conceptSortedList().find(function(x){ return conceptKeyOf(x)===lsPlConceptKey(); });
-    if(!d){ lsPlView='conceptfolder'; return lsPlaylistHTML(); }
+    if(!d){ lsPlView='conceptfolder:旅'; return lsPlaylistHTML(); }
     const tracks=dailyTracksOf(d);
     const url=hookSafeUrl(d.url);
     let h='<div class="lspld-top">'
@@ -14752,7 +14787,7 @@ function lsPlaylistHTML(){
       +'</div>';
     h+=conceptCoverSrc(d)? '<div class="lspld-cover"><img alt="" src="'+escA(conceptCoverSrc(d))+'" onerror="this.style.display=\'none\'"></div>' : '<div class="lspld-cover empty">♫</div>';
     h+='<div class="lspld-name">'+esc(String(d.title).trim())+'</div>';
-    h+='<div class="lspld-upd">'+esc([tracks.length? tracks.length+'曲' : '', '旅', d.date].filter(Boolean).join(' ・ '))+'</div>';
+    h+='<div class="lspld-upd">'+esc([tracks.length? tracks.length+'曲' : '', conceptFolderOf(d), d.date].filter(Boolean).join(' ・ '))+'</div>';
     if(String(d.theme||'').trim()) h+=dailyThemeHtml(d.theme,'lspld-concept',d.theme_ruby);
     else if(String(d.concept||'').trim()) h+='<div class="areason lspld-concept" style="white-space:pre-wrap;margin-top:12px">'+rubyHtml(String(d.concept_ruby||d.concept).trim())+'</div>';
     if(url) h+='<a class="btn small primary hookbtn" href="'+escA(url)+'" target="_blank" rel="noopener"><span>Apple Musicで開く</span></a>';
