@@ -4189,7 +4189,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.370';
+const APP_VERSION='3.371';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -9374,6 +9374,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.371','2026-12-23','プレイリストの表紙を生成画像から実在の写真に戻した：表紙はそのプレイリストの収録曲のジャケットから、解像度が高く色のはっきりした良い1枚を選んで出す。同じプレイリストでは表紙は固定。自分で選んだ写真を設定している場合はそちらが優先'],
   ['3.370','2026-12-23','アーティストページに「由来」タブを付けた：その人がいつ・どこから図鑑に入ったか（Apple Musicのプレイリスト／おすすめの出典／X投稿など）が読める。記録が残っていない人は「由来不明（記録なし）」と出る'],
   ['3.369','2026-12-22','図鑑トップをスライドすると聴くタブへ移動していたのを直した：タブの一番上ではスライドしても別タブへ移らない。アーティスト詳細からのスライド戻りは図鑑に戻る'],
   ['3.368','2026-12-22','アプリが重くて開けなくなっていたのを直した：図鑑が1,600人を超えて全員分を一度に描いていたため。先頭120枚だけ描いて、スクロールで足していく形にした'],
@@ -11403,10 +11404,9 @@ function lsRowByKey(key){
   return {key:key, id:t.id, kind:kind, title:t.title, author:t.author, sub:t.sub, file:v.file,
     instOnly:!!t.instOnly, both:!!(other && other.file && (devMode() || !other.devOnly)), devOnly:!!(v.devOnly||t.devOnly), jacket:LS_JACKETS[t.id]||(t.id.indexOf('dsotm-')===0? (LS_JACKETS['dsotm']||'') : '')};
 }
-/* v3.360: coverless playlists no longer get a random jacket
-   stored on them — the cover is a generated image derived
-   from the playlist id at render time (lsPlGenCover), so it
-   is fixed per playlist without storing anything. */
+/* coverless playlists get no stored cover — the cover is a
+   jacket picked from their tracks at render time
+   (lsPlCoverSrc), fixed per playlist without storing. */
 function lsB64ToBlob(b64){
   return new Promise(function(resolve,reject){
     const parts=[]; let i=0; const SLICE=1048576;
@@ -13664,10 +13664,16 @@ function lsPlCoverHTML(){
     return '<img alt="選んだ表紙" src="'+lsPlCoverDraft+'">'
       +'<span class="lsplcover-clear" role="button" aria-label="表紙を外す" title="表紙を外す" '
       +'onclick="event.stopPropagation();lsPlCoverClear()">×</span>';
-  /* v3.360: editing a playlist without a chosen photo shows
-     its generated cover (tap to replace with a photo). */
-  if(lsPlEditing)
-    return '<img alt="生成された表紙" src="'+lsPlGenCover('pl:'+lsPlEditing)+'">'
+  /* editing a playlist without a chosen photo shows the
+     jacket picked from its tracks (tap to replace). */
+  if(lsPlEditing){
+    const cur=lsPlById(lsPlEditing);
+    const src=cur? lsPlCoverSrc(cur) : '';
+    if(src) return '<img alt="表紙" src="'+escA(src)+'">'
+      +'<span class="lsplcover-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.6" cy="10" r="1.7"/><path d="M4 17.5l4.6-4.2 3.4 3 3.2-2.8L20 17.5"/></svg></span>';
+  }
+  if(false)
+    return ''
       +'<span class="lsplcover-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.6" cy="10" r="1.7"/><path d="M4 17.5l4.6-4.2 3.4 3 3.2-2.8L20 17.5"/></svg></span>';
   return '<span class="lsplcover-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.6" cy="10" r="1.7"/><path d="M4 17.5l4.6-4.2 3.4 3 3.2-2.8L20 17.5"/></svg></span>';
 }
@@ -14012,107 +14018,78 @@ function lsPlFolderPlay(fid, shuffle){
   folder.lastPlayedAt=Date.now(); lsPlSave();
   listenPlay(items[0]);
 }
-/* v3.360 (his word 2026-12-22 18:50 「ランダムなジャケじゃ
-   なくてランダムな画像にして欲しい」「ランダムジェネレーター
-   とかで」): a playlist without a chosen photo wears a
-   generated abstract cover — dull-tone ground, a big form,
-   bands, grain — drawn on canvas in-app (no external fetch).
-   The seed is the playlist id (daily: date|title), so the
-   cover is fixed per playlist and identical in the list,
-   the detail and the edit sheet. A chosen photo wins; the
-   old coverAuto random jacket is ignored. */
-const lsPlGenCache={};
-function lsPlGenCover(seedKey){
-  const key=String(seedKey||'');
-  if(lsPlGenCache[key]) return lsPlGenCache[key];
-  let h1=0x811c9dc5;
-  for(let i=0;i<key.length;i++){ h1^=key.charCodeAt(i); h1=Math.imul(h1,0x01000193); }
-  let a=h1>>>0;
-  const rnd=function(){ a|=0; a=(a+0x6D2B79F5)|0; let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; };
-  const pick=function(arr){ return arr[Math.floor(rnd()*arr.length)]; };
-  /* dull-tone palettes: ground, form, accent, pale */
-  const pals=[
-    ['#8a6f4d','#3d4a6b','#c8a24a','#e8ddc8'],
-    ['#6b5a43','#a34d2e','#d9c9a3','#2e3a34'],
-    ['#4a4a42','#c8b88a','#7a4a3a','#e3dccb'],
-    ['#7d7466','#2f4055','#b5893c','#ded3bd'],
-    ['#5d4a3a','#8fa382','#c46a4a','#ece2cf'],
-    ['#3f3a33','#b8a888','#5a6e7f','#e6dcc4'],
-    ['#96754f','#54423a','#d9a441','#f0e6d2'],
-    ['#65584a','#31456e','#a86a4a','#ddd2ba']];
-  const pal=pick(pals);
-  const S=480;
-  const cv=document.createElement('canvas'); cv.width=S; cv.height=S;
-  const g=cv.getContext('2d');
-  g.fillStyle=pal[0]; g.fillRect(0,0,S,S);
-  /* horizon band */
-  const hy=S*(0.45+rnd()*0.4);
-  g.fillStyle=pal[3]; g.globalAlpha=0.25+rnd()*0.3;
-  g.fillRect(0,hy,S,S-hy);
-  g.globalAlpha=1;
-  /* big form: circle / arch / window / diagonal */
-  const form=Math.floor(rnd()*4);
-  g.fillStyle=pal[1];
-  if(form===0){
-    g.beginPath(); g.arc(S*(0.3+rnd()*0.4), S*(0.28+rnd()*0.3), S*(0.2+rnd()*0.16), 0, Math.PI*2); g.fill();
-  }else if(form===1){
-    const w=S*(0.34+rnd()*0.2), x=S*(0.15+rnd()*0.35), y=S*(0.18+rnd()*0.2);
-    g.beginPath(); g.moveTo(x,y+w); g.lineTo(x,y+w*0.5);
-    g.arc(x+w/2,y+w*0.5,w/2,Math.PI,0); g.lineTo(x+w,y+w); g.closePath(); g.fill();
-  }else if(form===2){
-    const w=S*(0.3+rnd()*0.3), hh=S*(0.4+rnd()*0.35);
-    g.fillRect(S*(0.12+rnd()*0.4), S*(0.12+rnd()*0.25), w, hh);
-  }else{
-    g.beginPath(); g.moveTo(0,S*(0.55+rnd()*0.3)); g.lineTo(S,S*(0.15+rnd()*0.3));
-    g.lineTo(S,S); g.lineTo(0,S); g.closePath(); g.fill();
-  }
-  /* accent: small circle or bar */
-  g.fillStyle=pal[2];
-  if(rnd()<0.6){
-    g.beginPath(); g.arc(S*(0.15+rnd()*0.7), S*(0.15+rnd()*0.7), S*(0.045+rnd()*0.05), 0, Math.PI*2); g.fill();
-  }else{
-    g.fillRect(0, S*(0.1+rnd()*0.75), S, S*(0.02+rnd()*0.03));
-  }
-  /* pale scattered dots / stars */
-  g.fillStyle=pal[3];
-  const dots=14+Math.floor(rnd()*30);
-  for(let i=0;i<dots;i++){
-    g.globalAlpha=0.35+rnd()*0.55;
-    g.beginPath(); g.arc(rnd()*S, rnd()*S*0.75, 1.5+rnd()*3.5, 0, Math.PI*2); g.fill();
-  }
-  g.globalAlpha=1;
-  /* grain: deterministic speckle, denser near the bottom */
-  for(let i=0;i<2600;i++){
-    const x=rnd()*S, y=Math.pow(rnd(),0.7)*S;
-    g.fillStyle=rnd()<0.5? 'rgba(0,0,0,0.16)' : 'rgba(255,250,238,0.13)';
-    g.fillRect(x,y,1.6,1.6);
-  }
-  /* soft vignette */
-  const vg=g.createRadialGradient(S/2,S/2,S*0.35,S/2,S/2,S*0.78);
-  vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(20,14,8,0.28)');
-  g.fillStyle=vg; g.fillRect(0,0,S,S);
-  const url=cv.toDataURL('image/png');
-  lsPlGenCache[key]=url;
-  return url;
+/* v3.371 (his word 2026-12-23 09:28-09:29 「プレイリストの
+   ジャケなにこれ」「生成するんじゃない」「プレイリストに
+   あったいい写真を」): a playlist cover is a real photo from
+   inside the playlist — one jacket picked from its tracks.
+   The v3.360 generated abstract cover is retired. Picking is
+   deterministic per playlist (seed = playlist id / daily date|
+   title / concept id), preferring jackets whose URL carries a
+   larger size (higher resolution) and saturated-looking hosts;
+   among the best half, the seed chooses, so different
+   playlists wear different jackets and one playlist never
+   changes its cover between list, detail and edit sheet.
+   A photo the user chose themselves still wins. No jacket at
+   all = the empty ♫ tile, never a generated picture. */
+function lsPlSeedHash(key){
+  let h=0x811c9dc5; const k=String(key||'');
+  for(let i=0;i<k.length;i++){ h^=k.charCodeAt(i); h=Math.imul(h,0x01000193); }
+  return h>>>0;
 }
+function lsPlJacketScore(src){
+  const u=String(src||'');
+  let score=0;
+  const m=u.match(/(\d{2,4})x(\d{2,4})/) || u.match(/=w(\d{2,4})/) || u.match(/\/(\d{3,4})\//);
+  if(m) score+=Math.min(1200, parseInt(m[1],10)||0);
+  if(/^https:\/\//.test(u)) score+=50;
+  if(/mzstatic\.com|googleusercontent\.com|bandcamp|discogs|pitchfork/.test(u)) score+=30;
+  return score;
+}
+function lsPlPickJacket(seedKey, srcs){
+  const uniq=[];
+  (srcs||[]).forEach(function(src){
+    const u=String(src||'').trim();
+    if(u && uniq.indexOf(u)<0) uniq.push(u);
+  });
+  if(!uniq.length) return '';
+  const ranked=uniq.slice().sort(function(a,b){
+    const d=lsPlJacketScore(b)-lsPlJacketScore(a);
+    return d || (a<b? -1 : 1);
+  });
+  const pool=ranked.slice(0, Math.max(1, Math.ceil(ranked.length/2)));
+  return pool[lsPlSeedHash(seedKey)%pool.length];
+}
+function lsPlTrackJackets(d){
+  return dailyTracksOf(d).map(function(t){ return hookSafeUrl(t.jacket); }).filter(Boolean);
+}
+function dailyCoverSrc(d){ return lsPlPickJacket('daily:'+dailyKeyOf(d), lsPlTrackJackets(d)); }
+function conceptCoverSrc(d){ return lsPlPickJacket('concept:'+conceptKeyOf(d), lsPlTrackJackets(d)); }
 function lsPlCoverSrc(pl){
   if(pl.cover && !pl.coverAuto) return pl.cover;
-  return lsPlGenCover('pl:'+pl.id);
+  const jackets=[];
+  (pl.items||[]).forEach(function(k){
+    try{ const row=lsRowByKey(k); if(row && row.jacket) jackets.push(row.jacket); }catch(e){}
+  });
+  const picked=lsPlPickJacket('pl:'+pl.id, jackets);
+  if(picked) return picked;
+  return (pl.cover && pl.coverAuto)? pl.cover : '';
 }
 function lsPlMosaicHTML(pl){
-  return '<span class="ls-plmosaic single"><img alt="" src="'+lsPlCoverSrc(pl)+'" onerror="this.style.display=\'none\'"></span>';
+  const src=lsPlCoverSrc(pl);
+  if(!src) return '<span class="ls-plmosaic single empty">♫</span>';
+  return '<span class="ls-plmosaic single"><img alt="" loading="lazy" src="'+escA(src)+'" onerror="this.style.display=\'none\'"></span>';
 }
 /* v3.288: a folder row wears a mosaic of the covers of
    the playlists inside it (Apple Music form); an empty
    folder keeps the folder tile. */
 function lsPlFolderMosaicHTML(f){
   const covers=[];
-  /* v3.360: daily playlists inside Human Voyager lend their
-     generated covers to the folder mosaic, newest first. */
+  /* daily playlists inside Human Voyager lend their picked
+     jackets to the folder mosaic, newest first. */
   if(lsPlIsDailyFolder(f)){
     dailySortedList().forEach(function(d){
       if(covers.length>=4) return;
-      const src=lsPlGenCover('daily:'+dailyKeyOf(d));
+      const src=dailyCoverSrc(d);
       if(covers.indexOf(src)<0) covers.push(src);
     });
   }
@@ -14163,7 +14140,9 @@ function lsPlEntries(){
   return lsPlSorted(entries);
 }
 function lsDailyMosaicHTML(d){
-  return '<span class="ls-plmosaic single"><img alt="" src="'+lsPlGenCover('daily:'+dailyKeyOf(d))+'"></span>';
+  const src=dailyCoverSrc(d);
+  if(!src) return '<span class="ls-plmosaic single empty">♫</span>';
+  return '<span class="ls-plmosaic single"><img alt="" loading="lazy" src="'+escA(src)+'" onerror="this.style.display=\'none\'"></span>';
 }
 function lsPlRowsHTML(){
   const entries=lsPlEntries();
@@ -14182,7 +14161,7 @@ function lsPlRowsHTML(){
         +'<span class="ls-plsub">'+lsPlFolderCount(f.id)+'件のプレイリスト・0個のフォルダ</span></span>'
         +(grid? '' : '<span class="ls-plchev">›</span>')+'</button>';
     }else if(e.kind==='conceptfolder'){
-      const covers=conceptSortedList().slice(0,4).map(function(d){ return lsPlGenCover('concept:'+conceptKeyOf(d)); });
+      const covers=conceptSortedList().slice(0,4).map(function(d){ return conceptCoverSrc(d); }).filter(Boolean);
       let mos;
       if(covers.length===1) mos='<span class="ls-plmosaic single"><img alt="" loading="lazy" src="'+covers[0]+'"></span>';
       else { mos='<span class="ls-plmosaic">'; for(let k=0;k<4;k++) mos+='<img alt="" loading="lazy" src="'+covers[k%covers.length]+'">'; mos+='</span>'; }
@@ -14195,7 +14174,7 @@ function lsPlRowsHTML(){
       const d=e.x;
       const n=dailyTracksOf(d).length;
       h+='<button type="button" class="'+(grid?'ls-plgriditem':'ls-plitem')+'" onclick="lsPlConceptOpen(\''+escJs(conceptKeyOf(d))+'\')">'
-        +'<span class="ls-plmosaic single"><img alt="" src="'+lsPlGenCover('concept:'+conceptKeyOf(d))+'"></span>'
+        +(conceptCoverSrc(d)? '<span class="ls-plmosaic single"><img alt="" loading="lazy" src="'+escA(conceptCoverSrc(d))+'" onerror="this.style.display=\'none\'"></span>' : '<span class="ls-plmosaic single empty">♫</span>')
         +'<span class="ls-plmeta"><span class="ls-plname">'+esc(String(d.title).trim())+'</span>'
         +'<span class="ls-plsub">'+esc([d.date, n? n+'曲' : ''].filter(Boolean).join(' ・ '))+'</span></span>'
         +(grid? '' : '<span class="ls-plchev">›</span>')+'</button>';
@@ -14348,7 +14327,9 @@ function lsPlListNoteSvg(){
     +'<ellipse cx="16.9" cy="16.9" rx="2.8" ry="2.1" transform="rotate(-18 16.9 16.9)"/></svg>';
 }
 function lsPlDetailCoverHTML(pl){
-  return '<div class="lspld-cover"><img alt="" src="'+lsPlCoverSrc(pl)+'" onerror="this.style.display=\'none\'"></div>';
+  const src=lsPlCoverSrc(pl);
+  if(!src) return '<div class="lspld-cover empty">♫</div>';
+  return '<div class="lspld-cover"><img alt="" src="'+escA(src)+'" onerror="this.style.display=\'none\'"></div>';
 }
 function lsPlSeededShuffle(rows, seed){
   const out=rows.slice();
@@ -14801,7 +14782,7 @@ function lsPlaylistHTML(){
       +'<button type="button" class="lspld-round" aria-label="フォルダへ戻る" title="戻る" onclick="lsPlBack()">'
       +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5L8 12l6.5 7"/></svg></button>'
       +'</div>';
-    h+='<div class="lspld-cover"><img alt="" src="'+lsPlGenCover('concept:'+conceptKeyOf(d))+'"></div>';
+    h+=conceptCoverSrc(d)? '<div class="lspld-cover"><img alt="" src="'+escA(conceptCoverSrc(d))+'" onerror="this.style.display=\'none\'"></div>' : '<div class="lspld-cover empty">♫</div>';
     h+='<div class="lspld-name">'+esc(String(d.title).trim())+'</div>';
     h+='<div class="lspld-upd">'+esc([tracks.length? tracks.length+'曲' : '', '旅', d.date].filter(Boolean).join(' ・ '))+'</div>';
     if(String(d.concept||'').trim()) h+='<div class="areason lspld-concept" style="white-space:pre-wrap;margin-top:12px">'+esc(String(d.concept).trim())+'</div>';
@@ -14823,7 +14804,7 @@ function lsPlaylistHTML(){
       +'<button type="button" class="lspld-round" aria-label="フォルダへ戻る" title="戻る" onclick="lsPlBack()">'
       +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5L8 12l6.5 7"/></svg></button>'
       +'</div>';
-    h+='<div class="lspld-cover"><img alt="" src="'+lsPlGenCover('daily:'+dailyKeyOf(d))+'"></div>';
+    h+=dailyCoverSrc(d)? '<div class="lspld-cover"><img alt="" src="'+escA(dailyCoverSrc(d))+'" onerror="this.style.display=\'none\'"></div>' : '<div class="lspld-cover empty">♫</div>';
     h+='<div class="lspld-name">'+esc(String(d.title).trim())+'</div>';
     h+='<div class="lspld-upd">'+esc([tracks.length? tracks.length+'曲' : '', 'Human Voyager', d.date].filter(Boolean).join(' ・ '))+'</div>';
     h+=dailyThemeHtml(d.theme,'lspld-concept');
