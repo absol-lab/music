@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.372">
+<meta name="app-version" content="3.373">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -4189,7 +4189,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.372';
+const APP_VERSION='3.373';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -9374,6 +9374,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.373','2026-12-23','コンセプトプレイリスト「Kitchen」を旅フォルダに追加（台所で流す15曲、表紙は朝の光の台所の写真、テーマ文は吉本ばなな『キッチン』の一節）。コンセプト詳細でもテーマ文の作家名とタイトルが右下に出るようにした'],
   ['3.372','2026-12-23','プレイリストとフォルダの表紙を、イメージに合う実在の写真にした（Pinterest等から探す。生成画像・収録曲ジャケットの流用はしない）。今日のプレイリストは雪の森の写真、Human VoyagerフォルダはHuman Voyagerの写真、旅フォルダは車窓の写真。自分で選んだ写真を設定している場合はそちらが優先。表紙写真が無いものは空の♫タイル'],
   ['3.371','2026-12-23','プレイリストの表紙を生成画像から実在の写真に戻した：表紙はそのプレイリストの収録曲のジャケットから、解像度が高く色のはっきりした良い1枚を選んで出す。同じプレイリストでは表紙は固定。自分で選んだ写真を設定している場合はそちらが優先'],
   ['3.370','2026-12-23','アーティストページに「由来」タブを付けた：その人がいつ・どこから図鑑に入ったか（Apple Musicのプレイリスト／おすすめの出典／X投稿など）が読める。記録が残っていない人は「由来不明（記録なし）」と出る'],
@@ -14736,7 +14737,8 @@ function lsPlaylistHTML(){
     h+=conceptCoverSrc(d)? '<div class="lspld-cover"><img alt="" src="'+escA(conceptCoverSrc(d))+'" onerror="this.style.display=\'none\'"></div>' : '<div class="lspld-cover empty">♫</div>';
     h+='<div class="lspld-name">'+esc(String(d.title).trim())+'</div>';
     h+='<div class="lspld-upd">'+esc([tracks.length? tracks.length+'曲' : '', '旅', d.date].filter(Boolean).join(' ・ '))+'</div>';
-    if(String(d.concept||'').trim()) h+='<div class="areason lspld-concept" style="white-space:pre-wrap;margin-top:12px">'+esc(String(d.concept).trim())+'</div>';
+    if(String(d.theme||'').trim()) h+=dailyThemeHtml(d.theme,'lspld-concept');
+    else if(String(d.concept||'').trim()) h+='<div class="areason lspld-concept" style="white-space:pre-wrap;margin-top:12px">'+esc(String(d.concept).trim())+'</div>';
     if(url) h+='<a class="btn small primary hookbtn" href="'+escA(url)+'" target="_blank" rel="noopener"><span>Apple Musicで開く</span></a>';
     h+=dailyTracksHtml(d);
     return h;
