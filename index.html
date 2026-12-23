@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.376">
+<meta name="app-version" content="3.377">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -558,7 +558,7 @@ svg .node.sel text{ fill:#141210; font-weight:700; }
    are hidden, and the app opens straight on ♫. */
 body.public #nav button[data-v="rec"],body.public #nav button[data-v="art"],body.public #nav button[data-v="play"],body.public #nav button[data-v="code"],body.public #nav button[data-v="train"]{ display:none; }
 body.public #bell{ display:none; }
-body.public .reqbtn,body.public .reqiconbtn,body.public [data-endreq],body.public .fixreq-open,body.public .fixreq-form{ display:none !important; }
+body.public .reqbtn,body.public .reqiconbtn,body.public .fixreq-open,body.public .fixreq-form{ display:none !important; }
 /* v3.287: public その他 does not generate the Drive-sync /
    relay / secret rows at all (renderSet gates them on
    devMode); the header sync dot is likewise never shown. */
@@ -1783,7 +1783,13 @@ body.subpage header{ display:none !important; }
 html.artlock, body.artlock{ overflow:hidden !important; overscroll-behavior:none; }
 .aroot{ position:absolute; inset:0; padding:calc(8px + env(safe-area-inset-top)) 14px 0; box-sizing:border-box; }
 .ahead{ padding-bottom:4px; }
-.ascroll{ position:absolute; left:14px; right:14px; bottom:0; overflow-y:auto; touch-action:pan-y; padding-bottom:96px; box-sizing:border-box; }
+.ascroll{ position:absolute; left:14px; right:14px; bottom:0; overflow-y:auto; touch-action:pan-y; padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 124px); box-sizing:border-box; }
+/* v3.377: the detail scroller's own clearance was 96px — less
+   than the body's 108px nav clearance and far less than the
+   172px mini-player clearance, so the last row (the old
+   page-end request button) sat hidden under the pill nav.
+   Match the body clearances plus air, mini player included. */
+body.lsbar-on .ascroll{ padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 188px); }
 /* v3.53: artist page format PORTED from the writer-zukan source
    (absol-lab/zukan artists/index.html v5.82.106) — .detailhead /
    .dhbar / button.backbtn / .dname / .dlatin(row) / .dnwrap / .dfuri /
@@ -4196,7 +4202,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.376';
+const APP_VERSION='3.377';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7038,10 +7044,8 @@ function profileBandHTML(rec, portrait){
   }
   return h + bandStar + reqBtn + introHTML + '</div>';
 }
-/* the band's request icon: same 'info' filing as the page-end
-   button (sendArtistRequest), but the icon's markup is never
-   rewritten — state rides on disabled + .sent, and success is
-   mirrored onto the page-end button. */
+/* the band's request icon: 'info' filing; the icon's markup
+   is never rewritten — state rides on disabled + .sent. */
 async function sendBandRequest(btn, id){
   const a = allArtists().find(x=>x[0]===id); if(!a) return;
   const name = a[1];
@@ -7050,8 +7054,6 @@ async function sendBandRequest(btn, id){
   const r = await submitRequestEntry('info', name, '');
   if(r.ok){
     if(btn){ btn.disabled = true; btn.classList.add('sent'); }
-    const eb = document.querySelector('#v-art [data-endreq]');
-    if(eb){ eb.disabled = true; eb.textContent = 'リクエスト済み'; }
     renderReqHist();
   }
   else if(btn){ btn.disabled = false; }
@@ -8044,8 +8046,10 @@ function openArtist(id){
     h += '<div class="dpager" id="artPager">' + present.map(t=>'<div class="dpage" data-dtab="' + t + '">' + artPanelHTML(t, rec, a) + '</div>').join('') + '</div>';
   }
   h += '</div>';
-  if(reqPendingFor(a[1])) h += '<div class="btnrow" style="margin-top:18px"><button class="btn small" data-endreq="1" disabled>リクエスト済み</button></div>';
-  else h += '<div class="btnrow" style="margin-top:18px"><button class="btn small" data-endreq="1" onclick="sendArtistRequest(this,\'' + escJs(a[1]) + '\')">この人の情報をリクエスト</button><span class="note" id="artistreqmsg"></span></div>';
+  /* v3.377 (his word 2026-12-23 11:44 「下の方消していいよ」
+     「そもそも下のピルタブの下に隠れてて使えなかったし」):
+     the page-end request button is gone; the profile band's
+     request icon (sendBandRequest) is the one that stays. */
   h += '</div></div>';
   if(va) va.innerHTML = h;
   const bar = $('artTabs'); if(bar && bar.addEventListener) bar.addEventListener('scroll', artTabsFade, {passive: true});
@@ -9096,13 +9100,6 @@ function renderFeed(){
   if(curView!=='rec') return;
   renderRec();
 }
-async function sendArtistRequest(btn, name){
-  if(reqPendingFor(name)){ if(btn){ btn.disabled=true; btn.textContent='リクエスト済み'; } return; }
-  if(btn){ btn.disabled=true; btn.textContent='送信中…'; }
-  const r=await submitRequestEntry('info', name, '');
-  if(r.ok){ if(btn){ btn.disabled=true; btn.textContent='リクエスト済み'; } const m=$('artistreqmsg'); if(m) m.textContent=''; const bb=document.querySelector('#v-art .reqiconbtn'); if(bb){ bb.disabled=true; bb.classList.add('sent'); } renderReqHist(); }
-  else { if(btn){ btn.disabled=false; btn.textContent='この人の情報をリクエスト'; } const m=$('artistreqmsg'); if(m) m.textContent=r.err||'送信に失敗しました'; }
-}
 function albumRows(list){
   return list.map(c=>'<div class="grow2" onclick="openAlbum(\''+c[0]+'\')" style="cursor:pointer">'+coverHtml(c,'gsm')+'<div style="flex:1;min-width:0"><div style="font-size:.95em">'+esc(c[1])+'</div><div class="ameta">'+esc(c[2])+' ・ '+c[3]+' ・ '+esc(c[4])+'</div></div></div>').join('');
 }
@@ -9423,6 +9420,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.377','2026-12-23','アーティスト詳細の一番下のリクエストボタンを消した：プロフィールのボタンはそのまま。詳細の最下部が下のピルタブに隠れないよう下余白も直した'],
   ['3.376','2026-12-23','プレイリストタブに「DJ」フォルダを作った：まだ中身は空で、これから入っていく。表紙は炎が上がるターンテーブルの写真'],
   ['3.375','2026-12-23','プレイリストのフォルダ整理：「時間」フォルダを作ってKitchenを旅フォルダから移した。昼の移動とSwitchは旅のまま。時間フォルダの表紙は、暗い部屋にブラインドの光と人影・空の椅子が写る写真'],
   ['3.374','2026-12-23','プレイリストのテーマ文の難しい漢字にふりがなが付いた：棹（さお）・窮屈（きゅうくつ）のような読みにくい漢字の上に小さく読みが出る。作家名とタイトルは今までどおり右下'],
