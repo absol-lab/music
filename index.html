@@ -2239,8 +2239,10 @@ figure.work .yrs{ font-size:11px; color:var(--sub); letter-spacing:.03em; line-h
    tighter (padding/gaps only, same height and type). */
 #artsortrow{ gap:4px; }
 #artsortrow .sortseg{ gap:4px; }
-#artsortrow .sortseg button{ padding:5px 10px; letter-spacing:.02em; }
-#artsortrow .regseg button{ padding:0 6px; letter-spacing:.02em; }
+/* v3.379: 履歴 joined the sort segment; pills sit tighter so
+   sort + fav + region still fit one phone-width line. */
+#artsortrow .sortseg button{ padding:5px 7px; letter-spacing:.01em; font-size:11.5px; }
+#artsortrow .regseg button{ padding:0 5px; letter-spacing:.01em; font-size:11.5px; }
 .listcnt{ font-size:12.5px; color:var(--sub); letter-spacing:.06em; white-space:nowrap; }
 /* v3.111: the count stands on its own line directly above the
    grid, right-aligned — the writer-zukan type's placement (its
@@ -4209,7 +4211,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.378';
+const APP_VERSION='3.379';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5281,7 +5283,7 @@ let artRegion='all';
 try{
   const savedArtUi=JSON.parse(localStorage.getItem('music.artui.v1')||'null');
   if(savedArtUi){
-    if(savedArtUi.sort==='era' || savedArtUi.sort==='reg') artSort=savedArtUi.sort;
+    if(savedArtUi.sort==='era' || savedArtUi.sort==='reg' || savedArtUi.sort==='recent') artSort=savedArtUi.sort;
     artSortRev=!!savedArtUi.rev;
     if(['wide','def','compact','mini','micro','list'].indexOf(savedArtUi.mode)>=0) artGridMode=savedArtUi.mode;
     if(savedArtUi.region==='jp' || savedArtUi.region==='intl') artRegion=savedArtUi.region;
@@ -5341,7 +5343,25 @@ function artSetRegion(r){
      in place, no scroll jump. */
   refreshArtResults();
 }
-function artSetSort(m){ artSort=m; artUiSave(); refreshArtResults(); }
+function artSetSort(m){ artSort=m; if(m==='recent') artSortRev=false; artUiSave(); refreshArtResults(); }
+/* v3.379: 履歴 (recently viewed) — last-opened timestamps per artist,
+   device-local only (music.artseen.v1, never in synced data).
+   Capped at the 500 most recent so the store cannot grow
+   without bound across a 1958-artist encyclopedia. */
+let artSeen=null;
+function artSeenLoad(){
+  if(artSeen) return artSeen;
+  artSeen={};
+  try{ const v=JSON.parse(localStorage.getItem('music.artseen.v1')||'null'); if(v && typeof v==='object') artSeen=v; }catch(e){}
+  return artSeen;
+}
+function artSeenMark(id){
+  if(!id) return;
+  const m=artSeenLoad(); m[id]=Date.now();
+  const keys=Object.keys(m);
+  if(keys.length>500){ keys.sort((a,b)=>m[a]-m[b]).slice(0,keys.length-500).forEach(k=>delete m[k]); }
+  try{ localStorage.setItem('music.artseen.v1', JSON.stringify(m)); }catch(e){}
+}
 function artToggleSortRev(){ artSortRev=!artSortRev; artUiSave(); refreshArtResults(); }
 /* v3.133: the play tab's artist cards carry this same
    modebar (see playArtistListHtml) — the mode is shared, so
@@ -5355,6 +5375,14 @@ function artSorted(list){
       if(p.y==null) return 1;
       if(q.y==null) return -1;
       return p.y-q.y;
+    }).map(k=>k.a);
+  } else if(artSort==='recent'){
+    const seen=artSeenLoad();
+    out=list.map((a,i)=>({a:a, t:seen[a[0]]||0, i:i})).sort((p,q)=>{
+      if(p.t && q.t) return q.t-p.t;
+      if(p.t) return -1;
+      if(q.t) return 1;
+      return p.i-q.i;
     }).map(k=>k.a);
   } else out=list.slice();
   return artSortRev? out.reverse() : out;
@@ -5390,6 +5418,7 @@ function artModeBarHtml(withList){
 function artSortSegHtml(){
   return '<button type="button" class="'+(artSort==='reg'? 'on':'')+'" onclick="artSetSort(\'reg\')">登録順</button>'
     +'<button type="button" class="'+(artSort==='era'? 'on':'')+'" onclick="artSetSort(\'era\')">年代別</button>'
+    +'<button type="button" class="'+(artSort==='recent'? 'on':'')+'" onclick="artSetSort(\'recent\')">履歴</button>'
     +'<button type="button" onclick="artToggleSortRev()" aria-label="古い順／新しい順を切り替える"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2.1"/></svg><span class="clkdir">'+(artSortRev? '▼':'▲')+'</span></button>';
 }
 function artFacetBarHtml(){
@@ -8018,6 +8047,7 @@ function openArtist(id){
      renderArtists() reopening this page after a sync — keeps the
      reading position instead of yanking back to the top. */
   const reopenSame = artPageId === id;
+  if(!reopenSame) artSeenMark(id); /* v3.379: 履歴 */
   const prevArtScroll = reopenSame? (($('artScroll') || {}).scrollTop || 0): 0;
   /* opened from the album sheet: close it before the page takes over */
   const ds = $('dsheet'); if(ds && ds.classList.contains('on')) closeDetail();
@@ -9427,6 +9457,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.379','2026-12-23','図鑑の並び替えに「履歴」を追加：アーティスト詳細を開くと端末内に記録され、最近見た人が一覧の上に来る（未閲覧はその下）'],
   ['3.378','2026-12-23','下のピルタブが押せなくて再生ボタンが押されてしまう不具合を直した：見えているタブは必ずタブとして押せるようにし、再生バーがタブの上に被らないようにした。アーティスト詳細の一番下のリクエストボタンも消えている（プロフィールのボタンはそのまま）'],
   ['3.377','2026-12-23','アーティスト詳細の一番下のリクエストボタンを消した：プロフィールのボタンはそのまま。詳細の最下部が下のピルタブに隠れないよう下余白も直した'],
   ['3.376','2026-12-23','プレイリストタブに「DJ」フォルダを作った：まだ中身は空で、これから入っていく。表紙は炎が上がるターンテーブルの写真'],
