@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.373">
+<meta name="app-version" content="3.376">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="33RPM">
@@ -4196,7 +4196,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.375';
+const APP_VERSION='3.376';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8746,6 +8746,17 @@ function conceptFolderOf(d){ const f=String((d&&d.folder)||'').trim(); return f 
 function conceptFolders(){
   const seen=[];
   conceptSortedList().forEach(function(d){ const f=conceptFolderOf(d); if(seen.indexOf(f)<0) seen.push(f); });
+  /* v3.376 (his word 2026-12-23 10:06 「DJってフォルダも
+     作って欲しい」): a folder with no playlist yet still
+     shows — folder_covers keys name the folders (legacy
+     tabi/jikan are 旅/時間, human_voyager is the daily
+     folder, not a concept folder). */
+  const legacy={'tabi':'旅','jikan':'時間'};
+  Object.keys((feedCache&&feedCache.folder_covers)||{}).forEach(function(k){
+    if(k==='human_voyager') return;
+    const f=legacy[k]||k;
+    if(f && seen.indexOf(f)<0) seen.push(f);
+  });
   const head=['旅','時間'].filter(function(f){ return seen.indexOf(f)>=0; });
   return head.concat(seen.filter(function(f){ return head.indexOf(f)<0; }));
 }
@@ -9412,6 +9423,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.376','2026-12-23','プレイリストタブに「DJ」フォルダを作った：まだ中身は空で、これから入っていく。表紙は炎が上がるターンテーブルの写真'],
   ['3.375','2026-12-23','プレイリストのフォルダ整理：「時間」フォルダを作ってKitchenを旅フォルダから移した。昼の移動とSwitchは旅のまま。時間フォルダの表紙は、暗い部屋にブラインドの光と人影・空の椅子が写る写真'],
   ['3.374','2026-12-23','プレイリストのテーマ文の難しい漢字にふりがなが付いた：棹（さお）・窮屈（きゅうくつ）のような読みにくい漢字の上に小さく読みが出る。作家名とタイトルは今までどおり右下'],
   ['3.373','2026-12-23','コンセプトプレイリスト「Kitchen」を旅フォルダに追加（台所で流す15曲、表紙は朝の光の台所の写真、テーマ文は吉本ばなな『キッチン』の一節）。コンセプト詳細でもテーマ文の作家名とタイトルが右下に出るようにした'],
