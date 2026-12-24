@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.390">
+<meta name="app-version" content="3.391">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#190A05">
@@ -89,7 +89,7 @@ main,.view{ overflow-x:clip; overscroll-behavior-x:none; }
    + safe area + air). main keeps zukan's min-height:calc(100dvh
    + 1px), so the page is always a hair scrollable and the fixed
    frame never shrinks on short pages. */
-:root{ --hdrh:calc(env(safe-area-inset-top, 0px) + 34px); } /* v3.381: Arcanum thin header */
+:root{ --hdrh:calc(env(safe-area-inset-top, 0px) * 1.58 + 34px); } /* v3.391: status band + blur clearance, see header block below */
 body{ padding-top:var(--hdrh); padding-bottom:108px; }
 #veil{ position:fixed; inset:0; background:#000; z-index:99; transition:opacity .6s ease; }
 /* zukan header.top pattern: fixed, solid background (a
@@ -4329,6 +4329,33 @@ body.win95.public #bell{ display:none; }
 @media (max-width:360px){
   body.win95 .appsub{ display:none; }
 }
+/* ===== v3.391: status band above the header (Shoma 2026-12-24
+   10:23 「ヘッダーの上に少し空間開けないとダメ。iphone16って
+   上に楕円があるその辺りが透ける」「damplowは帯になっていて」,
+   screenshots: Damplow v7.519 sharp under a solid teal status
+   band, 33RPM v3.390 faded inside the translucent gradient).
+   Root cause, measured in Damplow ui.css v5.16: with the old
+   black-translucent install cached at Add-to-Home-Screen time,
+   iOS 26 Liquid Glass blurs ~33pt below the status bar (safe
+   edge 59pt, fade to ~92pt) with no opt-out. Damplow's fix:
+   paint the status area as a solid band in the desktop colour
+   and start the header row past the blur, scaled by the inset
+   (satop * 1.58 = 93pt at 59pt inset); after delete + re-add
+   the default status-bar-style puts the web view below the
+   status bar (inset 0, theme-color paints the band) and this
+   collapses to the tight v3.390 header with no dead band.
+   Same formula here: band = theme ground var(--bg), opaque,
+   header spec itself (silver, --dh-*, bell+gear) unchanged,
+   only its seat moves below the translucent strip. */
+:root{ --dh-satop:env(safe-area-inset-top, 0px); }
+body.win95 header{
+  background:linear-gradient(to bottom, var(--bg) 0,
+    var(--bg) calc(var(--dh-satop) * 1.58),
+    var(--dh-band) calc(var(--dh-satop) * 1.58));
+}
+body.win95 .toprow{
+  padding-top:calc(var(--dh-satop) * 1.58 + 2px);
+}
 /* art toolbar: Arcanum rows, square buttons, no pills */
 body.win95 #v-art{ margin:0 -7px; }
 body.win95 .toolbar{ padding:3px 7px 3px; background:var(--bg); }
@@ -4491,7 +4518,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.390';
+const APP_VERSION='3.391';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -9777,6 +9804,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.391','2026-12-24','ヘッダーの上に帯を開けた：iPhoneの上の楕円まわりが透けてヘッダーがボケるので、Damplowと同じくステータス部分を地色の帯で塗って、銀灰ヘッダーはその下に置いた'],
   ['3.390','2026-12-24','ヘッダーをDamplowと本当に同じ部品に揃え直した：銀灰の帯・同じ高さと太さ・同じベルと歯車、同期ドットは版の直前、件数はヘッダーから外し、バッジはボタンの中に収めた'],
   ['3.389','2026-12-24','ヘッダーの箱アイコンを消した：右のボタンはベルと歯車だけに戻した'],
   ['3.388','2026-12-24','ヘッダーをDamplowと同じ形に揃えた：銀灰の帯にロゴ・同期ドット・金字のMUSIC ATLAS・図鑑の人数・版表示、右に箱（図鑑）・ベル・歯車の四角いボタン3つ'],
