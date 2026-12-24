@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.395">
+<meta name="app-version" content="3.396">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -4364,14 +4364,26 @@ body.win95.public #bell{ display:none; }
    colour (selected theme ground) flat and opaque, never the
    Damplow silver and never gradient-mixed into it. Silver is
    the header row only. */
-body.win95 header{ background:var(--dh-band); }
+/* v3.396 (Shoma 2026-12-24 11:24 「灰色は変えられないの？」
+   「開いたけど灰色だよ」): iOS 26+ ignores theme-color for the
+   status band and samples the background-color of the fixed
+   element at the top edge. Popcorn's band is yellow because its
+   fixed header itself is yellow; Damplow's is teal for the same
+   reason. Here the fixed header was silver (#c0c0c0), so the band
+   stayed grey no matter what theme-color said (v3.395). Fix: the
+   fixed header element's own background is the app colour
+   (theme ground); silver lives only on the inner .toprow, pushed
+   below the band by margin. Visible form unchanged. */
+body.win95 header{ background:var(--bg); box-shadow:none; }
 body.win95 header::before{
   content:""; position:absolute; top:0; left:0; right:0;
   height:var(--dh-bandh); background:var(--bg);
   pointer-events:none;
 }
 body.win95 .toprow{
-  padding-top:calc(var(--dh-bandh) + 2px);
+  margin-top:var(--dh-bandh); padding-top:2px;
+  background:var(--dh-band);
+  box-shadow:inset 0 -1px 0 var(--dh-shadow), inset 0 1px 0 var(--dh-hi);
 }
 /* art toolbar: Arcanum rows, square buttons, no pills */
 body.win95 #v-art{ margin:0 -7px; }
@@ -4535,7 +4547,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.395';
+const APP_VERSION='3.396';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
