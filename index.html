@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.400">
+<meta name="app-version" content="3.401">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -4583,7 +4583,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.400';
+const APP_VERSION='3.401';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -9342,6 +9342,7 @@ function feedDetailHtml(it){
      unchanged either way. */
   if(it.artist_about) h+='<h3 class="subhead">アーティスト</h3><div class="areason" style="white-space:pre-wrap">'+esc(it.artist_about)+'</div>';
   if(it.detail_ja) h+='<h3 class="subhead">この作品</h3><div class="areason" style="white-space:pre-wrap">'+esc(it.detail_ja)+'</div>';
+  h+=bestListsDetailHtml(it);
   /* v3.133: an album this page introduces gets the same
      track list when the encyclopedia's entry for it carries
      tracks (the shared section; '' when it does not). */
@@ -9598,6 +9599,32 @@ function bestStatsRows(){
   rows.sort((a,b)=>(b.score-a.score)||(b.n-a.n));
   return {rows:rows, xLists:Object.keys(sizes).length};
 }
+/* v3.401 (his word 2026-12-24 16:48): the stats card shows only
+   the two best-ranked list entries, the rest collapse to
+   「他◯人（◯リスト）」; the full breakdown lives on the detail
+   page (bestListsDetailHtml). */
+function bestListsSorted(lists){
+  return lists.slice().sort((a,b)=>{
+    const ra=(a.match(/(\d+)位/)||[])[1], rb=(b.match(/(\d+)位/)||[])[1];
+    return ((ra?+ra:9999)-(rb?+rb:9999));
+  });
+}
+function bestListsShort(lists){
+  const sorted=bestListsSorted(lists);
+  if(sorted.length<=2) return sorted.join('／');
+  const rest=sorted.length-2;
+  return sorted.slice(0,2).join('／')+'／他'+rest+'人（'+rest+'リスト）';
+}
+function bestListsDetailHtml(it){
+  if(!it || it.kind!=='album' || String(it.date||'').indexOf('2026')!==0) return '';
+  try{
+    const key=bestNorm(it.artist)+'|'+bestNorm(it.album||it.title);
+    const row=bestStatsRows().rows.find(r=>bestNorm(r.it.artist)+'|'+bestNorm(r.it.album||r.it.title)===key);
+    if(!row || row.lists.length<2) return '';
+    return '<h3 class="subhead">2026ベスト登場リスト（'+row.n+'リスト・'+row.score.toFixed(1)+'点）</h3>'
+      +'<div class="areason" style="line-height:1.7">'+esc(bestListsSorted(row.lists).join('／'))+'</div>';
+  }catch(e){ return ''; }
+}
 function bestStatsHtml(region){
   const st=bestStatsRows();
   const rows=st.rows.filter(r=>r.region===region);
@@ -9617,7 +9644,7 @@ function bestStatsHtml(region){
     const meta=[it.date, it.genre].filter(Boolean).map(x=>esc(x)).join(' ・ ');
     if(meta) c+='<div class="ameta">'+meta+'</div>';
     c+='<div class="bestmeta"><span class="fchip">'+r.n+'リスト登場</span><span class="fchip">'+r.score.toFixed(1)+'点</span></div>';
-    c+='<div class="ameta" style="margin-top:6px;line-height:1.6">'+esc(r.lists.join('／'))+'</div>';
+    c+='<div class="ameta" style="margin-top:6px;line-height:1.6">'+esc(bestListsShort(r.lists))+'</div>';
     c+='</div></div></div>';
     return c;
   }).join('');
@@ -10015,6 +10042,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.401','2026-12-24','2026ベスト統計カードの登場リスト内訳を短くした：順位の良い2件だけ出して、残りは「他◯人（◯リスト）」にまとめる。全部の内訳は盤の詳細ページで見られる'],
   ['3.400','2026-12-24','2026ベストの統計を日本と海外で並べられるようにした：今日のプレイリストの列の下に「日本」「海外」ボタンが増えて、集めた年間ベスト全部（Xのリスト15件＋Gorilla vs. Bear＋年間ベスト集計＋RYMチャート）から登場リスト数と順位で集計したランキングが出る。順位・登場リスト数・得点付きで、カードを押すと詳細、ジャケットや盤名を押すとApple Musicへ飛ぶ。新しいリストが登録されると自動で再集計される'],
   ['3.399','2026-12-24','タイトルの帯をアプリの色にした：銀灰のままだったヘッダー行を、今のテーマの地色にした。形と位置はそのまま'],
   ['3.398','2026-12-24','おすすめからApple Musicへ飛べるようにした：カードのジャケット・盤名・アーティスト名のどこを押してもアルバムが開く。詳細にも「Apple Musicで開く」ボタンを付けた。Bandcampの盤はBandcampが開く'],
