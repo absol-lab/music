@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.396">
+<meta name="app-version" content="3.397">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
-<script>/* v3.395 (Shoma 2026-12-24 10:58 「popだけちゃんと帯がアプリカラーになってる。他のは灰色のまま」「damplowのやつと統一して欲しい」): after the transparency-off re-add, iOS paints the status band from theme-color read at launch; the late applyUi mutation was ignored and the band stayed silver (#c0c0c0 sampled from the header). Set theme-color in <head>, before body, from the saved theme ground (same --bg table as the win95 themes below), so the band is this app's colour in every theme. applyUi keeps it in sync on theme change. */
+<style id="bandpaint">html,body,header{background:#CDC1AC}</style>
+<script>/* v3.397 (Shoma 2026-12-24 11:31 「時間とか電池残量がiphone側なのはわかるよ。けどアプリのタイトルとか出てる場所はiphone側じゃないでしょ」): v3.396's theory (iOS samples the fixed header's background-color) failed on his device -- the band stayed silver. Measured facts: Damplow and Popcorn are BOTH status-bar-style=default with a static theme-color (teal #008080 / mustard #D99A16, never mutated by JS), and in both the pixels at the very top edge of the page are the app colour (Popcorn's fixed header itself is mustard; Damplow's ground is teal above the silver row). Here, after the transparency-off re-add (inset 0), the topmost pixels were the silver .toprow, and theme-color was being mutated by JS. Fix, Damplow form: keep default, stop mutating theme-color, paint html/body/header in the saved theme ground before first paint (this head style, rewritten here), and keep an opaque app-colour strip at the top edge at all times (header::before, min 6px even at inset 0) so the topmost pixels are the app colour, silver row below it. */
 try{var __tcBg={'1':'#CDC1AC','2':'#1B2742','3':'#ECE0CC','4':'#E4D6BC','5':'#5E718C','6':'#190A05','7':'#081531','8':'#081531','9':'#1B2742','10':'#190A05','11':'#26324E','12':'#190A05'};
 var __ui=JSON.parse(localStorage.getItem('music.ui.v1')||'null');
 var __bg=__tcBg[(__ui&&__ui.wtheme)||'1']||'#CDC1AC';
-document.querySelector('meta[name="theme-color"]').setAttribute('content',__bg);
+document.getElementById('bandpaint').textContent='html,body,header{background:'+__bg+'}';
 document.documentElement.style.background=__bg;}catch(e){}</script>
 <meta name="apple-mobile-web-app-title" content="33RPM">
 <title>33RPM</title>
@@ -4374,14 +4375,17 @@ body.win95.public #bell{ display:none; }
    fixed header element's own background is the app colour
    (theme ground); silver lives only on the inner .toprow, pushed
    below the band by margin. Visible form unchanged. */
+/* v3.397: opaque app-colour strip at the top edge at all times
+   (min 6px even at inset 0 after the transparency-off re-add),
+   silver row below it -- the Damplow/Popcorn form. */
 body.win95 header{ background:var(--bg); box-shadow:none; }
 body.win95 header::before{
   content:""; position:absolute; top:0; left:0; right:0;
-  height:var(--dh-bandh); background:var(--bg);
+  height:max(var(--dh-bandh),6px); background:var(--bg);
   pointer-events:none;
 }
 body.win95 .toprow{
-  margin-top:var(--dh-bandh); padding-top:2px;
+  margin-top:max(var(--dh-bandh),6px); padding-top:2px;
   background:var(--dh-band);
   box-shadow:inset 0 -1px 0 var(--dh-shadow), inset 0 1px 0 var(--dh-hi);
 }
@@ -4547,7 +4551,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.396';
+const APP_VERSION='3.397';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -9683,12 +9687,13 @@ function applyUi(){
   if(document.body){ document.body.dataset.lh=uiSet.lh;
     document.body.dataset.wtheme=wthemeKey();
     document.body.classList.toggle('win95', uiSet.win95!==false);
-    /* v3.392: status band colour = selected theme ground, so
-       band / status area / ground stay one colour (all themes). */
-    const tc=document.querySelector('meta[name="theme-color"]');
-    if(tc){ const bg=getComputedStyle(document.body).getPropertyValue('--bg').trim();
-      if(bg){ tc.setAttribute('content',bg);
-        document.documentElement.style.background=bg; } } }
+    /* v3.397: band colour = selected theme ground. theme-color
+       is NOT mutated (Damplow/Popcorn keep it static); the head
+       #bandpaint style carries the ground for html/body/header. */
+    const bp=document.getElementById('bandpaint');
+    const bg=getComputedStyle(document.body).getPropertyValue('--bg').trim();
+    if(bg){ if(bp) bp.textContent='html,body,header{background:'+bg+'}';
+      document.documentElement.style.background=bg; } }
   if(typeof fitHeader==='function') fitHeader();
 }
 /* v3.323 (Shoma 2026-12-22 01:04: こっちもクリック音ないよ):
