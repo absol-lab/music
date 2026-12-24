@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.409">
+<meta name="app-version" content="3.410">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -3229,6 +3229,18 @@ body.win95 .ubeatseg.now{ background:var(--wchip); border-color:var(--wdark); }
 .fchip.src{ color:var(--acc); border-color:rgba(216,162,74,.5); }
 .feedlinks{ display:flex; gap:6px; margin-top:9px; }
 .feedlinks .fchip{ font-size:.74em; padding:4px 11px; color:var(--acc); border-color:rgba(216,162,74,.5); }
+/* v3.410: who introduced this album, by name, front and centre. */
+.feedby{ margin-top:10px; padding-top:9px; border-top:1px solid var(--line); line-height:1.55; }
+.feedby-lbl{ color:var(--sub); font-size:.72em; font-weight:700; letter-spacing:.12em; margin-right:7px; }
+.feedby-name img.srcico{ width:16px; height:16px; border-radius:50%; object-fit:cover; vertical-align:-3px; margin-right:5px; background:#fff; }
+.feedby-name{ color:var(--acc); font-size:1.02em; font-weight:800; text-decoration:none; }
+.feedby-sep{ color:var(--sub); margin:0 5px; }
+.feedby-more{ color:var(--sub); font-size:.85em; font-weight:700; }
+.feedbydetail{ margin-top:14px; }
+.feedbyrow{ display:flex; gap:8px; align-items:baseline; padding:7px 0; border-bottom:1px solid var(--line); line-height:1.5; }
+.feedbyrow .feedby-name{ font-size:1.05em; flex:none; }
+.feedby-note{ color:var(--sub); font-size:.82em; min-width:0; }
+.srcpill .srcpill-lbl{ font-size:.78em; font-weight:700; margin-left:5px; vertical-align:1px; }
 /* X feed grouped by shared post: one head per post, every album
    that post carried underneath it. */
 .xgroup{ margin:20px 0 4px; }
@@ -3318,7 +3330,7 @@ body.win95 .dailypl-arrow{ color:#631319; }
    a phone — no horizontal scroll to swallow the tap. The head is
    sticky with its own stacking context above the list below. */
 .rechead{ pointer-events:auto; }
-.rechead .cetabs{ flex-wrap:nowrap; }
+.rechead .cetabs{ flex-wrap:wrap; } /* v3.410: named source pills wrap instead of clipping */
 .rechead .cetab{ flex:0 1 auto; padding:5px 8px; }
 .rechead .cetab.srcpill{ flex:0 0 auto; padding:5px 11px; }
 .rechead .cetab.dailypill{ font-size:11.5px; padding:5px 6px; letter-spacing:-.03em; }
@@ -4583,7 +4595,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.409';
+const APP_VERSION='3.410';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5559,7 +5571,7 @@ function recHeadHtml(){
   const title=(recTab==='daily')? '今日のプレイリスト' : (recTab==='bestjp'? '2026ベスト統計・日本' : (recTab==='bestintl'? '2026ベスト統計・海外' : srcLabel));
   return '<div class="rechead"><div class="secttl" style="margin:0 2px 6px">'+esc(title)+'</div>'
     +'<div class="cetabs" style="margin:0"><button class="cetab dailypill'+(recTab==='daily'?' on':'')+'" onclick="recSetTab(\'daily\')">今日のプレイリスト</button>'
-    +REC_FEED_SRCS.map(function(s){ return '<button class="cetab srcpill'+((recTab==='feed'&&recFeedSrc===s[0])?' on':'')+'" onclick="recSetTab(\'feed\',\''+s[0]+'\')" aria-label="'+s[1]+'" title="'+s[1]+'">'+feedSrcIcon(s[0]==='pitchfork'?'pf':s[0])+'</button>'; }).join('')
+    +REC_FEED_SRCS.map(function(s){ return '<button class="cetab srcpill'+((recTab==='feed'&&recFeedSrc===s[0])?' on':'')+'" onclick="recSetTab(\'feed\',\''+s[0]+'\')" aria-label="'+s[1]+'" title="'+s[1]+'">'+feedSrcIcon(s[0]==='pitchfork'?'pf':s[0])+'<span class="srcpill-lbl">'+esc(s[1])+'</span></button>'; }).join('')
     +'</div>'
     +'<div class="cetabs besttabs"><button class="cetab bestpill'+(recTab==='bestjp'?' on':'')+'" onclick="recSetTab(\'bestjp\')">日本</button><button class="cetab bestpill'+(recTab==='bestintl'?' on':'')+'" onclick="recSetTab(\'bestintl\')">海外</button></div>'
     +'</div>';
@@ -9308,6 +9320,59 @@ function openDailyAlbum(id){
   if(feedPageIdx<0) feedPageIdx=0;
   openFeedItem(it);
 }
+
+/* v3.410 (his word 2026-12-24 23:24 「誰が良いって紹介してるのか
+   知れたら良い」): the introducers of an album, by name. Outlets
+   from links, upstream names from upstream_posts.kind (Bandcamp
+   Daily / Warp / diskunion / NTS …), MUSIC MAGAZINE selectors,
+   and every X poster from x_posts. Card shows every named outlet
+   plus the first two X posters and 他◯人 (his v3.401 rule);
+   the detail page lists everyone with their note. */
+function feedIntroducers(it){
+  const links=(it&&it.links)||{}, out=[], seen={};
+  const add=(name,url,icon,note,x)=>{ name=String(name||'').trim(); if(!name||seen[name]) return; seen[name]=1; out.push({name:name,url:url||'',icon:icon||'',note:note||'',x:!!x}); };
+  if(links.pitchfork) add('Pitchfork',links.pitchfork,'pf',it.score!=null? (+it.score).toFixed(1)+'点' : '');
+  if(links.rym) add('RYM',links.rym,'rym',it.rating!=null? (+it.rating).toFixed(2) : '');
+  if(links.gorillavsbear) add('Gorilla vs. Bear',links.gorillavsbear,'gorillavsbear','');
+  if(links.aoty){ const rk=feedAotyRank(it); add('年間ベスト集計',links.aoty,'aoty',rk? rk+'位' : ''); }
+  (it.music_magazine_posts||[]).forEach(function(p){
+    const sel=(p.selectors&&p.selectors.length)? p.selectors.join('・') : (p.selector||'');
+    add('MUSIC MAGAZINE',p.url||links.musicmagazine,'musicmagazine',[(p.category? p.category+'部門'+(p.rank? ' '+p.rank+'位':'') : ''),sel].filter(Boolean).join('／'));
+  });
+  if(links.musicmagazine && !(it.music_magazine_posts||[]).length) add('MUSIC MAGAZINE',links.musicmagazine,'musicmagazine','');
+  (it.upstream_posts||[]).forEach(function(p){
+    String(p.kind||'上流').split('／').forEach(function(n){ add(n.trim(),p.url||links.upstream,'upstream',p.note||''); });
+  });
+  if(links.upstream && !(it.upstream_posts||[]).length) add('上流',links.upstream,'upstream','');
+  (it.x_posts||[]).forEach(function(p){
+    if(p.handle) add('@'+p.handle,p.url,'x',[p.list,(p.rank? p.rank+'位':'')].filter(Boolean).join(' '),true);
+  });
+  if(links.x && !(it.x_posts||[]).length) add('X',links.x,'x','',true);
+  if(!out.length){
+    const lbl={pitchfork:'Pitchfork',rym:'RYM',gorillavsbear:'Gorilla vs. Bear',x:'X',aoty:'年間ベスト集計',musicmagazine:'MUSIC MAGAZINE',upstream:'上流'};
+    feedItemSources(it).forEach(function(src){ if(lbl[src]) add(lbl[src],'',src==='pitchfork'?'pf':src,'',src==='x'); });
+  }
+  return out;
+}
+function feedByNameHtml(e){
+  const inner=(e.icon? feedSrcIcon(e.icon) : '')+esc(e.name);
+  return e.url? '<a class="feedby-name" href="'+escA(e.url)+'" target="_blank" rel="noopener">'+inner+'</a>' : '<span class="feedby-name">'+inner+'</span>';
+}
+function feedBylineHtml(it){
+  const all=feedIntroducers(it); if(!all.length) return '';
+  const named=all.filter(e=>!e.x), xs=all.filter(e=>e.x);
+  const shown=named.concat(xs.slice(0,2)), rest=xs.length-Math.min(xs.length,2);
+  return '<div class="feedby"><span class="feedby-lbl">紹介</span>'
+    +shown.map(feedByNameHtml).join('<span class="feedby-sep">／</span>')
+    +(rest>0? '<span class="feedby-sep">／</span><span class="feedby-more">他'+rest+'人</span>' : '')
+    +'</div>';
+}
+function feedByDetailHtml(it){
+  const all=feedIntroducers(it); if(!all.length) return '';
+  return '<div class="feedbydetail"><h3 class="subhead">紹介した人（'+all.length+'）</h3>'
+    +all.map(e=>'<div class="feedbyrow">'+feedByNameHtml(e)+(e.note? '<span class="feedby-note">'+esc(e.note)+'</span>' : '')+'</div>').join('')
+    +'</div>';
+}
 function feedDetailHtml(it){
   const links=it.links||{};
   const pfUrl=links.pitchfork || (it.kind!=='album'? (it.url||'') : '');
@@ -9345,6 +9410,7 @@ function feedDetailHtml(it){
     if(meta) h+='<div class="ameta" style="margin-top:5px">'+meta+'</div>';
     if(it.img) h+=feedCoverImg(it, 'feedbigimg wide', true, 'margin-top:12px');
   }
+  h+=feedByDetailHtml(it);
   h+=hookHtml(it, true);
   if(it.summary_ja) h+='<div class="areason" style="margin-top:14px">'+esc(it.summary_ja)+'</div>';
   if(it.summary && it.summary!==it.summary_ja) h+='<div class="feedsumen">'+esc(it.summary)+'</div>';
@@ -9449,17 +9515,8 @@ function feedAlbumHtml(it, idx, hideXChip){
   }
   const sum=it.summary_ja||it.summary;
   if(sum) h+='<div class="areason">'+esc(sum)+'</div>';
-  const links=it.links||{};
-  const chips=[];
-  if(links.pitchfork) chips.push('<a class="fchip" href="'+escA(links.pitchfork)+'" target="_blank" rel="noopener">'+feedSrcIcon('pf')+'Pitchfork</a>');
-  if(links.rym) chips.push('<a class="fchip" href="'+escA(links.rym)+'" target="_blank" rel="noopener">'+feedSrcIcon('rym')+'RYM</a>');
-  if(links.gorillavsbear) chips.push('<a class="fchip" href="'+escA(links.gorillavsbear)+'" target="_blank" rel="noopener">'+feedSrcIcon('gorillavsbear')+'Gorilla vs. Bear</a>');
-  if(links.x && !hideXChip) chips.push('<a class="fchip" href="'+escA(links.x)+'" target="_blank" rel="noopener">'+feedSrcIcon('x')+'X</a>');
-  if(links.aoty){ const rk=feedAotyRank(it); chips.push('<a class="fchip" href="'+escA(links.aoty)+'" target="_blank" rel="noopener">'+feedSrcIcon('aoty')+'年間ベスト集計'+(rk? ' '+rk+'位' : '')+'</a>'); }
-  if(links.upstream) chips.push('<a class="fchip" href="'+escA(links.upstream)+'" target="_blank" rel="noopener">'+feedSrcIcon('upstream')+'上流</a>');
-  if(links.musicmagazine) chips.push('<a class="fchip" href="'+escA(links.musicmagazine)+'" target="_blank" rel="noopener">'+feedSrcIcon('musicmagazine')+'MUSIC MAGAZINE</a>');
-  if(feedItemSources(it).indexOf('inst')>=0) chips.push('<span class="fchip">'+feedSrcIcon('inst')+'インスト</span>');
-  if(chips.length) h+='<div class="feedlinks">'+chips.join('')+'</div>';
+  h+=feedBylineHtml(it);
+  if(feedItemSources(it).indexOf('inst')>=0) h+='<div class="feedlinks"><span class="fchip">'+feedSrcIcon('inst')+'インスト</span></div>';
   h+='</div>';
   return h;
 }
@@ -10073,6 +10130,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.410','2026-12-24','おすすめで「誰が紹介したか」が名前で分かるようにした：カードに紹介者（Pitchfork／MUSIC MAGAZINE／Bandcamp Daily／レーベル／レコード屋／NTS／X投稿者）を大きく表示し、詳細には全員と根拠（点数・順位・リスト名）を並べた。紹介者ピルにも名前を付けた'],
   ['3.409','2026-12-24','おすすめに「上流」を追加：レーベル新譜・Bandcamp Daily・レコード屋入荷・NTSなど、紹介者より上流から拾った盤を別枠で見られるようにした'],
   ['3.408','2026-12-24','公開用のプレイリストから旅・時間・DJ・moodフォルダを消した：開発者側のフォルダが公開側に0件で出ていた。開発者モードでは今まで通り出る'],
   ['3.407','2026-12-24','アプリアイコンの濃紺の明るさを微調整した。ホーム画面のアイコンはショートカットの削除→追加し直しで反映される'],
