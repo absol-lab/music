@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.407">
+<meta name="app-version" content="3.408">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -4583,7 +4583,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.407';
+const APP_VERSION='3.408';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -9197,6 +9197,14 @@ function conceptKeyOf(d){ return String(d.id||d.title||'').trim(); }
    original home). Switch stays in 旅 until he says move it. */
 function conceptFolderOf(d){ const f=String((d&&d.folder)||'').trim(); return f || '旅'; }
 function conceptFolders(){
+  /* v3.408 (his word 2026-12-24 22:06 「公開用の俺以外の
+     アカウントからこれらのフォルダ消して」): concept
+     folders are developer-only. conceptSortedList already
+     returns [] in public mode, but folder_covers keys below
+     named empty folders anyway, so 旅/時間/DJ/mood leaked
+     into the public playlist tab at 0件. Gate the whole
+     list, not just the playlists inside. */
+  if(typeof devMode!=='function' || !devMode()) return [];
   const seen=[];
   conceptSortedList().forEach(function(d){ const f=conceptFolderOf(d); if(seen.indexOf(f)<0) seen.push(f); });
   /* v3.376 (his word 2026-12-23 10:06 「DJってフォルダも
@@ -10061,6 +10069,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.408','2026-12-24','公開用のプレイリストから旅・時間・DJ・moodフォルダを消した：開発者側のフォルダが公開側に0件で出ていた。開発者モードでは今まで通り出る'],
   ['3.407','2026-12-24','アプリアイコンの濃紺の明るさを微調整した。ホーム画面のアイコンはショートカットの削除→追加し直しで反映される'],
   ['3.406','2026-12-24','アプリアイコンの背景を黒に近い濃紺にした。ホーム画面のアイコンはショートカットの削除→追加し直しで反映される'],
   ['3.405','2026-12-24','アプリアイコンを部屋版からレコードプレイヤー版（候補C、背景は濃い青）に差し替えた。ホーム画面のアイコンはショートカットの削除→追加し直しで反映される'],
@@ -15435,6 +15444,11 @@ function lsPlAddBodyHTML(){
   return h;
 }
 function lsPlaylistHTML(){
+  /* v3.408: leftover state — a concept/daily screen left open
+     when switching to public mode must not keep showing the
+     developer folder name; fall back to the plain list. */
+  if((typeof devMode!=='function' || !devMode())
+     && (lsPlConceptFolderName()!=null || lsPlConceptKey()!=null || lsPlDailyKey()!=null)) lsPlView='list';
   const fid=lsPlCurFolderId();
   if(lsPlView==='list' || fid){
     const folder=fid? lsPlFolderById(fid) : null;
