@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.403">
+<meta name="app-version" content="3.404">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -4583,7 +4583,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.403';
+const APP_VERSION='3.404';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5539,15 +5539,15 @@ function axesChips(c){
    so the switch is visible. Developer mode only. */
 const LS_REC_TAB='music.rec.tab.v1';
 const LS_REC_SRC='music.rec.src.v1';
-const REC_FEED_SRCS=[['pitchfork','Pitchfork'],['rym','RYM'],['gorillavsbear','Gorilla vs. Bear'],['x','X'],['aoty','年間ベスト集計']];
+const REC_FEED_SRCS=[['pitchfork','Pitchfork'],['rym','RYM'],['gorillavsbear','Gorilla vs. Bear'],['x','X'],['aoty','年間ベスト集計'],['musicmagazine','MUSIC MAGAZINE']];
 /* stale saved state: old 'mine' (おすすめ) lands on the daily pill
    that replaced it; 'feed' keeps its source. */
 let recTab=(function(){ const t=storeGet(LS_REC_TAB); return (t==='feed'||t==='bestjp'||t==='bestintl')? t : 'daily'; })();
-let recFeedSrc=(function(){ const s=storeGet(LS_REC_SRC); return (s==='rym'||s==='gorillavsbear'||s==='x'||s==='aoty')? s : 'pitchfork'; })();
+let recFeedSrc=(function(){ const s=storeGet(LS_REC_SRC); return (s==='rym'||s==='gorillavsbear'||s==='x'||s==='aoty'||s==='musicmagazine')? s : 'pitchfork'; })();
 let dailyOpen={};
 function dailyToggle(key){ dailyOpen[key]=!dailyOpen[key]; renderRec(); }
 function recSetTab(t, src){
-  if(t==='feed' && src){ recFeedSrc=(src==='rym'||src==='gorillavsbear'||src==='x'||src==='aoty')? src : 'pitchfork'; storeSet(LS_REC_SRC, recFeedSrc); }
+  if(t==='feed' && src){ recFeedSrc=(src==='rym'||src==='gorillavsbear'||src==='x'||src==='aoty'||src==='musicmagazine')? src : 'pitchfork'; storeSet(LS_REC_SRC, recFeedSrc); }
   recTab=(t==='feed'||t==='bestjp'||t==='bestintl')? t : 'daily';
   storeSet(LS_REC_TAB, recTab);
   renderRec();
@@ -8156,7 +8156,7 @@ function originOf(rec){
   if(typeof o === 'string' && o.trim()) return { text: o.trim() };
   return null;
 }
-const ORIGIN_KIND_LABELS = { 'am-playlist':'Apple Musicプレイリスト', 'feed':'おすすめ', 'x':'X投稿', 'request':'リクエスト', 'daily':'今日のプレイリスト', 'concept':'コンセプトプレイリスト', 'manual':'手動登録' };
+const ORIGIN_KIND_LABELS = { 'am-playlist':'Apple Musicプレイリスト', 'feed':'おすすめ', 'x':'X投稿', 'request':'リクエスト', 'daily':'今日のプレイリスト', 'concept':'コンセプトプレイリスト', 'manual':'手動登録', 'musicmagazine':'MUSIC MAGAZINE' };
 function buildOriginPanelHTML(rec){
   const o = originOf(rec);
   if(!o) return '<div class="pfrows" style="grid-template-columns:auto 1fr;font-size:14px;row-gap:6px"><span class="pfk">由来</span><span class="pfv">由来不明（記録なし）</span></div>'
@@ -9108,7 +9108,8 @@ const FEED_ICON_INST='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/20
 /* v3.345: 年間ベスト集計 icon — gold trophy on the app navy, drawn
    as an SVG data URI in the same slot as the X / inst icons. */
 const FEED_ICON_AOTY='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><rect width=%2224%22 height=%2224%22 fill=%22%2326324E%22/><path fill=%22%23D99A16%22 d=%22M6 3h12v2h3v3a4 4 0 0 1-4 4h-.6A6 6 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1A6 6 0 0 1 7.6 12H7a4 4 0 0 1-4-4V5h3zM5 7v1a2 2 0 0 0 2 2V7zm14 0h-2v3a2 2 0 0 0 2-2z%22/></svg>';
-function feedSrcIcon(src){ return '<img class="srcico" src="'+(src==='rym'? FEED_ICON_RYM : (src==='gorillavsbear'? FEED_ICON_GVB : (src==='x'? FEED_ICON_X : (src==='aoty'? FEED_ICON_AOTY : (src==='inst'? FEED_ICON_INST : FEED_ICON_PF)))))+'" alt="">'; }
+const FEED_ICON_MM='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><rect width=%2224%22 height=%2224%22 fill=%22%23111111%22/><path fill=%22%23ffffff%22 d=%22M3 18V6h3.2l3.3 6.2L12.8 6H16v12h-3v-7.4l-2.5 4.7h-1.8L6.2 10.6V18zM17.2 18V6H21v12z%22/></svg>';
+function feedSrcIcon(src){ return '<img class="srcico" src="'+(src==='rym'? FEED_ICON_RYM : (src==='gorillavsbear'? FEED_ICON_GVB : (src==='x'? FEED_ICON_X : (src==='aoty'? FEED_ICON_AOTY : (src==='musicmagazine'? FEED_ICON_MM : (src==='inst'? FEED_ICON_INST : FEED_ICON_PF))))))+'" alt="">'; }
 /* Card tap opens the detail page (v3.77); taps that land on a link
    chip are left to the anchor itself, which still jumps to source. */
 function feedTap(e, i){
@@ -9305,6 +9306,7 @@ function feedDetailHtml(it){
   const gvbUrl=links.gorillavsbear || '';
   const xUrl=links.x || '';
   const aotyUrl=links.aoty || '';
+  const mmUrl=links.musicmagazine || '';
   let h='';
   if(it.kind==='album'){
     if(it.img) h+=feedCoverImg(it, 'feedbigimg', true);
@@ -9342,6 +9344,7 @@ function feedDetailHtml(it){
      unchanged either way. */
   if(it.artist_about) h+='<h3 class="subhead">アーティスト</h3><div class="areason" style="white-space:pre-wrap">'+esc(it.artist_about)+'</div>';
   if(it.detail_ja) h+='<h3 class="subhead">この作品</h3><div class="areason" style="white-space:pre-wrap">'+esc(it.detail_ja)+'</div>';
+  h+=musicMagazineDetailHtml(it);
   h+=bestListsDetailHtml(it);
   /* v3.133: an album this page introduces gets the same
      track list when the encyclopedia's entry for it carries
@@ -9363,6 +9366,7 @@ function feedDetailHtml(it){
   if(gvbUrl) btns.push('<a class="btn srcbtn" href="'+escA(gvbUrl)+'" target="_blank" rel="noopener">'+feedSrcIcon('gorillavsbear')+'<span>Gorilla vs. Bearで読む</span></a>');
   if(xUrl) btns.push('<a class="btn srcbtn" href="'+escA(xUrl)+'" target="_blank" rel="noopener">'+feedSrcIcon('x')+'<span>Xの投稿を見る</span></a>');
   if(aotyUrl){ const rk=feedAotyRank(it); btns.push('<a class="btn srcbtn" href="'+escA(aotyUrl)+'" target="_blank" rel="noopener">'+feedSrcIcon('aoty')+'<span>年間ベスト集計'+(rk? ' '+rk+'位' : '')+'を見る</span></a>'); }
+  if(mmUrl) btns.push('<a class="btn srcbtn" href="'+escA(mmUrl)+'" target="_blank" rel="noopener">'+feedSrcIcon('musicmagazine')+'<span>二次情報の投稿を見る</span></a>');
   if(btns.length) h+='<div class="btnrow" style="margin-top:18px">'+btns.join('')+'</div>';
   h+=feedXSiblingsHtml(it);
   return h;
@@ -9441,6 +9445,7 @@ function feedAlbumHtml(it, idx, hideXChip){
   if(links.gorillavsbear) chips.push('<a class="fchip" href="'+escA(links.gorillavsbear)+'" target="_blank" rel="noopener">'+feedSrcIcon('gorillavsbear')+'Gorilla vs. Bear</a>');
   if(links.x && !hideXChip) chips.push('<a class="fchip" href="'+escA(links.x)+'" target="_blank" rel="noopener">'+feedSrcIcon('x')+'X</a>');
   if(links.aoty){ const rk=feedAotyRank(it); chips.push('<a class="fchip" href="'+escA(links.aoty)+'" target="_blank" rel="noopener">'+feedSrcIcon('aoty')+'年間ベスト集計'+(rk? ' '+rk+'位' : '')+'</a>'); }
+  if(links.musicmagazine) chips.push('<a class="fchip" href="'+escA(links.musicmagazine)+'" target="_blank" rel="noopener">'+feedSrcIcon('musicmagazine')+'MUSIC MAGAZINE</a>');
   if(feedItemSources(it).indexOf('inst')>=0) chips.push('<span class="fchip">'+feedSrcIcon('inst')+'インスト</span>');
   if(chips.length) h+='<div class="feedlinks">'+chips.join('')+'</div>';
   h+='</div>';
@@ -9615,6 +9620,20 @@ function bestListsShort(lists){
   const rest=sorted.length-2;
   return sorted.slice(0,2).join('／')+'／他'+rest+'人（'+rest+'リスト）';
 }
+function musicMagazineDetailHtml(it){
+  const posts=(it && it.music_magazine_posts) || [];
+  if(!posts.length) return '';
+  const lines=posts.map(p=>{
+    let t='ミュージック・マガジン2027年1月号「ベスト・アルバム2026」';
+    if(p.selector) t+='／'+p.selector+'の個人ベスト10枚';
+    else if(p.category) t+='／'+p.category+'部門'+(p.rank? ' '+p.rank+'位' : '（順位は二次情報では未確認）');
+    if(p.uncertain) t+='（選出作名は未確定）';
+    return t;
+  });
+  return '<h3 class="subhead">MUSIC MAGAZINE選出（確認分）</h3>'
+    +'<div class="areason" style="line-height:1.7">'+esc(lines.join('／'))+'</div>'
+    +'<div class="note" style="margin-top:6px;line-height:1.6">盤名は紙面のみでオンライン無料公開されていないため、選者・本人・関係者の公開投稿から回収した二次情報。回収が部分的なため、2026ベスト統計の母数には入れず別枠で保持している。</div>';
+}
 function bestListsDetailHtml(it){
   if(!it || it.kind!=='album' || String(it.date||'').indexOf('2026')!==0) return '';
   try{
@@ -9630,7 +9649,7 @@ function bestStatsHtml(region){
   const rows=st.rows.filter(r=>r.region===region);
   feedList=rows.map(r=>r.it);
   const total=st.xLists+3;
-  let h='<div class="bestnote">集めた2026年ベスト全'+total+'リスト（Xの年間ベスト'+st.xLists+'件＋Gorilla vs. Bear＋年間ベスト集計＋RYMチャート）の統計。登場1リスト10点＋順位点（1位+10〜最下位+0）で集計、2026年発売盤のみ。全'+rows.length+'枚。</div>';
+  let h='<div class="bestnote">集めた2026年ベスト全'+total+'リスト（Xの年間ベスト'+st.xLists+'件＋Gorilla vs. Bear＋年間ベスト集計＋RYMチャート）の統計。登場1リスト10点＋順位点（1位+10〜最下位+0）で集計、2026年発売盤のみ。全'+rows.length+'枚。MUSIC MAGAZINE分は回収が部分的なため母数に入れず、別枠で保持している。</div>';
   if(!rows.length) return h+'<div class="note">まだ集計できる盤がありません。</div>';
   h+='<div class="feedzone">'+(region==='jp'? '日本' : '海外')+'ベスト統計</div>';
   h+=rows.map((r,i)=>{
@@ -10042,6 +10061,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.404','2026-12-24','MUSIC MAGAZINEを情報源に追加した：おすすめにMUSIC MAGAZINEのピルが増え、2027年1月号「ベスト・アルバム2026」から公開投稿で確認できた16枚が見られる。盤名は紙面のみのため二次情報として明記し、回収が部分的なので2026ベスト統計の母数には入れず別枠にした'],
   ['3.403','2026-12-24','@fafnir10の年間ベストアルバム2026（25枚）を登録し、2026ベスト統計の母数に入れた'],
   ['3.402','2026-12-24','日本の2026ベスト統計の元データを増やした：Xから日本の年間ベスト10リストを集めて登録し、統計の母数に入れた。日本は125枚になり、1位はタデクイ『MOTHER』'],
   ['3.401','2026-12-24','2026ベスト統計カードの登場リスト内訳を短くした：順位の良い2件だけ出して、残りは「他◯人（◯リスト）」にまとめる。全部の内訳は盤の詳細ページで見られる'],
