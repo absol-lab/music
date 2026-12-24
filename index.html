@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.391">
+<meta name="app-version" content="3.392">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#190A05">
@@ -89,7 +89,7 @@ main,.view{ overflow-x:clip; overscroll-behavior-x:none; }
    + safe area + air). main keeps zukan's min-height:calc(100dvh
    + 1px), so the page is always a hair scrollable and the fixed
    frame never shrinks on short pages. */
-:root{ --hdrh:calc(env(safe-area-inset-top, 0px) * 1.58 + 34px); } /* v3.391: status band + blur clearance, see header block below */
+:root{ --hdrh:calc(env(safe-area-inset-top, 0px) * 1.26 + 34px); } /* v3.392: status band, raised ~5mm at his word, see header block below */
 body{ padding-top:var(--hdrh); padding-bottom:108px; }
 #veil{ position:fixed; inset:0; background:#000; z-index:99; transition:opacity .6s ease; }
 /* zukan header.top pattern: fixed, solid background (a
@@ -4331,30 +4331,33 @@ body.win95.public #bell{ display:none; }
 }
 /* ===== v3.391: status band above the header (Shoma 2026-12-24
    10:23 「ヘッダーの上に少し空間開けないとダメ。iphone16って
-   上に楕円があるその辺りが透ける」「damplowは帯になっていて」,
-   screenshots: Damplow v7.519 sharp under a solid teal status
-   band, 33RPM v3.390 faded inside the translucent gradient).
-   Root cause, measured in Damplow ui.css v5.16: with the old
-   black-translucent install cached at Add-to-Home-Screen time,
-   iOS 26 Liquid Glass blurs ~33pt below the status bar (safe
-   edge 59pt, fade to ~92pt) with no opt-out. Damplow's fix:
-   paint the status area as a solid band in the desktop colour
-   and start the header row past the blur, scaled by the inset
-   (satop * 1.58 = 93pt at 59pt inset); after delete + re-add
-   the default status-bar-style puts the web view below the
-   status bar (inset 0, theme-color paints the band) and this
-   collapses to the tight v3.390 header with no dead band.
-   Same formula here: band = theme ground var(--bg), opaque,
-   header spec itself (silver, --dh-*, bell+gear) unchanged,
-   only its seat moves below the translucent strip. */
-:root{ --dh-satop:env(safe-area-inset-top, 0px); }
+   上に楕円があるその辺りが透ける」「damplowは帯になっていて」).
+   With the old black-translucent install cached at Add-to-Home-
+   Screen time, iOS 26 Liquid Glass blurs below the status bar
+   with no opt-out; Damplow paints the status area as a solid
+   band in the desktop colour and starts the header row below
+   the translucent strip, scaled by the inset.
+   v3.392 (Shoma 10:39 「色がちゃうなぁ」「あとちょっと帯下すぎ」
+   「あと5mmうえにあげてほしい」): (1) the band was flat
+   var(--bg) while the ground below carries the legacy texture
+   overlay, so band and ground read as different colours; the
+   overlay clip now covers the band too and excludes only the
+   silver header strip (see LegacyDisplay.apply), and theme-color
+   follows the selected theme ground (applyUi), so band, status
+   area and ground are one continuous colour in all 12 themes.
+   (2) band height satop*1.58 (93pt at 59pt inset) -> satop*1.26
+   (74pt), raising the header ~19px = ~5mm as asked; the silver
+   row's top may now sit inside the lower fade of the blur --
+   his device judgement decides. Header spec itself unchanged. */
+:root{ --dh-satop:env(safe-area-inset-top, 0px);
+  --dh-bandh:calc(var(--dh-satop) * 1.26); }
 body.win95 header{
   background:linear-gradient(to bottom, var(--bg) 0,
-    var(--bg) calc(var(--dh-satop) * 1.58),
-    var(--dh-band) calc(var(--dh-satop) * 1.58));
+    var(--bg) var(--dh-bandh),
+    var(--dh-band) var(--dh-bandh));
 }
 body.win95 .toprow{
-  padding-top:calc(var(--dh-satop) * 1.58 + 2px);
+  padding-top:calc(var(--dh-bandh) + 2px);
 }
 /* art toolbar: Arcanum rows, square buttons, no pills */
 body.win95 #v-art{ margin:0 -7px; }
@@ -4518,7 +4521,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.391';
+const APP_VERSION='3.392';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -9653,7 +9656,12 @@ function applyUi(){
   document.documentElement.style.fontSize=fsMap[uiSet.fs]||'16px';
   if(document.body){ document.body.dataset.lh=uiSet.lh;
     document.body.dataset.wtheme=wthemeKey();
-    document.body.classList.toggle('win95', uiSet.win95!==false); }
+    document.body.classList.toggle('win95', uiSet.win95!==false);
+    /* v3.392: status band colour = selected theme ground, so
+       band / status area / ground stay one colour (all themes). */
+    const tc=document.querySelector('meta[name="theme-color"]');
+    if(tc){ const bg=getComputedStyle(document.body).getPropertyValue('--bg').trim();
+      if(bg) tc.setAttribute('content',bg); } }
   if(typeof fitHeader==='function') fitHeader();
 }
 /* v3.323 (Shoma 2026-12-22 01:04: こっちもクリック音ないよ):
@@ -9804,6 +9812,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.392','2026-12-24','ヘッダーの上の帯の色を地と完全に同じにした（質感も帯まで続く形）。帯を約5mm上げて、銀灰ヘッダーが少し上に出るようにした'],
   ['3.391','2026-12-24','ヘッダーの上に帯を開けた：iPhoneの上の楕円まわりが透けてヘッダーがボケるので、Damplowと同じくステータス部分を地色の帯で塗って、銀灰ヘッダーはその下に置いた'],
   ['3.390','2026-12-24','ヘッダーをDamplowと本当に同じ部品に揃え直した：銀灰の帯・同じ高さと太さ・同じベルと歯車、同期ドットは版の直前、件数はヘッダーから外し、バッジはボタンの中に収めた'],
   ['3.389','2026-12-24','ヘッダーの箱アイコンを消した：右のボタンはベルと歯車だけに戻した'],
@@ -11004,7 +11013,11 @@ function apply(){
       over it was the remaining half of 「上がボケてる」 after
       v3.384 dropped the backdrop-filter. Arcanum (crisp) has
       no overlay over its header at all. */
-   +'clip-path:inset(var(--hdrh,0px) 0 0 0);-webkit-clip-path:inset(var(--hdrh,0px) 0 0 0);'
+   /* v3.392: cover the status band too (band and ground must
+      read as one colour, Shoma 「色がちゃうなぁ」); exclude only
+      the silver header strip between --dh-bandh and --hdrh. */
+   +'clip-path:polygon(0 0,100% 0,100% var(--dh-bandh,0px),0 var(--dh-bandh,0px),0 var(--hdrh,0px),100% var(--hdrh,0px),100% 100%,0 100%);'
+   +'-webkit-clip-path:polygon(0 0,100% 0,100% var(--dh-bandh,0px),0 var(--dh-bandh,0px),0 var(--hdrh,0px),100% var(--hdrh,0px),100% 100%,0 100%);'
    +'background:'
    +'repeating-linear-gradient(90deg,rgba(0,0,0,'+edgeA.toFixed(3)+') 0 1px,transparent 1px '+pitch.toFixed(2)+'px),'
    +'repeating-linear-gradient(0deg,rgba(0,0,0,'+(edgeA*0.8).toFixed(3)+') 0 1px,transparent 1px '+pitch.toFixed(2)+'px),'
