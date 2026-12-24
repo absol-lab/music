@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.402">
+<meta name="app-version" content="3.403">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -4583,7 +4583,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.402';
+const APP_VERSION='3.403';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -9529,7 +9529,7 @@ function feedXToggle(key){
    script in the name = jp, otherwise intl. Duplicate feed items
    for the same album merge into one row. To count a future X
    year-end list, add its handle to BEST_X_HANDLES. */
-const BEST_X_HANDLES=['fionaxcx_tsv','erenthefalconer','watasino_beats','tcedrvm','fudwsk','benjigenic','mateomndezz','450zam0','yofukashifriend','andycinemaa','warsawitaly','Kitale974','domenatsuuu','lookingforlewys','shajahdagreat','SHIJOOOOOO','103steps','choumin_x','gardeni75580710','sobayutime','Nv_search','E6jLy','ass_atte','tkmttkmt','hashimotosan122'];
+const BEST_X_HANDLES=['fionaxcx_tsv','erenthefalconer','watasino_beats','tcedrvm','fudwsk','benjigenic','mateomndezz','450zam0','yofukashifriend','andycinemaa','warsawitaly','Kitale974','domenatsuuu','lookingforlewys','shajahdagreat','SHIJOOOOOO','103steps','choumin_x','gardeni75580710','sobayutime','Nv_search','E6jLy','ass_atte','tkmttkmt','hashimotosan122','fafnir10'];
 const BEST_X_UNRANKED={fudwsk:1,choumin_x:1,Nv_search:1,ass_atte:1};
 function bestNorm(s){ return String(s||'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9ぁ-んァ-ヶ一-龠]+/g,''); }
 function bestRegionOf(artist){
@@ -10042,6 +10042,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.403','2026-12-24','@fafnir10の年間ベストアルバム2026（25枚）を登録し、2026ベスト統計の母数に入れた'],
   ['3.402','2026-12-24','日本の2026ベスト統計の元データを増やした：Xから日本の年間ベスト10リストを集めて登録し、統計の母数に入れた。日本は125枚になり、1位はタデクイ『MOTHER』'],
   ['3.401','2026-12-24','2026ベスト統計カードの登場リスト内訳を短くした：順位の良い2件だけ出して、残りは「他◯人（◯リスト）」にまとめる。全部の内訳は盤の詳細ページで見られる'],
   ['3.400','2026-12-24','2026ベストの統計を日本と海外で並べられるようにした：今日のプレイリストの列の下に「日本」「海外」ボタンが増えて、集めた年間ベスト全部（Xのリスト15件＋Gorilla vs. Bear＋年間ベスト集計＋RYMチャート）から登場リスト数と順位で集計したランキングが出る。順位・登場リスト数・得点付きで、カードを押すと詳細、ジャケットや盤名を押すとApple Musicへ飛ぶ。新しいリストが登録されると自動で再集計される'],
