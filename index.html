@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.392">
+<meta name="app-version" content="3.393">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#190A05">
@@ -4351,10 +4351,17 @@ body.win95.public #bell{ display:none; }
    his device judgement decides. Header spec itself unchanged. */
 :root{ --dh-satop:env(safe-area-inset-top, 0px);
   --dh-bandh:calc(var(--dh-satop) * 1.26); }
-body.win95 header{
-  background:linear-gradient(to bottom, var(--bg) 0,
-    var(--bg) var(--dh-bandh),
-    var(--dh-band) var(--dh-bandh));
+/* v3.393 (Shoma 2026-12-24 10:44 「上の帯が灰色」「この灰色は
+   damplowからそのまま使ってるでしょ？そうじゃなくてアプリの
+   色にして欲しいの」): the band above the header is the app
+   colour (selected theme ground) flat and opaque, never the
+   Damplow silver and never gradient-mixed into it. Silver is
+   the header row only. */
+body.win95 header{ background:var(--dh-band); }
+body.win95 header::before{
+  content:""; position:absolute; top:0; left:0; right:0;
+  height:var(--dh-bandh); background:var(--bg);
+  pointer-events:none;
 }
 body.win95 .toprow{
   padding-top:calc(var(--dh-bandh) + 2px);
@@ -4521,7 +4528,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.392';
+const APP_VERSION='3.393';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -9661,7 +9668,8 @@ function applyUi(){
        band / status area / ground stay one colour (all themes). */
     const tc=document.querySelector('meta[name="theme-color"]');
     if(tc){ const bg=getComputedStyle(document.body).getPropertyValue('--bg').trim();
-      if(bg) tc.setAttribute('content',bg); } }
+      if(bg){ tc.setAttribute('content',bg);
+        document.documentElement.style.background=bg; } } }
   if(typeof fitHeader==='function') fitHeader();
 }
 /* v3.323 (Shoma 2026-12-22 01:04: こっちもクリック音ないよ):
@@ -9812,6 +9820,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.393','2026-12-24','ヘッダーの上の帯をアプリの色（今のテーマの地色）ベタにした。銀灰なのはヘッダーの行だけで、上の帯は灰色にしない'],
   ['3.392','2026-12-24','ヘッダーの上の帯の色を地と完全に同じにした（質感も帯まで続く形）。帯を約5mm上げて、銀灰ヘッダーが少し上に出るようにした'],
   ['3.391','2026-12-24','ヘッダーの上に帯を開けた：iPhoneの上の楕円まわりが透けてヘッダーがボケるので、Damplowと同じくステータス部分を地色の帯で塗って、銀灰ヘッダーはその下に置いた'],
   ['3.390','2026-12-24','ヘッダーをDamplowと本当に同じ部品に揃え直した：銀灰の帯・同じ高さと太さ・同じベルと歯車、同期ドットは版の直前、件数はヘッダーから外し、バッジはボタンの中に収めた'],
@@ -11016,8 +11025,8 @@ function apply(){
    /* v3.392: cover the status band too (band and ground must
       read as one colour, Shoma 「色がちゃうなぁ」); exclude only
       the silver header strip between --dh-bandh and --hdrh. */
-   +'clip-path:polygon(0 0,100% 0,100% var(--dh-bandh,0px),0 var(--dh-bandh,0px),0 var(--hdrh,0px),100% var(--hdrh,0px),100% 100%,0 100%);'
-   +'-webkit-clip-path:polygon(0 0,100% 0,100% var(--dh-bandh,0px),0 var(--dh-bandh,0px),0 var(--hdrh,0px),100% var(--hdrh,0px),100% 100%,0 100%);'
+   +'clip-path:polygon(0 var(--hdrh,0px),100% var(--hdrh,0px),100% 100%,0 100%);'
+   +'-webkit-clip-path:polygon(0 var(--hdrh,0px),100% var(--hdrh,0px),100% 100%,0 100%);'
    +'background:'
    +'repeating-linear-gradient(90deg,rgba(0,0,0,'+edgeA.toFixed(3)+') 0 1px,transparent 1px '+pitch.toFixed(2)+'px),'
    +'repeating-linear-gradient(0deg,rgba(0,0,0,'+(edgeA*0.8).toFixed(3)+') 0 1px,transparent 1px '+pitch.toFixed(2)+'px),'
