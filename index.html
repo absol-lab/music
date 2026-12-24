@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.398">
+<meta name="app-version" content="3.399">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -3958,6 +3958,8 @@ body.win95 header{ background:#D99A16; color:#190A05; }
 body.win95 #verBadge{ color:#190A05; opacity:.85; }
 body.win95 #bell, body.win95 #setbtn{ background:var(--panel); color:var(--wfacetx); }
 body.win95 #bellbdg{ background:var(--wbadge); color:var(--wbadgetx); }
+/* theme5 ground is mid slate: --acc gold on it is 1.55:1, unreadable; sub takes the cream ink there */
+body.win95[data-wtheme="5"] .appsub{ color:var(--tx); }
 body.win95 #nav{ background:var(--wnavface); }
 body.win95 #nav button{ color:var(--wbtntx); }
 body.win95 #nav button.on{ background:var(--wnav); color:var(--wnavtx); }
@@ -4386,9 +4388,29 @@ body.win95 header::before{
 }
 body.win95 .toprow{
   margin-top:max(var(--dh-bandh),6px); padding-top:2px;
-  background:var(--dh-band);
-  box-shadow:inset 0 -1px 0 var(--dh-shadow), inset 0 1px 0 var(--dh-hi);
+  /* v3.399 (Shoma 2026-12-24 15:04 「帯はアプリの色になって
+     ないよ、灰色のまま」15:10 「一番上はベージュ」): his
+     「帯」 is this title row, not the status area. The row
+     itself is the app colour (theme ground), like Popcorn's
+     yellow row; Damplow's silver is not carried over. Form,
+     dimensions, dot and version positions stay Damplow. */
+  background:var(--bg); color:var(--tx);
+  box-shadow:inset 0 -1px 0 var(--line);
 }
+body.win95 h1.appname{ color:var(--tx); }
+body.win95 .appsub{ color:var(--acc); }
+body.win95 #verBadge{ color:var(--sub); }
+body.win95 #bell, body.win95 #setbtn{
+  background:var(--wface); color:var(--wbtntx);
+  border-color:var(--whi) var(--wdark) var(--wdark) var(--whi);
+  box-shadow:inset 1px 1px 0 var(--wlight), inset -1px -1px 0 var(--wshadow);
+}
+body.win95 #bell:active, body.win95 #setbtn:active,
+body.win95 #setbtn.on{
+  border-color:var(--wdark) var(--whi) var(--whi) var(--wdark);
+  box-shadow:inset 1px 1px 0 var(--wshadow);
+}
+body.win95 #bellbdg{ background:var(--wbadge); color:var(--wbadgetx); }
 /* art toolbar: Arcanum rows, square buttons, no pills */
 body.win95 #v-art{ margin:0 -7px; }
 body.win95 .toolbar{ padding:3px 7px 3px; background:var(--bg); }
@@ -4551,7 +4573,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.398';
+const APP_VERSION='3.399';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -9871,6 +9893,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.399','2026-12-24','タイトルの帯をアプリの色にした：銀灰のままだったヘッダー行を、今のテーマの地色にした。形と位置はそのまま'],
   ['3.398','2026-12-24','おすすめからApple Musicへ飛べるようにした：カードのジャケット・盤名・アーティスト名のどこを押してもアルバムが開く。詳細にも「Apple Musicで開く」ボタンを付けた。Bandcampの盤はBandcampが開く'],
   ['3.395','2026-12-24','ヘッダーをDamplowと統一。同期の丸をタイトルの直後へ、上の帯はアプリの色'],
   ['3.394','2026-12-24','ヘッダーの上の帯とヘッダー位置をDamplowと全く同じにした。色は33RPMのアプリの色'],
