@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.397">
+<meta name="app-version" content="3.398">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -4551,7 +4551,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.397';
+const APP_VERSION='3.398';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -6990,7 +6990,14 @@ async function resolveAlbumAmUrl(artist, title){
 function openAlbumAM(artist, title){
   amPrefetchAlbum(artist, title);
   const v=amAlbumCache[String(artist||'')+'|'+String(title||'')];
-  amGo(typeof v==='string'? v : amSearchUrl((artist+' '+title).trim()));
+  if(typeof v==='string'){ amGo(v); return; }
+  /* v3.398: await an in-flight resolution (the openSimilarAM
+     v3.239 pattern) — the tap used to fall to the search URL
+     the moment the cache held a Promise, so albums whose
+     stored url was not an Apple Music link never landed on
+     the album itself (his 2026-12-24 report). */
+  if(v && typeof v.then==='function'){ v.then(u=>{ amGo(typeof u==='string'? u : amSearchUrl((artist+' '+title).trim())); }); return; }
+  amGo(amSearchUrl((artist+' '+title).trim()));
 }
 /* v3.165: a feed jacket tap opens the album in Apple Music
    ONLY when the pre-resolution landed on the album itself —
@@ -7026,14 +7033,25 @@ function openFeedLbox(img, album, artist){
 }
 function feedNameTap(e, artist, album, url){
   if(e && e.stopPropagation) e.stopPropagation();
-  if(url && url.indexOf('music.apple.com')>=0){ amGo(url); return; }
+  /* v3.398: a stored landing link flies as-is — Apple Music
+     and Bandcamp alike (Bandcamp-landing albums used to fall
+     into the Apple Music resolver and never open). A bare
+     apple_cid also lands directly. */
+  if(url && (url.indexOf('music.apple.com')>=0 || url.indexOf('bandcamp.com')>=0)){ amGo(url); return; }
   if(artist && album) openAlbumAM(artist, album);
+}
+function feedLandingUrl(it){
+  const u=String((it&&it.url)||'');
+  if(u.indexOf('music.apple.com')>=0 || u.indexOf('bandcamp.com')>=0) return u;
+  const cid=it&&it.apple_cid;
+  if(cid) return 'https://music.apple.com/jp/album/'+cid;
+  return '';
 }
 function feedNameAttrs(it, noStyle){
   const album=it.album||it.title||'';
   if(!it.artist || !album) return '';
   amPrefetchAlbum(it.artist, album);
-  return (noStyle? '' : ' style="cursor:pointer"')+' onclick="feedNameTap(event,\''+escJs(it.artist)+'\',\''+escJs(album)+'\',\''+escJs(it.url||'')+'\')"';
+  return (noStyle? '' : ' style="cursor:pointer"')+' onclick="feedNameTap(event,\''+escJs(it.artist)+'\',\''+escJs(album)+'\',\''+escJs(feedLandingUrl(it))+'\')"';
 }
 function feedCardCoverImg(it){
   const album=it.album||it.title||'';
@@ -7041,7 +7059,7 @@ function feedCardCoverImg(it){
     return '<img class="feedimg" src="'+escA(it.img)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">';
   amPrefetchAlbum(it.artist, album);
   return '<img class="feedimg" style="cursor:pointer" src="'+escA(it.img)+'" alt="" loading="lazy" title="Apple Musicで開く"'
-    +' onclick="feedNameTap(event,\''+escJs(it.artist)+'\',\''+escJs(album)+'\',\''+escJs(it.url||'')+'\')"'
+    +' onclick="feedNameTap(event,\''+escJs(it.artist)+'\',\''+escJs(album)+'\',\''+escJs(feedLandingUrl(it))+'\')"'
     +' onerror="this.style.display=\'none\'">';
 }
 function feedCoverImg(it, cls, big, style){
@@ -9296,6 +9314,15 @@ function feedDetailHtml(it){
   if(it.kind==='album' && it.artist && (it.album || it.title)) h+=albumCreditsHtml(it.artist, it.album || it.title);
   if(it.kind==='album' && it.artist && (it.album || it.title)) h+=albumTrackSectionHtml(it.artist, it.album || it.title, albumTracksFor(it.artist, it.album || it.title));
   const btns=[];
+  /* v3.398: the detail page carries an explicit landing
+     button — before, only the title/artist text flew to
+     Apple Music and the jacket enlarged, so there was no
+     visible way to open the album (his 2026-12-24 report). */
+  if(it.kind==='album' && it.artist && (it.album || it.title)){
+    const land=feedLandingUrl(it);
+    if(land && land.indexOf('bandcamp.com')>=0) btns.push('<a class="btn primary srcbtn" href="'+escA(land)+'" target="_blank" rel="noopener"><span>Bandcampで開く</span></a>');
+    else btns.push('<button class="btn primary srcbtn" onclick="feedNameTap(event,\''+escJs(it.artist)+'\',\''+escJs(it.album||it.title||'')+'\',\''+escJs(land)+'\')"><span>Apple Musicで開く</span></button>');
+  }
   if(pfUrl) btns.push('<a class="btn primary srcbtn" href="'+escA(pfUrl)+'" target="_blank" rel="noopener">'+feedSrcIcon('pf')+'<span>Pitchforkで読む</span></a>');
   if(rymUrl) btns.push('<a class="btn srcbtn" href="'+escA(rymUrl)+'" target="_blank" rel="noopener">'+feedSrcIcon('rym')+'<span>RYMで見る</span></a>');
   if(gvbUrl) btns.push('<a class="btn srcbtn" href="'+escA(gvbUrl)+'" target="_blank" rel="noopener">'+feedSrcIcon('gorillavsbear')+'<span>Gorilla vs. Bearで読む</span></a>');
@@ -9354,8 +9381,8 @@ function feedAlbumHtml(it, idx, hideXChip){
   if(it.img) h+=feedCardCoverImg(it);
   h+='<div style="flex:1;min-width:0">';
   if(feedIsBothHigh(it)) h+='<div style="margin-bottom:5px"><span class="bothbadge">両方高評価</span></div>';
-  h+='<div class="atitle">'+esc(it.album||it.title||'')+'</div>';
-  if(it.artist) h+='<div class="aartist">'+esc(jpDispName(it.artist))+'</div>';
+  h+='<div class="atitle"'+feedNameAttrs(it)+'>'+esc(it.album||it.title||'')+'</div>';
+  if(it.artist) h+='<div class="aartist"'+feedNameAttrs(it)+'>'+esc(jpDispName(it.artist))+'</div>';
   const meta=[it.date, it.genre].filter(Boolean).map(x=>esc(x)).join(' ・ ');
   if(meta) h+='<div class="ameta">'+meta+'</div>';
   if(it.title_ja) h+='<div class="ameta feedtitleja">'+esc(it.title_ja)+'</div>';
@@ -9844,6 +9871,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.398','2026-12-24','おすすめからApple Musicへ飛べるようにした：カードのジャケット・盤名・アーティスト名のどこを押してもアルバムが開く。詳細にも「Apple Musicで開く」ボタンを付けた。Bandcampの盤はBandcampが開く'],
   ['3.395','2026-12-24','ヘッダーをDamplowと統一。同期の丸をタイトルの直後へ、上の帯はアプリの色'],
   ['3.394','2026-12-24','ヘッダーの上の帯とヘッダー位置をDamplowと全く同じにした。色は33RPMのアプリの色'],
   ['3.393','2026-12-24','ヘッダーの上の帯をアプリの色（今のテーマの地色）ベタにした。銀灰なのはヘッダーの行だけで、上の帯は灰色にしない'],
