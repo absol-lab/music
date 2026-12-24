@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.393">
+<meta name="app-version" content="3.394">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#190A05">
@@ -89,7 +89,7 @@ main,.view{ overflow-x:clip; overscroll-behavior-x:none; }
    + safe area + air). main keeps zukan's min-height:calc(100dvh
    + 1px), so the page is always a hair scrollable and the fixed
    frame never shrinks on short pages. */
-:root{ --hdrh:calc(env(safe-area-inset-top, 0px) * 1.26 + 34px); } /* v3.392: status band, raised ~5mm at his word, see header block below */
+:root{ --hdrh:calc(env(safe-area-inset-top, 0px) * 1.58 + 34px); } /* v3.394: Damplow position exactly (satop*1.58), colour is this app's, see header block below */
 body{ padding-top:var(--hdrh); padding-bottom:108px; }
 #veil{ position:fixed; inset:0; background:#000; z-index:99; transition:opacity .6s ease; }
 /* zukan header.top pattern: fixed, solid background (a
@@ -4350,7 +4350,7 @@ body.win95.public #bell{ display:none; }
    row's top may now sit inside the lower fade of the blur --
    his device judgement decides. Header spec itself unchanged. */
 :root{ --dh-satop:env(safe-area-inset-top, 0px);
-  --dh-bandh:calc(var(--dh-satop) * 1.26); }
+  --dh-bandh:calc(var(--dh-satop) * 1.58); }
 /* v3.393 (Shoma 2026-12-24 10:44 「上の帯が灰色」「この灰色は
    damplowからそのまま使ってるでしょ？そうじゃなくてアプリの
    色にして欲しいの」): the band above the header is the app
@@ -4528,7 +4528,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.393';
+const APP_VERSION='3.394';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -9820,6 +9820,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.394','2026-12-24','ヘッダーの上の帯とヘッダー位置をDamplowと全く同じにした。色は33RPMのアプリの色'],
   ['3.393','2026-12-24','ヘッダーの上の帯をアプリの色（今のテーマの地色）ベタにした。銀灰なのはヘッダーの行だけで、上の帯は灰色にしない'],
   ['3.392','2026-12-24','ヘッダーの上の帯の色を地と完全に同じにした（質感も帯まで続く形）。帯を約5mm上げて、銀灰ヘッダーが少し上に出るようにした'],
   ['3.391','2026-12-24','ヘッダーの上に帯を開けた：iPhoneの上の楕円まわりが透けてヘッダーがボケるので、Damplowと同じくステータス部分を地色の帯で塗って、銀灰ヘッダーはその下に置いた'],
