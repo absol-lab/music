@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.412">
+<meta name="app-version" content="3.413">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -1879,7 +1879,7 @@ button.backbtn{ background:var(--bg); border:1.5px solid var(--line); border-rad
 .trkmark.want{background:#b8860b;color:#fff}
 /* v3.412: ジャケット壁 — Popcorn壁の型を移植（ドット壁＋膜レンズ）。
    全画面・スクロール不可、中心1枚がせり出し周りは圧縮、弾くと慣性。 */
-#jwall{position:fixed;inset:0;z-index:400;background:#0b0e1a;display:none;touch-action:none;overflow:hidden}
+#jwall{position:fixed;inset:0;z-index:400;background:#000;display:none;touch-action:none;overflow:hidden}
 #jwall.on{display:block}
 #jwall canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .jwall-head{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 8px;color:#ece0cc;z-index:2;pointer-events:none}
@@ -4621,7 +4621,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.412';
+const APP_VERSION='3.413';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5492,8 +5492,7 @@ function markFilterAlbums(list){
      読み込みは60pxサムネを同時12枚まで、中心付近を優先。
      中心だけ原寸（600px）を1枚読み込む
    差し替えはデータ口だけ: ポスター2:3→ジャケット正方形
-   （pitchY=pitchX、占有率fy=fx、アトラス64x64）、地の色は
-   33RPMの濃紺、足元は盤名＋聴いた／聴きたい＋詳細。 */
+   （pitchY=pitchX、占有率fy=fx、アトラス64x64）、地は仕様通り黒、足元は盤名＋聴いた／聴きたい＋詳細。 */
 const JW={ items:[], raf:0, dragging:false, center:-1, centerFx:-1, centerFxAt:0,
   imgQueue:[], imgInflight:0, loaded:0, lastTs:0, moving:false, w:0, h:0,
   lens:{ x:0, y:0, tx:0, ty:0, q:0, target:0, open:false, dive:false, divePhase:null },
@@ -5733,10 +5732,12 @@ function jwallPumpImgs(){
       jwallPumpImgs(); jwallDrawSoon();
     };
     img.onerror=()=>{
-      /* CORS不可の盤はアトラスに入れられない（canvasが汚染され
-         WebGLへ渡せない）。色の点のままにし、中心に来た時も
-         同じ理由で原寸は出ない。無限リトライはしない */
-      JW.imgInflight--; item._jwState='err';
+      JW.imgInflight--;
+      item._jwRetry=(item._jwRetry||0)+1;
+      if(item._jwRetry<=3){
+        item._jwState=null;
+        setTimeout(()=>{ jwallImg(item); }, 800*item._jwRetry);
+      } else item._jwState='err'; /* CORS不可等は色の点のまま */
       jwallPumpImgs();
     };
     img.src=jwallThumb(item.img);
@@ -5871,7 +5872,7 @@ function jwallAtlasSlot(item,idx){
   }
   const ctx=JW.atlasCanvas.getContext('2d');
   const x=(idx%JW_ATLAS_COLS)*JW_SLOT, y=Math.floor(idx/JW_ATLAS_COLS)*JW_SLOT;
-  ctx.fillStyle='#0b0e1a'; ctx.fillRect(x,y,JW_SLOT,JW_SLOT);
+  ctx.fillStyle='#000'; ctx.fillRect(x,y,JW_SLOT,JW_SLOT);
   const img=(item._jwImg && item._jwImg.complete && item._jwImg.naturalWidth>0)?item._jwImg:null;
   if(img) ctx.drawImage(img,x+1,y+1,JW_SLOT-2,JW_SLOT-2);
   else{
@@ -5979,7 +5980,7 @@ function jwallGL(cv){
     '  if(idx==uHiIdx) col=texture2D(uHiTex,vec2(clamp(uv.x,0.0,1.0),clamp(uv.y,0.0,1.0))).rgb;',
     '  float bright=0.22+0.78*exp(-bestEc*bestEc*0.16)*q;',
     '  float shade=mix(1.0,clamp(0.82+0.18*deriv,0.78,1.05),q);',
-    '  vec3 bg=vec3(0.043,0.055,0.102);',
+    '  vec3 bg=vec3(0.0,0.0,0.0);',
     '  gl_FragColor=vec4(mix(bg,col*bright*shade,alpha),1.0);',
     '}'
   ].join('\n');
@@ -6113,7 +6114,7 @@ function jwallDrawFallback(cv,w,h,L,lens,q){
     cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
   }
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.fillStyle='#0b0e1a'; ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='#000'; ctx.fillRect(0,0,w,h);
   const groups=new Map();
   for(let j=0;j<L.rows;j++) for(let i=0;i<L.cols;i++){
     const idx=jwallCellItemIndex(L,i,j); if(idx<0) continue;
@@ -11043,6 +11044,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.413','2026-12-25','壁の地を黒にした：Popcornの壁と同じ黒地で、ジャケットの点の島が浮いて見える形に寄せた。画像の読み込みに失敗した盤は少し待って取り直すようにした'],
   ['3.412','2026-12-25','壁を作り直した：Popcornの壁そのままの形にした。細かいジャケットの点の壁の中で、真ん中の1枚が手前にせり出して全体が見え、周りは圧縮される。指でなぞると膨らみが追い、弾くと慣性で転がって止まった真ん中が当たり。別な場所を押すと沈んで潜って移動する。読み込みも小さな画像から中心付近を優先して速くした'],
   ['3.411','2026-12-25','聴いた／聴きたいを付けた：おすすめの盤・盤の詳細・収録曲に、Popcornの観た／観たいと同じ並び（左が聴いた、右が聴きたい）で記録できる。おすすめでは聴いた／聴きたいで絞り込める。あわせて「壁」を追加：上流ピルの右のボタンから、ジャケットの壁を弾いて転がし、止まった真ん中が当たりになる'],
   ['3.410','2026-12-24','おすすめで「誰が紹介したか」が名前で分かるようにした：カードに紹介者（Pitchfork／MUSIC MAGAZINE／Bandcamp Daily／レーベル／レコード屋／NTS／X投稿者）を大きく表示し、詳細には全員と根拠（点数・順位・リスト名）を並べた。紹介者ピルにも名前を付けた'],
