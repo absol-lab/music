@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.414">
+<meta name="app-version" content="3.415">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -4627,7 +4627,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.414';
+const APP_VERSION='3.415';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5509,9 +5509,31 @@ const JW={ items:[], raf:0, dragging:false, center:-1, centerFx:-1, centerFxAt:0
 let jwallItems=[];
 function jwallThumb(u){
   if(!u) return u;
-  return u.replace(/\/\d+x\d+bb\.(jpg|png)/,'/40x40bb.$1')
-          .replace(/=w\d+(-h\d+)?/,'=w40')
-          .replace(/_(\d+)\.(jpg|png)$/,'_7.$2');
+  u=String(u);
+  /* v3.415 実測: 出典ごとに小さい版の取り方が違う。旧版は
+     Apple以外をほぼ原寸で読み（Deezer 1000px=750KB等）、
+     _数字 の置換がBandcamp以外（ototoy等）を404にしていた */
+  if(/mzstatic\.com/.test(u)) return u.replace(/\/\d+x\d+bb\.(jpg|png)/,'/60x60bb.$1');
+  if(/bcbits\.com/.test(u)) return u.replace(/_\d+\.(jpg|png)$/,'_3.$1');
+  if(/pitchfork\.com/.test(u)) return u.replace(/w_\d+/,'w_100');
+  if(/dzcdn\.net/.test(u)) return u.replace(/\/\d+x\d+-/,'/100x100-');
+  if(/upload\.wikimedia\.org/.test(u) && !/\/thumb\//.test(u)){
+    const m=u.match(/^(https:\/\/upload\.wikimedia\.org\/wikipedia\/[^/]+)\/(.+\/)([^/]+)$/);
+    if(m) return m[1]+'/thumb/'+m[2]+m[3]+'/100px-'+m[3];
+  }
+  if(/wikimedia\.org/.test(u)) return u.replace(/\/\d+px-/,'/100px-');
+  if(/coverartarchive\.org/.test(u)) return u.replace(/front-\d+/,'front-250');
+  if(/cdn\.shopify|shop\/files/.test(u)) return u.replace(/_\d+x(\.(jpg|png|webp))/,'_100x$1');
+  return u.replace(/=w\d+(-h\d+)?/,'=w100')
+          .replace(/([?&]w=)\d+/,'$1100')
+          .replace(/([?&]width=)\d+/,'$1100');
+}
+/* CORS不可の出典はWebGLアトラスに入らない（色点のまま止まる）。
+   実測で不可だった出典は最初から、他は失敗時に一度だけ
+   画像中継（wsrv.nl、Access-Control-Allow-Origin:*）経由で取る */
+const JW_NOCORS=/bcbits\.com|media\.pitchfork\.com|nocleansinging|billboard-japan|normanrecords|doppiojazz|img\.hmv|brooklynvegan|pastemagazine|subbacultcha|shop-pro|blacktruffle|akamaized|recordturnover/;
+function jwallProxy(u,w){
+  return 'https://wsrv.nl/?url='+encodeURIComponent(String(u).replace(/^https?:\/\//,''))+'&w='+w+'&h='+w+'&fit=cover';
 }
 const JW_GENRES=[['all','ジャンル全部'],['rock','ロック'],['pop','ポップ'],['electronic','エレクトロニカ'],['jazz','ジャズ'],['hiphop','ヒップホップ'],['soul','R&B／ソウル'],['folk','フォーク'],['ambient','アンビエント／実験'],['other','その他']];
 const JW_ERAS=[['all','年代全部'],['2026','2026'],['2020s','2020年代'],['2010s','2010年代'],['2000s','2000年代'],['old','1999年以前']];
@@ -5609,7 +5631,7 @@ function jwallApplyItems(items){
   const L=jwallLayout(w,h);
   /* 中心は画面の真ん中（横はw/2固定、縦は足元と絞り込みに
      被らない高さ）。開いた瞬間から中心1枚がせり出す */
-  JW.lens.x=JW.lens.tx=w/2; JW.lens.y=JW.lens.ty=Math.round(h*0.46);
+  JW.lens.x=JW.lens.tx=w/2; JW.lens.y=JW.lens.ty=Math.round(h*0.48);
   JW.lens.q=0; JW.lens.target=1; JW.lens.open=true;
   JW.lens.dive=false; JW.lens.divePhase=null;
   const cell=jwallCellAtPoint(L,JW.lens.x,JW.lens.y);
@@ -5793,27 +5815,26 @@ function jwallMarkAtlasDirty(item){
   if(i>=0 && JW.atlasDirtyQ.indexOf(i)<0) JW.atlasDirtyQ.push(i);
 }
 function jwallPumpImgs(){
-  while(JW.imgInflight<6 && JW.imgQueue.length){
+  while(JW.imgInflight<18 && JW.imgQueue.length){
     const item=JW.imgQueue.shift();
     if(item._jwState!=='queued') continue;
     item._jwState='loading'; JW.imgInflight++;
     const img=new Image();
     img.crossOrigin='anonymous';
+    img.decoding='async'; try{img.fetchPriority='high';}catch(e){}
+    const thumb=jwallThumb(item.img);
+    let proxied=JW_NOCORS.test(thumb);
     img.onload=()=>{
       item._jwImg=img; item._jwState='done'; JW.imgInflight--; JW.loaded++;
       jwallMarkAtlasDirty(item);
       jwallPumpImgs(); jwallDrawSoon();
     };
     img.onerror=()=>{
-      JW.imgInflight--;
-      item._jwRetry=(item._jwRetry||0)+1;
-      if(item._jwRetry<=3){
-        item._jwState=null;
-        setTimeout(()=>{ jwallImg(item); }, 800*item._jwRetry);
-      } else item._jwState='err'; /* CORS不可等は色の点のまま */
+      if(!proxied){ proxied=true; img.src=jwallProxy(thumb,100); return; }
+      JW.imgInflight--; item._jwState='err';
       jwallPumpImgs();
     };
-    img.src=jwallThumb(item.img);
+    img.src=proxied? jwallProxy(thumb,100) : thumb;
   }
 }
 function jwallPrioritizeImgs(){
@@ -5871,7 +5892,7 @@ function jwallInertiaStep(dt,w,h){
   const rest=early?0.97:(V.age<3.2?0.86:0.72);
   const tau=early?4.2:(V.age<3.2?2.0:1.3);
   L.tx+=V.x*dt; L.ty+=V.y*dt;
-  const minX=Math.round(w*0.22), maxX=Math.round(w*0.78), minY=Math.round(h*0.24), maxY=Math.round(h*0.68);
+  const minX=Math.round(w*0.30), maxX=Math.round(w*0.70), minY=Math.round(h*0.34), maxY=Math.round(h*0.60);
   if(L.tx<minX){ L.tx=2*minX-L.tx; V.x=Math.abs(V.x)*rest; }
   if(L.tx>maxX){ L.tx=2*maxX-L.tx; V.x=-Math.abs(V.x)*rest; }
   if(L.ty<minY){ L.ty=2*minY-L.ty; V.y=Math.abs(V.y)*rest; }
@@ -6110,14 +6131,21 @@ function jwallLoadHi(idx){
   const it=JW.items[idx]; if(!it || !it.img) return;
   JW.hiLoading=idx;
   const img=new Image();
-  img.crossOrigin='anonymous';
+  img.crossOrigin='anonymous'; try{img.fetchPriority='high';}catch(e){}
   img.onload=()=>{
     if(JW.hiLoading!==idx) return;
     JW.hiLoading=-1; JW.hiIdx=idx; JW.hiImg=img;
     jwallDrawSoon();
   };
-  img.onerror=()=>{ if(JW.hiLoading===idx) JW.hiLoading=-1; };
-  img.src=String(it.img).replace(/\/\d+x\d+bb\.(jpg|png)/,'/300x300bb.$1').replace(/=w\d+(-h\d+)?/,'=w300');
+  const hiUrl=String(it.img).replace(/\/\d+x\d+bb\.(jpg|png)/,'/300x300bb.$1')
+    .replace(/=w\d+(-h\d+)?/,'=w300').replace(/w_\d+/,'w_300')
+    .replace(/\/\d+x\d+-/,'/300x300-');
+  let hiProxied=JW_NOCORS.test(hiUrl);
+  img.onerror=()=>{
+    if(!hiProxied){ hiProxied=true; img.src=jwallProxy(hiUrl,300); return; }
+    if(JW.hiLoading===idx) JW.hiLoading=-1;
+  };
+  img.src=hiProxied? jwallProxy(hiUrl,300) : hiUrl;
 }
 function jwallDpr(){ return Math.min(JW.moving?0.75:1.0,window.devicePixelRatio||1); }
 function jwallDrawGL(cv,w,h,L,lens,q){
@@ -6149,7 +6177,7 @@ function jwallDrawGL(cv,w,h,L,lens,q){
     }
     const tctx=JW.atlasTmp.getContext('2d');
     let n=0;
-    while(JW.atlasDirtyQ.length && n<8){
+    while(JW.atlasDirtyQ.length && n<32){
       const i=JW.atlasDirtyQ.shift(); n++;
       const it=JW.items[i]; if(!it) continue;
       jwallAtlasSlot(it,i);
@@ -6238,8 +6266,8 @@ function jwallDraw(){
   const L=jwallLayout(w,h);
   const lens=JW.lens;
   if(lens.open){
-    lens.x=Math.max(w*0.22,Math.min(w*0.78,lens.x)); lens.tx=Math.max(w*0.22,Math.min(w*0.78,lens.tx));
-    lens.y=Math.max(h*0.24,Math.min(h*0.68,lens.y)); lens.ty=Math.max(h*0.24,Math.min(h*0.68,lens.ty));
+    lens.x=Math.max(w*0.30,Math.min(w*0.70,lens.x)); lens.tx=Math.max(w*0.30,Math.min(w*0.70,lens.tx));
+    lens.y=Math.max(h*0.34,Math.min(h*0.60,lens.y)); lens.ty=Math.max(h*0.34,Math.min(h*0.60,lens.ty));
   }
   const q=lens.q;
   if(!jwallDrawGL(cv,w,h,L,lens,q)) jwallDrawFallback(cv,w,h,L,lens,q);
@@ -11127,6 +11155,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.415','2026-12-25','壁のジャケットが出るまでを速くした：出典ごとに小さい版を取り直し、出ない出典は回り道で出す。中心と周りを同時にもっと多く読み込む'],
   ['3.414','2026-12-25','壁を軽くした：開いた瞬間に全部のジャケットを読みに行くのをやめ、真ん中とその周りから先に出すようにした。壁の上に日本／海外・ジャンル・年代の絞り込みも付けた'],
   ['3.413','2026-12-25','壁の地を黒にした：Popcornの壁と同じ黒地で、ジャケットの点の島が浮いて見える形に寄せた。画像の読み込みに失敗した盤は少し待って取り直すようにした'],
   ['3.412','2026-12-25','壁を作り直した：Popcornの壁そのままの形にした。細かいジャケットの点の壁の中で、真ん中の1枚が手前にせり出して全体が見え、周りは圧縮される。指でなぞると膨らみが追い、弾くと慣性で転がって止まった真ん中が当たり。別な場所を押すと沈んで潜って移動する。読み込みも小さな画像から中心付近を優先して速くした'],
