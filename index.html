@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.410">
+<meta name="app-version" content="3.411">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -1865,6 +1865,32 @@ button.backbtn{ background:var(--bg); border:1.5px solid var(--line); border-rad
    on), seated by the surfaces that carry it: absolutely
    over a .ph / .favwrap image, or .inline in a row's flow.
    An operational control: no callout, no text selection. */
+
+/* v3.411: 聴いた／聴きたい — Popcorn's 観た（左）／観たい（右）
+   order, same two-button form on cards, detail and track rows. */
+.markrow{display:flex;gap:8px;margin-top:10px}
+.markbtn{flex:1;min-height:38px;border-radius:10px;border:1px solid var(--line,rgba(0,0,0,.18));background:transparent;color:inherit;font:inherit;font-size:.92em;cursor:pointer;padding:6px 4px}
+.markbtn.on-heard{background:#2e6b46;border-color:#2e6b46;color:#fff;font-weight:700}
+.markbtn.on-want{background:#b8860b;border-color:#b8860b;color:#fff;font-weight:700}
+.markrow.compact{margin-top:6px}
+.markrow.compact .markbtn{min-height:32px;font-size:.85em;border-radius:8px}
+.trkmark{font-size:.78em;padding:1px 7px;border-radius:99px;margin-left:6px;vertical-align:1px}
+.trkmark.heard{background:#2e6b46;color:#fff}
+.trkmark.want{background:#b8860b;color:#fff}
+/* v3.411: ジャケット壁 (Popcorn wall form): full-screen, no
+   scroll, jackets bulge at the centre, flick = inertia. */
+#jwall{position:fixed;inset:0;z-index:400;background:#0b0e1a;display:none;touch-action:none;overflow:hidden}
+#jwall.on{display:block}
+#jwall canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.jwall-head{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 8px;color:#ece0cc;z-index:2;pointer-events:none}
+.jwall-head .jwtitle{font-weight:800;letter-spacing:.08em}
+.jwall-close{margin-left:auto;pointer-events:auto;min-width:44px;min-height:40px;border-radius:99px;border:1px solid rgba(236,224,204,.4);background:rgba(11,14,26,.65);color:#ece0cc;font-size:1.05em;cursor:pointer}
+.jwall-foot{position:absolute;left:0;right:0;bottom:0;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 14px);color:#ece0cc;z-index:2;background:linear-gradient(transparent,rgba(5,7,14,.88) 38%)}
+.jwall-name{font-weight:800;font-size:1.05em;line-height:1.35;text-align:center}
+.jwall-artist{text-align:center;opacity:.85;font-size:.92em;margin-top:2px}
+.jwall-foot .markrow{max-width:420px;margin:10px auto 0}
+.jwall-foot .markbtn{border-color:rgba(236,224,204,.45);color:#ece0cc;background:rgba(11,14,26,.55)}
+.jwall-open{display:block;margin:8px auto 0;min-height:36px;padding:6px 18px;border-radius:99px;border:1px solid rgba(236,224,204,.45);background:transparent;color:#ece0cc;font:inherit;cursor:pointer}
 .favbtn{ position:absolute; top:6px; right:6px; z-index:3; width:30px; height:30px; border-radius:50%; background:rgba(24,19,12,.78); border:1px solid rgba(255,255,255,.16); color:#eadfc6; display:flex; align-items:center; justify-content:center; padding:0; margin:0; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.35); -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
 .favbtn svg{ width:16px; height:16px; display:block; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; }
 .favbtn.on{ color:var(--acc); border-color:var(--acc); }
@@ -4595,7 +4621,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.410';
+const APP_VERSION='3.411';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -4839,7 +4865,7 @@ let dataGen=0;
    button) so the first frame agrees. */
 const HOME_VIEW='listen';
 let curView=HOME_VIEW;
-function blankData(){ return { version:1, updatedAt:0, ratings:{}, custom:{}, criteria:null, criteriaUpdatedAt:0, artists:{}, world:{nodes:[], edges:[]}, jazz:{nodes:[], edges:[]}, songs:{}, songMeta:{}, lyrics:{}, wordfolders:{}, songLyrics:{}, relInfo:{}, favs:{artists:{}, albums:{}, songs:{}} }; }
+function blankData(){ return { version:1, updatedAt:0, ratings:{}, custom:{}, criteria:null, criteriaUpdatedAt:0, artists:{}, world:{nodes:[], edges:[]}, jazz:{nodes:[], edges:[]}, songs:{}, songMeta:{}, lyrics:{}, wordfolders:{}, songLyrics:{}, relInfo:{}, favs:{artists:{}, albums:{}, songs:{}}, marks:{albums:{}, songs:{}} }; }
 function normalizeData(d){
   const b=blankData(); if(!d || typeof d!=='object') return b;
   b.updatedAt=+d.updatedAt||0;
@@ -4895,6 +4921,11 @@ function normalizeData(d){
      filled from the blank when missing, so a device save
      can never drop the collection the star buttons write. */
   if(d.favs && typeof d.favs==='object'){ ['artists','albums','songs'].forEach(k=>{ if(d.favs[k] && typeof d.favs[k]==='object') b.favs[k]=d.favs[k]; }); }
+  /* v3.411: 聴いた／聴きたい (data.marks: {albums, songs}
+     maps of key -> {s:'heard'|'want'|'', u:stamp}; '' is
+     the tombstone of clearing) — same explicit acceptance
+     as favs, so a device save never drops the marks. */
+  if(d.marks && typeof d.marks==='object'){ ['albums','songs'].forEach(k=>{ if(d.marks[k] && typeof d.marks[k]==='object') b.marks[k]=d.marks[k]; }); }
   if(d.world && Array.isArray(d.world.nodes) && Array.isArray(d.world.edges)) b.world={nodes:d.world.nodes, edges:d.world.edges};
   if(d.jazz && Array.isArray(d.jazz.nodes) && Array.isArray(d.jazz.edges)) b.jazz={nodes:d.jazz.nodes, edges:d.jazz.edges};
   Object.keys(d).forEach(k=>{ if(!(k in b)) b[k]=d[k]; });
@@ -5121,6 +5152,15 @@ function mergeData(a,b){
       if(y===undefined){ out.favs[sec][k]=x; return; }
       if(x===undefined){ out.favs[sec][k]=y; return; }
       out.favs[sec][k]=(Math.abs(+y||0)>Math.abs(+x||0))? y : x;
+    });
+  });
+  /* v3.411: marks merge per key — the newer stamp wins,
+     tombstones included (same rule as ratings). */
+  ['albums','songs'].forEach(sec=>{
+    const ma=(a.marks||{})[sec]||{}, mb=(b.marks||{})[sec]||{};
+    new Set([...Object.keys(ma),...Object.keys(mb)]).forEach(k=>{
+      const x=ma[k], y=mb[k];
+      out.marks[sec][k]=(!y)?x:(!x)?y:((+y.u||0)>(+x.u||0)?y:x);
     });
   });
   const smids=new Set([...Object.keys(a.songMeta||{}),...Object.keys(b.songMeta||{})]);
@@ -5353,6 +5393,281 @@ function playFavBtnHtml(){
   return '<span class="sortseg"><button type="button" id="playfavbtn" class="'+(playFavOnly? 'on':'')+'" aria-pressed="'+playFavOnly+'" onclick="playToggleFavOnly()">★<span class="favcnt" id="playfavcnt">'+favCount('song')+'</span></button></span>';
 }
 function playToggleFavOnly(){ playFavOnly=!playFavOnly; renderPlay(); }
+
+/* ================= 聴いた／聴きたい (v3.411) =================
+   Popcorn's 観た／観たい, transplanted: left = 聴いた,
+   right = 聴きたい, one state per album / per song,
+   tapping the lit side clears it. State lives in
+   data.marks ({albums, songs}: key -> {s, u}) and rides
+   saveLocal's standing save + sync flow, exactly like
+   data.favs — so it is the user's own record in both
+   developer and public mode (public mode never syncs a
+   friend's copy into his data; the marks stay on the
+   device that made them unless that device syncs).
+   Keys are normText(artist)+'|'+normText(title), so the
+   same album reached from おすすめ, the wall, an artist
+   page or a track list is one record. The old マイ記録
+   ratings (removed v3.57) are not reused: they carried
+   stars/memos and are all tombstones. */
+const MARK_SECTIONS={album:'albums', song:'songs'};
+function markKey(artist, title){ return normText(artist||'')+'|'+normText(title||''); }
+function markState(kind, artist, title){
+  const sec=MARK_SECTIONS[kind]; if(!sec) return '';
+  const rec=((data.marks||{})[sec]||{})[markKey(artist,title)];
+  return (rec && (rec.s==='heard' || rec.s==='want'))? rec.s : '';
+}
+function markCount(state){
+  let n=0;
+  ['albums','songs'].forEach(sec=>{ Object.values((data.marks||{})[sec]||{}).forEach(r=>{ if(r && r.s===state) n++; }); });
+  return n;
+}
+function markHtml(kind, artist, title, compact){
+  const st=markState(kind, artist, title);
+  const a=escJs(artist||''), t=escJs(title||'');
+  return '<div class="markrow'+(compact?' compact':'')+'" data-markrow="'+kind+'" data-markkey="'+esc(markKey(artist,title))+'">'
+    +'<button type="button" class="markbtn'+(st==='heard'?' on-heard':'')+'" aria-pressed="'+(st==='heard')+'" onclick="event.stopPropagation();toggleMark(\''+kind+'\',\''+a+'\',\''+t+'\',\'heard\')">聴いた</button>'
+    +'<button type="button" class="markbtn'+(st==='want'?' on-want':'')+'" aria-pressed="'+(st==='want')+'" onclick="event.stopPropagation();toggleMark(\''+kind+'\',\''+a+'\',\''+t+'\',\'want\')">聴きたい</button>'
+    +'</div>';
+}
+function markPaintAll(kind, artist, title){
+  const key=markKey(artist,title), st=markState(kind,artist,title);
+  document.querySelectorAll('[data-markrow="'+kind+'"]').forEach(row=>{
+    if(row.getAttribute('data-markkey')!==key) return;
+    const btns=row.querySelectorAll('.markbtn');
+    if(btns[0]){ btns[0].classList.toggle('on-heard', st==='heard'); btns[0].setAttribute('aria-pressed', st==='heard'); }
+    if(btns[1]){ btns[1].classList.toggle('on-want', st==='want'); btns[1].setAttribute('aria-pressed', st==='want'); }
+  });
+  document.querySelectorAll('[data-trkmark]').forEach(el=>{
+    if(el.getAttribute('data-trkmark')===key){
+      el.textContent= st==='heard'? '聴いた' : (st==='want'? '聴きたい' : '');
+      el.className='trkmark'+(st? ' '+st : '');
+      el.style.display= st? '' : 'none';
+    }
+  });
+  const hc=$('markheardcnt'), wc=$('markwantcnt');
+  if(hc) hc.textContent=markCount('heard');
+  if(wc) wc.textContent=markCount('want');
+}
+function toggleMark(kind, artist, title, state){
+  const sec=MARK_SECTIONS[kind]; if(!sec || !title) return;
+  if(!data.marks || typeof data.marks!=='object') data.marks={albums:{}, songs:{}};
+  if(!data.marks[sec] || typeof data.marks[sec]!=='object') data.marks[sec]={};
+  const key=markKey(artist,title);
+  const cur=markState(kind,artist,title);
+  data.marks[sec][key]={s:(cur===state? '' : state), u:Date.now()};
+  saveLocal();
+  markPaintAll(kind, artist, title);
+  if(typeof jwallPaintFoot==='function') jwallPaintFoot();
+  /* inside a mark-filtered list the card leaves at once,
+     the filter's promise (same as un-starring in ★ view) */
+  if(kind==='album' && typeof recMarkFilter!=='undefined' && recMarkFilter && curView==='rec'
+     && !(typeof feedPageIdx!=='undefined' && feedPageIdx>=0)) renderRec();
+}
+/* おすすめ mark filter: '' | 'heard' | 'want' */
+let recMarkFilter='';
+function recSetMarkFilter(f){
+  recMarkFilter=(recMarkFilter===f)? '' : f;
+  renderRec(); viewScrollTo(0);
+}
+function markFilterAlbums(list){
+  if(!recMarkFilter) return list;
+  return list.filter(it=>markState('album', it.artist, it.album||it.title)===recMarkFilter);
+}
+
+/* ================= ジャケット壁 (v3.411) =================
+   Popcorn's wall, for jackets: a full-screen wall that
+   never scrolls, the centre jacket whole and bulging,
+   neighbours compressed toward the edges (island
+   compression), flick to roll with inertia and where it
+   stops is the hit. Entrance is the 壁 button right of
+   the 上流 pill (his word 2026-12-25). The wall is fed
+   from the おすすめ feed albums that carry a jacket,
+   deduped; the centre's 聴いた／聴きたい and 詳細 are
+   under it. Closing restores scroll and header. */
+let jwallItems=[], jwallOff={x:0,y:0}, jwallVel={x:0,y:0};
+let jwallDrag=null, jwallRaf=0, jwallImgs=new Map(), jwallCenter=-1;
+const JWALL_CELL=92;
+function jwallBuildItems(){
+  const seen=new Set(), out=[];
+  (feedCache.items||[]).forEach(it=>{
+    if(!it || it.kind!=='album' || !it.img) return;
+    const k=markKey(it.artist, it.album||it.title);
+    if(seen.has(k)) return; seen.add(k); out.push(it);
+  });
+  return out;
+}
+function jwallOpen(){
+  jwallItems=jwallBuildItems();
+  if(!jwallItems.length){ if(typeof loadFeed==='function') loadFeed(); return; }
+  let el=$('jwall');
+  if(!el){
+    el=document.createElement('div'); el.id='jwall';
+    el.innerHTML='<canvas id="jwallcv"></canvas>'
+      +'<div class="jwall-head"><span class="jwtitle">壁</span>'
+      +'<button type="button" class="jwall-close" onclick="jwallClose()" aria-label="壁を閉じる">✕</button></div>'
+      +'<div class="jwall-foot" id="jwallfoot"></div>';
+    document.body.appendChild(el);
+    jwallBind(el);
+  }
+  el.classList.add('on');
+  document.body.style.overflow='hidden';
+  if(typeof setAppHeaderHidden==='function') setAppHeaderHidden(true);
+  jwallVel={x:0,y:0}; jwallCenter=-1;
+  jwallResize(); jwallPaintFoot(); jwallDraw();
+}
+function jwallClose(){
+  const el=$('jwall'); if(el) el.classList.remove('on');
+  document.body.style.overflow='';
+  if(typeof setAppHeaderHidden==='function') setAppHeaderHidden(false);
+  if(jwallRaf) cancelAnimationFrame(jwallRaf);
+  jwallRaf=0; jwallDrag=null; jwallVel={x:0,y:0};
+}
+function jwallResize(){
+  const cv=$('jwallcv'); if(!cv) return;
+  const dpr=Math.min(window.devicePixelRatio||1, 2);
+  cv.width=Math.round(innerWidth*dpr); cv.height=Math.round(innerHeight*dpr);
+  cv.dataset.dpr=dpr;
+}
+function jwallCols(){ return Math.max(4, Math.ceil(Math.sqrt(jwallItems.length*1.4))); }
+function jwallItemAt(cx, cy){
+  const cols=jwallCols(), rows=Math.ceil(jwallItems.length/cols);
+  const col=((cx%cols)+cols)%cols, row=((cy%rows)+rows)%rows;
+  return jwallItems[(row*cols+col)%jwallItems.length];
+}
+function jwallCenterItem(){
+  const cx=Math.round(-jwallOff.x/JWALL_CELL), cy=Math.round(-jwallOff.y/JWALL_CELL);
+  return jwallItemAt(cx, cy);
+}
+function jwallImg(url){
+  let rec=jwallImgs.get(url);
+  if(rec) return rec;
+  rec={img:new Image(), ok:false};
+  rec.img.onload=()=>{ rec.ok=true; jwallDrawSoon(); };
+  rec.img.src=url;
+  jwallImgs.set(url, rec);
+  if(jwallImgs.size>260){ const k=jwallImgs.keys().next().value; jwallImgs.delete(k); }
+  return rec;
+}
+let jwallDrawQueued=false;
+function jwallDrawSoon(){
+  if(jwallDrawQueued) return; jwallDrawQueued=true;
+  requestAnimationFrame(()=>{ jwallDrawQueued=false; jwallDraw(); });
+}
+function jwallDraw(){
+  const el=$('jwall'), cv=$('jwallcv');
+  if(!el || !el.classList.contains('on') || !cv) return;
+  const dpr=+cv.dataset.dpr||1, ctx=cv.getContext('2d');
+  const W=innerWidth, H=innerHeight;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle='#0b0e1a'; ctx.fillRect(0,0,W,H);
+  const cell=JWALL_CELL, cx0=W/2, cy0=H/2-30;
+  const baseCol=Math.floor(-jwallOff.x/cell), baseRow=Math.floor(-jwallOff.y/cell);
+  const spanX=Math.ceil(W/cell)+3, spanY=Math.ceil(H/cell)+3;
+  const cells=[];
+  for(let ry=-spanY; ry<=spanY; ry++) for(let rx=-spanX; rx<=spanX; rx++){
+    const col=baseCol+rx, row=baseRow+ry;
+    let x=cx0 + col*cell + jwallOff.x;
+    let y=cy0 + row*cell + jwallOff.y;
+    const dx=x-cx0, dy=y-cy0, dist=Math.hypot(dx,dy);
+    const bulge=1 + 0.85*Math.exp(-(dist*dist)/(2*150*150));
+    const squeeze=1/(1+Math.max(0,dist-190)/900);
+    x=cx0+dx*squeeze; y=cy0+dy*squeeze;
+    const size=cell*0.92*bulge*squeeze;
+    if(x+size/2<0||x-size/2>W||y+size/2<0||y-size/2>H) continue;
+    cells.push({col:col,row:row,x:x,y:y,size:size,dist:dist,dx:dx,dy:dy});
+  }
+  cells.sort((a,b)=>b.dist-a.dist); /* centre last: bulge never overdrawn */
+  cells.forEach(c=>{
+    const x=c.x, y=c.y, size=c.size, dx=c.dx, dy=c.dy;
+    const it=jwallItemAt(c.col,c.row);
+    const rec=jwallImg(it.img);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x-size/2,y-size/2,size,size); ctx.clip();
+    if(rec.ok) ctx.drawImage(rec.img, x-size/2, y-size/2, size, size);
+    else { ctx.fillStyle='#232a45'; ctx.fillRect(x-size/2,y-size/2,size,size); ctx.strokeStyle='rgba(236,224,204,.18)'; ctx.lineWidth=1; ctx.strokeRect(x-size/2,y-size/2,size,size); }
+    ctx.restore();
+    if(Math.abs(dx)<cell/2 && Math.abs(dy)<cell/2){
+      ctx.strokeStyle='rgba(236,224,204,.9)'; ctx.lineWidth=2;
+      ctx.strokeRect(x-size/2,y-size/2,size,size);
+    }
+  });
+  const center=jwallCenterItem();
+  const idx=jwallItems.indexOf(center);
+  if(idx!==jwallCenter){ jwallCenter=idx; jwallPaintFoot(); }
+}
+function jwallPaintFoot(){
+  const foot=$('jwallfoot'); if(!foot || !jwallItems.length) return;
+  const it=jwallCenterItem(); if(!it) return;
+  foot.innerHTML='<div class="jwall-name">'+esc(it.album||it.title||'')+'</div>'
+    +(it.artist? '<div class="jwall-artist">'+esc(jpDispName(it.artist))+'</div>' : '')
+    +markHtml('album', it.artist, it.album||it.title)
+    +'<button type="button" class="jwall-open" onclick="jwallOpenCenter()">詳細を開く</button>';
+}
+function jwallOpenCenter(){
+  const it=jwallCenterItem(); if(!it) return;
+  jwallClose();
+  feedList=[it]; openFeedDetail(0);
+}
+function jwallStep(){
+  jwallRaf=0;
+  if(jwallDrag) return;
+  if(Math.abs(jwallVel.x)<0.08 && Math.abs(jwallVel.y)<0.08){
+    /* settle: ease the nearest jacket onto the centre */
+    const tx=Math.round(jwallOff.x/JWALL_CELL)*JWALL_CELL;
+    const ty=Math.round(jwallOff.y/JWALL_CELL)*JWALL_CELL;
+    jwallOff.x+=(tx-jwallOff.x)*0.18; jwallOff.y+=(ty-jwallOff.y)*0.18;
+    jwallDraw();
+    if(Math.abs(tx-jwallOff.x)>0.4 || Math.abs(ty-jwallOff.y)>0.4)
+      jwallRaf=requestAnimationFrame(jwallStep);
+    return;
+  }
+  jwallOff.x+=jwallVel.x; jwallOff.y+=jwallVel.y;
+  jwallVel.x*=0.94; jwallVel.y*=0.94;
+  jwallDraw();
+  jwallRaf=requestAnimationFrame(jwallStep);
+}
+function jwallBind(el){
+  let last=null, samples=[];
+  el.addEventListener('pointerdown', e=>{
+    if(e.target.closest('button')) return;
+    jwallDrag={x:e.clientX, y:e.clientY, moved:0};
+    last={x:e.clientX, y:e.clientY, t:performance.now()};
+    samples=[];
+    if(jwallRaf) cancelAnimationFrame(jwallRaf); jwallRaf=0;
+    jwallVel={x:0,y:0};
+    try{ el.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  el.addEventListener('pointermove', e=>{
+    if(!jwallDrag) return;
+    const dx=e.clientX-last.x, dy=e.clientY-last.y;
+    jwallOff.x+=dx; jwallOff.y+=dy;
+    jwallDrag.moved+=Math.abs(dx)+Math.abs(dy);
+    const now=performance.now();
+    samples.push({dx:dx, dy:dy, dt:Math.max(1,now-last.t)});
+    if(samples.length>6) samples.shift();
+    last={x:e.clientX, y:e.clientY, t:now};
+    jwallDraw();
+  });
+  const end=e=>{
+    if(!jwallDrag) return;
+    const moved=jwallDrag.moved; jwallDrag=null;
+    if(moved<8){ /* tap: centre jacket opens, elsewhere rolls to it */
+      const dx=e.clientX-innerWidth/2, dy=e.clientY-(innerHeight/2-30);
+      if(Math.hypot(dx,dy)<JWALL_CELL*0.75){ jwallOpenCenter(); return; }
+      jwallVel={x:-dx*0.06, y:-dy*0.06};
+    }else if(samples.length){
+      const s=samples[samples.length-1];
+      jwallVel={x:s.dx/Math.max(1,s.dt)*16, y:s.dy/Math.max(1,s.dt)*16};
+      const cap=42;
+      jwallVel.x=Math.max(-cap,Math.min(cap,jwallVel.x));
+      jwallVel.y=Math.max(-cap,Math.min(cap,jwallVel.y));
+    }
+    jwallRaf=requestAnimationFrame(jwallStep);
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+  window.addEventListener('resize', ()=>{ if(el.classList.contains('on')){ jwallResize(); jwallDraw(); } });
+}
 /* ================= recommendation ================= */
 function targetProfile(){
   /* v3.57: マイ記録 (the user's own ratings) is removed, so MATCH is
@@ -5572,7 +5887,9 @@ function recHeadHtml(){
   return '<div class="rechead"><div class="secttl" style="margin:0 2px 6px">'+esc(title)+'</div>'
     +'<div class="cetabs" style="margin:0"><button class="cetab dailypill'+(recTab==='daily'?' on':'')+'" onclick="recSetTab(\'daily\')">今日のプレイリスト</button>'
     +REC_FEED_SRCS.map(function(s){ return '<button class="cetab srcpill'+((recTab==='feed'&&recFeedSrc===s[0])?' on':'')+'" onclick="recSetTab(\'feed\',\''+s[0]+'\')" aria-label="'+s[1]+'" title="'+s[1]+'">'+feedSrcIcon(s[0]==='pitchfork'?'pf':s[0])+'<span class="srcpill-lbl">'+esc(s[1])+'</span></button>'; }).join('')
+    +'<button class="cetab wallpill" onclick="jwallOpen()" aria-label="壁" title="壁">壁</button>'
     +'</div>'
+    +'<div class="cetabs marktabs"><button class="cetab markpill'+(recMarkFilter==='heard'?' on':'')+'" onclick="recSetMarkFilter(\'heard\')">聴いた <span id="markheardcnt">'+markCount('heard')+'</span></button><button class="cetab markpill'+(recMarkFilter==='want'?' on':'')+'" onclick="recSetMarkFilter(\'want\')">聴きたい <span id="markwantcnt">'+markCount('want')+'</span></button></div>'
     +'<div class="cetabs besttabs"><button class="cetab bestpill'+(recTab==='bestjp'?' on':'')+'" onclick="recSetTab(\'bestjp\')">日本</button><button class="cetab bestpill'+(recTab==='bestintl'?' on':'')+'" onclick="recSetTab(\'bestintl\')">海外</button></div>'
     +'</div>';
 }
@@ -8625,6 +8942,11 @@ function trkMenuHtml(snap){
     +'<div class="lsmenu-head"><span class="ls-jacket">♫</span>'
     +'<span style="flex:1;min-width:0"><span class="lsmenu-ttl" style="display:block">'+esc(t)+'</span>'
     +'<span class="lsmenu-sub" style="display:block">'+esc([artist, album].filter(Boolean).join(' ・ '))+'</span></span></div>';
+  const ms=markState('song', artist, t);
+  h+=row('markHeard', ms==='heard'? check('green') : trkMenuIcon('<circle cx="12" cy="12" r="8"/>'),
+    '聴いた', ms==='heard'? '記録済み（もう一度で消す）' : '', '');
+  h+=row('markWant', ms==='want'? check('gold') : trkMenuIcon('<path d="M12 5v14M5 12h14"/>'),
+    '聴きたい', ms==='want'? '記録済み（もう一度で消す）' : '', '');
   h+=row('am', trkMenuIcon('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),
     'Apple Musicで開く', '', '');
   if(songLyricsOf(artist, album, t))
@@ -8662,6 +8984,10 @@ function trkMenuClose(){
 function trkMenuAct(act){
   const snap=trkMenuSnap; if(!snap) return;
   trkMenuClose();
+  if(act==='markHeard' || act==='markWant'){
+    toggleMark('song', snap.artist, snap.track, act==='markHeard'? 'heard' : 'want');
+    return;
+  }
   /* Land the action on the snapshot's track: the shared
      list/ctx are restored to it first when a re-render has
      moved them since the menu opened. */
@@ -8696,7 +9022,9 @@ function trkMetaHtml(s){
 }
 function trackRowHtml(t, i){
   const s=findPlaySongFor(t, albumTrackCtx.artist);
-  return '<div class="grow2'+syncGoldCls(songSyncDone(s))+'"><div style="flex:1;min-width:0"><div style="font-size:.92em">'+esc(t)+'</div>'+trkMetaHtml(s)+'</div>'
+  const ms=markState('song', albumTrackCtx.artist, t);
+  return '<div class="grow2'+syncGoldCls(songSyncDone(s))+'"><div style="flex:1;min-width:0"><div style="font-size:.92em">'+esc(t)
+    +'<span class="trkmark'+(ms?' '+ms:'')+'" data-trkmark="'+esc(markKey(albumTrackCtx.artist,t))+'"'+(ms?'':' style="display:none"')+'>'+(ms==='heard'?'聴いた':(ms==='want'?'聴きたい':''))+'</span></div>'+trkMetaHtml(s)+'</div>'
     +'<button type="button" class="trkmenu-btn" onclick="event.stopPropagation();trkMenuOpen('+i+')" aria-label="'+esc(t)+' のメニュー" title="メニュー">…</button></div>';
 }
 /* v3.307: the row carries no state glyphs to refresh any
@@ -9410,6 +9738,7 @@ function feedDetailHtml(it){
     if(meta) h+='<div class="ameta" style="margin-top:5px">'+meta+'</div>';
     if(it.img) h+=feedCoverImg(it, 'feedbigimg wide', true, 'margin-top:12px');
   }
+  if(it.kind==='album') h+=markHtml('album', it.artist, it.album||it.title);
   h+=feedByDetailHtml(it);
   h+=hookHtml(it, true);
   if(it.summary_ja) h+='<div class="areason" style="margin-top:14px">'+esc(it.summary_ja)+'</div>';
@@ -9516,6 +9845,7 @@ function feedAlbumHtml(it, idx, hideXChip){
   const sum=it.summary_ja||it.summary;
   if(sum) h+='<div class="areason">'+esc(sum)+'</div>';
   h+=feedBylineHtml(it);
+  h+=markHtml('album', it.artist, it.album||it.title, true);
   if(feedItemSources(it).indexOf('inst')>=0) h+='<div class="feedlinks"><span class="fchip">'+feedSrcIcon('inst')+'インスト</span></div>';
   h+='</div>';
   return h;
@@ -9715,7 +10045,7 @@ function bestListsDetailHtml(it){
 }
 function bestStatsHtml(region){
   const st=bestStatsRows();
-  const rows=st.rows.filter(r=>r.region===region);
+  const rows=st.rows.filter(r=>r.region===region && (!recMarkFilter || markState('album', r.it.artist, r.it.album||r.it.title)===recMarkFilter));
   feedList=rows.map(r=>r.it);
   const total=st.xLists+3;
   let h='<div class="bestnote">集めた2026年ベスト全'+total+'リスト（Xの年間ベスト'+st.xLists+'件＋Gorilla vs. Bear＋年間ベスト集計＋RYMチャート）の統計。登場1リスト10点＋順位点（1位+10〜最下位+0）で集計、2026年発売盤のみ。全'+rows.length+'枚。MUSIC MAGAZINE分は回収が部分的なため母数に入れず、別枠で保持している。</div>';
@@ -9733,15 +10063,16 @@ function bestStatsHtml(region){
     if(meta) c+='<div class="ameta">'+meta+'</div>';
     c+='<div class="bestmeta"><span class="fchip">'+r.n+'リスト登場</span><span class="fchip">'+r.score.toFixed(1)+'点</span></div>';
     c+='<div class="ameta" style="margin-top:6px;line-height:1.6">'+esc(bestListsShort(r.lists))+'</div>';
+    c+=markHtml('album', it.artist, it.album||it.title, true);
     c+='</div></div></div>';
     return c;
   }).join('');
   return h;
 }
 function feedBodyHtml(){
-  const arts=feedArticles();
+  const arts=recMarkFilter? [] : feedArticles();
   if(recFeedSrc==='x'){
-    const groups=feedXGroups();
+    const groups=feedXGroups().map(g=>({key:g.key,url:g.url,handle:g.handle,items:markFilterAlbums(g.items)})).filter(g=>g.items.length);
     feedList=groups.reduce((a,g)=>a.concat(g.items), []).concat(arts);
     if(!groups.length && !arts.length) return '<div class="note">まだ記事が届いていません。</div>';
     let h='', idx=0;
@@ -9767,7 +10098,7 @@ function feedBodyHtml(){
     if(arts.length) h+='<div class="feedzone">ニュース・特集</div>'+arts.map((it,i)=>feedArticleHtml(it, idx+i)).join('');
     return h;
   }
-  const albums=feedAlbums();
+  const albums=markFilterAlbums(feedAlbums());
   feedList=albums.concat(arts);
   if(!albums.length && !arts.length) return '<div class="note">まだ記事が届いていません。</div>';
   let h='';
@@ -10130,6 +10461,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.411','2026-12-25','聴いた／聴きたいを付けた：おすすめの盤・盤の詳細・収録曲に、Popcornの観た／観たいと同じ並び（左が聴いた、右が聴きたい）で記録できる。おすすめでは聴いた／聴きたいで絞り込める。あわせて「壁」を追加：上流ピルの右のボタンから、ジャケットの壁を弾いて転がし、止まった真ん中が当たりになる'],
   ['3.410','2026-12-24','おすすめで「誰が紹介したか」が名前で分かるようにした：カードに紹介者（Pitchfork／MUSIC MAGAZINE／Bandcamp Daily／レーベル／レコード屋／NTS／X投稿者）を大きく表示し、詳細には全員と根拠（点数・順位・リスト名）を並べた。紹介者ピルにも名前を付けた'],
   ['3.409','2026-12-24','おすすめに「上流」を追加：レーベル新譜・Bandcamp Daily・レコード屋入荷・NTSなど、紹介者より上流から拾った盤を別枠で見られるようにした'],
   ['3.408','2026-12-24','公開用のプレイリストから旅・時間・DJ・moodフォルダを消した：開発者側のフォルダが公開側に0件で出ていた。開発者モードでは今まで通り出る'],
