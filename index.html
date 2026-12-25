@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.411">
+<meta name="app-version" content="3.412">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -1877,8 +1877,8 @@ button.backbtn{ background:var(--bg); border:1.5px solid var(--line); border-rad
 .trkmark{font-size:.78em;padding:1px 7px;border-radius:99px;margin-left:6px;vertical-align:1px}
 .trkmark.heard{background:#2e6b46;color:#fff}
 .trkmark.want{background:#b8860b;color:#fff}
-/* v3.411: ジャケット壁 (Popcorn wall form): full-screen, no
-   scroll, jackets bulge at the centre, flick = inertia. */
+/* v3.412: ジャケット壁 — Popcorn壁の型を移植（ドット壁＋膜レンズ）。
+   全画面・スクロール不可、中心1枚がせり出し周りは圧縮、弾くと慣性。 */
 #jwall{position:fixed;inset:0;z-index:400;background:#0b0e1a;display:none;touch-action:none;overflow:hidden}
 #jwall.on{display:block}
 #jwall canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -4621,7 +4621,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.411';
+const APP_VERSION='3.412';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -5474,19 +5474,40 @@ function markFilterAlbums(list){
   return list.filter(it=>markState('album', it.artist, it.album||it.title)===recMarkFilter);
 }
 
-/* ================= ジャケット壁 (v3.411) =================
-   Popcorn's wall, for jackets: a full-screen wall that
-   never scrolls, the centre jacket whole and bulging,
-   neighbours compressed toward the edges (island
-   compression), flick to roll with inertia and where it
-   stops is the hit. Entrance is the 壁 button right of
-   the 上流 pill (his word 2026-12-25). The wall is fed
-   from the おすすめ feed albums that carry a jacket,
-   deduped; the centre's 聴いた／聴きたい and 詳細 are
-   under it. Closing restores scroll and header. */
-let jwallItems=[], jwallOff={x:0,y:0}, jwallVel={x:0,y:0};
-let jwallDrag=null, jwallRaf=0, jwallImgs=new Map(), jwallCenter=-1;
-const JWALL_CELL=92;
+/* ================= ジャケット壁 (v3.412, Popcorn移植) =================
+   Popcornの壁（本人「めちゃくちゃいい」合格）の型をソースから
+   移植したもの。v3.411の自前canvas（92pxセルの疎らな重なり・
+   大半が紺の空白・フルサイズ画像を数百枚読み込み）は廃棄。
+   型の芯はそのまま:
+   - ドット壁: 60列の細かい格子（ピッチ約6.5px@390幅）に
+     ジャケットを点として敷き詰める。空白は作らない
+   - 膜レンズ: 格子単位の単調プロファイルP(t)（PCHIP）の逆写像を
+     WebGLフラグメントシェーダーで解く。中心1枚は四角く歪まず
+     全体表示、周りは島のように圧縮される
+   - 膨らみは指に追従（時定数25ms）、離すと最寄りへ吸着
+   - 別位置タップは沈んで潜って移動し到着して浮上（dive）
+   - 弾くと慣性で転がり、端で跳ね返り、止まった中心が当たり
+   - 近傍に同じ盤を重複させない配置（周期距離で判定）
+   - アトラス: 最大1024枚を64x64スロット32x32に敷き、部分更新。
+     読み込みは60pxサムネを同時12枚まで、中心付近を優先。
+     中心だけ原寸（600px）を1枚読み込む
+   差し替えはデータ口だけ: ポスター2:3→ジャケット正方形
+   （pitchY=pitchX、占有率fy=fx、アトラス64x64）、地の色は
+   33RPMの濃紺、足元は盤名＋聴いた／聴きたい＋詳細。 */
+const JW={ items:[], raf:0, dragging:false, center:-1, centerFx:-1, centerFxAt:0,
+  imgQueue:[], imgInflight:0, loaded:0, lastTs:0, moving:false, w:0, h:0,
+  lens:{ x:0, y:0, tx:0, ty:0, q:0, target:0, open:false, dive:false, divePhase:null },
+  snap:{ x:0, y:0, tx:0, ty:0 },
+  layout:null, atlasCanvas:null, atlasReset:true, atlasDirtyQ:[], atlasTmp:null,
+  hiIdx:-1, hiLoading:-1, hiImg:null, lastDrawMs:0, drawTimer:0, footAt:0,
+  vel:{ x:0, y:0, active:false, age:0 } };
+let jwallItems=[];
+function jwallThumb(u){
+  if(!u) return u;
+  return u.replace(/\/\d+x\d+bb\.(jpg|png)/,'/60x60bb.$1')
+          .replace(/=w\d+(-h\d+)?/,'=w60')
+          .replace(/_(\d+)\.(jpg|png)$/,'_7.$2');
+}
 function jwallBuildItems(){
   const seen=new Set(), out=[];
   (feedCache.items||[]).forEach(it=>{
@@ -5494,15 +5515,19 @@ function jwallBuildItems(){
     const k=markKey(it.artist, it.album||it.title);
     if(seen.has(k)) return; seen.add(k); out.push(it);
   });
-  return out;
+  return out.slice(0,1024);
 }
 function jwallOpen(){
   jwallItems=jwallBuildItems();
   if(!jwallItems.length){ if(typeof loadFeed==='function') loadFeed(); return; }
+  JW.items=jwallItems;
+  JW.items.forEach((it,i)=>{ it._idx=i; });
+  JW.layout=null; JW.center=-1; JW.centerFx=-1;
+  JW.atlasReset=true; JW.atlasDirtyQ=[]; JW.hiIdx=-1; JW.hiLoading=-1; JW.hiImg=null;
   let el=$('jwall');
   if(!el){
     el=document.createElement('div'); el.id='jwall';
-    el.innerHTML='<canvas id="jwallcv"></canvas>'
+    el.innerHTML='<canvas id="jwallcv" aria-label="ジャケットの壁"></canvas>'
       +'<div class="jwall-head"><span class="jwtitle">壁</span>'
       +'<button type="button" class="jwall-close" onclick="jwallClose()" aria-label="壁を閉じる">✕</button></div>'
       +'<div class="jwall-foot" id="jwallfoot"></div>';
@@ -5512,161 +5537,718 @@ function jwallOpen(){
   el.classList.add('on');
   document.body.style.overflow='hidden';
   if(typeof setAppHeaderHidden==='function') setAppHeaderHidden(true);
-  jwallVel={x:0,y:0}; jwallCenter=-1;
-  jwallResize(); jwallPaintFoot(); jwallDraw();
+  const w=innerWidth, h=innerHeight;
+  JW.w=w; JW.h=h;
+  const L=jwallLayout(w,h);
+  /* 開いた瞬間から中心1枚がせり出した状態（Popcornでタップ後に
+     見える姿）。中心は足元に被らない高さに置く */
+  JW.lens.x=JW.lens.tx=w/2; JW.lens.y=JW.lens.ty=Math.round(h*0.42);
+  JW.lens.q=0; JW.lens.target=1; JW.lens.open=true;
+  JW.lens.dive=false; JW.lens.divePhase=null;
+  const cell=jwallCellAtPoint(L,JW.lens.x,JW.lens.y);
+  JW.snap.x=JW.snap.tx=cell.cx-JW.lens.x;
+  JW.snap.y=JW.snap.ty=cell.cy-JW.lens.y;
+  JW.vel.active=false; JW.vel.x=0; JW.vel.y=0;
+  /* 読み込みキューは中心に近い盤から。全部60pxサムネ */
+  JW.imgQueue=[]; JW.loaded=0;
+  const dist=new Map();
+  for(let j=0;j<L.rows;j++) for(let i=0;i<L.cols;i++){
+    const idx=jwallCellItemIndex(L,i,j);
+    const cc=jwallCellCenter(L,i,j);
+    const d=Math.hypot(cc.x-JW.lens.x,cc.y-JW.lens.y);
+    if(!dist.has(idx) || d<dist.get(idx)) dist.set(idx,d);
+  }
+  JW.items.slice().sort((a,b)=>(dist.get(a._idx)||1e9)-(dist.get(b._idx)||1e9))
+    .forEach(it=>jwallImg(it));
+  jwallDraw(); jwallStart();
 }
 function jwallClose(){
   const el=$('jwall'); if(el) el.classList.remove('on');
   document.body.style.overflow='';
   if(typeof setAppHeaderHidden==='function') setAppHeaderHidden(false);
-  if(jwallRaf) cancelAnimationFrame(jwallRaf);
-  jwallRaf=0; jwallDrag=null; jwallVel={x:0,y:0};
-}
-function jwallResize(){
-  const cv=$('jwallcv'); if(!cv) return;
-  const dpr=Math.min(window.devicePixelRatio||1, 2);
-  cv.width=Math.round(innerWidth*dpr); cv.height=Math.round(innerHeight*dpr);
-  cv.dataset.dpr=dpr;
-}
-function jwallCols(){ return Math.max(4, Math.ceil(Math.sqrt(jwallItems.length*1.4))); }
-function jwallItemAt(cx, cy){
-  const cols=jwallCols(), rows=Math.ceil(jwallItems.length/cols);
-  const col=((cx%cols)+cols)%cols, row=((cy%rows)+rows)%rows;
-  return jwallItems[(row*cols+col)%jwallItems.length];
+  if(JW.raf) cancelAnimationFrame(JW.raf);
+  JW.raf=0; JW.dragging=false;
+  JW.vel.active=false; JW.lens.target=0; JW.lens.open=false; JW.lens.q=0;
 }
 function jwallCenterItem(){
-  const cx=Math.round(-jwallOff.x/JWALL_CELL), cy=Math.round(-jwallOff.y/JWALL_CELL);
-  return jwallItemAt(cx, cy);
-}
-function jwallImg(url){
-  let rec=jwallImgs.get(url);
-  if(rec) return rec;
-  rec={img:new Image(), ok:false};
-  rec.img.onload=()=>{ rec.ok=true; jwallDrawSoon(); };
-  rec.img.src=url;
-  jwallImgs.set(url, rec);
-  if(jwallImgs.size>260){ const k=jwallImgs.keys().next().value; jwallImgs.delete(k); }
-  return rec;
-}
-let jwallDrawQueued=false;
-function jwallDrawSoon(){
-  if(jwallDrawQueued) return; jwallDrawQueued=true;
-  requestAnimationFrame(()=>{ jwallDrawQueued=false; jwallDraw(); });
-}
-function jwallDraw(){
-  const el=$('jwall'), cv=$('jwallcv');
-  if(!el || !el.classList.contains('on') || !cv) return;
-  const dpr=+cv.dataset.dpr||1, ctx=cv.getContext('2d');
-  const W=innerWidth, H=innerHeight;
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.fillStyle='#0b0e1a'; ctx.fillRect(0,0,W,H);
-  const cell=JWALL_CELL, cx0=W/2, cy0=H/2-30;
-  const baseCol=Math.floor(-jwallOff.x/cell), baseRow=Math.floor(-jwallOff.y/cell);
-  const spanX=Math.ceil(W/cell)+3, spanY=Math.ceil(H/cell)+3;
-  const cells=[];
-  for(let ry=-spanY; ry<=spanY; ry++) for(let rx=-spanX; rx<=spanX; rx++){
-    const col=baseCol+rx, row=baseRow+ry;
-    let x=cx0 + col*cell + jwallOff.x;
-    let y=cy0 + row*cell + jwallOff.y;
-    const dx=x-cx0, dy=y-cy0, dist=Math.hypot(dx,dy);
-    const bulge=1 + 0.85*Math.exp(-(dist*dist)/(2*150*150));
-    const squeeze=1/(1+Math.max(0,dist-190)/900);
-    x=cx0+dx*squeeze; y=cy0+dy*squeeze;
-    const size=cell*0.92*bulge*squeeze;
-    if(x+size/2<0||x-size/2>W||y+size/2<0||y-size/2>H) continue;
-    cells.push({col:col,row:row,x:x,y:y,size:size,dist:dist,dx:dx,dy:dy});
-  }
-  cells.sort((a,b)=>b.dist-a.dist); /* centre last: bulge never overdrawn */
-  cells.forEach(c=>{
-    const x=c.x, y=c.y, size=c.size, dx=c.dx, dy=c.dy;
-    const it=jwallItemAt(c.col,c.row);
-    const rec=jwallImg(it.img);
-    ctx.save();
-    ctx.beginPath(); ctx.rect(x-size/2,y-size/2,size,size); ctx.clip();
-    if(rec.ok) ctx.drawImage(rec.img, x-size/2, y-size/2, size, size);
-    else { ctx.fillStyle='#232a45'; ctx.fillRect(x-size/2,y-size/2,size,size); ctx.strokeStyle='rgba(236,224,204,.18)'; ctx.lineWidth=1; ctx.strokeRect(x-size/2,y-size/2,size,size); }
-    ctx.restore();
-    if(Math.abs(dx)<cell/2 && Math.abs(dy)<cell/2){
-      ctx.strokeStyle='rgba(236,224,204,.9)'; ctx.lineWidth=2;
-      ctx.strokeRect(x-size/2,y-size/2,size,size);
-    }
-  });
-  const center=jwallCenterItem();
-  const idx=jwallItems.indexOf(center);
-  if(idx!==jwallCenter){ jwallCenter=idx; jwallPaintFoot(); }
-}
-function jwallPaintFoot(){
-  const foot=$('jwallfoot'); if(!foot || !jwallItems.length) return;
-  const it=jwallCenterItem(); if(!it) return;
-  foot.innerHTML='<div class="jwall-name">'+esc(it.album||it.title||'')+'</div>'
-    +(it.artist? '<div class="jwall-artist">'+esc(jpDispName(it.artist))+'</div>' : '')
-    +markHtml('album', it.artist, it.album||it.title)
-    +'<button type="button" class="jwall-open" onclick="jwallOpenCenter()">詳細を開く</button>';
+  if(JW.center>=0 && JW.items[JW.center]) return JW.items[JW.center];
+  if(!JW.items.length) return null;
+  const w=JW.w||innerWidth, h=JW.h||innerHeight;
+  const L=jwallLayout(w,h), src=jwallSrcCenter(w,h);
+  const i=jwallItemAt(L,src.x,src.y);
+  return i>=0 ? JW.items[i] : null;
 }
 function jwallOpenCenter(){
   const it=jwallCenterItem(); if(!it) return;
   jwallClose();
   feedList=[it]; openFeedDetail(0);
 }
-function jwallStep(){
-  jwallRaf=0;
-  if(jwallDrag) return;
-  if(Math.abs(jwallVel.x)<0.08 && Math.abs(jwallVel.y)<0.08){
-    /* settle: ease the nearest jacket onto the centre */
-    const tx=Math.round(jwallOff.x/JWALL_CELL)*JWALL_CELL;
-    const ty=Math.round(jwallOff.y/JWALL_CELL)*JWALL_CELL;
-    jwallOff.x+=(tx-jwallOff.x)*0.18; jwallOff.y+=(ty-jwallOff.y)*0.18;
-    jwallDraw();
-    if(Math.abs(tx-jwallOff.x)>0.4 || Math.abs(ty-jwallOff.y)>0.4)
-      jwallRaf=requestAnimationFrame(jwallStep);
+function jwallPaintFoot(full){
+  const foot=$('jwallfoot'); if(!foot || !JW.items.length) return;
+  const it=jwallCenterItem(); if(!it) return;
+  const name=it.album||it.title||'';
+  if(!full && foot.querySelector('.jwall-name')){
+    foot.querySelector('.jwall-name').textContent=name;
+    const a=foot.querySelector('.jwall-artist');
+    if(a) a.textContent=it.artist? jpDispName(it.artist) : '';
     return;
   }
-  jwallOff.x+=jwallVel.x; jwallOff.y+=jwallVel.y;
-  jwallVel.x*=0.94; jwallVel.y*=0.94;
+  foot.innerHTML='<div class="jwall-name">'+esc(name)+'</div>'
+    +(it.artist? '<div class="jwall-artist">'+esc(jpDispName(it.artist))+'</div>' : '<div class="jwall-artist"></div>')
+    +markHtml('album', it.artist, it.album||it.title)
+    +'<button type="button" class="jwall-open" onclick="jwallOpenCenter()">詳細を開く</button>';
+  JW.footAt=Date.now();
+}
+/* ---- Popcorn sphere core, transplanted ---- */
+const JW_PITCH=6.5;
+const JW_PROFILE_X=[0,0.55,0.9,1.2,2,3,4,6,16,24,36,48,72];
+const JW_PROFILE_C=[
+  [0,0,16.5,0],[-0.752004,-2.630571,8.227106,9.075],[-2.152062,-1.941086,6.109345,11.6],[-0.943915,-0.324413,4.363636,13.2],[0.524566,-1.156824,2.032258,16.0],[-0.125874,0.033566,1.292308,17.4],[0.015412,-0.121732,0.981818,18.6],[0.000882,-0.021804,0.679828,20.2],[0.00163,-0.017213,0.508378,25.7],[-0.000113,0.010724,0.545951,29.5],[-0.00056,0.017461,0.754414,37.4],[1.6e-05,0.002456,0.931641,48.0]];
+function jwallProfile(t){
+  if(t<=0) return 0;
+  if(t>=72) return t;
+  let i=0;
+  while(i<JW_PROFILE_C.length-1 && t>JW_PROFILE_X[i+1]) i++;
+  const c=JW_PROFILE_C[i], d=t-JW_PROFILE_X[i];
+  return ((c[0]*d+c[1])*d+c[2])*d+c[3];
+}
+const JW_FRAC=[[0,0.74],[1,0.82],[2,0.80],[3,0.68],[4,0.58],[6,0.50],
+  [10,0.46],[16,0.50],[24,0.62],[36,0.42],[48,0.32],[72,0.26]];
+function jwallFracAt(ec){
+  if(ec<=0) return JW_FRAC[0][1];
+  for(let i=1;i<JW_FRAC.length;i++){
+    if(ec<=JW_FRAC[i][0]){
+      const a=JW_FRAC[i-1], b=JW_FRAC[i];
+      return a[1]+(b[1]-a[1])*(ec-a[0])/(b[0]-a[0]);
+    }
+  }
+  return 0.26;
+}
+function jwallCenterSize(w,q){
+  const sc=w/390, qq=Math.max(0,Math.min(1,q));
+  const frac=0.26+(jwallFracAt(0)-0.26)*qq;
+  const P=t=>t+qq*(jwallProfile(t)-t);
+  const s=2*JW_PITCH*sc*P(frac/2);
+  return { w:s, h:s };
+}
+function jwallJitter(i,j,cols,rows){
+  const ci=((i%cols)+cols)%cols, cj=((j%rows)+rows)%rows;
+  return { x:(((ci*37+cj*17)%13)/12-0.5),
+           y:(((ci*23+cj*41)%15)/14-0.5)*1.4 };
+}
+function jwallCellCenter(L,i,j){
+  const jt=jwallJitter(i,j,L.cols,L.rows);
+  const sc=L.pitchX/JW_PITCH;
+  return { x:(i+0.5)*L.pitchX+jt.x*sc, y:(j+0.5)*L.pitchY+jt.y*sc };
+}
+function jwallLayout(w,h){
+  const n=Math.max(1,JW.items.length);
+  const cols=60;
+  const pitchX=w/cols, pitchY=pitchX;
+  const rows=Math.max(40,Math.ceil(h/pitchY));
+  const key=n+'|'+cols+'|'+rows+'|'+Math.round(w);
+  if(JW.layout && JW.layout.key===key) return JW.layout;
+  const cells=[];
+  for(let j=0;j<rows;j++) for(let i=0;i<cols;i++)
+    cells.push({i:i,j:j,d:Math.hypot((i+0.5)/cols-0.5,(j+0.5)/rows-0.5)});
+  cells.sort((a,b)=>a.d-b.d);
+  const cellItem=new Array(cols*rows).fill(-1);
+  const minDist=Math.min(20,Math.max(4,Math.floor(Math.sqrt(n)*0.62)));
+  const placed=new Map();
+  const farEnough=(item,i,j,r)=>{
+    const lst=placed.get(item); if(!lst) return true;
+    for(const q of lst){
+      let dx=Math.abs(i-q[0]); dx=Math.min(dx,cols-dx);
+      let dy=Math.abs(j-q[1]); dy=Math.min(dy,rows-dy);
+      if(dx*dx+dy*dy<r*r) return false;
+    }
+    return true;
+  };
+  cells.forEach((c,rank)=>{
+    let chosen=-1;
+    for(const r of [minDist,minDist*0.7,minDist*0.45,0]){
+      for(let k=0;k<n;k++){
+        const item=(rank+k)%n;
+        if(farEnough(item,c.i,c.j,r)){ chosen=item; break; }
+      }
+      if(chosen>=0) break;
+    }
+    cellItem[c.j*cols+c.i]=chosen;
+    if(!placed.has(chosen)) placed.set(chosen,[]);
+    placed.get(chosen).push([c.i,c.j]);
+  });
+  const sc=w/390;
+  JW.layout={ key:key, cols:cols, rows:rows, cellItem:cellItem,
+    pitchX:pitchX, pitchY:pitchY, posterW:1.7*sc, posterH:1.7*sc };
+  return JW.layout;
+}
+function jwallCellItemIndex(L,i,j){
+  const ci=((i%L.cols)+L.cols)%L.cols, cj=((j%L.rows)+L.rows)%L.rows;
+  return L.cellItem[cj*L.cols+ci];
+}
+function jwallCellAtPoint(L,fx,fy){
+  const bi=Math.floor(fx/L.pitchX), bj=Math.floor(fy/L.pitchY);
+  let best=null, bestD=1e18;
+  for(let j=bj-1;j<=bj+1;j++) for(let i=bi-1;i<=bi+1;i++){
+    const c=jwallCellCenter(L,i,j);
+    const d=Math.hypot((fx-c.x)/L.pitchX,(fy-c.y)/L.pitchY);
+    if(d<bestD){ bestD=d; best={ i:i, j:j, cx:c.x, cy:c.y,
+      idx:jwallCellItemIndex(L,i,j) }; }
+  }
+  return best;
+}
+function jwallItemAt(L,fx,fy){
+  const c=jwallCellAtPoint(L,fx,fy);
+  return c ? c.idx : -1;
+}
+function jwallSrcCenter(w,h){
+  const lens=JW.lens;
+  if(lens && lens.q>0.02) return { x:lens.x+JW.snap.x, y:lens.y+JW.snap.y };
+  return { x:w/2, y:h/2 };
+}
+function jwallImg(item){
+  if(!item.img) return null;
+  if(item._jwImg && item._jwImg.complete && item._jwImg.naturalWidth>0) return item._jwImg;
+  if(!item._jwState){
+    item._jwState='queued';
+    JW.imgQueue.push(item);
+    jwallPumpImgs();
+  }
+  return null;
+}
+function jwallMarkAtlasDirty(item){
+  const i=(typeof item._idx==='number' && JW.items[item._idx]===item) ? item._idx : JW.items.indexOf(item);
+  if(i>=0 && JW.atlasDirtyQ.indexOf(i)<0) JW.atlasDirtyQ.push(i);
+}
+function jwallPumpImgs(){
+  while(JW.imgInflight<12 && JW.imgQueue.length){
+    const item=JW.imgQueue.shift();
+    if(item._jwState!=='queued') continue;
+    item._jwState='loading'; JW.imgInflight++;
+    const img=new Image();
+    img.crossOrigin='anonymous';
+    img.onload=()=>{
+      item._jwImg=img; item._jwState='done'; JW.imgInflight--; JW.loaded++;
+      jwallMarkAtlasDirty(item);
+      jwallPumpImgs(); jwallDrawSoon();
+    };
+    img.onerror=()=>{
+      /* CORS不可の盤はアトラスに入れられない（canvasが汚染され
+         WebGLへ渡せない）。色の点のままにし、中心に来た時も
+         同じ理由で原寸は出ない。無限リトライはしない */
+      JW.imgInflight--; item._jwState='err';
+      jwallPumpImgs();
+    };
+    img.src=jwallThumb(item.img);
+  }
+}
+function jwallPrioritizeImgs(){
+  if(!JW.imgQueue.length) return;
+  const w=JW.w||390, h=JW.h||700;
+  const L=jwallLayout(w,h);
+  const src=jwallSrcCenter(w,h);
+  const ci=Math.floor(src.x/L.pitchX), cj=Math.floor(src.y/L.pitchY);
+  const near=new Set();
+  for(let j=cj-8;j<=cj+8;j++) for(let i=ci-8;i<=ci+8;i++)
+    near.add(jwallCellItemIndex(L,i,j));
+  const front=[], rest=[];
+  JW.imgQueue.forEach(it=>{ (near.has(it._idx)?front:rest).push(it); });
+  JW.imgQueue=front.concat(rest);
+}
+function jwallVelFromSamples(samples, now){
+  if(!samples || samples.length<2) return {x:0,y:0};
+  const recent=samples.filter(q=>now-q.t<=100);
+  const pts=recent.length>=2 ? recent : samples.slice(-2);
+  const a=pts[0], b=pts[pts.length-1];
+  const dt=(b.t-a.t)/1000;
+  if(dt<0.016) return {x:0,y:0};
+  let vx=(b.x-a.x)/dt, vy=(b.y-a.y)/dt;
+  const sp=Math.hypot(vx,vy), MAX=4200;
+  if(sp>MAX){ vx*=MAX/sp; vy*=MAX/sp; }
+  return {x:vx,y:vy};
+}
+function jwallInertiaStart(vx,vy){
+  const sp=Math.hypot(vx,vy);
+  if(sp<90){ JW.vel.active=false; JW.vel.x=0; JW.vel.y=0; JW.vel.age=0; return false; }
+  const boost=Math.min(1.5, 4500/sp);
+  JW.vel.x=vx*boost; JW.vel.y=vy*boost; JW.vel.active=true; JW.vel.age=0;
+  JW.lens.dive=false; JW.lens.divePhase=null;
+  JW.snap.tx=0; JW.snap.ty=0;
+  return true;
+}
+function jwallInertiaCancel(){
+  if(JW.vel){ JW.vel.active=false; JW.vel.x=0; JW.vel.y=0; JW.vel.age=0; }
+}
+function jwallInertiaStep(dt,w,h){
+  const V=JW.vel, L=JW.lens;
+  if(!V || !V.active) return false;
+  V.age=(V.age||0)+dt;
+  const early=V.age<1.6;
+  const rest=early?0.97:(V.age<3.2?0.86:0.72);
+  const tau=early?4.2:(V.age<3.2?2.0:1.3);
+  L.tx+=V.x*dt; L.ty+=V.y*dt;
+  const minX=30, maxX=Math.max(30,w-30), minY=80, maxY=Math.max(80,h-200);
+  if(L.tx<minX){ L.tx=2*minX-L.tx; V.x=Math.abs(V.x)*rest; }
+  if(L.tx>maxX){ L.tx=2*maxX-L.tx; V.x=-Math.abs(V.x)*rest; }
+  if(L.ty<minY){ L.ty=2*minY-L.ty; V.y=Math.abs(V.y)*rest; }
+  if(L.ty>maxY){ L.ty=2*maxY-L.ty; V.y=-Math.abs(V.y)*rest; }
+  L.tx=Math.min(maxX,Math.max(minX,L.tx));
+  L.ty=Math.min(maxY,Math.max(minY,L.ty));
+  const decay=Math.exp(-dt/tau);
+  V.x*=decay; V.y*=decay;
+  if(Math.hypot(V.x,V.y)<20){
+    V.active=false; V.x=0; V.y=0;
+    const lay=jwallLayout(w,h);
+    const cell=jwallCellAtPoint(lay,L.tx+JW.snap.x,L.ty+JW.snap.y);
+    JW.snap.tx=cell.cx-L.tx; JW.snap.ty=cell.cy-L.ty;
+    return false;
+  }
+  return true;
+}
+function jwallDrawSoon(){
+  const el=$('jwall');
+  if(JW.raf || !el || !el.classList.contains('on')) return;
+  const wait=120-(Date.now()-JW.lastDrawMs);
+  if(wait>0 && !JW.dragging && JW.lens.target===0){
+    if(!JW.drawTimer) JW.drawTimer=setTimeout(()=>{ JW.drawTimer=0; jwallDrawSoon(); },wait);
+    return;
+  }
+  JW.raf=requestAnimationFrame(ts=>{ JW.raf=0; jwallFrame(ts); });
+}
+function jwallStart(){
+  if(JW.raf) return;
+  JW.lastTs=0;
+  JW.raf=requestAnimationFrame(jwallFrame);
+}
+function jwallFrame(ts){
+  JW.raf=0;
+  const el=$('jwall');
+  if(!el || !el.classList.contains('on')) return;
+  const dt=JW.lastTs ? Math.min(0.05,(ts-JW.lastTs)/1000) : 0.016;
+  JW.lastTs=ts;
+  const anim=jwallLensStep(dt);
+  const wasMoving=!!JW.moving;
+  JW.moving=!!(anim || JW.dragging || (JW.vel && JW.vel.active));
   jwallDraw();
-  jwallRaf=requestAnimationFrame(jwallStep);
+  if(JW.moving) JW.raf=requestAnimationFrame(jwallFrame);
+  else if(wasMoving) JW.raf=requestAnimationFrame(jwallFrame);
+}
+function jwallLensStep(dt){
+  const L=JW.lens; if(!L) return false;
+  const rolling=jwallInertiaStep(dt, JW.w||390, JW.h||700);
+  if(L.target===1){
+    const distTo=Math.hypot(L.tx-L.x,L.ty-L.y);
+    if(L.dive && !L.divePhase) L.divePhase='travel';
+    if(L.divePhase==='travel' && distTo<=24){ L.divePhase='rise'; L.dive=false; }
+    if(L.divePhase==='rise' && L.q>0.98) L.divePhase=null;
+    const diving=L.divePhase==='travel';
+    const cap=diving?0.10+0.90*Math.exp(-distTo/80):(rolling?0.25:(JW.dragging?0.55:1));
+    const tau=L.divePhase==='travel'?0.20:(L.divePhase==='rise'?0.9:(rolling?0.25:(JW.dragging?0.5:0.6)));
+    L.q+=(cap-L.q)*(1-Math.exp(-dt/tau));
+    if(Math.abs(cap-L.q)<0.001) L.q=cap;
+  } else {
+    L.q=Math.max(0,L.q-dt/1.1);
+    if(L.q<=0.001) L.q=0;
+  }
+  const followTau=L.divePhase==='travel'?0.55:((JW.dragging||rolling)?0.025:0.17);
+  const follow=1-Math.exp(-dt/followTau);
+  L.x+=(L.tx-L.x)*follow;
+  L.y+=(L.ty-L.y)*follow;
+  const snapTau=(JW.dragging||rolling)?0.030:0.060;
+  const sf=1-Math.exp(-dt/snapTau);
+  JW.snap.x+=(JW.snap.tx-JW.snap.x)*sf;
+  JW.snap.y+=(JW.snap.ty-JW.snap.y)*sf;
+  return rolling || Math.abs(L.target-L.q)>0.002
+    || Math.hypot(L.tx-L.x,L.ty-L.y)>0.5
+    || Math.hypot(JW.snap.tx-JW.snap.x,JW.snap.ty-JW.snap.y)>0.3;
+}
+const JW_ATLAS_COLS=32, JW_SLOT=64;
+function jwallAtlasSlot(item,idx){
+  if(!JW.atlasCanvas){
+    JW.atlasCanvas=document.createElement('canvas');
+    JW.atlasCanvas.width=JW_ATLAS_COLS*JW_SLOT;
+    JW.atlasCanvas.height=JW_ATLAS_COLS*JW_SLOT;
+  }
+  const ctx=JW.atlasCanvas.getContext('2d');
+  const x=(idx%JW_ATLAS_COLS)*JW_SLOT, y=Math.floor(idx/JW_ATLAS_COLS)*JW_SLOT;
+  ctx.fillStyle='#0b0e1a'; ctx.fillRect(x,y,JW_SLOT,JW_SLOT);
+  const img=(item._jwImg && item._jwImg.complete && item._jwImg.naturalWidth>0)?item._jwImg:null;
+  if(img) ctx.drawImage(img,x+1,y+1,JW_SLOT-2,JW_SLOT-2);
+  else{
+    const hue=(idx*47)%360;
+    ctx.fillStyle=item._jwCol||('hsl('+hue+',26%,26%)');
+    ctx.fillRect(x+1,y+1,JW_SLOT-2,JW_SLOT-2);
+  }
+  item._jwAtlasIdx=idx;
+}
+function jwallGL(cv){
+  if(cv._jwGlState) return cv._jwGlState;
+  let gl=null;
+  try{ gl=cv.getContext('webgl',{antialias:false,alpha:false}) || cv.getContext('experimental-webgl'); }catch(e){}
+  if(!gl || !gl.createShader){ cv._jwGlState={fail:true}; return cv._jwGlState; }
+  const vs='attribute vec2 p; void main(){ gl_Position=vec4(p,0.0,1.0); }';
+  const fs=[
+    'precision highp float;',
+    'uniform vec2 uSize; uniform float uDpr;',
+    'uniform vec2 uLens; uniform vec2 uSrc; uniform float uQ;',
+    'uniform vec2 uPitch; uniform vec2 uGrid;',
+    'uniform sampler2D uTex; uniform sampler2D uCell;',
+    'uniform sampler2D uHiTex; uniform float uHiIdx;',
+    'vec2 prof(float t){',
+    '  if(t<=0.0) return vec2(0.0,16.5);',
+    '  if(t>=72.0) return vec2(t,1.0);',
+    '  float x0; vec4 c;',
+    '  if(t<0.55){ x0=0.0; c=vec4(0.0,0.0,16.5,0.0); }',
+    '  else if(t<0.9){ x0=0.55; c=vec4(-0.752004,-2.630571,8.227106,9.075); }',
+    '  else if(t<1.2){ x0=0.9; c=vec4(-2.152062,-1.941086,6.109345,11.6); }',
+    '  else if(t<2.0){ x0=1.2; c=vec4(-0.943915,-0.324413,4.363636,13.2); }',
+    '  else if(t<3.0){ x0=2.0; c=vec4(0.524566,-1.156824,2.032258,16.0); }',
+    '  else if(t<4.0){ x0=3.0; c=vec4(-0.125874,0.033566,1.292308,17.4); }',
+    '  else if(t<6.0){ x0=4.0; c=vec4(0.015412,-0.121732,0.981818,18.6); }',
+    '  else if(t<16.0){ x0=6.0; c=vec4(0.000882,-0.021804,0.679828,20.2); }',
+    '  else if(t<24.0){ x0=16.0; c=vec4(0.00163,-0.017213,0.508378,25.7); }',
+    '  else if(t<36.0){ x0=24.0; c=vec4(-0.000113,0.010724,0.545951,29.5); }',
+    '  else if(t<48.0){ x0=36.0; c=vec4(-0.00056,0.017461,0.754414,37.4); }',
+    '  else { x0=48.0; c=vec4(1.6e-05,0.002456,0.931641,48.0); }',
+    '  float d=t-x0;',
+    '  return vec2(((c.x*d+c.y)*d+c.z)*d+c.w, (3.0*c.x*d+2.0*c.y)*d+c.z);',
+    '}',
+    'float fracAt(float ec){',
+    '  if(ec<1.0) return mix(0.74,0.82,ec);',
+    '  if(ec<2.0) return mix(0.82,0.80,ec-1.0);',
+    '  if(ec<3.0) return mix(0.80,0.68,ec-2.0);',
+    '  if(ec<4.0) return mix(0.68,0.58,ec-3.0);',
+    '  if(ec<6.0) return mix(0.58,0.50,(ec-4.0)/2.0);',
+    '  if(ec<10.0) return mix(0.50,0.46,(ec-6.0)/4.0);',
+    '  if(ec<16.0) return mix(0.46,0.50,(ec-10.0)/6.0);',
+    '  if(ec<24.0) return mix(0.50,0.62,(ec-16.0)/8.0);',
+    '  if(ec<36.0) return mix(0.62,0.42,(ec-24.0)/12.0);',
+    '  if(ec<48.0) return mix(0.42,0.32,(ec-36.0)/12.0);',
+    '  if(ec<72.0) return mix(0.32,0.26,(ec-48.0)/24.0);',
+    '  return 0.26;',
+    '}',
+    'vec2 jitterOf(vec2 ci){',
+    '  vec2 w=vec2(mod(ci.x,uGrid.x),mod(ci.y,uGrid.y));',
+    '  float jx=mod(w.x*37.0+w.y*17.0,13.0)/12.0-0.5;',
+    '  float jy=(mod(w.x*23.0+w.y*41.0,15.0)/14.0-0.5)*1.4;',
+    '  return vec2(jx,jy);',
+    '}',
+    'void main(){',
+    '  vec2 px=vec2(gl_FragCoord.x/uDpr, uSize.y-gl_FragCoord.y/uDpr);',
+    '  float sc=uSize.x/390.0;',
+    '  float q=clamp(uQ,0.0,1.0);',
+    '  vec2 scr=vec2((px.x-uLens.x)/uPitch.x,(px.y-uLens.y)/uPitch.x);',
+    '  float R=length(scr); float t=R;',
+    '  if(q>0.002) for(int i=0;i<6;i++){',
+    '    vec2 pr=prof(t);',
+    '    float pq=t+q*(pr.x-t);',
+    '    float dq=1.0+q*(pr.y-1.0);',
+    '    float err=pq-R; if(abs(err)<0.001) break;',
+    '    t=max(0.0,t-err/max(dq,0.05));',
+    '  }',
+    '  vec2 prf=prof(t);',
+    '  float deriv=1.0+q*(prf.y-1.0);',
+    '  vec2 u=R>0.0001?scr*(t/R):vec2(0.0);',
+    '  vec2 srcCell=vec2(uSrc.x/uPitch.x,uSrc.y/uPitch.y);',
+    '  vec2 srcN=vec2(srcCell.x+u.x,srcCell.y+u.y*uPitch.x/uPitch.y);',
+    '  vec2 base=floor(srcN);',
+    '  float bestDist=1e9; vec2 bestCi=base; vec2 bestD=vec2(0.0);',
+    '  float bestEc=0.0; float bestFrac=0.26;',
+    '  for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){',
+    '    vec2 ci=base+vec2(float(i),float(j));',
+    '    vec2 cen=ci+0.5+jitterOf(ci)*sc/uPitch;',
+    '    vec2 d=srcN-cen;',
+    '    float ec=length(vec2((cen.x-srcCell.x)*uPitch.x,(cen.y-srcCell.y)*uPitch.y))/uPitch.x;',
+    '    float fx=mix(0.26,fracAt(ec),q);',
+    '    float rad=0.12+0.06*exp(-ec*0.7)*q;',
+    '    vec2 dp=abs(d)-vec2(fx,fx)*0.5+rad;',
+    '    float dist=length(max(dp,0.0))-rad;',
+    '    if(dist<bestDist){ bestDist=dist; bestCi=ci; bestD=d; bestEc=ec;',
+    '      bestFrac=fx; }',
+    '  }',
+    '  vec2 cuv=(vec2(mod(bestCi.x,uGrid.x),mod(bestCi.y,uGrid.y))+0.5)/uGrid;',
+    '  vec4 enc=texture2D(uCell,cuv);',
+    '  float idx=floor(enc.r*255.0+0.5)+floor(enc.g*255.0+0.5)*256.0;',
+    '  float slotCol=mod(idx,32.0); float slotRow=floor(idx/32.0);',
+    '  float soft=clamp(1.1/(deriv*uPitch.x),0.002,0.06);',
+    '  float alpha=smoothstep(soft,-soft,bestDist);',
+    '  vec2 uv=vec2(bestD.x/bestFrac+0.5,bestD.y/bestFrac+0.5);',
+    '  vec2 auv=vec2((slotCol+0.02+clamp(uv.x,0.0,1.0)*0.96)/32.0,',
+    '                (slotRow+0.02+clamp(uv.y,0.0,1.0)*0.96)/32.0);',
+    '  vec3 col=texture2D(uTex,auv).rgb;',
+    '  if(idx==uHiIdx) col=texture2D(uHiTex,vec2(clamp(uv.x,0.0,1.0),clamp(uv.y,0.0,1.0))).rgb;',
+    '  float bright=0.22+0.78*exp(-bestEc*bestEc*0.16)*q;',
+    '  float shade=mix(1.0,clamp(0.82+0.18*deriv,0.78,1.05),q);',
+    '  vec3 bg=vec3(0.043,0.055,0.102);',
+    '  gl_FragColor=vec4(mix(bg,col*bright*shade,alpha),1.0);',
+    '}'
+  ].join('\n');
+  function sh(type,src){
+    const o=gl.createShader(type); gl.shaderSource(o,src); gl.compileShader(o);
+    return gl.getShaderParameter(o,gl.COMPILE_STATUS)?o:null;
+  }
+  const vsh=sh(gl.VERTEX_SHADER,vs), fsh=sh(gl.FRAGMENT_SHADER,fs);
+  if(!vsh || !fsh){ cv._jwGlState={fail:true}; return cv._jwGlState; }
+  const prog=gl.createProgram();
+  gl.attachShader(prog,vsh); gl.attachShader(prog,fsh); gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){ cv._jwGlState={fail:true}; return cv._jwGlState; }
+  gl.useProgram(prog);
+  const buf=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(prog,'p');
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  function tex(unit){
+    const t=gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0+unit);
+    gl.bindTexture(gl.TEXTURE_2D,t);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    return t;
+  }
+  const state={ gl:gl, prog:prog, texAtlas:tex(0), texCell:tex(1), texHi:tex(2), hiUploadedIdx:-1,
+    atlasUploaded:false, cellKey:null, u:{} };
+  ['uSize','uDpr','uLens','uSrc','uQ','uPitch','uGrid','uTex','uCell','uHiTex','uHiIdx'].forEach(n=>{
+    state.u[n]=gl.getUniformLocation(prog,n);
+  });
+  gl.uniform1i(state.u.uTex,0);
+  gl.uniform1i(state.u.uCell,1);
+  gl.uniform1i(state.u.uHiTex,2);
+  gl.uniform1f(state.u.uHiIdx,-1);
+  cv._jwGlState=state;
+  return state;
+}
+function jwallLoadHi(idx){
+  if(idx<0 || idx===JW.hiIdx || idx===JW.hiLoading) return;
+  const it=JW.items[idx]; if(!it || !it.img) return;
+  JW.hiLoading=idx;
+  const img=new Image();
+  img.crossOrigin='anonymous';
+  img.onload=()=>{
+    if(JW.hiLoading!==idx) return;
+    JW.hiLoading=-1; JW.hiIdx=idx; JW.hiImg=img;
+    jwallDrawSoon();
+  };
+  img.onerror=()=>{ if(JW.hiLoading===idx) JW.hiLoading=-1; };
+  img.src=it.img;
+}
+function jwallDpr(){ return Math.min(JW.moving?1.0:1.5,window.devicePixelRatio||1); }
+function jwallDrawGL(cv,w,h,L,lens,q){
+  const st=jwallGL(cv);
+  if(!st || st.fail) return false;
+  const gl=st.gl;
+  const dpr=jwallDpr();
+  if(cv.width!==Math.round(w*dpr) || cv.height!==Math.round(h*dpr)){
+    cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
+  }
+  gl.viewport(0,0,cv.width,cv.height);
+  if(JW.atlasReset){
+    JW.items.forEach((it,i)=>{ if(it._jwAtlasIdx!==i) jwallMarkAtlasDirty(it); });
+    JW.atlasReset=false;
+  }
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D,st.texAtlas);
+  if(!st.atlasUploaded){
+    JW.items.forEach((it,i)=>jwallAtlasSlot(it,i));
+    if(!JW.atlasCanvas) jwallAtlasSlot(JW.items[0]||{},0);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,JW.atlasCanvas);
+    st.atlasUploaded=true;
+    JW.atlasDirtyQ.length=0;
+  } else if(JW.atlasDirtyQ.length){
+    if(!JW.atlasTmp){
+      JW.atlasTmp=document.createElement('canvas');
+      JW.atlasTmp.width=JW_SLOT; JW.atlasTmp.height=JW_SLOT;
+    }
+    const tctx=JW.atlasTmp.getContext('2d');
+    let n=0;
+    while(JW.atlasDirtyQ.length && n<24){
+      const i=JW.atlasDirtyQ.shift(); n++;
+      const it=JW.items[i]; if(!it) continue;
+      jwallAtlasSlot(it,i);
+      const x=(i%JW_ATLAS_COLS)*JW_SLOT, y=Math.floor(i/JW_ATLAS_COLS)*JW_SLOT;
+      tctx.drawImage(JW.atlasCanvas,x,y,JW_SLOT,JW_SLOT,0,0,JW_SLOT,JW_SLOT);
+      gl.texSubImage2D(gl.TEXTURE_2D,0,x,y,gl.RGBA,gl.UNSIGNED_BYTE,JW.atlasTmp);
+    }
+    if(JW.atlasDirtyQ.length) jwallStart();
+  }
+  if(JW.hiImg && st.hiUploadedIdx!==JW.hiIdx){
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D,st.texHi);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,JW.hiImg);
+    st.hiUploadedIdx=JW.hiIdx;
+  }
+  if(st.cellKey!==L.key){
+    const data=new Uint8Array(L.cols*L.rows*4);
+    for(let k=0;k<L.cellItem.length;k++){
+      const idx=Math.max(0,L.cellItem[k]);
+      data[k*4]=idx%256; data[k*4+1]=Math.floor(idx/256); data[k*4+2]=0; data[k*4+3]=255;
+    }
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D,st.texCell);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,L.cols,L.rows,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
+    st.cellKey=L.key;
+  }
+  const src=jwallSrcCenter(w,h);
+  gl.useProgram(st.prog);
+  gl.uniform2f(st.u.uSize,w,h);
+  gl.uniform1f(st.u.uDpr,dpr);
+  gl.uniform2f(st.u.uLens,lens.x,lens.y);
+  gl.uniform2f(st.u.uSrc,src.x,src.y);
+  gl.uniform1f(st.u.uQ,q);
+  gl.uniform2f(st.u.uPitch,L.pitchX,L.pitchY);
+  gl.uniform2f(st.u.uGrid,L.cols,L.rows);
+  gl.uniform1f(st.u.uHiIdx,(st.hiUploadedIdx>=0 && q>0.02)?st.hiUploadedIdx:-1);
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  return true;
+}
+function jwallDrawFallback(cv,w,h,L,lens,q){
+  const ctx=cv.getContext('2d'); if(!ctx) return;
+  const dpr=jwallDpr();
+  if(cv.width!==Math.round(w*dpr) || cv.height!==Math.round(h*dpr)){
+    cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle='#0b0e1a'; ctx.fillRect(0,0,w,h);
+  const groups=new Map();
+  for(let j=0;j<L.rows;j++) for(let i=0;i<L.cols;i++){
+    const idx=jwallCellItemIndex(L,i,j); if(idx<0) continue;
+    let g=groups.get(idx);
+    if(!g){ g=[]; groups.set(idx,g); }
+    const cc=jwallCellCenter(L,i,j);
+    g.push([cc.x-L.posterW/2,cc.y-L.posterH/2,L.posterW,L.posterH]);
+  }
+  ctx.globalAlpha=0.8;
+  groups.forEach((rects,idx)=>{
+    ctx.fillStyle='hsl('+((idx*47)%360)+',18%,22%)';
+    ctx.beginPath();
+    for(const r of rects) ctx.rect(r[0],r[1],r[2],r[3]);
+    ctx.fill();
+  });
+  ctx.globalAlpha=1;
+  if(q>0.02 && JW.center>=0){
+    const it=JW.items[JW.center];
+    const sz=jwallCenterSize(w,q);
+    const x=lens.x-sz.w/2, y=lens.y-sz.h/2;
+    ctx.save();
+    ctx.shadowColor='rgba(0,0,0,0.55)'; ctx.shadowBlur=18; ctx.shadowOffsetY=6;
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(x,y,sz.w,sz.h,12); else ctx.rect(x,y,sz.w,sz.h);
+    ctx.clip();
+    const img=(JW.hiIdx===JW.center && JW.hiImg)?JW.hiImg:jwallImg(it);
+    if(img) ctx.drawImage(img,x,y,sz.w,sz.h);
+    else{ ctx.fillStyle='#2e271e'; ctx.fillRect(x,y,sz.w,sz.h); }
+    ctx.restore();
+  }
+}
+function jwallDraw(){
+  const cv=$('jwallcv'); if(!cv) return;
+  JW.lastDrawMs=Date.now();
+  const w=cv.clientWidth||innerWidth, h=cv.clientHeight||innerHeight;
+  if(w && h){ JW.w=w; JW.h=h; }
+  if(!w || !h) return;
+  const L=jwallLayout(w,h);
+  const lens=JW.lens;
+  if(lens.open){
+    lens.x=Math.max(30,Math.min(w-30,lens.x)); lens.tx=Math.max(30,Math.min(w-30,lens.tx));
+    lens.y=Math.max(80,Math.min(h-80,lens.y)); lens.ty=Math.max(80,Math.min(h-80,lens.ty));
+  }
+  const q=lens.q;
+  if(!jwallDrawGL(cv,w,h,L,lens,q)) jwallDrawFallback(cv,w,h,L,lens,q);
+  const src=jwallSrcCenter(w,h);
+  const cand=jwallItemAt(L,src.x,src.y);
+  const rollingNow=!!(JW.vel && JW.vel.active);
+  if(cand>=0 && cand!==JW.center){
+    JW.center=cand;
+    const now=Date.now();
+    jwallPaintFoot(!rollingNow || now-JW.footAt>=400);
+    if(!rollingNow || now-(JW.centerFxAt||0)>=150){
+      JW.centerFxAt=now; JW.centerFx=cand;
+      jwallLoadHi(cand); jwallPrioritizeImgs();
+    }
+  } else if(cand>=0 && cand===JW.center && JW.centerFx!==cand && !rollingNow){
+    JW.centerFx=cand; JW.centerFxAt=Date.now();
+    jwallPaintFoot(true);
+    jwallLoadHi(cand); jwallPrioritizeImgs();
+  }
 }
 function jwallBind(el){
-  let last=null, samples=[];
-  el.addEventListener('pointerdown', e=>{
-    if(e.target.closest('button')) return;
-    jwallDrag={x:e.clientX, y:e.clientY, moved:0};
-    last={x:e.clientX, y:e.clientY, t:performance.now()};
-    samples=[];
-    if(jwallRaf) cancelAnimationFrame(jwallRaf); jwallRaf=0;
-    jwallVel={x:0,y:0};
-    try{ el.setPointerCapture(e.pointerId); }catch(err){}
+  const cv=el.querySelector('#jwallcv');
+  let drag=null;
+  cv.addEventListener('pointerdown', e=>{
+    e.stopPropagation();
+    jwallInertiaCancel();
+    const r0=cv.getBoundingClientRect();
+    const px=e.clientX-r0.left, py=e.clientY-r0.top;
+    const wasOpen=!!JW.lens.open;
+    const sc=(cv.clientWidth||390)/390;
+    const distLens=Math.hypot(px-JW.lens.x,py-JW.lens.y);
+    drag={ id:e.pointerId, x0:e.clientX, y0:e.clientY,
+      t:performance.now(), wasOpen:wasOpen, samples:[{x:px,y:py,t:performance.now()}],
+      centerTap:wasOpen && Math.pow((px-JW.lens.x)/(52*sc),2)+Math.pow((py-JW.lens.y)/(52*sc),2)<=1 };
+    JW.dragging=true;
+    if(!wasOpen){ JW.lens.x=px; JW.lens.y=py; }
+    if(wasOpen && !drag.centerTap && distLens>70){ JW.lens.dive=true; JW.lens.divePhase='travel'; }
+    if(!drag.centerTap){
+      JW.lens.tx=px; JW.lens.ty=py;
+      const Ld=jwallLayout(cv.clientWidth||390,cv.clientHeight||700);
+      const cell=jwallCellAtPoint(Ld,px,py);
+      JW.snap.tx=cell.cx-px; JW.snap.ty=cell.cy-py;
+      if(!wasOpen){ JW.snap.x=JW.snap.tx; JW.snap.y=JW.snap.ty; }
+    }
+    JW.lens.open=true; JW.lens.target=1;
+    try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+    jwallStart();
   });
-  el.addEventListener('pointermove', e=>{
-    if(!jwallDrag) return;
-    const dx=e.clientX-last.x, dy=e.clientY-last.y;
-    jwallOff.x+=dx; jwallOff.y+=dy;
-    jwallDrag.moved+=Math.abs(dx)+Math.abs(dy);
-    const now=performance.now();
-    samples.push({dx:dx, dy:dy, dt:Math.max(1,now-last.t)});
-    if(samples.length>6) samples.shift();
-    last={x:e.clientX, y:e.clientY, t:now};
-    jwallDraw();
+  cv.addEventListener('pointermove', e=>{
+    if(!drag || e.pointerId!==drag.id) return;
+    const dist=Math.hypot(e.clientX-drag.x0, e.clientY-drag.y0);
+    if(dist>7){ drag.centerTap=false; JW.lens.dive=false; JW.lens.divePhase=null; }
+    if(!drag.centerTap){
+      const rm=cv.getBoundingClientRect();
+      JW.lens.tx=e.clientX-rm.left; JW.lens.ty=e.clientY-rm.top;
+      drag.samples.push({x:JW.lens.tx,y:JW.lens.ty,t:performance.now()});
+      while(drag.samples.length>2 && performance.now()-drag.samples[0].t>140) drag.samples.shift();
+      JW.lens.open=true; JW.lens.target=1;
+      JW.snap.tx=0; JW.snap.ty=0;
+    }
+    jwallDrawSoon();
   });
   const end=e=>{
-    if(!jwallDrag) return;
-    const moved=jwallDrag.moved; jwallDrag=null;
-    if(moved<8){ /* tap: centre jacket opens, elsewhere rolls to it */
-      const dx=e.clientX-innerWidth/2, dy=e.clientY-(innerHeight/2-30);
-      if(Math.hypot(dx,dy)<JWALL_CELL*0.75){ jwallOpenCenter(); return; }
-      jwallVel={x:-dx*0.06, y:-dy*0.06};
-    }else if(samples.length){
-      const s=samples[samples.length-1];
-      jwallVel={x:s.dx/Math.max(1,s.dt)*16, y:s.dy/Math.max(1,s.dt)*16};
-      const cap=42;
-      jwallVel.x=Math.max(-cap,Math.min(cap,jwallVel.x));
-      jwallVel.y=Math.max(-cap,Math.min(cap,jwallVel.y));
+    if(!drag || e.pointerId!==drag.id) return;
+    const quick=performance.now()-drag.t<500;
+    const dist=Math.hypot(e.clientX-drag.x0, e.clientY-drag.y0);
+    const tap=dist<8 && quick;
+    const d=drag; drag=null; JW.dragging=false;
+    if(tap && d.centerTap){
+      jwallOpenCenter(); return;
+    } else if(!tap && jwallInertiaStart(...(()=>{ const v=jwallVelFromSamples(d.samples,performance.now()); return [v.x,v.y]; })())){
+      JW.lens.open=true; JW.lens.target=1;
+    } else {
+      JW.lens.open=true; JW.lens.target=1;
+      const L=jwallLayout(cv.clientWidth||390,cv.clientHeight||700);
+      const srcX=JW.lens.tx+JW.snap.x, srcY=JW.lens.ty+JW.snap.y;
+      const cell=jwallCellAtPoint(L,srcX,srcY);
+      JW.snap.tx=cell.cx-JW.lens.tx;
+      JW.snap.ty=cell.cy-JW.lens.ty;
     }
-    jwallRaf=requestAnimationFrame(jwallStep);
+    jwallStart();
   };
-  el.addEventListener('pointerup', end);
-  el.addEventListener('pointercancel', end);
-  window.addEventListener('resize', ()=>{ if(el.classList.contains('on')){ jwallResize(); jwallDraw(); } });
+  cv.addEventListener('pointerup', end);
+  cv.addEventListener('pointercancel', e=>{
+    if(!drag || e.pointerId!==drag.id) return;
+    const d=drag; drag=null; JW.dragging=false; jwallInertiaCancel();
+    JW.lens.open=d.wasOpen; JW.lens.target=d.wasOpen?1:0;
+    jwallStart();
+  });
+  window.addEventListener('resize', ()=>{
+    const el2=$('jwall');
+    if(el2 && el2.classList.contains('on')){ JW.layout=null; jwallDraw(); jwallStart(); }
+  });
 }
 /* ================= recommendation ================= */
 function targetProfile(){
@@ -10461,6 +11043,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.412','2026-12-25','壁を作り直した：Popcornの壁そのままの形にした。細かいジャケットの点の壁の中で、真ん中の1枚が手前にせり出して全体が見え、周りは圧縮される。指でなぞると膨らみが追い、弾くと慣性で転がって止まった真ん中が当たり。別な場所を押すと沈んで潜って移動する。読み込みも小さな画像から中心付近を優先して速くした'],
   ['3.411','2026-12-25','聴いた／聴きたいを付けた：おすすめの盤・盤の詳細・収録曲に、Popcornの観た／観たいと同じ並び（左が聴いた、右が聴きたい）で記録できる。おすすめでは聴いた／聴きたいで絞り込める。あわせて「壁」を追加：上流ピルの右のボタンから、ジャケットの壁を弾いて転がし、止まった真ん中が当たりになる'],
   ['3.410','2026-12-24','おすすめで「誰が紹介したか」が名前で分かるようにした：カードに紹介者（Pitchfork／MUSIC MAGAZINE／Bandcamp Daily／レーベル／レコード屋／NTS／X投稿者）を大きく表示し、詳細には全員と根拠（点数・順位・リスト名）を並べた。紹介者ピルにも名前を付けた'],
   ['3.409','2026-12-24','おすすめに「上流」を追加：レーベル新譜・Bandcamp Daily・レコード屋入荷・NTSなど、紹介者より上流から拾った盤を別枠で見られるようにした'],
