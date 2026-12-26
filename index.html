@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.427">
+<meta name="app-version" content="3.428">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -4766,7 +4766,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.427';
+const APP_VERSION='3.428';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -11362,6 +11362,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.428','2026-12-26','作曲画面で指板で押さえた形に名前を付けて登録したら、コード名に沿った標準フォームに書き換えられていたのを直した。押さえた形そのままを保存して、その形でコード図を出す。鳴らす時も押さえた形の音で鳴る。アルペジオを付け外ししても形は残る'],
   ['3.427','2026-12-26','作曲画面のドラッグと＋ボタンを直した：コードをドラッグするとカードが画面の端へ飛んで重なっていたのを、指についてくる形に直し、入る場所が破線のマスで分かるようにした。周りのコードも滑らかにずれる。＋ボタンは場所によって大きさが違ったのを全部同じ大きさに揃えた。単音入力はtab譜に縦線をたくさん入れて小節と拍のマスに分け、マスをタップしてフレット番号を押すと次々入っていく形にした。まとめて入れてから「まとめて入れる」で一気に入る。空けたマスは休符になる。作曲画面で単音が連なっている所は、1音ずつのカードではなく6本の弦の線にフレット番号が並ぶtab譜の形で表示するようにした（縦線で拍と小節を分ける）。＋や⠿や×のマークは普段は隠し、＋は一番後ろのコードの後に1個だけ出す。鉛筆ボタンを押した編集モードの時だけ、間の＋や⠿や×も全部出す'],
   ['3.426','2026-12-26','作曲画面でアルペジオと単音も入力できるようにした：＋を押すと「コード／単音／アルペジオ」を選べる。単音はtab譜みたいな形で、弦のところを押してからフレット番号を押すとどんどん入る（リフやメロディのメモ用、音名と弦・フレットが出て、押すと鳴る）。アルペジオはコードに弾き方（ベース跳び・上行・下行・往復など）を付ける形で、コード図の下に印が出る。並べたコードの印を押せば後から付け替えもできる。全部聞くでも、単音は1拍ずつ、アルペジオはその弾き方で鳴る'],
   ['3.425','2026-12-26','作曲画面のコードを、名前だけの丸いチップから曲ページと同じコード図（横向き・ナット左、名前は図の下）にした。ファイルボタンの一覧は、作曲画面で保存した曲メモだけが出るようにした（曲リストの既存曲は出ない）'],
@@ -33491,21 +33492,31 @@ function compArpSplit(tok){
   if(i<=0) return null;
   return {name:t.slice(0,i), pat:t.slice(i+1)};
 }
+/* v3.428: 指板で押さえた形は名前|押さえ方（曲ページと同じ
+   annotation 形式）でトークンに残す。コード名だけで保存すると
+   図が標準フォームに書き換わる（翔万「こういう形で名前つけて
+   登録したらコード名に沿って勝手にコードフォーム書き換えられた！」）。 */
+function compShapeSplit(tok){
+  const a=compArpSplit(tok);
+  const base=a? a.name : String(tok||'');
+  const sp=splitChordToken(base);
+  return {name:sp.name, ann:sp.ann, frets:sp.ann? annotationFrets(sp.ann, 0) : null, pat:a? a.pat : null};
+}
 function compTokenChord(tok){
   if(compIsNote(tok) || compIsRest(tok)) return null;
-  const a=compArpSplit(tok); return a? a.name : String(tok);
+  return compShapeSplit(tok).name;
 }
 function compTokenLabel(tok){
   if(compIsRest(tok)) return '休';
   const n=compNoteInfo(tok); if(n) return '♪'+n.name;
-  const a=compArpSplit(tok); if(a) return a.name+'⌁';
-  return String(tok);
+  const sh=compShapeSplit(tok);
+  return sh.pat? sh.name+'⌁' : sh.name;
 }
 function compNormalizeToken(t){
   if(compIsNote(t) || compIsRest(t)) return t;
-  const a=compArpSplit(t);
-  if(a) return (normalizeChordName(a.name)||a.name)+'⌁'+a.pat;
-  return normalizeChordName(t)||t;
+  const sh=compShapeSplit(t);
+  const base=(normalizeChordName(sh.name)||sh.name)+(sh.ann? '|'+sh.ann : '');
+  return sh.pat? base+'⌁'+sh.pat : base;
 }
 function compNoteSVG(info){
   let lines='';
@@ -33516,7 +33527,8 @@ function compNoteSVG(info){
     +'<text x="'+cx.toFixed(1)+'" y="'+(cy+3)+'" text-anchor="middle" font-size="8" font-weight="700" fill="#1c1508">'+info.fret+'</text></svg>';
 }
 function compArpMidis(name, patName){
-  const frets=getFingering(name, false);
+  const sh=compShapeSplit(name);
+  const frets=sh.frets || getFingering(sh.name, false);
   if(!Array.isArray(frets)) return [];
   const pat=(typeof FB_ARP_PATTERNS!=='undefined')? (FB_ARP_PATTERNS.find(x=>x.name===patName)||FB_ARP_PATTERNS[0]) : null;
   let order;
@@ -33577,9 +33589,9 @@ function composeTabHtml(){
           +'</span>';
         staffStep++;
       }else{
-        const arp=compArpSplit(nm), chordNm=arp? arp.name : nm;
+        const arp=compArpSplit(nm), sh=compShapeSplit(nm), chordNm=sh.name;
         h+='<span class="compchip compdiag" id="compChip'+si+'-'+ci+'" data-name="'+escA(nm)+'"><span class="compdiag-top"><span class="compdrag" onpointerdown="composeDragStart(event)">⠿</span><button class="compx" onclick="composeDelChord('+si+','+ci+')" aria-label="削除">×</button></span>'
-          +'<span class="dgchip" onclick="composeHear(\''+nm+'\')">'+diagramSVG(chordNm, {w:52})+'</span><span class="dianame"><b>'+esc(chordNm)+'</b></span>'
+          +'<span class="dgchip" onclick="composeHear(\''+nm+'\')">'+diagramSVG(chordNm, sh.frets? {w:52, frets:sh.frets} : {w:52})+'</span><span class="dianame"><b>'+esc(chordNm)+'</b></span>'
           +'<button class="comp-arpmark'+(arp?' on':'')+'" onclick="composeOpenArpFor('+si+','+ci+')" aria-label="アルペジオの弾き方">'+(arp? '⌁ '+esc(arp.pat) : '⌁ アルペジオ')+'</button>'
           +'</span>';
         inRow++;
@@ -33908,7 +33920,7 @@ function composeOpenArpFor(si, ci){
   if(typeof fbStopPlayback==='function') fbStopPlayback();
   renderPlay();
   openSheet(composePickerHtml());
-  const inp=$('compArpInput'); if(inp) inp.value=arp? arp.name : tok;
+  const inp=$('compArpInput'); if(inp) inp.value=compShapeSplit(tok).name;
   composeArpPreview();
   fbFitLockApply();
 }
@@ -34003,7 +34015,7 @@ function composeArpHear(){
 function composeArpRemove(){
   const ed=composeState.arpEdit; if(!ed) return;
   const sec=composeState.sections[ed.si];
-  if(sec && sec.chords[ed.ci]) sec.chords[ed.ci]=compTokenChord(sec.chords[ed.ci]);
+  if(sec && sec.chords[ed.ci]){ const sh=compShapeSplit(sec.chords[ed.ci]); sec.chords[ed.ci]=sh.name+(sh.ann? '|'+sh.ann : ''); }
   composeState.arpEdit=null;
   compStop(); composePersist();
   closeDetail(); composeRerender();
@@ -34061,9 +34073,11 @@ function composeApplyPicker(){
   if(composeState.pickMode==='arp'){
     const inp=$('compArpInput'); const v=inp? (inp.value||'').trim() : '';
     if(!v || !(isChordName(v) || parseCoinedName(v))){ const err=$('compArpErr'); if(err) err.style.display=''; return; }
-    const tok=(normalizeChordName(v)||v)+'⌁'+composeState.arpPat;
+    let tok=(normalizeChordName(v)||v)+'⌁'+composeState.arpPat;
     if(composeState.arpEdit){
       const ed=composeState.arpEdit, sec=composeState.sections[ed.si];
+      const oldAnn=(sec && sec.chords[ed.ci]!=null)? compShapeSplit(sec.chords[ed.ci]).ann : null;
+      if(oldAnn) tok=(normalizeChordName(v)||v)+'|'+oldAnn+'⌁'+composeState.arpPat;
       if(sec && sec.chords[ed.ci]!=null) sec.chords[ed.ci]=tok;
       composeState.arpEdit=null;
       compStop(); composePersist();
@@ -34083,6 +34097,8 @@ function composeApplyPicker(){
     if(sess && sess.sel) name=sess.sel;
     else if(sess && free) name=normalizeChordName(free)||free;
     if(!sess || !name){ const err=$('compBoardErr'); if(err) err.style.visibility='visible'; return; }
+    /* v3.428: 押さえた形そのままを annotation で残す */
+    name=name+'|'+boardToAnnotation(sess.strings, 0);
     sess.strings=[null,null,null,null,null,null]; sess.sel=null;
   }else{
     const inp=$('compInput'); const v=inp? (inp.value||'').trim() : '';
@@ -34202,7 +34218,7 @@ function composeCopyFallback(text, done){
 }
 function composeCopySection(si){ composeCopyText(composeSectionText(composeState.sections[si]), 'このセクションをコピーした'); }
 function composeCopyAll(){ composeCopyText(composeAllText(), '全体をコピーした'); }
-const COMPOSE_PASTE_RE=/^(?:♪休|♪[1-6]-\d{1,2}|[A-G](?:#|b)?(?:mMaj7|maj7|m7b5|m7|sus4|sus2|add9|dim|aug|m|7|6|9|11|13|5)?(?:⌁\S+)?)$/;
+const COMPOSE_PASTE_RE=/^(?:♪休|♪[1-6]-\d{1,2}|[A-G](?:#|b)?(?:mMaj7|maj7|m7b5|m7|sus4|sus2|add9|dim|aug|m|7|6|9|11|13|5)?(?:\|[0-9a-zx]{6})?(?:⌁\S+)?)$/;
 function composePasteText(text){
   if(!text || !String(text).trim()) return;
   const rawLines=String(text).split(/\r?\n/);
@@ -34217,7 +34233,7 @@ function composePasteText(text){
         composeState.sections.push(curSec);
         return;
       }
-      const toks=l.split(/[\s|,、]+/).filter(Boolean);
+      const toks=l.replace(/\|([0-9a-zx]{6})(?=$|[\s,、⌁])/g,'\u0001$1').split(/[\s|,、]+/).filter(Boolean).map(t=>t.replace(/\u0001/g,'|'));
       let lineAdded=0;
       toks.forEach(t=>{
         if(COMPOSE_PASTE_RE.test(t)){ if(!curSec){ curSec=composeState.sections[composeState.cur]; } curSec.chords.push(compNormalizeToken(t)); added++; lineAdded++; }
@@ -34232,7 +34248,7 @@ function composePasteText(text){
     const sec=composeState.sections[pos.si];
     let at=pos.ci;
     rawLines.forEach((l,li)=>{
-      const toks=l.split(/[\s|,、]+/).filter(Boolean);
+      const toks=l.replace(/\|([0-9a-zx]{6})(?=$|[\s,、⌁])/g,'\u0001$1').split(/[\s|,、]+/).filter(Boolean).map(t=>t.replace(/\u0001/g,'|'));
       let lineAdded=0;
       toks.forEach(t=>{
         if(COMPOSE_PASTE_RE.test(t)){ sec.chords.splice(at++,0,compNormalizeToken(t)); added++; lineAdded++; }
@@ -34396,6 +34412,8 @@ function composeHear(tok){
   if(note){ try{ chartPluck(note.midi, chartAC.currentTime+0.03, null); }catch(e){} return; }
   const arp=compArpSplit(tok);
   if(arp){ compArpAt(arp.name, arp.pat, chartAC.currentTime+0.03, composeState.bpm); return; }
+  const sh=compShapeSplit(tok);
+  if(sh.frets){ playChartFingering(sh.frets, null, 0); return; }
   progStrumAt(tok, chartAC.currentTime+0.03);
 }
 function composeApplyFlow(fi){
@@ -34418,7 +34436,7 @@ function composeBody(){
   composeState.sections.forEach(s=>{
     const lines=composeLines(s.chords);
     if(!lines.length) return;
-    const bodyTok=t=>{ if(compIsRest(t)) return '休'; const n=compNoteInfo(t); if(n) return '♪'+n.name; const a=compArpSplit(t); return a? a.name : t; };
+    const bodyTok=t=>{ if(compIsRest(t)) return '休'; const n=compNoteInfo(t); if(n) return '♪'+n.name; const sh=compShapeSplit(t); return sh.name+(sh.ann? '|'+sh.ann : ''); };
     parts.push('#'+s.name+'\n'+lines.map(l=>l.map(bodyTok).join(' | ')).join('\n'));
   });
   return parts.join('\n');
@@ -34489,6 +34507,10 @@ function compTick(){
     if(compIsRest(it.name)){ stepDur=60/compPlay.bpm; }
     else if(note){ try{ chartPluck(note.midi, compPlay.nextT, null); }catch(e){} stepDur=60/compPlay.bpm; }
     else if(arp) compArpAt(arp.name, arp.pat, compPlay.nextT, compPlay.bpm);
+    else if(compShapeSplit(it.name).frets){
+      const fr=compShapeSplit(it.name).frets;
+      fr.forEach((f,i)=>{ if(f>=0){ try{ chartPluck(CHART_OPEN_MIDI[i]+f, compPlay.nextT+i*0.015, null); }catch(e){} } });
+    }
     else progStrumAt(it.name, compPlay.nextT);
     compHlPush(it.si, it.ci, compPlay.nextT);
     compPlay.nextT+=stepDur; compPlay.step++;
