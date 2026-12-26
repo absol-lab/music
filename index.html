@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.426">
+<meta name="app-version" content="3.427">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -2440,10 +2440,61 @@ h3.subhead:first-child{ margin-top:8px; }
 .comp-numpad{ display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-top:8px; }
 .comp-num{ appearance:none; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:8px; min-height:44px; font-size:1em; font-weight:700; cursor:pointer; font-family:inherit; padding:0; }
 .comp-num:active{ background:#d8a24a; color:#1c1508; }
-.compchip.dragging{ opacity:.9; box-shadow:0 6px 18px rgba(0,0,0,.35); position:relative; z-index:6; }
+/* v3.427: 単音入力のtab譜は縦線で小節・拍のマスに分ける
+   （翔万「縦線を沢山入れて分けてほしい」「まとめて入力できる
+   ようにするためにね」）。マスをタップしてフレット番号を押すと
+   次のマスへ進み、まとめて入れてから一気に入れる。 */
+.comp-tabgridwrap{ overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:10px; padding:6px 8px 8px; margin-top:8px; }
+.comp-tabgrid{ display:grid; width:max-content; align-items:stretch; }
+.comp-tabbeat{ text-align:center; font-size:.68em; color:var(--sub); line-height:1.7; border-left:1px solid rgba(150,130,100,.35); }
+.comp-tabbeat.bar{ color:var(--tx); font-weight:800; font-size:.62em; letter-spacing:-.04em; white-space:nowrap; border-left:2px solid var(--sub); }
+.comp-tabrowlabel{ display:flex; align-items:center; font-size:.78em; font-weight:700; color:var(--sub); padding-right:6px; white-space:nowrap; }
+.comp-tabrowlabel.on{ color:#d8a24a; }
+.comp-tabcell{ appearance:none; width:36px; height:32px; padding:0; margin:0; border:none; border-left:1px solid rgba(150,130,100,.35); background:linear-gradient(to bottom, transparent calc(50% - 1px), rgba(150,130,100,.55) calc(50% - 1px), rgba(150,130,100,.55) calc(50% + 1px), transparent calc(50% + 1px)); color:var(--tx); font-family:inherit; font-size:.92em; font-weight:800; cursor:pointer; box-sizing:border-box; }
+.comp-tabcell.barstart{ border-left:2px solid var(--sub); }
+.comp-tabcell.barend{ border-right:2px solid var(--sub); }
+.comp-tabcell.filled{ color:#1c1508; }
+.comp-tabcell.filled span{ background:#d8a24a; border-radius:999px; padding:1px 6px; }
+.comp-tabcell.sel{ box-shadow:inset 0 0 0 2px #d8a24a; background-color:rgba(216,162,74,.16); }
+.comp-rest{ width:52px; height:40px; display:flex; align-items:center; justify-content:center; font-size:19px; color:var(--sub); }
+/* v3.427: ドラッグは指についてくる浮いたカード＋入る場所の
+   破線マス（翔万「これ動きうざいな」）。前はDOM内でカード自体を
+   差し替えながら開始位置からの移動量を重ねていたので、差し替えの
+   たびに原点が跳んで画面端へ飛んでいた。 */
+.compchip.dragging{ opacity:.96; box-shadow:0 10px 26px rgba(0,0,0,.45); cursor:grabbing; transform:scale(1.04); will-change:left,top; box-sizing:border-box; }
+.compdrag-ph{ flex:none; align-self:center; border:2px dashed #d8a24a; background:rgba(216,162,74,.14); border-radius:10px; box-sizing:border-box; }
+body.comp-dragging{ user-select:none; -webkit-user-select:none; overscroll-behavior:none; }
+body.comp-dragging .compdrag{ cursor:grabbing; }
+/* v3.427: 単音が連なる所はtab譜の形で表示（翔万「単音引きは
+   tab譜みたいにして」）。6本の弦の線の上にフレット番号が並び、
+   縦線で拍・小節を分ける。1拍=1列で、列自体がドラッグ・削除の
+   単位（data-name を持つ .compchip）なので並べ替えの読み戻しは
+   そのまま効く。 */
+.comp-tabstaff-block{ display:flex; align-items:flex-start; overflow-x:auto; -webkit-overflow-scrolling:touch; max-width:calc(100% - 50px); min-width:0; flex:0 1 auto; padding:2px; box-sizing:border-box; }
+.compchip.comp-tabstep{ display:flex; flex-direction:column; align-items:stretch; width:36px; flex:none; padding:0; gap:0; background:transparent; border:none; border-left:1px solid rgba(150,130,100,.35); border-radius:0; font-weight:400; }
+.compchip.comp-tabstep.barstart{ border-left:2px solid var(--sub); }
+.compchip.comp-tabstep.barend{ border-right:2px solid var(--sub); }
+.comp-tabstep-head{ height:18px; display:flex; align-items:center; justify-content:center; gap:1px; font-size:.68em; color:var(--sub); }
+.comp-tabstep-head .compdrag{ padding:2px 0; }
+.comp-tabstep-body{ position:relative; height:132px; cursor:pointer;
+  background-image:repeating-linear-gradient(to bottom, transparent 0, transparent 10px, rgba(150,130,100,.55) 10px, rgba(150,130,100,.55) 11px, transparent 11px, transparent 22px);
+  background-size:100% 22px; }
+.comp-tabnum{ position:absolute; left:50%; transform:translate(-50%,-50%); background:#d8a24a; color:#1c1508; border-radius:999px; padding:0 6px; font-size:.85em; font-weight:800; line-height:1.5; white-space:nowrap; }
+.comp-tabnum.rest{ background:transparent; color:var(--sub); font-size:.78em; }
+.comp-tabstep-x{ height:20px; padding:0; opacity:.6; }
+/* v3.427: マークは編集モードの時だけ（翔万「編集ボタン押して
+   ないのにこんなにたくさんボタンマークあるとうざいな」「いっこ
+   だけだしといてね最初みたいなやつ」「いちばんうしろのコードの
+   あとに」）。普段は＋が一番後ろのコードの後に1個だけ。 */
+.comp-canvas:not(.editing) .compplus:not(.big),
+.comp-canvas:not(.editing) .compdiag-top,
+.comp-canvas:not(.editing) .compdrag,
+.comp-canvas:not(.editing) .compx,
+.comp-canvas:not(.editing) .comp-arpmark:not(.on),
+.comp-canvas:not(.editing) .compbreakchip{ display:none !important; }
 .compbreakchip{ opacity:.75; font-weight:400; }
-.compplus{ appearance:none; border:1px dashed var(--line); background:transparent; color:var(--sub); border-radius:999px; min-width:34px; min-height:34px; padding:2px 7px; font-size:1em; line-height:1; cursor:pointer; font-family:inherit; flex:none; align-self:center; }
-.compplus.big{ min-height:44px; padding:6px 16px; font-weight:700; }
+.compplus{ appearance:none; border:1px dashed var(--line); background:transparent; color:var(--sub); border-radius:999px; width:44px; height:44px; min-width:44px; min-height:44px; padding:0; font-size:20px; line-height:1; cursor:pointer; font-family:inherit; flex:none; align-self:center; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; }
+.compplus.big{ width:44px; height:44px; min-height:44px; padding:0; font-weight:400; }
 .compplus.on{ background:var(--acc); color:#1c1508; border-style:solid; border-color:var(--acc); }
 .compbreak{ flex-basis:100%; height:0; }
 .comppicker{ border:1px solid var(--line); border-radius:12px; padding:10px; margin:12px 0; }
@@ -2471,7 +2522,7 @@ body.win95 .compplus.on{ background:var(--wsunken); color:var(--acc); }
 .comp-canvas .compsec:last-child{ margin-bottom:0; }
 .comp-seclabel{ font-size:.82em; color:var(--sub); font-weight:700; margin-bottom:8px; letter-spacing:.06em; }
 .comp-canvas .compplus{ border-radius:4px; }
-.comp-canvas .compplus.big{ width:52px; height:52px; min-height:52px; padding:0; font-size:26px; font-weight:400; }
+.comp-canvas .compplus.big{ width:44px; height:44px; min-height:44px; padding:0; font-size:20px; font-weight:400; }
 .comp-sheet{ position:fixed; left:10px; right:10px; bottom:calc(env(safe-area-inset-bottom, 0px) + 84px); z-index:44; max-height:58vh; overflow-y:auto; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px; box-shadow:0 14px 36px rgba(0,0,0,.4); box-sizing:border-box; }
 .comp-sheet .comppicker{ border:none; padding:0; margin:0; }
 .comp-pencil{ position:fixed; right:18px; bottom:calc(env(safe-area-inset-bottom, 0px) + 84px); z-index:46; width:52px; height:52px; border-radius:50%; border:1px solid var(--line); background:rgba(42,36,29,.38); color:var(--acc); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; font-family:inherit; opacity:.75; }
@@ -4715,7 +4766,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.426';
+const APP_VERSION='3.427';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -11311,6 +11362,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.427','2026-12-26','作曲画面のドラッグと＋ボタンを直した：コードをドラッグするとカードが画面の端へ飛んで重なっていたのを、指についてくる形に直し、入る場所が破線のマスで分かるようにした。周りのコードも滑らかにずれる。＋ボタンは場所によって大きさが違ったのを全部同じ大きさに揃えた。単音入力はtab譜に縦線をたくさん入れて小節と拍のマスに分け、マスをタップしてフレット番号を押すと次々入っていく形にした。まとめて入れてから「まとめて入れる」で一気に入る。空けたマスは休符になる。作曲画面で単音が連なっている所は、1音ずつのカードではなく6本の弦の線にフレット番号が並ぶtab譜の形で表示するようにした（縦線で拍と小節を分ける）。＋や⠿や×のマークは普段は隠し、＋は一番後ろのコードの後に1個だけ出す。鉛筆ボタンを押した編集モードの時だけ、間の＋や⠿や×も全部出す'],
   ['3.426','2026-12-26','作曲画面でアルペジオと単音も入力できるようにした：＋を押すと「コード／単音／アルペジオ」を選べる。単音はtab譜みたいな形で、弦のところを押してからフレット番号を押すとどんどん入る（リフやメロディのメモ用、音名と弦・フレットが出て、押すと鳴る）。アルペジオはコードに弾き方（ベース跳び・上行・下行・往復など）を付ける形で、コード図の下に印が出る。並べたコードの印を押せば後から付け替えもできる。全部聞くでも、単音は1拍ずつ、アルペジオはその弾き方で鳴る'],
   ['3.425','2026-12-26','作曲画面のコードを、名前だけの丸いチップから曲ページと同じコード図（横向き・ナット左、名前は図の下）にした。ファイルボタンの一覧は、作曲画面で保存した曲メモだけが出るようにした（曲リストの既存曲は出ない）'],
   ['3.424','2026-12-26','型タブの色を直した：茶色だった地を生成りのBOXにして、進行名のボックスも生成りに。行の幅（高さ）も細くして、名前だけの箇条書きが締まった形になった'],
@@ -33382,7 +33434,7 @@ function renderTrain(){
    hear the line through the shared audio engine (the prog
    scheduler's pattern), and save the result as a song in the
    existing body format. All state lives in composeState. */
-let composeState={key:'C', bpm:120, title:'', sections:[{name:'メモ', chords:[]}], cur:0, suffix:'', perRow:4, insertAt:null, editOpen:false, pickerTab:'name', savedId:null, pickMode:'chord', arpPat:'ベース跳び', noteStr:6, arpEdit:null, lastNote:null};
+let composeState={key:'C', bpm:120, title:'', sections:[{name:'メモ', chords:[]}], cur:0, suffix:'', perRow:4, insertAt:null, editOpen:false, editMode:false, pickerTab:'name', savedId:null, pickMode:'chord', arpPat:'ベース跳び', noteStr:6, arpEdit:null, lastNote:null, noteGrid:null, noteGridSel:0};
 const COMPOSE_SEC_PRESETS=['メモ','イントロ','Aメロ','Bメロ','サビ','間奏','アウトロ'];
 const COMPOSE_KEYS=['C','G','D','A','E','B','F#','F','Bb','Eb','Ab','Db'];
 const COMPOSE_MKEYS=['Am','Em','Bm','F#m','C#m','G#m','Dm','Gm','Cm','Fm','Bbm','Ebm'];
@@ -33396,7 +33448,7 @@ function composePersist(){
   try{
     const d=JSON.parse(localStorage.getItem(COMPOSE_LS)||'null');
     if(d && Array.isArray(d.sections) && d.sections.length && d.sections.every(x=>x && Array.isArray(x.chords))){
-      composeState={key:d.key||'C', bpm:+d.bpm||120, title:d.title||'', sections:d.sections.map(x=>({name:String(x.name||'メモ'), chords:x.chords.map(String)})), cur:Math.min(Math.max(0,+d.cur||0), d.sections.length-1), suffix:d.suffix||'', perRow:(d.perRow===undefined?4:+d.perRow), insertAt:null, editOpen:false, pickerTab:'name', savedId:d.savedId||null, pickMode:'chord', arpPat:'ベース跳び', noteStr:6, arpEdit:null, lastNote:null};
+      composeState={key:d.key||'C', bpm:+d.bpm||120, title:d.title||'', sections:d.sections.map(x=>({name:String(x.name||'メモ'), chords:x.chords.map(String)})), cur:Math.min(Math.max(0,+d.cur||0), d.sections.length-1), suffix:d.suffix||'', perRow:(d.perRow===undefined?4:+d.perRow), insertAt:null, editOpen:false, editMode:false, pickerTab:'name', savedId:d.savedId||null, pickMode:'chord', arpPat:'ベース跳び', noteStr:6, arpEdit:null, lastNote:null, noteGrid:null, noteGridSel:0};
     }
   }catch(e){}
 })();
@@ -33427,6 +33479,7 @@ function composeInsertLabel(){
    （Am⌁ベース跳び＝コード＋弾き方）、単音（♪6-0＝6弦0フレット）。
    単音はtab譜式入力（弦を選んでフレット番号）で入る。 */
 function compIsNote(tok){ return /^♪[1-6]-\d{1,2}$/.test(String(tok||'')); }
+function compIsRest(tok){ return String(tok||'')==='♪休'; }
 function compNoteInfo(tok){
   const m=String(tok||'').match(/^♪([1-6])-(\d{1,2})$/); if(!m) return null;
   const strNum=+m[1], fret=+m[2], strIdx=6-strNum;
@@ -33439,16 +33492,17 @@ function compArpSplit(tok){
   return {name:t.slice(0,i), pat:t.slice(i+1)};
 }
 function compTokenChord(tok){
-  if(compIsNote(tok)) return null;
+  if(compIsNote(tok) || compIsRest(tok)) return null;
   const a=compArpSplit(tok); return a? a.name : String(tok);
 }
 function compTokenLabel(tok){
+  if(compIsRest(tok)) return '休';
   const n=compNoteInfo(tok); if(n) return '♪'+n.name;
   const a=compArpSplit(tok); if(a) return a.name+'⌁';
   return String(tok);
 }
 function compNormalizeToken(t){
-  if(compIsNote(t)) return t;
+  if(compIsNote(t) || compIsRest(t)) return t;
   const a=compArpSplit(t);
   if(a) return (normalizeChordName(a.name)||a.name)+'⌁'+a.pat;
   return normalizeChordName(t)||t;
@@ -33489,34 +33543,45 @@ function composeTabHtml(){
     +'<button class="btn small primary" onclick="composeSaveMemo()">保存</button>'
     +'<button class="comp-iconbtn" onclick="composeNewMemo()" aria-label="新しい曲">＋</button>'
     +'<button class="comp-iconbtn" onclick="composeOpenFolder()" aria-label="今まで作った曲メモの一覧">'+folderSvg+'</button></div>';
-  h+='<div class="comp-canvas">';
+  h+='<div class="comp-canvas'+((composeState.editMode||composeState.insertAt)?' editing':'')+'">';
   const multi=composeState.sections.length>1;
   composeState.sections.forEach((s, si)=>{
     h+='<div class="compsec" data-si="'+si+'">';
     if(multi || s.name!=='メモ') h+='<div class="comp-seclabel">'+esc(s.name)+'</div>';
     h+='<div class="compchips" data-si="'+si+'">';
-    let inRow=0;
+    let inRow=0, inStaff=false, staffStep=0;
     for(let ci=0; ci<=s.chords.length; ci++){
       const ia=composeState.insertAt;
       const plusOn=ia && ia.si===si && ia.ci===ci;
       const last=(ci===s.chords.length);
+      const nm=last? null : s.chords[ci];
+      const noteTok=nm && (compNoteInfo(nm) || compIsRest(nm));
+      if(inStaff && !noteTok){ h+='</div>'; inStaff=false; }
       h+='<button class="compplus'+(last?' big':'')+(plusOn?' on':'')+'" onclick="composeOpenPicker('+si+','+ci+')" aria-label="ここに足す">＋</button>';
       if(last) break;
-      const nm=s.chords[ci];
       if(nm==='\n'){
         h+='<span class="compchip compbreakchip" id="compChip'+si+'-'+ci+'" data-name="__br"><span class="compdrag" onpointerdown="composeDragStart(event)">⠿</span><span>↵ 改行</span><button class="compx" onclick="composeDelChord('+si+','+ci+')" aria-label="削除">×</button></span>'
           +'<span class="compbreak"></span>';
         inRow=0;
+      }else if(noteTok){
+        if(!inStaff){ h+='<div class="comp-tabstaff-block">'; inStaff=true; staffStep=0; }
+        const info=compNoteInfo(nm);
+        const beat=staffStep%4;
+        h+='<span class="compchip comp-tabstep'+(beat===0?' barstart':'')+(beat===3?' barend':'')+'" id="compChip'+si+'-'+ci+'" data-name="'+escA(nm)+'">'
+          +'<span class="comp-tabstep-head"><span class="compdrag" onpointerdown="composeDragStart(event)">⠿</span><span>'+(beat+1)+'</span></span>'
+          +'<span class="comp-tabstep-body" onclick="composeHear(\''+nm+'\')">'
+          +(info? '<span class="comp-tabnum" style="top:'+((info.strNum-1)*22+11)+'px">'+info.fret+'</span>'
+                 : '<span class="comp-tabnum rest" style="top:55px">休</span>')
+          +'</span>'
+          +'<button class="compx comp-tabstep-x" onclick="composeDelChord('+si+','+ci+')" aria-label="削除">×</button>'
+          +'</span>';
+        staffStep++;
       }else{
-        const note=compNoteInfo(nm), arp=compArpSplit(nm), chordNm=arp? arp.name : nm;
-        h+='<span class="compchip compdiag" id="compChip'+si+'-'+ci+'" data-name="'+escA(nm)+'"><span class="compdiag-top"><span class="compdrag" onpointerdown="composeDragStart(event)">⠿</span><button class="compx" onclick="composeDelChord('+si+','+ci+')" aria-label="削除">×</button></span>';
-        if(note){
-          h+='<span class="dgchip" onclick="composeHear(\''+nm+'\')">'+compNoteSVG(note)+'</span><span class="dianame"><b>♪'+esc(note.name)+'</b></span><span class="compnote-pos">'+note.strNum+'弦 '+note.fret+'フレット</span>';
-        }else{
-          h+='<span class="dgchip" onclick="composeHear(\''+nm+'\')">'+diagramSVG(chordNm, {w:52})+'</span><span class="dianame"><b>'+esc(chordNm)+'</b></span>'
-            +'<button class="comp-arpmark'+(arp?' on':'')+'" onclick="composeOpenArpFor('+si+','+ci+')" aria-label="アルペジオの弾き方">'+(arp? '⌁ '+esc(arp.pat) : '⌁ アルペジオ')+'</button>';
-        }
-        h+='</span>';
+        const arp=compArpSplit(nm), chordNm=arp? arp.name : nm;
+        h+='<span class="compchip compdiag" id="compChip'+si+'-'+ci+'" data-name="'+escA(nm)+'"><span class="compdiag-top"><span class="compdrag" onpointerdown="composeDragStart(event)">⠿</span><button class="compx" onclick="composeDelChord('+si+','+ci+')" aria-label="削除">×</button></span>'
+          +'<span class="dgchip" onclick="composeHear(\''+nm+'\')">'+diagramSVG(chordNm, {w:52})+'</span><span class="dianame"><b>'+esc(chordNm)+'</b></span>'
+          +'<button class="comp-arpmark'+(arp?' on':'')+'" onclick="composeOpenArpFor('+si+','+ci+')" aria-label="アルペジオの弾き方">'+(arp? '⌁ '+esc(arp.pat) : '⌁ アルペジオ')+'</button>'
+          +'</span>';
         inRow++;
         if(composeState.perRow>0 && inRow>=composeState.perRow && ci<s.chords.length-1){ h+='<span class="compbreak"></span>'; inRow=0; }
       }
@@ -33531,7 +33596,7 @@ function composeTabHtml(){
     h+='<div class="comp-sheet" id="compEditSheet">';
     h+='<div class="btnrow" style="margin-top:0"><button class="btn primary" id="compPlayAllBtn" onclick="compPlayAll()">▶ 全部聞く</button>'
       +'<button class="btn repbtn comploopbtn'+(compLoop?' on':'')+'" onclick="compToggleLoop()" aria-label="ループ">'+REPEAT_SVG+'</button>'
-      +'<button class="btn" onclick="composeUndo()">1つ戻す</button></div>';
+      +'<button class="btn" onclick="composeUndo()">1つ戻す</button><button class="btn" onclick="composeCloseEditSheet()" aria-label="編集メニューを閉じる">✕</button></div>';
     h+='<div class="btnrow"><button class="btn" onclick="composeCopyAll()">全体コピー</button>'
       +'<button class="btn primary" onclick="composeSaveSong()">曲として保存</button></div>';
     h+='<h3 class="subhead" style="margin-top:16px">貼り付け</h3>'
@@ -33563,12 +33628,17 @@ function composeTabHtml(){
     h+='<div class="chiprow">'+COMPOSE_SEC_PRESETS.filter(n=>n!=='メモ').map(n=>'<button class="tagchip" onclick="composeAddSection(\''+n+'\')">＋ '+n+'</button>').join('')+'</div>';
     h+='</div><div style="height:46vh"></div>';
   }
-  h+='<button class="comp-pencil'+(composeState.editOpen?' on':'')+'" onclick="composeToggleEdit()" aria-label="編集">'+pencilSvg+'</button>';
+  h+='<button class="comp-pencil'+(composeState.editMode?' on':'')+'" onclick="composeToggleEdit()" aria-label="編集">'+pencilSvg+'</button>';
   return h;
 }
 function composeToggleEdit(){
-  composeState.editOpen=!composeState.editOpen;
+  composeState.editMode=!composeState.editMode;
+  composeState.editOpen=composeState.editMode;
   if(composeState.editOpen) composeState.insertAt=null;
+  composeRerender();
+}
+function composeCloseEditSheet(){
+  composeState.editOpen=false;
   composeRerender();
 }
 
@@ -33710,17 +33780,42 @@ function composeSeenPillsHtml(fn){
   const seen=composeSeenChords();
   return seen.map(c=>'<button class="ppill" onclick="'+(fn||'composePickerPick')+'(\''+c+'\')">'+esc(c)+'</button>').join('');
 }
+function compNoteGrid(){
+  if(!Array.isArray(composeState.noteGrid) || !composeState.noteGrid.length)
+    composeState.noteGrid=new Array(16).fill(null);
+  return composeState.noteGrid;
+}
 function composeNotePaneHtml(){
   const openNames=['E','B','G','D','A','E'];
-  let h='<div class="comp-tabstaff">';
+  const grid=compNoteGrid(), sel=Math.max(0,Math.min(composeState.noteGridSel||0, grid.length-1));
+  composeState.noteGridSel=sel;
+  let h='<div class="comp-tabgridwrap"><div class="comp-tabgrid" style="grid-template-columns:42px repeat('+grid.length+',36px)">';
+  h+='<div></div>';
+  for(let i=0;i<grid.length;i++)
+    h+='<div class="comp-tabbeat'+(i%4===0?' bar':'')+'">'+(i%4===0? (Math.floor(i/4)+1)+'小節' : (i%4+1))+'</div>';
   for(let n=1;n<=6;n++){
-    h+='<button class="comp-tabrow'+(composeState.noteStr===n?' on':'')+'" onclick="composeNoteString('+n+')" aria-label="'+n+'弦"><span class="comp-tabstr">'+n+'弦</span><span class="comp-tabline"></span><span class="comp-tabopen">'+openNames[n-1]+'</span></button>';
+    h+='<div class="comp-tabrowlabel'+(composeState.noteStr===n?' on':'')+'">'+n+'弦 '+openNames[n-1]+'</div>';
+    for(let i=0;i<grid.length;i++){
+      const tok=grid[i], info=tok? compNoteInfo(tok) : null;
+      const filled=info && info.strNum===n;
+      const rest=compIsRest(tok) && n===3;
+      h+='<button class="comp-tabcell'+(i%4===0?' barstart':'')+(i%4===3?' barend':'')+((filled||rest)?' filled':'')+((i===sel&&composeState.noteStr===n)?' sel':'')+'" data-step="'+i+'" data-str="'+n+'" onclick="composeNoteCell('+n+','+i+')" aria-label="'+(Math.floor(i/4)+1)+'小節'+(i%4+1)+'拍 '+n+'弦">'
+        +(filled? '<span>'+info.fret+'</span>' : (rest? '<span>休</span>' : ''))+'</button>';
+    }
   }
-  h+='</div>';
-  h+='<div class="note" style="margin-top:8px">'+composeState.noteStr+'弦のフレット番号'+(composeState.lastNote? '　入れた：<b>'+esc(compTokenLabel(composeState.lastNote))+'</b>（'+esc(composeState.lastNote.replace('♪','').replace('-','弦 '))+'フレット）' : '')+'</div>';
+  h+='</div></div>';
+  const filledCount=grid.filter(Boolean).length;
+  h+='<div class="note" style="margin-top:8px">'+(Math.floor(sel/4)+1)+'小節'+(sel%4+1)+'拍・'+composeState.noteStr+'弦　フレット番号を押すと入って次のマスへ進む'
+    +(filledCount? '　入れた音：<b>'+filledCount+'</b>' : '')+'</div>';
   h+='<div class="comp-numpad">';
   for(let f=0;f<=19;f++) h+='<button class="comp-num" onclick="composeAddNote('+f+')">'+f+'</button>';
   h+='</div>';
+  h+='<div class="btnrow"><button class="btn primary" onclick="composeNoteGridInsert()">まとめて入れる</button>'
+    +'<button class="btn" onclick="composeNoteGridHear()">▶ 聞く</button>'
+    +'<button class="btn" onclick="composeNoteRest()">休符</button>'
+    +'<button class="btn" onclick="composeNoteClearCell()">マスを消す</button></div>';
+  h+='<div class="btnrow"><button class="btn small" onclick="composeNoteAddBar()">＋1小節</button>'
+    +'<button class="btn small" onclick="composeNoteGridClear()">全部消す</button></div>';
   return h;
 }
 function composeArpPaneHtml(){
@@ -33817,17 +33912,71 @@ function composeOpenArpFor(si, ci){
   composeArpPreview();
   fbFitLockApply();
 }
+function composeNotePaneRefresh(){
+  const pane=$('compModeNote'); if(pane) pane.innerHTML=composeNotePaneHtml();
+}
 function composeNoteString(n){
   composeState.noteStr=n;
-  const pane=$('compModeNote'); if(pane) pane.innerHTML=composeNotePaneHtml();
+  composeNotePaneRefresh();
+}
+function composeNoteCell(strNum, step){
+  composeState.noteStr=strNum;
+  composeState.noteGridSel=step;
+  const tok=compNoteGrid()[step];
+  if(tok && !compIsRest(tok)) composeHear(tok);
+  composeNotePaneRefresh();
+}
+function compNoteAdvance(){
+  const grid=compNoteGrid();
+  if(composeState.noteGridSel>=grid.length-1) grid.push(null,null,null,null);
+  composeState.noteGridSel++;
 }
 function composeAddNote(fret){
   const tok='♪'+composeState.noteStr+'-'+fret;
+  compNoteGrid()[composeState.noteGridSel]=tok;
   composeState.lastNote=tok;
-  composeInsertToken(tok);
-  const info=compNoteInfo(tok);
-  if(info && chartEnsure()){ try{ chartPluck(info.midi, chartAC.currentTime+0.03, null); }catch(e){} }
+  composeHear(tok);
+  compNoteAdvance();
+  composeNotePaneRefresh();
+}
+function composeNoteRest(){
+  compNoteGrid()[composeState.noteGridSel]='♪休';
+  compNoteAdvance();
+  composeNotePaneRefresh();
+}
+function composeNoteClearCell(){
+  compNoteGrid()[composeState.noteGridSel]=null;
+  composeNotePaneRefresh();
+}
+function composeNoteAddBar(){
+  compNoteGrid().push(null,null,null,null);
+  composeNotePaneRefresh();
+}
+function composeNoteGridClear(){
+  composeState.noteGrid=new Array(16).fill(null);
+  composeState.noteGridSel=0;
+  composeNotePaneRefresh();
+}
+function composeNoteGridHear(){
+  const grid=compNoteGrid().slice();
+  while(grid.length && !grid[grid.length-1]) grid.pop();
+  if(!grid.length || !chartEnsure()) return;
+  const step=60/Math.max(40,Math.min(240,+composeState.bpm||120));
+  const t0=chartAC.currentTime+0.05;
+  grid.forEach((tok,i)=>{
+    const info=tok? compNoteInfo(tok) : null;
+    if(info){ try{ chartPluck(info.midi, t0+i*step, null); }catch(e){} }
+  });
+}
+function composeNoteGridInsert(){
+  const grid=compNoteGrid().slice();
+  while(grid.length && !grid[grid.length-1]) grid.pop();
+  if(!grid.length){ if(typeof toast==='function') toast('マスに音を入れてから押して'); return; }
+  grid.forEach(tok=>composeInsertToken(tok||'♪休'));
+  composeState.noteGrid=new Array(16).fill(null);
+  composeState.noteGridSel=0;
   composePickerRefresh();
+  if(typeof toast==='function') toast(grid.length+'拍ぶん入れた');
 }
 function composeArpPat(name){
   composeState.arpPat=name;
@@ -34053,7 +34202,7 @@ function composeCopyFallback(text, done){
 }
 function composeCopySection(si){ composeCopyText(composeSectionText(composeState.sections[si]), 'このセクションをコピーした'); }
 function composeCopyAll(){ composeCopyText(composeAllText(), '全体をコピーした'); }
-const COMPOSE_PASTE_RE=/^(?:♪[1-6]-\d{1,2}|[A-G](?:#|b)?(?:mMaj7|maj7|m7b5|m7|sus4|sus2|add9|dim|aug|m|7|6|9|11|13|5)?(?:⌁\S+)?)$/;
+const COMPOSE_PASTE_RE=/^(?:♪休|♪[1-6]-\d{1,2}|[A-G](?:#|b)?(?:mMaj7|maj7|m7b5|m7|sus4|sus2|add9|dim|aug|m|7|6|9|11|13|5)?(?:⌁\S+)?)$/;
 function composePasteText(text){
   if(!text || !String(text).trim()) return;
   const rawLines=String(text).split(/\r?\n/);
@@ -34114,54 +34263,134 @@ function composePasteClipboard(){
     if(typeof toast==='function') toast('上の欄に貼り付けて「貼り付け追加」を押して');
   }
 }
-/* drag reorder: ⠿ handle, pointer events (touch ok). The chip
-   node itself moves in the DOM; on release the state is read
-   back from the DOM order, across sections too. */
+/* v3.427 drag reorder: the card is lifted out of the flow
+   (position:fixed, following the finger, clamped to the screen)
+   and a dashed placeholder of the same size marks where it will
+   land. The old version moved the card itself inside the DOM on
+   every pointermove while also translating it from the drag
+   start, so each DOM move shifted the origin and the card flew
+   to the screen edge and overlapped its neighbours. Neighbours
+   FLIP-animate around the placeholder so the row slides instead
+   of jumping. */
 function composeDragStart(ev){
   ev.preventDefault(); ev.stopPropagation();
   const chip=ev.target.closest('.compchip');
-  if(!chip) return;
-  const startX=ev.clientX, startY=ev.clientY;
+  if(!chip || chip.dataset.dragging) return;
+  const pid=ev.pointerId;
+  const rect=chip.getBoundingClientRect();
+  const grabX=ev.clientX-rect.left, grabY=ev.clientY-rect.top;
+  const origParent=chip.parentNode, origNext=chip.nextSibling;
+  const ph=document.createElement('span');
+  ph.className='compdrag-ph';
+  ph.style.width=rect.width+'px'; ph.style.height=rect.height+'px';
+  origParent.insertBefore(ph, chip);
   chip.classList.add('dragging');
-  chip.style.pointerEvents='none';
-  const move=e=>{
-    chip.style.transform='translate('+(e.clientX-startX)+'px,'+(e.clientY-startY)+'px)';
-    const under=document.elementFromPoint(e.clientX, e.clientY);
-    if(!under) return;
-    const overChip=under.closest? under.closest('.compchip') : null;
-    const plus=under.closest? under.closest('.compplus') : null;
-    const box=under.closest? under.closest('.compchips') : null;
-    if(plus && plus.parentNode){ plus.parentNode.insertBefore(chip, plus); return; }
-    if(overChip && overChip!==chip){
-      const r=overChip.getBoundingClientRect();
-      const after=(e.clientY>r.top+r.height/2) || (Math.abs(e.clientY-(r.top+r.height/2))<r.height/2 && e.clientX>r.left+r.width/2);
-      overChip.parentNode.insertBefore(chip, after? overChip.nextSibling : overChip);
-    }else if(box && !box.contains(chip)){
-      box.appendChild(chip);
+  chip.dataset.dragging='1';
+  chip.style.position='fixed';
+  chip.style.left=rect.left+'px'; chip.style.top=rect.top+'px';
+  chip.style.width=rect.width+'px'; chip.style.height=rect.height+'px';
+  chip.style.margin='0'; chip.style.zIndex='80'; chip.style.pointerEvents='none';
+  document.body.appendChild(chip);
+  document.body.classList.add('comp-dragging');
+  let lastX=ev.clientX, lastY=ev.clientY, raf=0, done=false, moved=false;
+  const place=(x,y)=>{
+    const maxX=Math.max(4, window.innerWidth-rect.width-4);
+    const maxY=Math.max(4, window.innerHeight-rect.height-4);
+    chip.style.left=Math.max(4, Math.min(maxX, x-grabX))+'px';
+    chip.style.top=Math.max(4, Math.min(maxY, y-grabY))+'px';
+  };
+  const flipMove=fn=>{
+    const els=[...document.querySelectorAll('.compchips .compchip, .compchips .compplus')];
+    const before=new Map(els.map(el=>[el, el.getBoundingClientRect()]));
+    fn();
+    els.forEach(el=>{
+      if(!el.isConnected) return;
+      const b=before.get(el), a=el.getBoundingClientRect();
+      const dx=b.left-a.left, dy=b.top-a.top;
+      if(dx||dy){
+        el.style.transition='none';
+        el.style.transform='translate('+dx+'px,'+dy+'px)';
+        requestAnimationFrame(()=>{
+          el.style.transition='transform .18s ease';
+          el.style.transform='';
+          setTimeout(()=>{ el.style.transition=''; }, 200);
+        });
+      }
+    });
+  };
+  const targetAt=(x,y)=>{
+    const under=document.elementFromPoint(x,y);
+    if(!under || !under.closest || under.closest('.compdrag-ph')) return;
+    const over=under.closest('.compchip, .compplus');
+    const box=under.closest('.compchips');
+    if(over && over!==chip){
+      const r=over.getBoundingClientRect();
+      const after=(y>r.top+r.height/2) || (Math.abs(y-(r.top+r.height/2))<r.height/2 && x>r.left+r.width/2);
+      const ref=after? over.nextSibling : over;
+      if(ref!==ph) flipMove(()=>over.parentNode.insertBefore(ph, ref));
+    }else if(box && !box.contains(ph)){
+      flipMove(()=>box.appendChild(ph));
     }
   };
-  const up=()=>{
+  const move=e=>{
+    if(e.pointerId!==pid || done) return;
+    if(Math.hypot(e.clientX-ev.clientX, e.clientY-ev.clientY)>4) moved=true;
+    lastX=e.clientX; lastY=e.clientY;
+    if(raf) return;
+    raf=requestAnimationFrame(()=>{ raf=0; place(lastX,lastY); targetAt(lastX,lastY); });
+  };
+  const scroller=setInterval(()=>{
+    if(done || !moved) return;
+    if(lastY<72) window.scrollBy(0,-14);
+    else if(lastY>window.innerHeight-72) window.scrollBy(0,14);
+    else return;
+    targetAt(lastX,lastY);
+  }, 50);
+  const finish=commit=>{
+    if(done) return; done=true;
+    clearInterval(scroller);
+    if(raf) cancelAnimationFrame(raf);
     document.removeEventListener('pointermove', move);
     document.removeEventListener('pointerup', up);
-    document.removeEventListener('pointercancel', up);
-    chip.classList.remove('dragging');
-    chip.style.transform=''; chip.style.pointerEvents='';
-    document.querySelectorAll('.compsec').forEach(secEl=>{
-      const si=+secEl.dataset.si;
-      const names=[];
-      secEl.querySelectorAll('.compchip').forEach(c=>{
-        names.push(c.dataset.name==='__br'? '\n' : c.dataset.name);
+    document.removeEventListener('pointercancel', cancel);
+    if(!commit || !moved){
+      if(origNext && origNext.parentNode===origParent) origParent.insertBefore(ph, origNext);
+      else origParent.appendChild(ph);
+    }
+    const settle=()=>{
+      ph.parentNode.insertBefore(chip, ph);
+      ph.remove();
+      chip.classList.remove('dragging');
+      delete chip.dataset.dragging;
+      chip.style.cssText='';
+      document.body.classList.remove('comp-dragging');
+      if(!moved) return;
+      document.querySelectorAll('.compsec').forEach(secEl=>{
+        const si=+secEl.dataset.si;
+        const names=[];
+        secEl.querySelectorAll('.compchip').forEach(c=>{
+          names.push(c.dataset.name==='__br'? '\n' : c.dataset.name);
+        });
+        if(composeState.sections[si]) composeState.sections[si].chords=names;
       });
-      if(composeState.sections[si]) composeState.sections[si].chords=names;
-    });
-    composeState.insertAt=null;
-    compStop(); composePersist(); composeRerender();
+      composeState.insertAt=null;
+      compStop(); composePersist(); composeRerender();
+    };
+    if(!moved){ settle(); return; }
+    const pr=ph.getBoundingClientRect();
+    chip.style.transition='left .16s ease, top .16s ease, transform .16s ease';
+    chip.style.left=pr.left+'px'; chip.style.top=pr.top+'px';
+    chip.style.transform='scale(1)';
+    setTimeout(settle, 170);
   };
-  document.addEventListener('pointermove', move);
+  const up=e=>{ if(e.pointerId===pid) finish(true); };
+  const cancel=e=>{ if(e.pointerId===pid) finish(false); };
+  document.addEventListener('pointermove', move, {passive:false});
   document.addEventListener('pointerup', up);
-  document.addEventListener('pointercancel', up);
+  document.addEventListener('pointercancel', cancel);
 }
 function composeHear(tok){
+  if(compIsRest(tok)) return;
   if(!chartEnsure()) return;
   const note=compNoteInfo(tok);
   if(note){ try{ chartPluck(note.midi, chartAC.currentTime+0.03, null); }catch(e){} return; }
@@ -34189,7 +34418,7 @@ function composeBody(){
   composeState.sections.forEach(s=>{
     const lines=composeLines(s.chords);
     if(!lines.length) return;
-    const bodyTok=t=>{ const n=compNoteInfo(t); if(n) return '♪'+n.name; const a=compArpSplit(t); return a? a.name : t; };
+    const bodyTok=t=>{ if(compIsRest(t)) return '休'; const n=compNoteInfo(t); if(n) return '♪'+n.name; const a=compArpSplit(t); return a? a.name : t; };
     parts.push('#'+s.name+'\n'+lines.map(l=>l.map(bodyTok).join(' | ')).join('\n'));
   });
   return parts.join('\n');
@@ -34257,7 +34486,8 @@ function compTick(){
     const it=compPlay.seq[compPlay.step];
     const note=compNoteInfo(it.name), arp=compArpSplit(it.name);
     let stepDur=dur;
-    if(note){ try{ chartPluck(note.midi, compPlay.nextT, null); }catch(e){} stepDur=60/compPlay.bpm; }
+    if(compIsRest(it.name)){ stepDur=60/compPlay.bpm; }
+    else if(note){ try{ chartPluck(note.midi, compPlay.nextT, null); }catch(e){} stepDur=60/compPlay.bpm; }
     else if(arp) compArpAt(arp.name, arp.pat, compPlay.nextT, compPlay.bpm);
     else progStrumAt(it.name, compPlay.nextT);
     compHlPush(it.si, it.ci, compPlay.nextT);
