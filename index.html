@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.432">
+<meta name="app-version" content="3.433">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -1721,7 +1721,7 @@ select.textin{ appearance:none; }
    renderers); the run name is a full-cell-width block so a
    name at the shrink floor clips inside its own cell
    instead of spilling over a neighbour. */
-.bar-cell .cname, .segrun .cname{ font-weight:800; font-size:.92em; color:#d8a24a; margin-top:2px; line-height:1.2; text-align:center; white-space:nowrap; }
+.bar-cell .cname, .segrun .cname{ font-weight:800; font-size:1.02em; color:#f2bc55; margin-top:2px; line-height:1.2; text-align:center; white-space:nowrap; }
 .segrun .cname{ display:block; width:100%; overflow:hidden; }
 .sheetwrap.editing .segrun .cname{ text-decoration:underline dashed #d8a24a; text-underline-offset:3px; }
 .lyr-line{ line-height:1.25; padding-bottom:8px; margin-bottom:20px; border-bottom:1px solid rgba(236,229,216,.07); word-break:break-all; position:relative; }
@@ -1757,7 +1757,7 @@ select.textin{ appearance:none; }
    to the RIGHT of the diagram, vertically centered on it; the name goes below. */
 .seg-row{ display:flex; flex-direction:row; align-items:center; }
 .sec-bar-left{ display:flex; align-items:center; gap:6px; min-width:0; }
-.seg-top .cname{ font-weight:800; font-size:.82em; color:#d8a24a; line-height:1.15; margin-top:1px; }
+.seg-top .cname{ font-weight:800; font-size:.95em; color:#f2bc55; line-height:1.15; margin-top:1px; }
 .seg-lyr{ font-size:.95em; line-height:1.35; white-space:pre-wrap; color:#ece5d8; min-height:1.35em; }
 /* v3.103: the inline lyric editor IS a .seg-lyr block (the line's own
    lyric, made contenteditable in place) — no input chrome: no frame,
@@ -4115,17 +4115,21 @@ body.win95 .ls-searchkindbtn, body.win95 .ls-searchclear{
   border:1px solid; border-color:var(--whi) var(--wdark) var(--wdark) var(--whi);
   box-shadow:inset 1px 1px 0 var(--wlight), inset -1px -1px 0 var(--wshadow);
 }
-body.win95 .modebar, body.win95 .seg, body.win95 .shelfrows .seg{
+/* v3.433: .seg is also the chord sheet's segment — the
+   segment-control dress is scoped to its real seats
+   (.worksreq / .shelfrows) so it stops painting brown
+   boxes around chord diagrams and empty run tabs. */
+body.win95 .modebar, body.win95 .worksreq .seg, body.win95 .shelfrows .seg{
   background:var(--wface); border-radius:0;
   border:1px solid; border-color:var(--wdark) var(--whi) var(--whi) var(--wdark);
   box-shadow:inset 1px 1px 0 var(--wshadow);
 }
-body.win95 .modebar button, body.win95 .seg button{
+body.win95 .modebar button, body.win95 .worksreq .seg button, body.win95 .shelfrows .seg button{
   background:var(--wface2); color:var(--sub); border-radius:0;
   border:1px solid; border-color:var(--whi) var(--wdark) var(--wdark) var(--whi);
   box-shadow:inset 1px 1px 0 var(--wlight), inset -1px -1px 0 var(--wshadow);
 }
-body.win95 .modebar button.on, body.win95 .seg button.on{
+body.win95 .modebar button.on, body.win95 .worksreq .seg button.on, body.win95 .shelfrows .seg button.on{
   background:var(--wsunken); color:var(--acc);
   border-color:var(--wdark) var(--whi) var(--whi) var(--wdark);
   box-shadow:inset 1px 1px 0 var(--wshadow), inset -1px -1px 0 var(--wlight);
@@ -4218,12 +4222,12 @@ body.win95 .reqbtn, body.win95 .extreq, body.win95 .extmore,
 body.win95 .backbtn, body.win95 .cetab, body.win95 .secchip,
 body.win95 .candchip, body.win95 .chartchip, body.win95 .axchip,
 body.win95 .ppill, body.win95 .loopbtn,
-body.win95 .modebar button, body.win95 .seg button,
+body.win95 .modebar button, body.win95 .worksreq .seg button, body.win95 .shelfrows .seg button,
 body.win95 .ls-searchkindbtn, body.win95 .ls-searchclear{ color:var(--wbtntx); }
 body.win95 .btn.on, body.win95 .tagchip.on, body.win95 .cetab.on,
 body.win95 .secchip.on, body.win95 .ls-toolbtn.on, body.win95 .ls-gear.on,
 body.win95 .ppill.on, body.win95 .chartchip.on,
-body.win95 .modebar button.on, body.win95 .seg button.on{
+body.win95 .modebar button.on, body.win95 .worksreq .seg button.on, body.win95 .shelfrows .seg button.on{
   background:var(--wchip); color:var(--wchiptx); }
 body.win95 .btn.primary{ background:var(--wplay); color:var(--wplaytx); outline:none; }
 body.win95 input.textin, body.win95 .searchrow input[type=search],
@@ -4799,7 +4803,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.432';
+const APP_VERSION='3.433';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -11420,6 +11424,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.433','2026-12-26','コード譜の変な茶色い四角を消した：テーマのセグメント部品の見た目がコード譜のコードの箱にも当たって、コード図の周りと空きマスに茶色い箱が出ていた。本来の場所だけに絞った。あわせてコード図の下のコード名を大きく明るくして読みやすくした'],
   ['3.432','2026-12-26','作曲画面でコードや単音を長押ししたら編集や移動ができるようにした：長押しでその項目のメニュー（編集・移動・複製・前に足す・後ろに足す・削除）が開く。長押ししたまま指を動かせば、そのままドラッグで順番を組み替えられる。普段はマークを出さない形はそのまま'],
   ['3.431','2026-12-26','ホイール式選択の色を33RPMの色に合わせた：図鑑のジャンル・年代とプレイリスト並び替えの下シートは、形はそのままに、シートの地・文字・中央の線・完了ボタンをこのアプリの色（臙脂のアクセント）にした。テーマを変えればホイールの色も一緒に変わる'],
   ['3.430','2026-12-26','選択肢が多い所を下シートのホイール式選択にした：図鑑のジャンル（100以上）と年代は、チップを画面いっぱいに並べるのをやめて、ジャンル／年代ボタンを押すとシートが下から出て、回して中央の線の間に来たものが選択中、右上の完了で確定、背景タップで取消。選んだジャンル・年代はボタンに表示される。プレイリストの並び替え（5種）も同じホイールにした'],
@@ -37930,7 +37935,7 @@ function lyrLineHTML(si, li, segs, ln, flt){
    overflow:hidden rather than spilling over its neighbours
    or the lyric below. Returns '' when the name fits as-is. */
 function cnameFitAttr(name, availPx){
-  const BASE=0.92, FLOOR=0.60, ROOT=16;
+  const BASE=1.02, FLOOR=0.60, ROOT=16;
   const WIDE={M:.88,W:.96,m:.88,w:.82};
   const NARROW={I:.36,i:.30,j:.32,l:.30,f:.36,t:.40,r:.42};
   let units=0;
