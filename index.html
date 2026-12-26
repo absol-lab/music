@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.418">
+<meta name="app-version" content="3.419">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -18,9 +18,9 @@ document.documentElement.style.background=__bg;}catch(e){}</script>
 <title>33RPM</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet"></noscript>
-<link rel="icon" type="image/png" sizes="512x512" href="https://lh3.googleusercontent.com/d/1Imsi7IwOw959dA6qlPj7ckMdosT_eE99=w512">
+<link rel="icon" type="image/png" sizes="512x512" href="https://lh3.googleusercontent.com/d/1l9VFHDM3GC5L9x_iRsSyQp9oZlu7Av9o=w512">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.158.0/examples/jsm/"}}</script>
-<link rel="apple-touch-icon" sizes="180x180" href="https://lh3.googleusercontent.com/d/1kUrjL_YfNQWsykOPUSiqfw0-dElobtp5=w180">
+<link rel="apple-touch-icon" sizes="180x180" href="https://lh3.googleusercontent.com/d/1l9VFHDM3GC5L9x_iRsSyQp9oZlu7Av9o=w180">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root{ --bg:#141210; --panel:#1e1a17; --panel2:#262019; --line:#3a332a; --tx:#ece5d8; --sub:#a99e8c; --acc:#d8a24a; --acc2:#7fb0a5; --sky:#64b2d8; --red:#e5484d; --green:#46a758; --ease:cubic-bezier(.22,.9,.28,1); --mot:.2s; --cell:60px; }
@@ -4632,7 +4632,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.418';
+const APP_VERSION='3.419';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -11228,7 +11228,9 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.419','2026-12-26','YouTubeログインを直した：設定のYouTubeに「YouTube本体にログイン」を付けた。押すとアプリの中でYouTubeが開くので（YouTubeアプリには飛ばない）、そこでログインしてPremiumの表示と自分のアイコンが見えたら閉じる。今までのボタンはGoogle側のサインインだけで、YouTube本体には入っていなかった'],
   ['3.418','2026-12-26','壁の跳ね返り範囲を広げた：Popcornの壁と同じく左右の端近くまで、上下も絞り込みと足元のすぐ外まで転がって跳ね返る。中心のジャケットも転がっている間から最優先で読み込むようにした'],
+  ['3.418','2026-12-26','アプリアイコンの色を和風の配色に変えた（レコードプレイヤーの形はそのまま）。ホーム画面のアイコンはショートカットを削除して追加し直すと変わる'],
   ['3.417','2026-12-25','Dijon『Unfinished Bizness (2023ish-2025)』を♫に入れた：14曲全部、開発者モードだけ。ジャケットとタイトルは壁で出ていた表示のまま'],
   ['3.416','2026-12-25','壁の聴いた／聴きたいが押しても反応しないように見えたのを直した：押すと色と✓がはっきり出る。壁のジャケットも真ん中の島の周りから先に出して、さらに速くした'],
   ['3.415','2026-12-25','壁のジャケットが出るまでを速くした：出典ごとに小さい版を取り直し、出ない出典は回り道で出す。中心と周りを同時にもっと多く読み込む'],
@@ -17985,8 +17987,9 @@ function renderSet(){
       +'<label class="btn" style="display:inline-flex;align-items:center">インポート<input type="file" accept="application/json" style="display:none" onchange="importData(this)"></label></div>'
       +'<div class="note" style="margin-top:6px">評価・メモ・好みの軸などを music.json として書き出し／読み込みします。</div>')
     + setRow('youtube','YouTube', '',
-      '<div class="btnrow" style="margin-top:2px"><button class="btn" onclick="tsYtSignIn()">YouTubeにサインイン</button></div>'
-      +'<div class="note" style="margin-top:6px">動画と同期の再生で Premium を効かせるためのサインインです。終わったら、ホーム画面からアプリを開き直してください。</div>') : '')
+      '<div class="btnrow" style="margin-top:2px"><a class="btn primary" style="display:inline-flex;align-items:center;text-decoration:none" href="https://www.youtube.com/?noapp=1">YouTube本体にログイン</a></div>'
+      +'<div class="btnrow" style="margin-top:8px"><button class="btn" id="ytsigninbtn" onclick="tsYtSignIn()">Googleサインイン</button></div>'
+      +'<div class="note" id="ytsigninnote" style="margin-top:6px">動画と同期の再生で Premium を効かせるためのログインです。「YouTube本体にログイン」を押すとアプリの中で YouTube が開くので（YouTubeアプリには飛びません）、そこでログインして Premium の表示と自分のアイコンが見えたら閉じてください。最初の1本はタップして再生してください。iPhoneの設定で「サイト越えトラッキングを防ぐ」がオンだと効かないので、オフにしてください。</div>') : '')
     + setRow('about','このアプリについて', 'v'+APP_VERSION,
       '<div class="note">33RPM v'+APP_VERSION+'</div>')
     +'</div>';
@@ -20597,13 +20600,28 @@ function tsYtSignIn(){
      which is the part that was missing. If the GSI
      library itself never loaded (offline), the old jump
      remains as the fallback. */
+  const note=function(msg){ const n=$('ytsigninnote'); if(n) n.textContent=msg; };
   const gsi=(typeof window!=='undefined' && window.google && window.google.accounts) ? window.google.accounts.oauth2 : null;
-  if(gsi){
+  if(!gsi){
+    /* v3.419: GSI未読込でも画面ごと移動には落とさない（ログイン後に
+       YouTubeアプリへ飛ぶ／アプリの殻の中で youtube.com に取り残される）。
+       その場で読み込んで、もう一度押すよう設定パネルに出す（Popcorn同形）。 */
+    note('読み込み中…少し待ってからもう一度押してください。');
+    if(!document.querySelector('script[src="https://accounts.google.com/gsi/client"]')){
+      const sc=document.createElement('script');
+      sc.src='https://accounts.google.com/gsi/client'; sc.async=true; sc.defer=true;
+      sc.onload=function(){ note('準備できました。もう一度押してください。'); };
+      document.head.appendChild(sc);
+    }
+    return;
+  }
+  {
     try{
       const tc=gsi.initTokenClient({
         client_id: YT_SIGNIN_CLIENT_ID, scope: 'openid email', ux_mode: 'popup',
         callback: function(resp){
           if(resp && resp.access_token){
+            note('Googleサインイン済みです。Premiumを効かせるには「YouTube本体にログイン」も済ませてください。');
             /* a player already standing was built before
                the session existed — rebuild the open sync
                view so its embed is born into the
@@ -20613,14 +20631,11 @@ function tsYtSignIn(){
             }
           }
         },
-        error_callback: function(){ /* a closed or refused popup changes nothing here */ }
+        error_callback: function(){ note('サインインが閉じられたか、拒まれました。もう一度押すか、「YouTube本体にログイン」を試してください。'); }
       });
       tc.requestAccessToken();
-      return;
-    }catch(e){ /* fall through to the jump */ }
+    }catch(e){ note('サインインを開けませんでした。「YouTube本体にログイン」を試してください。'); }
   }
-  stashPlaceBeforeReload(null);
-  location.href='https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F';
 }
 function tsStopSync(){
   tsNeckLoopStop();
