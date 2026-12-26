@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.422">
+<meta name="app-version" content="3.423">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -3165,6 +3165,17 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 .gtype-t{ display:flex; align-items:center; }
 .gtype-t .gtype-name{ flex:1 1 auto; min-width:0; }
 .gtype-t .guse{ flex:none; margin-left:10px; }
+/* v3.423: 型タブは名前だけの箇条書き（翔万指示）。一覧は
+   進行名のボックス＋再生ボタンだけ。コード図・説明・
+   ループ・使うは名前を押して開く詳細の中。 */
+.flowrow{ display:flex; gap:8px; align-items:stretch; padding:5px 0; border-bottom:1px solid #453b2f; }
+.flowrow:last-child{ border-bottom:none; }
+.flowname{ flex:1 1 auto; min-width:0; text-align:left; font:inherit; font-weight:800; font-size:.95em; color:#ece5d8; background:#2a241d; border:1px solid #574c3a; border-radius:10px; padding:11px 13px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.flowname[aria-expanded="true"]{ border-color:#d8a24a; color:#f3d9a4; }
+.flowplay{ flex:none; width:54px; font-size:1em; }
+.flowdetail{ padding:2px 2px 12px; border-bottom:1px solid #453b2f; }
+.flowdetail .flowacts{ display:flex; gap:6px; margin-top:8px; }
+body.win95 .flowname{ border-radius:0; }
 .progbtn{ margin-left:auto; flex:none; min-height:36px; padding:5px 13px; font-size:.8em; }
 .garr{ color:var(--sub); font-size:.8em; }
 /* chord chart page (v3.44): all 12 roots × the engine's 22 types, diagrams from
@@ -4675,7 +4686,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.422';
+const APP_VERSION='3.423';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -11271,6 +11282,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.423','2026-12-26','型タブを名前だけの箇条書きにした：進行の名前と再生ボタンだけが並び、名前のボックスを押すとコード図・説明・ループ・使うが開く。型も12から53に増やした。王道だけでなく、劇的な下降、借用和音、モーダル、ジャズ、ボサノバ、転調の階段など、朽ち・湿り・燻りの軸に合う進行まで入れた'],
   ['3.422','2026-12-26','作曲のコード入力を、曲ページの「コードを追加」と同じ形にした：＋を押すと下シートが開き、「名前／指板」の切り替え、名前はコード名の入力と候補ボタン、指板は横向きフレット格子で全弦・アルペジオ・順番・クリア付き。追加してもシートは開いたまま続けて入れられる。タイトル欄の右に保存ボタンを置き、フォルダボタンでは今まで作った曲メモの一覧が開いて、選ぶと開ける。「型」（王道進行・カノン進行など）は作曲画面からコード画面の新しい「型」タブへ移した'],
   ['3.421','2026-12-26','作曲画面を手描きの形にした：タイトル欄と＋（新しい曲）・フォルダ（保存した曲の一覧）の下は、大きな空欄に＋が1つだけ。左上の＋はコード入力で、弾くタブと同じ指板を押さえて候補から選ぶとどんどん並ぶ。順番の組み替え・行変え・コピペはそのまま。コピーや貼り付け、キー・BPM、型などの編集系は右下の透明な鉛筆ボタンにまとめた'],
   ['3.420','2026-12-26','作曲をコードメモ帳にした：＋を押してコードを選ぶとどんどん並ぶ。間の＋で好きな場所に挿入、⠿ドラッグで順番の組み替え、×で削除、↵で改行、1行のコード数も選べる。セクションの複製・コード列のコピーと貼り付けもできる。メモは自動で残り、曲として保存もできる。コード図の下と進行名の横のローマ数字は消した'],
@@ -34084,7 +34096,7 @@ function flowStop(){
 function flowBtnSync(){
   PROG_FLOWS.forEach((f,fi)=>{
     const b=document.getElementById('flowPlayBtn'+fi);
-    if(b) b.textContent=(flowPlay && flowPlay.fi===fi)? '■ 止める' : '▶ 聞く';
+    if(b){ const on=(flowPlay && flowPlay.fi===fi); b.textContent=on? '■' : '▶'; b.setAttribute('aria-label', on? '止める' : '聞く'); }
   });
   document.querySelectorAll('.flowloopbtn').forEach(x=>{ x.classList.toggle('on', !!flowLoopOn[+x.dataset.fi]); });
 }
@@ -34180,23 +34192,34 @@ function renderCodePage(){
   if(window.requestAnimationFrame) requestAnimationFrame(()=>{ layoutCodeWrap(); fbFitLockApply(); }); else { layoutCodeWrap(); fbFitLockApply(); }
   scheduleOverlayLayout();
 }
-/* v3.422: 型タブ — 王道進行・カノン進行などの型は作曲画面から
-   コード画面の新しいタブへ移した（翔万指示）。カードの形は
-   作曲の編集シートにあった「型から始める」のまま。「使う」で
-   作曲画面へ移って今のセクションに入る。 */
+/* v3.423: 型タブ — 一覧は進行名＋再生ボタンだけの箇条書き
+   （翔万指示「デフォルトは名前だけの箇条書き」）。名前の
+   ボックスを押すと詳細（コード図・説明・ループ・使う）が
+   その下に開く。開閉状態は flowOpen に残るので、タブを
+   行き来しても開いたまま。 */
+let flowOpen={};
+function flowToggleDetail(fi){
+  flowOpen[fi]=!flowOpen[fi];
+  const d=document.getElementById('flowDetail'+fi);
+  const b=document.getElementById('flowName'+fi);
+  if(d) d.style.display=flowOpen[fi]? '' : 'none';
+  if(b) b.setAttribute('aria-expanded', flowOpen[fi]? 'true' : 'false');
+}
 function flowsPanelHTML(){
   return PROG_FLOWS.map((f,fi)=>{
-    return '<div class="gtype"><div class="gtype-t"><span class="gtype-name">'+esc(f.name)+'</span>'
-    +'<span style="display:inline-flex;gap:6px;align-items:center"><button class="btn small" id="flowPlayBtn'+fi+'" onclick="flowTogglePlay('+fi+')">▶ 聞く</button>'
-    +'<button class="btn small repbtn flowloopbtn'+(flowLoopOn[fi]?' on':'')+'" data-fi="'+fi+'" onclick="flowToggleLoop('+fi+')" aria-label="ループ">'+REPEAT_SVG+'</button>'
-    +'<button class="btn small guse" onclick="composeApplyFlow('+fi+')">使う</button></span></div><div class="gflow">'
+    const open=!!flowOpen[fi];
+    return '<div class="flowrow"><button class="flowname" id="flowName'+fi+'" aria-expanded="'+(open?'true':'false')+'" onclick="flowToggleDetail('+fi+')">'+esc(f.name)+'</button>'
+    +'<button class="btn small flowplay" id="flowPlayBtn'+fi+'" onclick="flowTogglePlay('+fi+')" aria-label="聞く">'+((typeof flowPlay!=='undefined' && flowPlay && flowPlay.fi===fi)? '■' : '▶')+'</button></div>'
+    +'<div class="flowdetail" id="flowDetail'+fi+'"'+(open? '' : ' style="display:none"')+'><div class="gflow">'
     +f.chords.map((c,ci)=>{
       const fr=getFingering(c, false);
       const okF=Array.isArray(fr) && fr.length===6;
       return (ci? '<span class="garr">→</span>':'')+'<span class="diacell"><span class="dgchip"'+(okF? ' data-frets="'+fr.join(',')+'" onclick="diaTap(event,this)"' : '')+'>'+diagramSVG(c, {w:52})+'</span>'
         +'<span class="dianame"><b>'+esc(c)+'</b></span></span>';
     }).join('')
-    +'</div><div class="gnote">'+esc(f.note)+'</div></div>';
+    +'</div><div class="gnote">'+esc(f.note)+'</div>'
+    +'<div class="flowacts"><button class="btn small repbtn flowloopbtn'+(flowLoopOn[fi]?' on':'')+'" data-fi="'+fi+'" onclick="flowToggleLoop('+fi+')" aria-label="ループ">'+REPEAT_SVG+'</button>'
+    +'<button class="btn small guse" onclick="composeApplyFlow('+fi+')">使う</button></div></div>';
   }).join('');
 }
 /* フィール settings (v3.111 as a コード tab; v3.119 moved into
@@ -34281,7 +34304,48 @@ const PROG_FLOWS=[
   {name:'ジャズ基本', deg:'ii → V → I', chords:['Dm7','G7','C'], note:'ジャズの文法の中心（例はキーC）。7thで弾くのが普通。'},
   {name:'ブルース進行', deg:'I → IV → V', chords:['C','F','G'], note:'12小節ブルースの骨格。ロックンロールの土台でもある3コード。'},
   {name:'なだらか進行', deg:'I → iii → IV → V', chords:['C','Em','F','G'], note:'まっすぐ行かず一段回り道する分、なだらかで浮遊感のあるメジャー進行。'},
-  {name:'アンダルシア', deg:'i → VII → VI → V', chords:['Am','G','F','E'], note:'フラメンコの下降進行（例は Am）。一段ずつ落ちていく緊張感が特徴。'}
+  {name:'アンダルシア', deg:'i → VII → VI → V', chords:['Am','G','F','E'], note:'フラメンコの下降進行（例は Am）。一段ずつ落ちていく緊張感が特徴。'},
+  {name:'哀愁マイナー循環', deg:'i → VI → III → V', chords:['Am','F','C','E7'], note:'明るい所まで行って、最後に E7 が影を落として戻す。劇的な日本の歌に多い形。'},
+  {name:'朽ちた城', deg:'i → V → iv → V', chords:['Am','E7','Dm','E7'], note:'解決しきらずに V へ戻り続ける。朽ちた建物の中をぐるぐる歩く感じ。'},
+  {name:'都節の影', deg:'i → VI → V → i', chords:['Am','F','E7','Am'], note:'都節音階の響き。半音の寄り方が和の湿り気を作る。'},
+  {name:'ナポリの影', deg:'i → bII → V → i', chords:['Am','Bb','E7','Am'], note:'借り物の Bb が一瞬だけ異国の光を入れて、E7 で暗く締める。'},
+  {name:'減七の階段', deg:'i → V → vii°7 → i', chords:['Am','E7','G#dim7','Am'], note:'減七が半音で滑り落ちて戻る。古い映画の階段シーンの緊張。'},
+  {name:'ラインクリシェ', deg:'i → iM7 → i7 → i6', chords:['Am','AmMaj7','Am7','Am6'], note:'同じ場所で内声だけ半音ずつ落ちる。映画音楽の「何かが起きる前」。'},
+  {name:'ピカルディの光', deg:'i → V → i → I', chords:['Am','E7','Am','A'], note:'マイナーで終わるはずが最後だけメジャー。バロックの救いの光。'},
+  {name:'タンゴの亡霊', deg:'i → V → i → iv → i → V → i', chords:['Am','E7','Am','Dm','Am','E7','Am'], note:'タンゴの骨格。近づいて離れる、劇場の亡霊みたいな往復。'},
+  {name:'映画の追跡', deg:'iii → VI → ii → V', chords:['Em','C','Am','B7'], note:'走り続けるマイナーの推進力。B7 が次を急かす。'},
+  {name:'Creep型', deg:'I → III → IV → iv', chords:['C','E','F','Fm'], note:'Radiohead「Creep」の並び。明るく上がって、借用 iv で崩れる。'},
+  {name:'借用サブドミナント', deg:'I → iv → I', chords:['C','Fm','C'], note:'同主調から借りた Fm が一瞬だけ曇らせる。ビートルズ的な湿り。'},
+  {name:'借用bVIの衝撃', deg:'I → bVI → bVII → I', chords:['C','Ab','Bb','C'], note:'映画の予告編みたいな、大きく開く借用和音の跳躍。'},
+  {name:'転調の階段', deg:'I → II → III → #IV', chords:['C','D','E','F#'], note:'メジャーコードが全音ずつ上がり続ける。着地のない高揚と不安。'},
+  {name:'借用bIIIの扉', deg:'I → bIII → IV → V', chords:['C','Eb','F','G'], note:'Eb の扉を開けると一瞬だけ別の部屋が見える、ロックの借用。'},
+  {name:'Hotel California型', deg:'i → V → bVII → IV → VI → III → iv → V', chords:['Am','E','G','D','F','C','Dm','E'], note:'Eagles「Hotel California」を Am に移した形。落ちながら進む長い下降。'},
+  {name:'ミクソリディアン・ロック', deg:'I → bVII → IV → I', chords:['C','Bb','F','C'], note:'ロックの土の匂い。Bb が都会の明るさを少し燻らせる。'},
+  {name:'リディアンの浮遊', deg:'I → II', chords:['Cmaj7','D'], note:'解決しない明るさ。空に浮いたまま進む、夢の中の進行。'},
+  {name:'ドリアンの一発', deg:'ii7 → V7', chords:['Dm7','G7'], note:'モーダルジャズの一発感。Miles Davis「So What」の世界の入口。'},
+  {name:'湿った路地', deg:'vi7 → II7 → Imaj7 → IVmaj7', chords:['Am7','D7','Gmaj7','Cmaj7'], note:'ドリアンの湿り気をそのままジャズの明るさへ運ぶ。'},
+  {name:'ミッドナイト・ジャズ', deg:'ii7 → V7 → Imaj7 → VI7', chords:['Dm7','G7','Cmaj7','A7'], note:'夜中のジャズクラブの循環。A7 が次の一周を呼ぶ。'},
+  {name:'ジャズ・ターンアラウンド', deg:'Imaj7 → VI7 → ii7 → V7', chords:['Cmaj7','A7','Dm7','G7'], note:'ジャズの曲の終わりから頭へ戻る定番の回転。'},
+  {name:'セカンダリードミナント', deg:'I → V/vi → ii → V', chords:['C','A7','Dm','G7'], note:'A7 が Dm を一時的な主役に押し上げる、小さな転調の仕掛け。'},
+  {name:'裏コード', deg:'ii7 → bII7 → Imaj7', chords:['Dm7','Db7','Cmaj7'], note:'半音上から滑り込む裏コード。ジャズの燻った着地。'},
+  {name:'枯葉型', deg:'vi7 → II7 → Imaj7 → IVmaj7 → iiø7 → V7 → iii', chords:['Am7','D7','Gmaj7','Cmaj7','F#m7b5','B7','Em'], note:'「枯葉（Autumn Leaves）」の骨格。長く落ちてマイナーに着く。'},
+  {name:'Fly Me型', deg:'vi7 → ii7 → V7 → Imaj7 → IVmaj7 → iiø7 → V7 → vi', chords:['Am7','Dm7','G7','Cmaj7','Fmaj7','Bm7b5','E7','Am'], note:'「Fly Me To The Moon」の長い循環。歌が乗る場所が全部ある。'},
+  {name:'黒いオルフェ型', deg:'i → iiø7 → V7 → i', chords:['Am','Bm7b5','E7','Am'], note:'「黒いオルフェ」の哀愁。ボサノバの影の部分。'},
+  {name:'ボサノバの午後', deg:'ii7 → V7 → Imaj7 → IVmaj7', chords:['Dm7','G7','Cmaj7','Fmaj7'], note:'ボサノバの柔らかい循環。昼下がりの湿った風。'},
+  {name:'本家丸サ', deg:'Imaj7 → III7 → vi7 → ii7 → V7', chords:['Cmaj7','B7','Em7','Dm7','G7'], note:'「Just The Two of Us」の本家の形をキーCに移したもの。'},
+  {name:'ソウル循環', deg:'Imaj7 → iii7 → vi7 → ii7 → V7', chords:['Cmaj7','Em7','Am7','Dm7','G7'], note:'ソウル／R&Bの滑らかな一周。全部7thで弾くのが肝。'},
+  {name:'9thの霧', deg:'i9 → iv9 → VImaj7 → V7', chords:['Am9','Dm9','Fmaj7','E7'], note:'9th の霧がかかったマイナー。ネオソウルの湿り気。'},
+  {name:'ファンク一発', deg:'iii7 → VI9', chords:['Em7','A9'], note:'2コードで延々と groove するファンクの型。'},
+  {name:'燻るブルース', deg:'i7 → iv7 → V7 → i7', chords:['Am7','Dm7','E7','Am7'], note:'マイナーブルースの骨格。燻って、重く、前に進む。'},
+  {name:'ジャズブルース', deg:'I7 → IV7 → I7 → V7 → IV7 → I7', chords:['C7','F7','C7','G7','F7','C7'], note:'全部ドミナント7thのブルース。泥臭さと洒落が同居する。'},
+  {name:'サスペンドの霧', deg:'Isus4 → Iadd9 → IVmaj7 → Vsus4', chords:['Csus4','Cadd9','Fmaj7','Gsus4'], note:'解決を先延ばしにし続ける霧。アンビエントな浮遊。'},
+  {name:'add9の朝', deg:'Iadd9 → iii7 → IVmaj7 → V6', chords:['Cadd9','Em7','Fmaj7','G6'], note:'透明な広がりのまま進む。朝の光みたいな進行。'},
+  {name:'深海のアンビエント', deg:'Imaj7 → vii7 → vi7 → iii7', chords:['Cmaj7','Bm7','Am7','Em7'], note:'maj7 と m7 が静かに沈んでいく。深海の底の明るさ。'},
+  {name:'シューゲイザーの壁', deg:'Imaj7 → iii7 → IVmaj7 → iii7', chords:['Cmaj7','Em7','Fmaj7','Em7'], note:'解決しないで揺れ続ける壁。轟音の下の浮遊感。'},
+  {name:'夜の高速道路', deg:'vi7 → IVmaj7 → Imaj7 → V6', chords:['Am7','Fmaj7','Cmaj7','G6'], note:'夜のドライブの循環。明るいのに少し寂しい。'},
+  {name:'アーメン進行', deg:'IVmaj7 → Imaj7', chords:['Fmaj7','Cmaj7'], note:'ゴスペルの「アーメン」の着地。祈るような終わり方。'},
+  {name:'ヨナ抜きの風', deg:'I → II → iii → V', chords:['C','D','Em','G'], note:'4度と7度を抜いた日本の音階の風。素朴で開けた響き。'},
+  {name:'終わらない問い', deg:'i → VI → V7 → VI', chords:['Am','F','E7','F'], note:'答え（Am）に帰らず F に留まる。問いかけたまま終わる形。'}
 ];
 /* v3.106: the strum the 作曲 builder's playback and chord
    auditions are built on — one デフォルト strum per chord name,
