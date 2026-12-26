@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.420">
+<meta name="app-version" content="3.421">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -2439,6 +2439,24 @@ body.win95 #v-play .gnote{ color:var(--wfacetx); }
 body.win95 #v-play .gtype{ border-bottom-color:var(--line); }
 body.win95 .compplus{ border-radius:0; }
 body.win95 .compplus.on{ background:var(--wsunken); color:var(--acc); }
+/* v3.421: 作曲画面を手描きスケッチの形に — タイトル＋＋／フォルダ、
+   下は大きな空欄、編集系は右下の透明な鉛筆ボタン1つ */
+.comp-titlebar{ display:flex; gap:8px; align-items:stretch; margin-top:12px; }
+.comp-titlebar .textin{ flex:1; min-width:0; font-size:16px; }
+.comp-iconbtn{ appearance:none; flex:none; width:52px; min-height:52px; border:1px solid var(--line); background:var(--panel2); color:var(--tx); font-size:24px; line-height:1; cursor:pointer; font-family:inherit; display:flex; align-items:center; justify-content:center; padding:0; }
+.comp-canvas{ border:1px solid var(--line); min-height:58vh; padding:16px 14px 90px; margin-top:12px; box-sizing:border-box; }
+.comp-canvas .compsec{ border:none; padding:0; margin-bottom:22px; }
+.comp-canvas .compsec:last-child{ margin-bottom:0; }
+.comp-seclabel{ font-size:.82em; color:var(--sub); font-weight:700; margin-bottom:8px; letter-spacing:.06em; }
+.comp-canvas .compplus{ border-radius:4px; }
+.comp-canvas .compplus.big{ width:52px; height:52px; min-height:52px; padding:0; font-size:26px; font-weight:400; }
+.comp-sheet{ position:fixed; left:10px; right:10px; bottom:calc(env(safe-area-inset-bottom, 0px) + 84px); z-index:44; max-height:58vh; overflow-y:auto; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px; box-shadow:0 14px 36px rgba(0,0,0,.4); box-sizing:border-box; }
+.comp-sheet .comppicker{ border:none; padding:0; margin:0; }
+.comp-pencil{ position:fixed; right:18px; bottom:calc(env(safe-area-inset-bottom, 0px) + 84px); z-index:46; width:52px; height:52px; border-radius:50%; border:1px solid var(--line); background:rgba(42,36,29,.38); color:var(--acc); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; font-family:inherit; opacity:.75; }
+.comp-pencil.on{ background:rgba(216,162,74,.9); color:#1c1508; opacity:1; }
+body.win95 .comp-iconbtn, body.win95 .comp-canvas .compplus{ border-radius:0; }
+body.win95 .comp-sheet{ border-radius:0; }
+
 
 .pctl{ flex:none; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:6px 8px; touch-action:none; }
 .prow{ display:flex; align-items:center; gap:6px; flex-wrap:nowrap; margin-top:5px; overflow-x:auto; scrollbar-width:none; touch-action:pan-x; }
@@ -4657,7 +4675,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.420';
+const APP_VERSION='3.421';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -11253,6 +11271,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.421','2026-12-26','作曲画面を手描きの形にした：タイトル欄と＋（新しい曲）・フォルダ（保存した曲の一覧）の下は、大きな空欄に＋が1つだけ。左上の＋はコード入力で、弾くタブと同じ指板を押さえて候補から選ぶとどんどん並ぶ。順番の組み替え・行変え・コピペはそのまま。コピーや貼り付け、キー・BPM、型などの編集系は右下の透明な鉛筆ボタンにまとめた'],
   ['3.420','2026-12-26','作曲をコードメモ帳にした：＋を押してコードを選ぶとどんどん並ぶ。間の＋で好きな場所に挿入、⠿ドラッグで順番の組み替え、×で削除、↵で改行、1行のコード数も選べる。セクションの複製・コード列のコピーと貼り付けもできる。メモは自動で残り、曲として保存もできる。コード図の下と進行名の横のローマ数字は消した'],
   ['3.419','2026-12-26','YouTubeログインを直した：設定のYouTubeに「YouTube本体にログイン」を付けた。押すとアプリの中でYouTubeが開くので（YouTubeアプリには飛ばない）、そこでログインしてPremiumの表示と自分のアイコンが見えたら閉じる。今までのボタンはGoogle側のサインインだけで、YouTube本体には入っていなかった'],
   ['3.418','2026-12-26','壁の跳ね返り範囲を広げた：Popcornの壁と同じく左右の端近くまで、上下も絞り込みと足元のすぐ外まで転がって跳ね返る。中心のジャケットも転がっている間から最優先で読み込むようにした'],
@@ -33318,7 +33337,7 @@ function renderTrain(){
    hear the line through the shared audio engine (the prog
    scheduler's pattern), and save the result as a song in the
    existing body format. All state lives in composeState. */
-let composeState={key:'C', bpm:120, title:'', sections:[{name:'メモ', chords:[]}], cur:0, suffix:'', perRow:4, insertAt:null};
+let composeState={key:'C', bpm:120, title:'', sections:[{name:'メモ', chords:[]}], cur:0, suffix:'', perRow:4, insertAt:null, editOpen:false};
 const COMPOSE_SEC_PRESETS=['メモ','イントロ','Aメロ','Bメロ','サビ','間奏','アウトロ'];
 const COMPOSE_KEYS=['C','G','D','A','E','B','F#','F','Bb','Eb','Ab','Db'];
 const COMPOSE_MKEYS=['Am','Em','Bm','F#m','C#m','G#m','Dm','Gm','Cm','Fm','Bbm','Ebm'];
@@ -33332,13 +33351,14 @@ function composePersist(){
   try{
     const d=JSON.parse(localStorage.getItem(COMPOSE_LS)||'null');
     if(d && Array.isArray(d.sections) && d.sections.length && d.sections.every(x=>x && Array.isArray(x.chords))){
-      composeState={key:d.key||'C', bpm:+d.bpm||120, title:d.title||'', sections:d.sections.map(x=>({name:String(x.name||'メモ'), chords:x.chords.map(String)})), cur:Math.min(Math.max(0,+d.cur||0), d.sections.length-1), suffix:d.suffix||'', perRow:(d.perRow===undefined?4:+d.perRow), insertAt:null};
+      composeState={key:d.key||'C', bpm:+d.bpm||120, title:d.title||'', sections:d.sections.map(x=>({name:String(x.name||'メモ'), chords:x.chords.map(String)})), cur:Math.min(Math.max(0,+d.cur||0), d.sections.length-1), suffix:d.suffix||'', perRow:(d.perRow===undefined?4:+d.perRow), insertAt:null, editOpen:false};
     }
   }catch(e){}
 })();
 function composeRerender(){
   const y=(typeof window!=='undefined')? window.scrollY : 0;
   renderPlay();
+  if(composeState.insertAt && typeof fbRender==='function') fbRender('comp');
   if(typeof window!=='undefined') window.scrollTo(0,y);
 }
 function diatonicNames(keyStr){ return diatonicSpellNames(keyStr); }
@@ -33359,28 +33379,28 @@ function composeInsertLabel(){
   return esc(sec.name)+'に入れる';
 }
 function composeTabHtml(){
+  /* v3.421: 手描きスケッチの形。タブの下はタイトル欄＋右に
+     ＋（新しい曲）とフォルダ（保存した曲の一覧）、その下は
+     大きな空欄で左上に＋が1つだけ。編集系は右下の透明な
+     鉛筆ボタンにまとめ、押すとシートで開く。 */
+  const folderSvg='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>';
+  const pencilSvg='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>';
   let h='';
-  h+='<div class="playform"><div style="display:flex;gap:8px;align-items:center"><input class="textin" style="flex:1;min-width:0" value="'+escA(composeState.title||'')+'" placeholder="曲のタイトル（後からでも）" oninput="composeSetTitle(this.value)">'
-    +'<button class="btn small" onclick="composeNewMemo()">新規メモ</button></div>'
-    +'<div class="note" style="margin-top:6px">＋を押してコードを選ぶと、そこにどんどん並ぶ。⠿をドラッグで順番を組み替え、×で消す。メモは自動で残る。</div></div>';
+  h+='<div class="comp-titlebar"><input class="textin" value="'+escA(composeState.title||'')+'" placeholder="タイトル" oninput="composeSetTitle(this.value)">'
+    +'<button class="comp-iconbtn" onclick="composeNewMemo()" aria-label="新しい曲">＋</button>'
+    +'<button class="comp-iconbtn" onclick="composeOpenFolder()" aria-label="保存した曲の一覧">'+folderSvg+'</button></div>';
+  h+='<div class="comp-canvas">';
+  const multi=composeState.sections.length>1;
   composeState.sections.forEach((s, si)=>{
-    const on=(si===composeState.cur);
-    const names=COMPOSE_SEC_PRESETS.slice();
-    if(names.indexOf(s.name)<0) names.unshift(s.name);
-    h+='<div class="compsec'+(on?' on':'')+'" data-si="'+si+'"><div class="compsec-head">'
-      +'<select class="arpsel" onchange="composeRenameSection('+si+',this.value)">'+names.map(n=>'<option value="'+escA(n)+'"'+(s.name===n?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>'
-      +'<button class="tagchip'+(on?' on':'')+'" onclick="composeSetCur('+si+')">'+(on?'追加中':'ここへ')+'</button>'
-      +'<button class="btn small" id="compSecBtn'+si+'" onclick="compPlaySection('+si+')">▶ 聞く</button>'
-      +'<button class="btn small" onclick="composeDupSection('+si+')">複製</button>'
-      +'<button class="btn small" onclick="composeCopySection('+si+')">コピー</button>'
-      +(composeState.sections.length>1? '<button class="btn small" onclick="composeDelSection('+si+')">削除</button>':'')
-      +'</div><div class="compchips" data-si="'+si+'">';
+    h+='<div class="compsec" data-si="'+si+'">';
+    if(multi || s.name!=='メモ') h+='<div class="comp-seclabel">'+esc(s.name)+'</div>';
+    h+='<div class="compchips" data-si="'+si+'">';
     let inRow=0;
     for(let ci=0; ci<=s.chords.length; ci++){
       const ia=composeState.insertAt;
       const plusOn=ia && ia.si===si && ia.ci===ci;
       const last=(ci===s.chords.length);
-      h+='<button class="compplus'+(last?' big':'')+(plusOn?' on':'')+'" onclick="composeOpenPicker('+si+','+ci+')" aria-label="ここにコードを足す">'+(last?'＋ コード':'＋')+'</button>';
+      h+='<button class="compplus'+(last?' big':'')+(plusOn?' on':'')+'" onclick="composeOpenPicker('+si+','+ci+')" aria-label="ここにコードを足す">＋</button>';
       if(last) break;
       const nm=s.chords[ci];
       if(nm==='\n'){
@@ -33395,52 +33415,81 @@ function composeTabHtml(){
     }
     h+='</div></div>';
   });
-  h+='<div class="btnrow"><button class="btn primary" id="compPlayAllBtn" onclick="compPlayAll()">▶ 全部聞く</button>'
-    +'<button class="btn repbtn comploopbtn'+(compLoop?' on':'')+'" onclick="compToggleLoop()" aria-label="ループ">'+REPEAT_SVG+'</button>'
-    +'<button class="btn" onclick="composeUndo()">1つ戻す</button>'
-    +'<button class="btn" onclick="composeCopyAll()">全体コピー</button>'
-    +'<button class="btn primary" onclick="composeSaveSong()">曲として保存</button></div>';
-  h+='<div class="chiprow" style="align-items:center"><span class="note">1行</span>'
-    +[0,2,3,4,6,8].map(n=>'<button class="tagchip'+(composeState.perRow===n?' on':'')+'" onclick="composeSetPerRow('+n+')">'+(n===0?'自由':n+'コード')+'</button>').join('')
-    +'</div>';
-  h+='<div style="display:flex;gap:10px;margin-top:12px"><div style="flex:1"><label>キー</label><select class="arpsel" style="width:100%" onchange="composeSetKey(this.value)">'
-    +'<optgroup label="メジャー">'+COMPOSE_KEYS.map(k=>'<option value="'+k+'"'+(composeState.key===k?' selected':'')+'>'+k+'</option>').join('')+'</optgroup>'
-    +'<optgroup label="マイナー">'+COMPOSE_MKEYS.map(k=>'<option value="'+k+'"'+(composeState.key===k?' selected':'')+'>'+k+'</option>').join('')+'</optgroup>'
-    +'</select></div>'
-    +'<div style="flex:1"><label>BPM</label><input class="textin" type="number" inputmode="numeric" value="'+(+composeState.bpm||120)+'" onchange="composeSetBpm(this.value)"></div></div>';
-  /* picker: ＋で開く。選ぶたび挿入位置が1つ進むので、続けて並べられる */
-  const pickerOn=!!composeState.insertAt;
-  h+='<div class="comppicker'+(pickerOn?' on':'')+'" id="compPicker"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1;min-width:0">'+composeInsertLabel()+'</b>'
-    +(pickerOn? '<button class="btn small primary" onclick="composeClosePicker()">完了</button>':'')+'</div>';
-  h+=composePaletteHtml();
-  h+='<div class="chiprow" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px">'+COMPOSE_SUFFIXES.map(x=>'<button class="tagchip'+(composeState.suffix===x[0]?' on':'')+'" onclick="composeSetSuffix(\''+x[0]+'\')">'+esc(x[1])+'</button>').join('')+'<button class="tagchip" onclick="composeAddBreak()">↵ 改行</button></div>';
-  h+='<div class="comp-rootrow">'+COMPOSE_ROOTS.map(r=>'<button class="tagchip comp-root" onclick="composeAddRoot(\''+r+'\')">'+r+esc(composeState.suffix)+'</button>').join('')+'</div>';
   h+='</div>';
-  h+='<h3 class="subhead" style="margin-top:16px">貼り付け</h3>'
-    +'<div class="playform"><textarea class="textin" id="compPaste" rows="3" style="width:100%;box-sizing:border-box" placeholder="C G Am F のように貼り付け。#サビ の行でセクションも作れる"></textarea>'
-    +'<div class="btnrow"><button class="btn" onclick="composePasteFromBox()">貼り付け追加</button>'
-    +'<button class="btn" onclick="composePasteClipboard()">クリップボードから貼る</button></div></div>';
-  h+='<h3 class="subhead" style="margin-top:16px">セクションを足す</h3>'
-    +'<div class="note">最初は分けなくてよい。並べてから、ここで足してドラッグで移せる。</div>'
-    +'<div class="chiprow">'+COMPOSE_SEC_PRESETS.filter(n=>n!=='メモ').map(n=>'<button class="tagchip" onclick="composeAddSection(\''+n+'\')">＋ '+n+'</button>').join('')+'</div>';
-  h+='<h3 class="subhead" style="margin-top:20px">型から始める</h3>'
-    +'<div class="gnote" style="margin-bottom:10px">「使う」を押すと、今のキーに移したコード列が今のセクションに入る。「聞く」でその場で試聴できる。</div>'
-    +PROG_FLOWS.map((f,fi)=>{
-      return '<div class="gtype"><div class="gtype-t"><span class="gtype-name">'+esc(f.name)+'</span>'
-      +'<span style="display:inline-flex;gap:6px;align-items:center"><button class="btn small" id="flowPlayBtn'+fi+'" onclick="flowTogglePlay('+fi+')">▶ 聞く</button>'
-      +'<button class="btn small repbtn flowloopbtn'+(flowLoopOn[fi]?' on':'')+'" data-fi="'+fi+'" onclick="flowToggleLoop('+fi+')" aria-label="ループ">'+REPEAT_SVG+'</button>'
-      +'<button class="btn small guse" onclick="composeApplyFlow('+fi+')">使う</button></span></div><div class="gflow">'
-      +f.chords.map((c,ci)=>{
-        const fr=getFingering(c, false);
-        const okF=Array.isArray(fr) && fr.length===6;
-        return (ci? '<span class="garr">→</span>':'')+'<span class="diacell"><span class="dgchip"'+(okF? ' data-frets="'+fr.join(',')+'" onclick="diaTap(event,this)"' : '')+'>'+diagramSVG(c, {w:52})+'</span>'
-          +'<span class="dianame"><b>'+esc(c)+'</b></span></span>';
-      }).join('')
-      +'</div><div class="gnote">'+esc(f.note)+'</div></div>';
-    }).join('');
-  h+='<div class="note" style="margin-top:12px">「曲として保存」すると「曲リスト」に譜面として出る。タイトルが空なら日付で保存する。</div>';
+  /* picker: ＋で開く下シート。選ぶたび挿入位置が1つ進む */
+  if(composeState.insertAt){
+    if(!fbSessions.comp) fbSessions.comp=fbNewSession(false);
+    h+='<div class="comp-sheet" id="compPicker"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1;min-width:0">'+composeInsertLabel()+'</b>'
+      +'<button class="btn small primary" onclick="composeClosePicker()">完了</button></div>'
+      +'<div class="note" style="margin-top:4px">指板を押さえて、候補のコード名を押すと入る。続けて次のコードも作れる。</div>'
+      +'<div id="compBoard">'+fbBoardHTML('comp', fbSessions.comp)+'</div>'
+      +'<div class="fbnotes" id="compNotes"></div>'
+      +'<div class="fbcands" id="compCands"></div>'
+      +'<div class="btnrow"><button class="btn small" onclick="fbClear(\'comp\')">クリア</button>'
+      +'<button class="btn small" onclick="composeAddBreak()">↵ 改行</button></div>';
+    h+='</div><div style="height:46vh"></div>';
+  }
+  /* 編集メニュー: 鉛筆ボタンで開く下シートに全部まとめる */
+  if(composeState.editOpen){
+    h+='<div class="comp-sheet" id="compEditSheet">';
+    h+='<div class="btnrow" style="margin-top:0"><button class="btn primary" id="compPlayAllBtn" onclick="compPlayAll()">▶ 全部聞く</button>'
+      +'<button class="btn repbtn comploopbtn'+(compLoop?' on':'')+'" onclick="compToggleLoop()" aria-label="ループ">'+REPEAT_SVG+'</button>'
+      +'<button class="btn" onclick="composeUndo()">1つ戻す</button></div>';
+    h+='<div class="btnrow"><button class="btn" onclick="composeCopyAll()">全体コピー</button>'
+      +'<button class="btn primary" onclick="composeSaveSong()">曲として保存</button></div>';
+    h+='<h3 class="subhead" style="margin-top:16px">貼り付け</h3>'
+      +'<textarea class="textin" id="compPaste" rows="3" style="width:100%;box-sizing:border-box;font-size:16px" placeholder="C G Am F のように貼り付け。#サビ の行でセクションも作れる"></textarea>'
+      +'<div class="btnrow"><button class="btn" onclick="composePasteFromBox()">貼り付け追加</button>'
+      +'<button class="btn" onclick="composePasteClipboard()">クリップボードから貼る</button></div>';
+    h+='<div class="chiprow" style="align-items:center;margin-top:14px"><span class="note">1行</span>'
+      +[0,2,3,4,6,8].map(n=>'<button class="tagchip'+(composeState.perRow===n?' on':'')+'" onclick="composeSetPerRow('+n+')">'+(n===0?'自由':n+'コード')+'</button>').join('')
+      +'</div>';
+    h+='<div style="display:flex;gap:10px;margin-top:12px"><div style="flex:1"><label>キー</label><select class="arpsel" style="width:100%" onchange="composeSetKey(this.value)">'
+      +'<optgroup label="メジャー">'+COMPOSE_KEYS.map(k=>'<option value="'+k+'"'+(composeState.key===k?' selected':'')+'>'+k+'</option>').join('')+'</optgroup>'
+      +'<optgroup label="マイナー">'+COMPOSE_MKEYS.map(k=>'<option value="'+k+'"'+(composeState.key===k?' selected':'')+'>'+k+'</option>').join('')+'</optgroup>'
+      +'</select></div>'
+      +'<div style="flex:1"><label>BPM</label><input class="textin" type="number" inputmode="numeric" style="font-size:16px" value="'+(+composeState.bpm||120)+'" onchange="composeSetBpm(this.value)"></div></div>';
+    h+='<h3 class="subhead" style="margin-top:16px">セクション</h3>';
+    composeState.sections.forEach((s, si)=>{
+      const on=(si===composeState.cur);
+      const names=COMPOSE_SEC_PRESETS.slice();
+      if(names.indexOf(s.name)<0) names.unshift(s.name);
+      h+='<div class="compsec-head" style="margin-bottom:8px">'
+        +'<select class="arpsel" onchange="composeRenameSection('+si+',this.value)">'+names.map(n=>'<option value="'+escA(n)+'"'+(s.name===n?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>'
+        +'<button class="tagchip'+(on?' on':'')+'" onclick="composeSetCur('+si+')">'+(on?'追加中':'ここへ')+'</button>'
+        +'<button class="btn small" id="compSecBtn'+si+'" onclick="compPlaySection('+si+')">▶ 聞く</button>'
+        +'<button class="btn small" onclick="composeDupSection('+si+')">複製</button>'
+        +'<button class="btn small" onclick="composeCopySection('+si+')">コピー</button>'
+        +(composeState.sections.length>1? '<button class="btn small" onclick="composeDelSection('+si+')">削除</button>':'')
+        +'</div>';
+    });
+    h+='<div class="chiprow">'+COMPOSE_SEC_PRESETS.filter(n=>n!=='メモ').map(n=>'<button class="tagchip" onclick="composeAddSection(\''+n+'\')">＋ '+n+'</button>').join('')+'</div>';
+    h+='<h3 class="subhead" style="margin-top:20px">型から始める</h3>'
+      +PROG_FLOWS.map((f,fi)=>{
+        return '<div class="gtype"><div class="gtype-t"><span class="gtype-name">'+esc(f.name)+'</span>'
+        +'<span style="display:inline-flex;gap:6px;align-items:center"><button class="btn small" id="flowPlayBtn'+fi+'" onclick="flowTogglePlay('+fi+')">▶ 聞く</button>'
+        +'<button class="btn small repbtn flowloopbtn'+(flowLoopOn[fi]?' on':'')+'" data-fi="'+fi+'" onclick="flowToggleLoop('+fi+')" aria-label="ループ">'+REPEAT_SVG+'</button>'
+        +'<button class="btn small guse" onclick="composeApplyFlow('+fi+')">使う</button></span></div><div class="gflow">'
+        +f.chords.map((c,ci)=>{
+          const fr=getFingering(c, false);
+          const okF=Array.isArray(fr) && fr.length===6;
+          return (ci? '<span class="garr">→</span>':'')+'<span class="diacell"><span class="dgchip"'+(okF? ' data-frets="'+fr.join(',')+'" onclick="diaTap(event,this)"' : '')+'>'+diagramSVG(c, {w:52})+'</span>'
+            +'<span class="dianame"><b>'+esc(c)+'</b></span></span>';
+        }).join('')
+        +'</div><div class="gnote">'+esc(f.note)+'</div></div>';
+      }).join('');
+    h+='</div><div style="height:46vh"></div>';
+  }
+  h+='<button class="comp-pencil'+(composeState.editOpen?' on':'')+'" onclick="composeToggleEdit()" aria-label="編集">'+pencilSvg+'</button>';
   return h;
 }
+function composeToggleEdit(){
+  composeState.editOpen=!composeState.editOpen;
+  if(composeState.editOpen) composeState.insertAt=null;
+  composeRerender();
+}
+function composeOpenFolder(){ playSetTab('list'); }
+
 function composePaletteHtml(){
   const dia=diatonicNames(composeState.key); if(!dia) return '';
   const vw=(typeof window!=='undefined' && window.innerWidth)? window.innerWidth : 390;
@@ -33464,9 +33513,9 @@ function composeSetPerRow(n){ composeState.perRow=n; composePersist(); composeRe
 function composeOpenPicker(si, ci){
   composeState.cur=si;
   composeState.insertAt={si:si, ci:ci};
+  composeState.editOpen=false;
   composePersist(); composeRerender();
-  const el=document.getElementById('compPicker');
-  if(el && el.scrollIntoView) el.scrollIntoView({block:'nearest'});
+  if(typeof fbRender==='function') fbRender('comp');
 }
 function composeClosePicker(){ composeState.insertAt=null; composeRerender(); }
 function composeInsertToken(tok){
@@ -33534,7 +33583,7 @@ function composeNewMemo(){
   if(has && !confirm('今のメモを消して新しく始めますか？（保存済みの曲は消えません）')) return;
   composeState.title='';
   composeState.sections=[{name:'メモ', chords:[]}];
-  composeState.cur=0; composeState.insertAt={si:0, ci:0};
+  composeState.cur=0; composeState.insertAt=null; composeState.editOpen=false;
   compStop(); composePersist(); composeRerender();
 }
 function composeLines(chords){
@@ -37148,7 +37197,7 @@ function fbScrollSnapshot(){
   const rev=$('codeWrap'); if(rev) snap.rev=rev.scrollTop;
   if(document.documentElement) snap.doc=document.documentElement.scrollTop;
   if(document.body) snap.body=document.body.scrollTop;
-  ['ce','rc'].forEach(id=>{
+  ['ce','rc','comp'].forEach(id=>{
     const box=$(id+'Board');
     const board=box && box.querySelector? box.querySelector('.fretboard') : null;
     if(board) snap.boards[id]=board.scrollLeft;
@@ -37157,7 +37206,7 @@ function fbScrollSnapshot(){
 }
 function fbRestoreScroll(snap){
   if(!snap) return;
-  ['ce','rc'].forEach(id=>{
+  ['ce','rc','comp'].forEach(id=>{
     if(!(id in snap.boards)) return;
     const box=$(id+'Board');
     const board=box && box.querySelector? box.querySelector('.fretboard') : null;
@@ -37187,7 +37236,7 @@ function fbRender(id){
          Selecting one saves the name with the user's own fingering as the
          annotation, exactly like an exact candidate. The 逆引き page ('rc')
          stays exact-only. */
-      if(id==='ce'){
+      if(id==='ce' || id==='comp'){
         /* v3.63: coined theory names are a first-class section of their
            own, ahead of the near-miss list (mirrors the 'rc' layout).
            Until v3.62 they trailed the near chips inside the fixed-height
@@ -37892,6 +37941,11 @@ function fbSelect(id, name){
     const err=$('ceBoardErr'); if(err) err.style.visibility='hidden';
   }
   if(id==='rc') renderRevResult();
+  if(id==='comp'){
+    composeInsertToken(name);
+    sess.strings=[null,null,null,null,null,null]; sess.sel=null;
+    composeRerender();
+  }
 }
 function fbInitFromFrets(sess, frets){
   // frets: display-terms array (index 0 = 6th string, -1 mute, 0 open) -> board states
