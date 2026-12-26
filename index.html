@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.429">
+<meta name="app-version" content="3.430">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -2614,6 +2614,25 @@ body.win95 .comp-sheet{ border-radius:0; }
 .ltwitem{ height:40px; display:flex; align-items:center; justify-content:center; scroll-snap-align:center; font-size:1.25em; color:var(--sub); }
 .ltwitem.sel{ color:var(--acc); font-weight:700; }
 .ltwband{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:196px; height:40px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); pointer-events:none; }
+
+/* v3.430: wheel picker — Popcorn's 並び替え sheet transplanted
+   (生成り sheet, gold lines marking the centred choice, 完了
+   top-right, backdrop tap cancels). For many single-choice
+   options: encyclopedia genre / era, playlist sort. */
+.wpickwrap{ position:fixed; inset:0; z-index:90; background:rgba(10,6,2,.48); animation:fadein .18s ease; }
+.wpick{ position:absolute; left:0; right:0; bottom:0; background:#ECE0CC; color:#26324E; border-top:3px solid #D99A16; border-radius:18px 18px 0 0; padding:8px 14px calc(12px + env(safe-area-inset-bottom, 0px)); max-height:78dvh; animation:wpickup .24s ease-out; font-family:inherit; }
+@keyframes wpickup{ from{ transform:translateY(46px); } to{ transform:none; } }
+.wpick .wpgrab{ width:40px; height:4px; border-radius:999px; background:#D99A16; margin:2px auto 6px; }
+.wpick .wphead{ display:flex; align-items:center; justify-content:space-between; }
+.wpick h3{ margin:2px 0 4px; font-size:14px; }
+.wpick .wpdone{ background:none; border:none; font:inherit; font-size:14px; font-weight:800; color:#8A5E00; cursor:pointer; padding:4px 2px; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none; }
+.wpick .wpwheelwrap{ position:relative; margin-top:2px; }
+.wpick .wpband{ position:absolute; left:0; right:0; top:72px; height:36px; border-top:1.5px solid #D99A16; border-bottom:1.5px solid #D99A16; pointer-events:none; }
+.wpick .wpwheel{ height:180px; overflow-y:auto; scroll-snap-type:y mandatory; padding:72px 0; box-sizing:border-box; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+.wpick .wpwheel::-webkit-scrollbar{ display:none; }
+.wpick .wpwitem{ height:36px; scroll-snap-align:center; display:flex; align-items:center; justify-content:center; font-size:14px; color:rgba(38,50,78,.55); cursor:pointer; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none; white-space:nowrap; overflow:hidden; }
+.wpick .wpwitem.on{ font-size:15px; font-weight:800; color:#8A5E00; }
+.wpick .wpwitem .gcount{ opacity:.55; font-size:.82em; margin-left:6px; font-weight:400; }
 .ltpline{ text-align:center; color:var(--sub); font-size:.86em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 /* song settings row lives at the top of the white sheet (v3.9) */
 .sheetctl{ background:#2a241d; border:1px solid var(--line); border-radius:12px; padding:5px 8px; margin:0 0 6px; min-height:44px; box-sizing:border-box; align-items:center; touch-action:pan-y; flex-wrap:wrap; }
@@ -4766,7 +4785,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.429';
+const APP_VERSION='3.430';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7019,6 +7038,52 @@ function artModeBarHtml(withList){
     h+='<button type="button" data-m="list" class="'+(artGridMode==='list'? 'on':'')+'" onclick="artSetGridMode(\'list\')" aria-label="'+ART_MODE_LABELS.list+'" title="'+ART_MODE_LABELS.list+'">'+ART_LIST_GLYPH+'</button>';
   return h;
 }
+
+/* v3.430: generic wheel sheet (Popcorn transplant). items:
+   [{label, count?}]; sel is an index; onDone(index) fires
+   only from 完了 — backdrop tap cancels with no change. */
+let wpickState=null;
+function openWheelPick(title, items, sel, onDone){
+  closeWheelPick();
+  wpickState={items:items, sel:Math.max(0,Math.min(items.length-1,sel||0)), onDone:onDone};
+  const wrap=document.createElement('div');
+  wrap.className='wpickwrap'; wrap.id='wpickwrap';
+  wrap.onclick=function(e){ if(e.target===wrap) closeWheelPick(); };
+  wrap.innerHTML='<div class="wpick" role="dialog" aria-label="'+escA(title)+'"><div class="wpgrab"></div>'
+    +'<div class="wphead"><h3>'+esc(title)+'</h3><button type="button" class="wpdone" onclick="doneWheelPick()">完了</button></div>'
+    +'<div class="wpwheelwrap"><div class="wpband"></div><div class="wpwheel" id="wpwheel">'
+    +items.map(function(it,i){ return '<div class="wpwitem'+(i===wpickState.sel?' on':'')+'" data-i="'+i+'" onclick="tapWheelPick('+i+')">'+esc(it.label)+(it.count!=null?'<span class="gcount">'+it.count+'</span>':'')+'</div>'; }).join('')
+    +'</div></div></div>';
+  document.body.appendChild(wrap);
+  const w=$('wpwheel');
+  w.scrollTop=wpickState.sel*36;
+  w.addEventListener('scroll',function(){
+    if(!wpickState) return;
+    const i=Math.max(0,Math.min(wpickState.items.length-1,Math.round(w.scrollTop/36)));
+    wpickState.sel=i;
+    w.querySelectorAll('.wpwitem').forEach(function(el){ el.classList.toggle('on',+el.dataset.i===i); });
+  },{passive:true});
+}
+function tapWheelPick(i){ const w=$('wpwheel'); if(w) w.scrollTo({top:i*36,behavior:'smooth'}); }
+function doneWheelPick(){ const st=wpickState; closeWheelPick(); if(st&&st.onDone) st.onDone(st.sel); }
+function closeWheelPick(){ wpickState=null; const el=$('wpickwrap'); if(el) el.remove(); }
+/* v3.430: genre (100+ single-choice) and era open the wheel
+   instead of a wall of chips occupying the screen. */
+function artOpenGenreWheel(){
+  const counts=new Map();
+  artPop().forEach(a=>{ const seen=new Set(); (a[3]||[]).forEach(g=>{ if(!g) return; const c=genreCanon(g); if(seen.has(c)) return; seen.add(c); counts.set(c,(counts.get(c)||0)+1); }); });
+  artGenreList=[...counts.entries()].map(([name,n])=>({name:name,n:n})).sort((x,y)=>(y.n-x.n)||x.name.localeCompare(y.name,'ja'));
+  const items=[{label:'すべて'}].concat(artGenreList.map(g=>({label:g.name,count:g.n})));
+  const sel=artGenreSel==null?0:Math.max(0,artGenreList.findIndex(g=>g.name===artGenreSel))+1;
+  openWheelPick('ジャンル',items,sel,function(i){ artSetGenreIdx(i-1); });
+}
+function artOpenEraWheel(){
+  const buckets=artEraBuckets();
+  artEraList=artEraKeys(buckets);
+  const items=[{label:'すべて'}].concat(artEraList.map(key=>({label:(key==='x'?'年代不明':key.slice(2)+'s'),count:buckets.get(key).length})));
+  const sel=artEraSel==null?0:Math.max(0,artEraList.indexOf(artEraSel))+1;
+  openWheelPick('年代',items,sel,function(i){ artSetEraIdx(i-1); });
+}
 function artSortSegHtml(){
   return '<button type="button" class="'+(artSort==='reg'? 'on':'')+'" onclick="artSetSort(\'reg\')">登録順</button>'
     +'<button type="button" class="'+(artSort==='era'? 'on':'')+'" onclick="artSetSort(\'era\')">年代別</button>'
@@ -7027,9 +7092,10 @@ function artSortSegHtml(){
 }
 function artFacetBarHtml(){
   const b=(k, label, chev, sel)=>'<button type="button" class="'+(artBrowse===k? 'open':'')+'" onclick="artSetBrowse(\''+k+'\')">'+label+(chev? '<span class="fchev">▾</span>':'')+(sel? '<span class="fsel">1</span>':'')+'</button>';
+  const w=(label, selLabel, fn)=>'<button type="button" class="'+(selLabel? 'open':'')+'" onclick="'+fn+'">'+label+(selLabel? '：'+esc(selLabel):'')+'<span class="fchev">▾</span>'+(selLabel? '<span class="fsel">1</span>':'')+'</button>';
   return b('list','アーティスト',false,false)
-    + b('genre','ジャンル',true, artGenreSel!=null)
-    + b('era','年代',true, artEraSel!=null)
+    + w('ジャンル', artGenreSel, 'artOpenGenreWheel()')
+    + w('年代', artEraSel==null? null : (artEraSel==='x'? '年代不明' : artEraSel.slice(2)+'s'), 'artOpenEraWheel()')
     + b('rel','関連',false,false);
 }
 /* The open facet's chips. Picking one filters the grid in
@@ -7047,28 +7113,7 @@ const GENRE_EN={'アート・ロック':'Art Rock','アートロック':'Art Roc
    keeps hitting. Unmapped names render as stored. */
 function genreCanon(g){ return GENRE_EN[g]||g; }
 function artFacetPanelHtml(){
-  if(artBrowse==='genre'){
-    const counts=new Map();
-    artPop().forEach(a=>{ const seen=new Set(); (a[3]||[]).forEach(g=>{ if(!g) return; const c=genreCanon(g); if(seen.has(c)) return; seen.add(c); counts.set(c, (counts.get(c)||0)+1); }); });
-    artGenreList=[...counts.entries()].map(([name,n])=>({name:name, n:n})).sort((x,y)=> (y.n-x.n) || x.name.localeCompare(y.name, 'ja'));
-    if(!artGenreList.length) return '';
-    return '<div class="taggrouprow">'
-      +'<button class="tagchip'+(artGenreSel==null? ' on':'')+'" onclick="artSetGenreIdx(-1)">すべて</button>'
-      +artGenreList.map((g,i)=>'<button class="tagchip'+(artGenreSel===g.name? ' on':'')+'" onclick="artSetGenreIdx('+i+')">'+esc(g.name)+' ('+g.n+')</button>').join('')
-      +'</div>';
-  }
-  if(artBrowse==='era'){
-    const buckets=artEraBuckets();
-    artEraList=artEraKeys(buckets);
-    if(!artEraList.length) return '';
-    return '<div class="taggrouprow">'
-      +'<button class="tagchip'+(artEraSel==null? ' on':'')+'" onclick="artSetEraIdx(-1)">すべて</button>'
-      +artEraList.map((key,i)=>{
-        const lbl=(key==='x')? '年代不明' : key.slice(2)+'s';
-        return '<button class="tagchip'+(artEraSel===key? ' on':'')+'" onclick="artSetEraIdx('+i+')">'+lbl+' ('+buckets.get(key).length+')</button>';
-      }).join('')
-      +'</div>';
-  }
+  /* v3.430: genre / era are wheel sheets now — no chip wall. */
   if(artBrowse==='rel'){
     const c=(m, label)=>'<button class="tagchip'+(artRelMode===m? ' on':'')+'" onclick="artSetRelMode(\''+m+'\')">'+label+'</button>';
     const d=(v, label)=>'<button class="tagchip'+(artRelDetail===v? ' on':'')+'" onclick="artSetRelDetail('+(v? 'true':'false')+')">'+label+'</button>';
@@ -11361,6 +11406,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.430','2026-12-26','選択肢が多い所を下シートのホイール式選択にした：図鑑のジャンル（100以上）と年代は、チップを画面いっぱいに並べるのをやめて、ジャンル／年代ボタンを押すと生成りのシートが下から出て、回して中央の金線の間に来たものが選択中、右上の完了で確定、背景タップで取消。選んだジャンル・年代はボタンに表示される。プレイリストの並び替え（5種）も同じホイールにした'],
   ['3.429','2026-12-26','アーティストページにLIVEタブを付けた：公式のライブ映像がMVとは別に並ぶ。betcover!!は新しい順に14本（new portrait Live at THE BOTTOM LINE、ソウル公演、uma tour 2フルライブなど）。タブの順番はアルバム／メンバー／インタビュー／写真／MV／LIVE／関連にし、「関係」は「関連」に改名して一番最後にした。「由来」タブは消した'],
   ['3.428','2026-12-26','作曲画面で指板で押さえた形に名前を付けて登録したら、コード名に沿った標準フォームに書き換えられていたのを直した。押さえた形そのままを保存して、その形でコード図を出す。鳴らす時も押さえた形の音で鳴る。アルペジオを付け外ししても形は残る'],
   ['3.427','2026-12-26','作曲画面のドラッグと＋ボタンを直した：コードをドラッグするとカードが画面の端へ飛んで重なっていたのを、指についてくる形に直し、入る場所が破線のマスで分かるようにした。周りのコードも滑らかにずれる。＋ボタンは場所によって大きさが違ったのを全部同じ大きさに揃えた。単音入力はtab譜に縦線をたくさん入れて小節と拍のマスに分け、マスをタップしてフレット番号を押すと次々入っていく形にした。まとめて入れてから「まとめて入れる」で一気に入る。空けたマスは休符になる。作曲画面で単音が連なっている所は、1音ずつのカードではなく6本の弦の線にフレット番号が並ぶtab譜の形で表示するようにした（縦線で拍と小節を分ける）。＋や⠿や×のマークは普段は隠し、＋は一番後ろのコードの後に1個だけ出す。鉛筆ボタンを押した編集モードの時だけ、間の＋や⠿や×も全部出す'],
@@ -15694,11 +15740,7 @@ function lsPlViewMenu(){
     +lsPlMenuIcon('<path d="M8.5 6h12M8.5 12h12M8.5 18h12"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/>')
     +'<span>リスト</span>'+(lsPlLayout==='list'? '<span class="lsmenu-on">✓</span>' : '')+'</button>'
     +'<div style="height:8px;background:rgba(255,255,255,.04);border-top:1px solid var(--line)"></div>'
-    +row("lsPlSetSort('title')",'タイトル順',lsPlSort==='title')
-    +row("lsPlSetSort('added')",'追加日（新しい順）',lsPlSort==='added')
-    +row("lsPlSetSort('played')",'最後に再生した日',lsPlSort==='played')
-    +row("lsPlSetSort('updated')",'更新日',lsPlSort==='updated')
-    +row("lsPlSetSort('type')",'プレイリストタイプ順',lsPlSort==='type')
+    +row("lsPlOpenSortWheel()",'並び替え：'+({title:'タイトル順',added:'追加日（新しい順）',played:'最後に再生した日',updated:'更新日',type:'プレイリストタイプ順'}[lsPlSort]||'')+' ▾',false)
     +(lsPlCurFolderId()
       ? '<div style="height:8px;background:rgba(255,255,255,.04);border-top:1px solid var(--line)"></div>'
         +row("lsPlMenuFolderDelete()",'フォルダを削除',false)
@@ -15712,6 +15754,11 @@ function lsPlMenuFolderDelete(){
   if(fid) lsPlFolderDelete(fid);
 }
 function lsPlSetLayout(v){ lsPlLayout=v; storeSet('music.listen.pllayout',v); lsPlMenuClose(); renderListen(); }
+function lsPlOpenSortWheel(){
+  lsPlMenuClose();
+  const sorts=[['title','タイトル順'],['added','追加日（新しい順）'],['played','最後に再生した日'],['updated','更新日'],['type','プレイリストタイプ順']];
+  openWheelPick('並び替え',sorts.map(function(x){return {label:x[1]};}),Math.max(0,sorts.findIndex(function(x){return x[0]===lsPlSort;})),function(i){ lsPlSetSort(sorts[i][0]); });
+}
 function lsPlSetSort(v){ lsPlSort=v; storeSet('music.listen.plsort',v); lsPlMenuClose(); renderListen(); }
 function lsPlMenuAct(kind){
   lsPlMenuClose(); lsPlCreating=kind; lsPlEditing=null; lsPlCoverDraft=null;
