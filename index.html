@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.424">
+<meta name="app-version" content="3.425">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -2418,6 +2418,13 @@ h3.subhead:first-child{ margin-top:8px; }
 /* v3.420: 作曲メモ帳 — ＋挿入、ドラッグ並べ替え、改行、コピペ */
 .compchip{ gap:4px; padding-left:6px; }
 .compdrag{ touch-action:none; cursor:grab; opacity:.55; padding:6px 3px; user-select:none; -webkit-user-select:none; font-size:.85em; }
+/* v3.425: 作曲のコードは曲ページと同じコード図（翔万
+   「コード図が出てない」）。図の下に名前、⠿と×は上の行。 */
+.compchip.compdiag{ flex-direction:column; align-items:center; border-radius:10px; padding:2px 6px 5px; gap:1px; }
+.compdiag-top{ display:flex; justify-content:space-between; align-items:center; width:100%; }
+.compdiag-top .compdrag{ padding:2px 3px; }
+.compdiag-top .compx{ padding:0 3px; }
+.compdiag .dgchip{ cursor:pointer; line-height:0; }
 .compchip.dragging{ opacity:.9; box-shadow:0 6px 18px rgba(0,0,0,.35); position:relative; z-index:6; }
 .compbreakchip{ opacity:.75; font-weight:400; }
 .compplus{ appearance:none; border:1px dashed var(--line); background:transparent; color:var(--sub); border-radius:999px; min-width:34px; min-height:34px; padding:2px 7px; font-size:1em; line-height:1; cursor:pointer; font-family:inherit; flex:none; align-self:center; }
@@ -4693,7 +4700,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.424';
+const APP_VERSION='3.425';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -11289,6 +11296,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.425','2026-12-26','作曲画面のコードを、名前だけの丸いチップから曲ページと同じコード図（横向き・ナット左、名前は図の下）にした。ファイルボタンの一覧は、作曲画面で保存した曲メモだけが出るようにした（曲リストの既存曲は出ない）'],
   ['3.424','2026-12-26','型タブの色を直した：茶色だった地を生成りのBOXにして、進行名のボックスも生成りに。行の幅（高さ）も細くして、名前だけの箇条書きが締まった形になった'],
   ['3.423','2026-12-26','型タブを名前だけの箇条書きにした：進行の名前と再生ボタンだけが並び、名前のボックスを押すとコード図・説明・ループ・使うが開く。型も12から53に増やした。王道だけでなく、劇的な下降、借用和音、モーダル、ジャズ、ボサノバ、転調の階段など、朽ち・湿り・燻りの軸に合う進行まで入れた'],
   ['3.422','2026-12-26','作曲のコード入力を、曲ページの「コードを追加」と同じ形にした：＋を押すと下シートが開き、「名前／指板」の切り替え、名前はコード名の入力と候補ボタン、指板は横向きフレット格子で全弦・アルペジオ・順番・クリア付き。追加してもシートは開いたまま続けて入れられる。タイトル欄の右に保存ボタンを置き、フォルダボタンでは今まで作った曲メモの一覧が開いて、選ぶと開ける。「型」（王道進行・カノン進行など）は作曲画面からコード画面の新しい「型」タブへ移した'],
@@ -33430,7 +33438,7 @@ function composeTabHtml(){
           +'<span class="compbreak"></span>';
         inRow=0;
       }else{
-        h+='<span class="compchip" id="compChip'+si+'-'+ci+'" data-name="'+escA(nm)+'"><span class="compdrag" onpointerdown="composeDragStart(event)">⠿</span><span onclick="composeHear(\''+nm+'\')">'+esc(nm)+'</span><button class="compx" onclick="composeDelChord('+si+','+ci+')" aria-label="削除">×</button></span>';
+        h+='<span class="compchip compdiag" id="compChip'+si+'-'+ci+'" data-name="'+escA(nm)+'"><span class="compdiag-top"><span class="compdrag" onpointerdown="composeDragStart(event)">⠿</span><button class="compx" onclick="composeDelChord('+si+','+ci+')" aria-label="削除">×</button></span><span class="dgchip" onclick="composeHear(\''+nm+'\')">'+diagramSVG(nm, {w:52})+'</span><span class="dianame"><b>'+esc(nm)+'</b></span></span>';
         inRow++;
         if(composeState.perRow>0 && inRow>=composeState.perRow && ci<s.chords.length-1){ h+='<span class="compbreak"></span>'; inRow=0; }
       }
@@ -33502,17 +33510,19 @@ function composeSaveMemo(){
   let id=composeState.savedId;
   if(!id || !data.songs[id] || data.songs[id].del) id='s'+Date.now();
   const prev=data.songs[id]||{};
-  data.songs[id]=Object.assign({}, prev, {title:title, artist:prev.artist||'', bpm:Math.max(0, parseInt(composeState.bpm,10)||0), key:composeState.key, capo:prev.capo||0, body:body, memo:prev.memo||'', strum:prev.strum||'', u:Date.now(), del:false});
+  data.songs[id]=Object.assign({}, prev, {title:title, artist:prev.artist||'', bpm:Math.max(0, parseInt(composeState.bpm,10)||0), key:composeState.key, capo:prev.capo||0, body:body, memo:prev.memo||'', strum:prev.strum||'', u:Date.now(), del:false, composeMemo:true});
   composeState.savedId=id;
   saveLocal(); composePersist(); composeRerender();
   if(typeof toast==='function') toast('保存した：「'+title+'」');
 }
-/* v3.422: フォルダボタン — 今まで作った曲メモ（自分で保存した曲）
-   の一覧。選ぶと作曲画面に開く。 */
+/* v3.422: フォルダボタン — 今まで作った曲メモの一覧。
+   v3.425: 作曲画面で保存した曲メモ（composeMemo）だけ。
+   曲リスト側の既存曲は出さない（翔万「これは違う」）。
+   印が付く前に保存して今開いている分は savedId で拾う。 */
 function composeSavedList(){
   return Object.keys(data.songs||{})
     .map(id=>Object.assign({id:id}, data.songs[id]))
-    .filter(x=>x && !x.del)
+    .filter(x=>x && !x.del && (x.composeMemo || x.id===composeState.savedId))
     .sort((a,b)=>(+b.u||0)-(+a.u||0));
 }
 function composeOpenFolder(){
