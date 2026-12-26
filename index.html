@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.428">
+<meta name="app-version" content="3.429">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -4766,7 +4766,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.428';
+const APP_VERSION='3.429';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8796,7 +8796,7 @@ function closeArtistPage(leaving){
    The pager never free-scrolls (the zukan .dpager is
    overflow:hidden): tab taps jump it, and its height is fitted
    to the active panel. */
-const ART_DTABS = [['albums','アルバム'],['mv','MV'],['members','メンバー'],['relations','関係'],['photos','写真'],['origin','由来'],['interviews','インタビュー'],['concerts','公演']];
+const ART_DTABS = [['albums','アルバム'],['members','メンバー'],['interviews','インタビュー'],['photos','写真'],['mv','MV'],['live','LIVE'],['concerts','公演'],['relations','関連']];
 const MODES = ['wide','def','compact','mini','micro'];
 const MODE_LABELS = { wide:'ワイド', def:'標準', compact:'コンパクト', mini:'ミニ', micro:'マイクロ' };
 function modeLabel(m){ return MODE_LABELS[m] || m; }
@@ -8911,16 +8911,27 @@ return m? m[1]: '';
    riding at the tail as type:'video' entries, their source
    filled in as YouTube when the URL is one. */
 function interviewsOf(rec){
-  const list = normalizeInterviews(rec && rec.interviews);
-  const vids = (Array.isArray(rec && rec.videos)? rec.videos: []).filter(v=>v && (v.title || v.url)).map(v=>({
-    title: String(v.title || ''), type: 'video',
-    source: String(v.source || '') || (ytVideoId(v.url)? 'YouTube': ''),
-    date: String(v.date || ''), url: String(v.url || ''), note: String(v.note || ''),
-    thumb: String(v.thumb || ''), summary_ja: String(v.summary_ja || ''), text: '', text_ja: '',
-    exhibition_id: null, exhibition_title: ''
-  })).filter(v=>v.title && v.url);
-  return list.concat(vids);
+  /* v3.429: the record's videos list no longer rides this tab —
+     live footage has its own LIVE tab and MVs sit in the MV tab
+     (see liveListOf / mvListOf). Interview entries that are
+     themselves videos (type:'video') still show here. */
+  return normalizeInterviews(rec && rec.interviews);
 }
+/* v3.429: the record's videos list ([{title, date, note, url,
+   kind}]) split by kind: kind:'mv' entries join the MV tab,
+   everything else is live footage for the LIVE tab (the field
+   was the ライブ list from the start, v3.138). Newest first. */
+function videosOf(rec, kind){
+  return (Array.isArray(rec && rec.videos)? rec.videos: [])
+    .filter(v=>v && v.title && v.url && ((v.kind === 'mv') === (kind === 'mv')))
+    .map(v=>({ title: String(v.title), videoId: ytVideoId(v.url), url: String(v.url),
+      thumb: String(v.thumb || '') || (ytVideoId(v.url)? 'https://i.ytimg.com/vi/' + ytVideoId(v.url) + '/mqdefault.jpg': ''),
+      kind: kind, songId: '',
+      meta: [String(v.source || '') || (ytVideoId(v.url)? 'YouTube': ''), String(v.date || '')].filter(Boolean).join(' ・ '),
+      date: String(v.date || ''), note: String(v.note || '') }))
+    .sort((x,y)=> y.date < x.date? -1: (y.date > x.date? 1: 0));
+}
+function liveListOf(rec){ return videosOf(rec, 'live'); }
 function sortedWorksList(rec){
   const wl = worksListOf(rec).slice();
   const yr = w=>{ const y = parseInt(w && w.year, 10); return isNaN(y)? null: y; };
@@ -9089,47 +9100,59 @@ function mvListOf(rec, artistId){
       thumb: 'https://i.ytimg.com/vi/' + vid + '/mqdefault.jpg', kind: 'song', songId: song.id,
       meta: String(song.album || '') });
   });
-  interviewsOf(rec).forEach(iv=>{
-    if(iv.type !== 'video' || !iv.url) return;
-    const vid = ytVideoId(iv.url);
-    if(vid && seen.has(vid)) return;
-    if(vid) seen.add(vid);
-    out.push({ title: iv.title, videoId: vid, url: iv.url, thumb: intvThumbURL(iv), kind: 'video', songId: '',
-      meta: [iv.source, iv.date].filter(Boolean).join(' ・ ') });
+  videosOf(rec, 'mv').forEach(m=>{
+    if(m.videoId && seen.has(m.videoId)) return;
+    if(m.videoId) seen.add(m.videoId);
+    out.push(m);
   });
   artMvCache = { id: artistId, gen: dataGen, list: out };
   return out;
 }
-function buildMvPanelHTML(rec, a){
-  artMvList = mvListOf(rec, a[0]);
-  artMvPlaying = -1;
-  let h = '<div class="shelfrows"><div class="wrrow"><span></span><span class="wcount">MV ' + artMvList.length + '本</span></div></div>';
-  h += artMvList.map((m, i)=>{
+let artLiveList = [];
+function buildVideoPanelHTML(list, kind){
+  const label = kind === 'live'? 'LIVE': 'MV';
+  let h = '<div class="shelfrows"><div class="wrrow"><span></span><span class="wcount">' + label + ' ' + list.length + '本</span></div></div>';
+  h += list.map((m, i)=>{
     const th = m.thumb
       ? '<span class="intvthumb"><span class="imgload ov">読み込んでいます…</span><img src="' + escA(m.thumb) + '" alt="" decoding="async" onload="this.classList.add(\'imgok\');var s=this.previousElementSibling;if(s)s.remove()" onerror="var s=this.previousElementSibling;if(s)s.remove()"><span class="intvplay">▶</span></span>'
       : '<span class="intvthumb"><span class="intvplay">▶</span></span>';
-    return '<div class="mvitem"><div class="intvcard mvcard" role="button" tabindex="0" onclick="mvPlay(' + i + ')">'
+    return '<div class="mvitem"><div class="intvcard mvcard" role="button" tabindex="0" onclick="vidPlay(\'' + kind + '\',' + i + ')">'
       + th
       + '<span class="intvmain"><span class="intvtitle">' + esc(m.title) + '</span>'
-      + '<span class="intvmeta"><span class="intvkind vid">▶ ' + (m.kind === 'song'? 'MV': '動画') + '</span>'
+      + '<span class="intvmeta"><span class="intvkind vid">▶ ' + (kind === 'live'? 'LIVE': 'MV') + '</span>'
       + (m.meta? '<span>' + esc(m.meta) + '</span>': '')
-      + '</span></span></div><div class="mvslot" id="mvslot' + i + '"></div></div>';
+      + '</span>'
+      + (m.note? '<span class="intvmeta"><span>' + esc(m.note) + '</span></span>': '')
+      + '</span></div><div class="mvslot" id="' + kind + 'slot' + i + '"></div></div>';
   }).join('');
   return h;
 }
+function buildMvPanelHTML(rec, a){
+  artMvList = mvListOf(rec, a[0]);
+  artMvPlaying = -1; artVidPlaying = { kind: '', i: -1 };
+  return buildVideoPanelHTML(artMvList, 'mv');
+}
+function buildLivePanelHTML(rec, a){
+  artLiveList = liveListOf(rec);
+  return buildVideoPanelHTML(artLiveList, 'live');
+}
+let artVidPlaying = { kind: '', i: -1 };
 function mvStop(){
-  if(artMvPlaying < 0) return;
-  const slot = $('mvslot' + artMvPlaying);
-  if(slot) slot.innerHTML = '';
+  if(artVidPlaying.i >= 0){
+    const slot = $(artVidPlaying.kind + 'slot' + artVidPlaying.i);
+    if(slot) slot.innerHTML = '';
+  }
+  artVidPlaying = { kind: '', i: -1 };
   artMvPlaying = -1;
   if(typeof scheduleArtFit === 'function') scheduleArtFit();
 }
-function mvPlay(i){
-  const m = artMvList[i]; if(!m) return;
-  if(artMvPlaying === i){ mvStop(); return; }
+function vidPlay(kind, i){
+  const list = kind === 'live'? artLiveList: artMvList;
+  const m = list[i]; if(!m) return;
+  if(artVidPlaying.kind === kind && artVidPlaying.i === i){ mvStop(); return; }
   mvStop();
   if(!m.videoId){ window.open(m.url, '_blank', 'noopener'); return; }
-  const slot = $('mvslot' + i); if(!slot) return;
+  const slot = $(kind + 'slot' + i); if(!slot) return;
   let h = '<div class="tsplayer"><iframe src="https://www.youtube.com/embed/' + encodeURIComponent(m.videoId)
     + '?autoplay=1&playsinline=1&rel=0" title="動画" allow="autoplay; encrypted-media; picture-in-picture; storage-access" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
   h += '<div class="mvacts">'
@@ -9137,9 +9160,11 @@ function mvPlay(i){
         ? '<button class="ppill" onclick="mvOpenSong(\'' + escJs(m.songId) + '\')">同期譜で開く</button>': '')
     + '<a class="ppill" href="' + escA(m.url) + '" target="_blank" rel="noopener">YouTubeで開く</a></div>';
   slot.innerHTML = h;
-  artMvPlaying = i;
+  artVidPlaying = { kind: kind, i: i };
+  artMvPlaying = kind === 'mv'? i: -1;
   scheduleArtFit();
 }
+function mvPlay(i){ vidPlay('mv', i); }
 function mvOpenSong(id){
   mvStop();
   if(curView !== 'play') go('play');
@@ -9372,34 +9397,8 @@ function openMemberPage(i){
   }
   openSheet(h);
 }
-/* v3.370 (his word 2026-12-23 00:05 「全アーティストさ、写真の右に
-   何由来で追加されたか記載するタブ作って」): the 由来 tab.
-   Every artist carries it — the record's origin field
-   ({kind, text, date, url?}) says when and through what
-   route they entered the 図鑑 (AM playlist / feed source /
-   X post / request …). No origin on the record reads as
-   由来不明（記録なし） — never guessed. The panel rides the
-   profile band's fact-row form (label + value rows). */
-function originOf(rec){
-  const o = rec && rec.origin;
-  if(o && typeof o === 'object' && String(o.text || '').trim()) return o;
-  if(typeof o === 'string' && o.trim()) return { text: o.trim() };
-  return null;
-}
-const ORIGIN_KIND_LABELS = { 'am-playlist':'Apple Musicプレイリスト', 'feed':'おすすめ', 'x':'X投稿', 'request':'リクエスト', 'daily':'今日のプレイリスト', 'concept':'コンセプトプレイリスト', 'manual':'手動登録', 'musicmagazine':'MUSIC MAGAZINE', 'upstream':'上流' };
-function buildOriginPanelHTML(rec){
-  const o = originOf(rec);
-  if(!o) return '<div class="pfrows" style="grid-template-columns:auto 1fr;font-size:14px;row-gap:6px"><span class="pfk">由来</span><span class="pfv">由来不明（記録なし）</span></div>'
-    + '<p class="note" style="margin-top:10px">この人がいつ・どこから図鑑に入ったか、記録が残っていない。</p>';
-  const rows = [];
-  if(o.kind && ORIGIN_KIND_LABELS[o.kind]) rows.push(['経路', ORIGIN_KIND_LABELS[o.kind]]);
-  rows.push(['由来', String(o.text).trim()]);
-  if(o.date) rows.push(['登録日', String(o.date)]);
-  let h = '<div class="pfrows" style="grid-template-columns:auto 1fr;font-size:14px;row-gap:6px">'
-    + rows.map(r=>'<span class="pfk">' + r[0] + '</span><span class="pfv">' + esc(r[1]) + '</span>').join('') + '</div>';
-  if(o.url) h += '<div class="btnrow" style="margin-top:14px"><a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="' + escA(o.url) + '" target="_blank" rel="noopener">出典を開く</a></div>';
-  return h;
-}
+/* v3.429: the 由来 tab is retired at his word (「由来いらん」);
+   the origin field stays in the data, only the display is gone. */
 function artPanelHTML(t, rec, a){
   if(t === 'albums') return buildAlbumsPanelHTML(rec, a);
   if(t === 'members') return buildMembersPanelHTML(rec);
@@ -9417,8 +9416,8 @@ function artPanelHTML(t, rec, a){
     return h;
   }
   if(t === 'mv') return buildMvPanelHTML(rec, a);
+  if(t === 'live') return buildLivePanelHTML(rec, a);
   if(t === 'photos') return buildPhotosPanelHTML(rec);
-  if(t === 'origin') return buildOriginPanelHTML(rec);
   if(t === 'interviews') return buildInterviewsPanelHTML(rec);
   if(t === 'concerts'){
     const con = CONCERTS.filter(x=>x.a===artPageId);
@@ -9467,7 +9466,7 @@ function artTabHighlight(){
 function artSetTab(t){
   if(artTabsPresent.indexOf(t) < 0) t = artTabsPresent[0];
   if(!t) return;
-  if(t !== 'mv' && typeof mvStop === 'function') mvStop();
+  if(t !== 'mv' && t !== 'live' && typeof mvStop === 'function') mvStop();
   artTab = t;
   const pg = $('artPager'); if(!pg) return;
   const idx = artTabsPresent.indexOf(t);
@@ -9702,13 +9701,13 @@ function openArtist(id){
   /* tabs: fixed order, present only when their data exists */
   const present = [];
   if(worksListOf(rec).length || CATALOG.filter(c=>c[2]===a[1]).length || String(a[5] || '').trim()) present.push('albums');
-  if(mvListOf(rec, id).length) present.push('mv');
   if(membersOf(rec).length) present.push('members');
-  if(similarOf(rec).length || influencesOf(rec).length || influencedOf(rec).length) present.push('relations');
-  if(photosOf(rec).length) present.push('photos');
-  present.push('origin'); /* v3.370: every artist carries the 由来 tab */
   if(interviewsOf(rec).length || quotesOf(rec).length) present.push('interviews');
+  if(photosOf(rec).length) present.push('photos');
+  if(mvListOf(rec, id).length) present.push('mv');
+  if(liveListOf(rec).length) present.push('live');
   if(CONCERTS.filter(x=>x.a===id).length) present.push('concerts');
+  if(similarOf(rec).length || influencesOf(rec).length || influencedOf(rec).length) present.push('relations');
   artTabsPresent = present;
   if(artTabFor !== id || !artTab || present.indexOf(artTab) < 0) artTab = present[0] || null;
   artTabFor = id;
@@ -11362,6 +11361,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.429','2026-12-26','アーティストページにLIVEタブを付けた：公式のライブ映像がMVとは別に並ぶ。betcover!!は新しい順に14本（new portrait Live at THE BOTTOM LINE、ソウル公演、uma tour 2フルライブなど）。タブの順番はアルバム／メンバー／インタビュー／写真／MV／LIVE／関連にし、「関係」は「関連」に改名して一番最後にした。「由来」タブは消した'],
   ['3.428','2026-12-26','作曲画面で指板で押さえた形に名前を付けて登録したら、コード名に沿った標準フォームに書き換えられていたのを直した。押さえた形そのままを保存して、その形でコード図を出す。鳴らす時も押さえた形の音で鳴る。アルペジオを付け外ししても形は残る'],
   ['3.427','2026-12-26','作曲画面のドラッグと＋ボタンを直した：コードをドラッグするとカードが画面の端へ飛んで重なっていたのを、指についてくる形に直し、入る場所が破線のマスで分かるようにした。周りのコードも滑らかにずれる。＋ボタンは場所によって大きさが違ったのを全部同じ大きさに揃えた。単音入力はtab譜に縦線をたくさん入れて小節と拍のマスに分け、マスをタップしてフレット番号を押すと次々入っていく形にした。まとめて入れてから「まとめて入れる」で一気に入る。空けたマスは休符になる。作曲画面で単音が連なっている所は、1音ずつのカードではなく6本の弦の線にフレット番号が並ぶtab譜の形で表示するようにした（縦線で拍と小節を分ける）。＋や⠿や×のマークは普段は隠し、＋は一番後ろのコードの後に1個だけ出す。鉛筆ボタンを押した編集モードの時だけ、間の＋や⠿や×も全部出す'],
   ['3.426','2026-12-26','作曲画面でアルペジオと単音も入力できるようにした：＋を押すと「コード／単音／アルペジオ」を選べる。単音はtab譜みたいな形で、弦のところを押してからフレット番号を押すとどんどん入る（リフやメロディのメモ用、音名と弦・フレットが出て、押すと鳴る）。アルペジオはコードに弾き方（ベース跳び・上行・下行・往復など）を付ける形で、コード図の下に印が出る。並べたコードの印を押せば後から付け替えもできる。全部聞くでも、単音は1拍ずつ、アルペジオはその弾き方で鳴る'],
