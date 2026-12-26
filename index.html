@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.425">
+<meta name="app-version" content="3.426">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -2425,6 +2425,21 @@ h3.subhead:first-child{ margin-top:8px; }
 .compdiag-top .compdrag{ padding:2px 3px; }
 .compdiag-top .compx{ padding:0 3px; }
 .compdiag .dgchip{ cursor:pointer; line-height:0; }
+/* v3.426: アルペジオの印と単音チップ、tab譜式の単音入力 */
+.comp-arpmark{ appearance:none; border:1px solid var(--line); background:transparent; color:var(--sub); border-radius:999px; font-size:.68em; line-height:1.5; padding:0 7px; cursor:pointer; font-family:inherit; white-space:nowrap; }
+.comp-arpmark.on{ color:#d8a24a; border-color:#d8a24a; font-weight:700; }
+.compnote-pos{ font-size:.68em; color:var(--sub); line-height:1.4; white-space:nowrap; }
+.comp-tabstaff{ border:1px solid var(--line); border-radius:10px; padding:6px 8px; margin-top:8px; }
+.comp-tabrow{ appearance:none; display:flex; align-items:center; gap:8px; width:100%; background:transparent; border:none; border-radius:6px; color:var(--tx); padding:5px 6px; cursor:pointer; font-family:inherit; box-sizing:border-box; }
+.comp-tabrow.on{ background:rgba(216,162,74,.18); }
+.comp-tabstr{ flex:none; width:34px; text-align:left; font-size:.8em; font-weight:700; color:var(--sub); }
+.comp-tabrow.on .comp-tabstr{ color:#d8a24a; }
+.comp-tabline{ flex:1; height:2px; background:var(--sub); opacity:.65; border-radius:2px; }
+.comp-tabrow.on .comp-tabline{ background:#d8a24a; opacity:1; }
+.comp-tabopen{ flex:none; width:22px; text-align:center; font-size:.8em; color:var(--sub); }
+.comp-numpad{ display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-top:8px; }
+.comp-num{ appearance:none; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:8px; min-height:44px; font-size:1em; font-weight:700; cursor:pointer; font-family:inherit; padding:0; }
+.comp-num:active{ background:#d8a24a; color:#1c1508; }
 .compchip.dragging{ opacity:.9; box-shadow:0 6px 18px rgba(0,0,0,.35); position:relative; z-index:6; }
 .compbreakchip{ opacity:.75; font-weight:400; }
 .compplus{ appearance:none; border:1px dashed var(--line); background:transparent; color:var(--sub); border-radius:999px; min-width:34px; min-height:34px; padding:2px 7px; font-size:1em; line-height:1; cursor:pointer; font-family:inherit; flex:none; align-self:center; }
@@ -4700,7 +4715,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.425';
+const APP_VERSION='3.426';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -11296,6 +11311,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.426','2026-12-26','作曲画面でアルペジオと単音も入力できるようにした：＋を押すと「コード／単音／アルペジオ」を選べる。単音はtab譜みたいな形で、弦のところを押してからフレット番号を押すとどんどん入る（リフやメロディのメモ用、音名と弦・フレットが出て、押すと鳴る）。アルペジオはコードに弾き方（ベース跳び・上行・下行・往復など）を付ける形で、コード図の下に印が出る。並べたコードの印を押せば後から付け替えもできる。全部聞くでも、単音は1拍ずつ、アルペジオはその弾き方で鳴る'],
   ['3.425','2026-12-26','作曲画面のコードを、名前だけの丸いチップから曲ページと同じコード図（横向き・ナット左、名前は図の下）にした。ファイルボタンの一覧は、作曲画面で保存した曲メモだけが出るようにした（曲リストの既存曲は出ない）'],
   ['3.424','2026-12-26','型タブの色を直した：茶色だった地を生成りのBOXにして、進行名のボックスも生成りに。行の幅（高さ）も細くして、名前だけの箇条書きが締まった形になった'],
   ['3.423','2026-12-26','型タブを名前だけの箇条書きにした：進行の名前と再生ボタンだけが並び、名前のボックスを押すとコード図・説明・ループ・使うが開く。型も12から53に増やした。王道だけでなく、劇的な下降、借用和音、モーダル、ジャズ、ボサノバ、転調の階段など、朽ち・湿り・燻りの軸に合う進行まで入れた'],
@@ -33366,7 +33382,7 @@ function renderTrain(){
    hear the line through the shared audio engine (the prog
    scheduler's pattern), and save the result as a song in the
    existing body format. All state lives in composeState. */
-let composeState={key:'C', bpm:120, title:'', sections:[{name:'メモ', chords:[]}], cur:0, suffix:'', perRow:4, insertAt:null, editOpen:false, pickerTab:'name', savedId:null};
+let composeState={key:'C', bpm:120, title:'', sections:[{name:'メモ', chords:[]}], cur:0, suffix:'', perRow:4, insertAt:null, editOpen:false, pickerTab:'name', savedId:null, pickMode:'chord', arpPat:'ベース跳び', noteStr:6, arpEdit:null, lastNote:null};
 const COMPOSE_SEC_PRESETS=['メモ','イントロ','Aメロ','Bメロ','サビ','間奏','アウトロ'];
 const COMPOSE_KEYS=['C','G','D','A','E','B','F#','F','Bb','Eb','Ab','Db'];
 const COMPOSE_MKEYS=['Am','Em','Bm','F#m','C#m','G#m','Dm','Gm','Cm','Fm','Bbm','Ebm'];
@@ -33380,7 +33396,7 @@ function composePersist(){
   try{
     const d=JSON.parse(localStorage.getItem(COMPOSE_LS)||'null');
     if(d && Array.isArray(d.sections) && d.sections.length && d.sections.every(x=>x && Array.isArray(x.chords))){
-      composeState={key:d.key||'C', bpm:+d.bpm||120, title:d.title||'', sections:d.sections.map(x=>({name:String(x.name||'メモ'), chords:x.chords.map(String)})), cur:Math.min(Math.max(0,+d.cur||0), d.sections.length-1), suffix:d.suffix||'', perRow:(d.perRow===undefined?4:+d.perRow), insertAt:null, editOpen:false, pickerTab:'name', savedId:d.savedId||null};
+      composeState={key:d.key||'C', bpm:+d.bpm||120, title:d.title||'', sections:d.sections.map(x=>({name:String(x.name||'メモ'), chords:x.chords.map(String)})), cur:Math.min(Math.max(0,+d.cur||0), d.sections.length-1), suffix:d.suffix||'', perRow:(d.perRow===undefined?4:+d.perRow), insertAt:null, editOpen:false, pickerTab:'name', savedId:d.savedId||null, pickMode:'chord', arpPat:'ベース跳び', noteStr:6, arpEdit:null, lastNote:null};
     }
   }catch(e){}
 })();
@@ -33401,11 +33417,65 @@ function composeInsertLabel(){
   const pos=composeInsertPos(), sec=composeState.sections[pos.si];
   const prev=pos.ci>0? sec.chords[pos.ci-1] : null;
   const next=pos.ci<sec.chords.length? sec.chords[pos.ci] : null;
-  const nm=t=>t==='\n'?'改行':t;
+  const nm=t=>t==='\n'?'改行':compTokenLabel(t);
   if(prev && next) return esc(sec.name)+'：'+esc(nm(prev))+' と '+esc(nm(next))+' の間に入れる';
   if(prev) return esc(sec.name)+'：'+esc(nm(prev))+' の次に入れる';
   if(next) return esc(sec.name)+'：先頭（'+esc(nm(next))+' の前）に入れる';
   return esc(sec.name)+'に入れる';
+}
+/* v3.426: 作曲メモのトークンは3種。コード（Am）、アルペジオ
+   （Am⌁ベース跳び＝コード＋弾き方）、単音（♪6-0＝6弦0フレット）。
+   単音はtab譜式入力（弦を選んでフレット番号）で入る。 */
+function compIsNote(tok){ return /^♪[1-6]-\d{1,2}$/.test(String(tok||'')); }
+function compNoteInfo(tok){
+  const m=String(tok||'').match(/^♪([1-6])-(\d{1,2})$/); if(!m) return null;
+  const strNum=+m[1], fret=+m[2], strIdx=6-strNum;
+  const midi=CHART_OPEN_MIDI[strIdx]+fret;
+  return {strNum:strNum, fret:fret, strIdx:strIdx, midi:midi, name:NOTES[midi%12]};
+}
+function compArpSplit(tok){
+  const t=String(tok||''), i=t.indexOf('⌁');
+  if(i<=0) return null;
+  return {name:t.slice(0,i), pat:t.slice(i+1)};
+}
+function compTokenChord(tok){
+  if(compIsNote(tok)) return null;
+  const a=compArpSplit(tok); return a? a.name : String(tok);
+}
+function compTokenLabel(tok){
+  const n=compNoteInfo(tok); if(n) return '♪'+n.name;
+  const a=compArpSplit(tok); if(a) return a.name+'⌁';
+  return String(tok);
+}
+function compNormalizeToken(t){
+  if(compIsNote(t)) return t;
+  const a=compArpSplit(t);
+  if(a) return (normalizeChordName(a.name)||a.name)+'⌁'+a.pat;
+  return normalizeChordName(t)||t;
+}
+function compNoteSVG(info){
+  let lines='';
+  for(let r=0;r<6;r++){ const y=5+r*6; lines+='<line x1="2" y1="'+y+'" x2="50" y2="'+y+'" stroke="currentColor" stroke-opacity=".45" stroke-width="1"/>'; }
+  const cx=8+Math.min(info.fret,15)/15*38, cy=5+(info.strNum-1)*6;
+  return '<svg width="52" height="40" viewBox="0 0 52 40" aria-hidden="true">'+lines
+    +'<circle cx="'+cx.toFixed(1)+'" cy="'+cy+'" r="6" fill="#d8a24a"/>'
+    +'<text x="'+cx.toFixed(1)+'" y="'+(cy+3)+'" text-anchor="middle" font-size="8" font-weight="700" fill="#1c1508">'+info.fret+'</text></svg>';
+}
+function compArpMidis(name, patName){
+  const frets=getFingering(name, false);
+  if(!Array.isArray(frets)) return [];
+  const pat=(typeof FB_ARP_PATTERNS!=='undefined')? (FB_ARP_PATTERNS.find(x=>x.name===patName)||FB_ARP_PATTERNS[0]) : null;
+  let order;
+  if(pat && pat.seq) order=pat.seq.filter(i=>frets[i]>=0);
+  else{
+    order=[]; for(let i=0;i<6;i++) if(frets[i]>=0) order.push(i);
+    if(patName==='ランダム') for(let i=order.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=order[i]; order[i]=order[j]; order[j]=t; }
+  }
+  return order.map(i=>CHART_OPEN_MIDI[i]+frets[i]);
+}
+function compArpAt(name, patName, t, bpm){
+  const step=(60/Math.max(40,Math.min(240,+bpm||120)))/2;
+  compArpMidis(name, patName).forEach((m,k)=>{ try{ chartPluck(m, t+k*step, null); }catch(e){} });
 }
 function composeTabHtml(){
   /* v3.421: 手描きスケッチの形。タブの下はタイトル欄＋右に
@@ -33430,7 +33500,7 @@ function composeTabHtml(){
       const ia=composeState.insertAt;
       const plusOn=ia && ia.si===si && ia.ci===ci;
       const last=(ci===s.chords.length);
-      h+='<button class="compplus'+(last?' big':'')+(plusOn?' on':'')+'" onclick="composeOpenPicker('+si+','+ci+')" aria-label="ここにコードを足す">＋</button>';
+      h+='<button class="compplus'+(last?' big':'')+(plusOn?' on':'')+'" onclick="composeOpenPicker('+si+','+ci+')" aria-label="ここに足す">＋</button>';
       if(last) break;
       const nm=s.chords[ci];
       if(nm==='\n'){
@@ -33438,7 +33508,15 @@ function composeTabHtml(){
           +'<span class="compbreak"></span>';
         inRow=0;
       }else{
-        h+='<span class="compchip compdiag" id="compChip'+si+'-'+ci+'" data-name="'+escA(nm)+'"><span class="compdiag-top"><span class="compdrag" onpointerdown="composeDragStart(event)">⠿</span><button class="compx" onclick="composeDelChord('+si+','+ci+')" aria-label="削除">×</button></span><span class="dgchip" onclick="composeHear(\''+nm+'\')">'+diagramSVG(nm, {w:52})+'</span><span class="dianame"><b>'+esc(nm)+'</b></span></span>';
+        const note=compNoteInfo(nm), arp=compArpSplit(nm), chordNm=arp? arp.name : nm;
+        h+='<span class="compchip compdiag" id="compChip'+si+'-'+ci+'" data-name="'+escA(nm)+'"><span class="compdiag-top"><span class="compdrag" onpointerdown="composeDragStart(event)">⠿</span><button class="compx" onclick="composeDelChord('+si+','+ci+')" aria-label="削除">×</button></span>';
+        if(note){
+          h+='<span class="dgchip" onclick="composeHear(\''+nm+'\')">'+compNoteSVG(note)+'</span><span class="dianame"><b>♪'+esc(note.name)+'</b></span><span class="compnote-pos">'+note.strNum+'弦 '+note.fret+'フレット</span>';
+        }else{
+          h+='<span class="dgchip" onclick="composeHear(\''+nm+'\')">'+diagramSVG(chordNm, {w:52})+'</span><span class="dianame"><b>'+esc(chordNm)+'</b></span>'
+            +'<button class="comp-arpmark'+(arp?' on':'')+'" onclick="composeOpenArpFor('+si+','+ci+')" aria-label="アルペジオの弾き方">'+(arp? '⌁ '+esc(arp.pat) : '⌁ アルペジオ')+'</button>';
+        }
+        h+='</span>';
         inRow++;
         if(composeState.perRow>0 && inRow>=composeState.perRow && ci<s.chords.length-1){ h+='<span class="compbreak"></span>'; inRow=0; }
       }
@@ -33457,7 +33535,7 @@ function composeTabHtml(){
     h+='<div class="btnrow"><button class="btn" onclick="composeCopyAll()">全体コピー</button>'
       +'<button class="btn primary" onclick="composeSaveSong()">曲として保存</button></div>';
     h+='<h3 class="subhead" style="margin-top:16px">貼り付け</h3>'
-      +'<textarea class="textin" id="compPaste" rows="3" style="width:100%;box-sizing:border-box;font-size:16px" placeholder="C G Am F のように貼り付け。#サビ の行でセクションも作れる"></textarea>'
+      +'<textarea class="textin" id="compPaste" rows="3" style="width:100%;box-sizing:border-box;font-size:16px" placeholder="C G Am F のように貼り付け。♪6-0 は単音、Am⌁ベース跳び はアルペジオ。#サビ の行でセクションも作れる"></textarea>'
       +'<div class="btnrow"><button class="btn" onclick="composePasteFromBox()">貼り付け追加</button>'
       +'<button class="btn" onclick="composePasteClipboard()">クリップボードから貼る</button></div>';
     h+='<div class="chiprow" style="align-items:center;margin-top:14px"><span class="note">1行</span>'
@@ -33505,12 +33583,12 @@ function composeSaveMemo(){
     composeState.title=title;
   }
   const body=composeBody();
-  if(!body){ alert('コードを並べてください'); return; }
+  if(!body){ alert('コードや音を並べてください'); return; }
   if(!data.songs) data.songs={};
   let id=composeState.savedId;
   if(!id || !data.songs[id] || data.songs[id].del) id='s'+Date.now();
   const prev=data.songs[id]||{};
-  data.songs[id]=Object.assign({}, prev, {title:title, artist:prev.artist||'', bpm:Math.max(0, parseInt(composeState.bpm,10)||0), key:composeState.key, capo:prev.capo||0, body:body, memo:prev.memo||'', strum:prev.strum||'', u:Date.now(), del:false, composeMemo:true});
+  data.songs[id]=Object.assign({}, prev, {title:title, artist:prev.artist||'', bpm:Math.max(0, parseInt(composeState.bpm,10)||0), key:composeState.key, capo:prev.capo||0, body:body, memo:prev.memo||'', strum:prev.strum||'', u:Date.now(), del:false, composeMemo:true, composeTokens:JSON.parse(JSON.stringify(composeState.sections))});
   composeState.savedId=id;
   saveLocal(); composePersist(); composeRerender();
   if(typeof toast==='function') toast('保存した：「'+title+'」');
@@ -33545,6 +33623,17 @@ function composeOpenSaved(id){
   const rec=(data.songs||{})[id]; if(!rec || rec.del) return;
   const has=composeState.sections.some(s=>s.chords.some(c=>c!=='\n'));
   if(has && composeState.savedId!==id && !confirm('今のメモを閉じて「'+(rec.title||'無題')+'」を開きますか？（保存していない変更は消えます）')) return;
+  if(Array.isArray(rec.composeTokens) && rec.composeTokens.length && rec.composeTokens.every(x=>x && Array.isArray(x.chords))){
+    composeState.title=rec.title||'';
+    composeState.sections=rec.composeTokens.map(x=>({name:String(x.name||'メモ'), chords:x.chords.map(String)}));
+    composeState.cur=0; composeState.insertAt=null; composeState.editOpen=false; composeState.arpEdit=null;
+    composeState.savedId=id;
+    if(rec.key) composeState.key=rec.key;
+    if(+rec.bpm) composeState.bpm=+rec.bpm;
+    compStop(); composePersist(); closeDetail(); composeRerender();
+    if(typeof toast==='function') toast('開いた：「'+(rec.title||'無題')+'」');
+    return;
+  }
   const secs=parseSongBody(String(rec.body||''));
   const sections=secs.map(sec=>{
     const chords=[];
@@ -33596,27 +33685,66 @@ function composeSetPerRow(n){ composeState.perRow=n; composePersist(); composeRe
    追加してもシートは開いたまま、挿入位置が1つ進んで
    続けて次のコードを入れられる（メモ帳の流れ）。 */
 function composePickerTitle(){
+  if(composeState.arpEdit){
+    const sec=composeState.sections[composeState.arpEdit.si];
+    const tok=sec? sec.chords[composeState.arpEdit.ci] : '';
+    return compTokenChord(tok||'')+' の弾き方';
+  }
   const pos=composeInsertPos(), sec=composeState.sections[pos.si];
   let anchor='';
-  for(let i=pos.ci-1;i>=0;i--){ if(sec.chords[i]!=='\n'){ anchor=sec.chords[i]; break; } }
-  if(anchor) return anchor+' の後にコードを追加';
-  if(sec.chords.some(c=>c!=='\n')) return '先頭にコードを追加';
-  return 'コードを追加';
+  for(let i=pos.ci-1;i>=0;i--){ if(sec.chords[i]!=='\n'){ anchor=compTokenLabel(sec.chords[i]); break; } }
+  const what=(composeState.pickMode==='note')? '単音' : (composeState.pickMode==='arp')? 'アルペジオ' : 'コード';
+  if(anchor) return anchor+' の後に'+what+'を追加';
+  if(sec.chords.some(c=>c!=='\n')) return '先頭に'+what+'を追加';
+  return what+'を追加';
 }
 function composeSeenChords(){
   const seen=[], set=new Set();
   composeState.sections.forEach(s=>s.chords.forEach(c=>{
-    if(c!=='\n' && !set.has(c)){ set.add(c); seen.push(c); }
+    const nm=(c==='\n')? null : compTokenChord(c);
+    if(nm && !set.has(nm)){ set.add(nm); seen.push(nm); }
   }));
   return seen;
 }
-function composeSeenPillsHtml(){
+function composeSeenPillsHtml(fn){
   const seen=composeSeenChords();
-  return seen.map(c=>'<button class="ppill" onclick="composePickerPick(\''+c+'\')">'+esc(c)+'</button>').join('');
+  return seen.map(c=>'<button class="ppill" onclick="'+(fn||'composePickerPick')+'(\''+c+'\')">'+esc(c)+'</button>').join('');
+}
+function composeNotePaneHtml(){
+  const openNames=['E','B','G','D','A','E'];
+  let h='<div class="comp-tabstaff">';
+  for(let n=1;n<=6;n++){
+    h+='<button class="comp-tabrow'+(composeState.noteStr===n?' on':'')+'" onclick="composeNoteString('+n+')" aria-label="'+n+'弦"><span class="comp-tabstr">'+n+'弦</span><span class="comp-tabline"></span><span class="comp-tabopen">'+openNames[n-1]+'</span></button>';
+  }
+  h+='</div>';
+  h+='<div class="note" style="margin-top:8px">'+composeState.noteStr+'弦のフレット番号'+(composeState.lastNote? '　入れた：<b>'+esc(compTokenLabel(composeState.lastNote))+'</b>（'+esc(composeState.lastNote.replace('♪','').replace('-','弦 '))+'フレット）' : '')+'</div>';
+  h+='<div class="comp-numpad">';
+  for(let f=0;f<=19;f++) h+='<button class="comp-num" onclick="composeAddNote('+f+')">'+f+'</button>';
+  h+='</div>';
+  return h;
+}
+function composeArpPaneHtml(){
+  let h='<div style="display:flex;align-items:center;gap:12px;margin:6px 0 2px"><span class="dgchip" id="compArpPrev"></span><span id="compArpPrevName" style="font-weight:800;color:#d8a24a;font-size:1.1em"></span></div>';
+  h+='<div class="playform"><label>コード名</label><input class="textin" id="compArpInput" value="" oninput="composeArpPreview()" autocomplete="off" autocapitalize="off"></div>';
+  h+='<div class="note" id="compArpErr" style="color:#e5484d;display:none;margin-top:4px">コード名として読み取れません（例：Am、F#m7、G/B）</div>';
+  h+='<div id="compArpSeenPills" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0">'+composeSeenPillsHtml('composeArpPick')+'</div>';
+  h+='<div class="note" style="margin-top:12px">弾き方</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'
+    +FB_ARP_PATTERNS.map(p=>'<button class="tagchip comp-arppat'+(composeState.arpPat===p.name?' on':'')+'" data-pat="'+escA(p.name)+'" onclick="composeArpPat(\''+p.name+'\')">⌁ '+esc(p.name)+'</button>').join('')
+    +'</div>';
+  h+='<div class="btnrow"><button class="btn" onclick="composeArpHear()">▶ 試聴</button>'
+    +(composeState.arpEdit? '<button class="btn" onclick="composeArpRemove()">アルペジオを外す</button>' : '')
+    +'</div>';
+  return h;
 }
 function composePickerHtml(){
   const tab=composeState.pickerTab==='board'? 'board' : 'name';
+  const mode=composeState.pickMode||'chord';
   let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" id="compPickerTitle" style="font-size:1.05em;flex:1">'+esc(composePickerTitle())+'</div><button class="btn small" onclick="composeClosePicker()">✕</button></div>';
+  h+='<div class="cetabs">'
+    +'<button class="cetab'+(mode==='chord'?' on':'')+'" id="compModeBtnChord" onclick="composePickMode(\'chord\')">コード</button>'
+    +'<button class="cetab'+(mode==='note'?' on':'')+'" id="compModeBtnNote" onclick="composePickMode(\'note\')">単音</button>'
+    +'<button class="cetab'+(mode==='arp'?' on':'')+'" id="compModeBtnArp" onclick="composePickMode(\'arp\')">アルペジオ</button></div>';
+  h+='<div id="compModeChord"'+(mode==='chord'?'':' style="display:none"')+'>';
   h+='<div class="cetabs"><button class="cetab'+(tab==='name'?' on':'')+'" id="compTabBtnName" onclick="composePickerTab(\'name\')">名前</button><button class="cetab'+(tab==='board'?' on':'')+'" id="compTabBtnBoard" onclick="composePickerTab(\'board\')">指板</button></div>';
   /* name tab */
   h+='<div id="compTabName"'+(tab==='name'?'':' style="display:none"')+'>';
@@ -33632,14 +33760,17 @@ function composePickerHtml(){
     +'<div class="note" id="compBoardErr" style="color:#e5484d;visibility:hidden;margin-top:2px;height:15px;line-height:15px;overflow:hidden">候補からコードを選ぶか、下の欄に名前を付けてください</div>'
     +'<div class="fbplayrow"><div class="fbpgrid"><div class="fbpgrp"><button class="btn small" onclick="fbPlayAll(\'comp\')">全弦</button><select class="arpsel" id="compStrumSel" onchange="fbStrumSelect(\'comp\', this.value)" aria-label="ストラムのパターン">'+fbStrumOptions('comp')+'</select></div><div class="fbpgrp"><button class="btn small" onclick="fbPlayArp(\'comp\')">アルペジオ</button><select class="arpsel" id="compArpSel" onchange="fbArpSelect(\'comp\', this.value)" aria-label="アルペジオのパターン">'+FB_ARP_PATTERNS.map(p=>'<option value="'+esc(p.name)+'"'+(p.name===fbPbState.comp.pat? ' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select></div><button class="btn small" onclick="fbPlayOrder(\'comp\')">順番</button><div class="fbpgrp"><button class="btn small grow repbtn'+(fbPbState.comp.loop? ' on':'')+'" id="compLoopBtn" onclick="fbToggleLoop(\'comp\')" aria-label="ループ">'+REPEAT_SVG+'</button><button class="btn small grow" onclick="fbClear(\'comp\')">クリア</button></div></div></div>'
     +'<div class="playform" style="margin-top:4px"><label>名前を付けて追加</label><input class="textin" id="compFreeName" value="" oninput="compFreeNameInput()" autocomplete="off" autocapitalize="off" placeholder="候補にない名前を付けたい時"></div>'
-    +'</div>';
-  h+='<div class="btnrow"><button class="btn primary" id="compApplyBtn" onclick="composeApplyPicker()">追加</button><button class="btn" onclick="composeClosePicker()">キャンセル</button><button class="btn small" onclick="composePickerBreak()">↵ 改行</button></div>';
+    +'</div></div>';
+  h+='<div id="compModeNote"'+(mode==='note'?'':' style="display:none"')+'>'+composeNotePaneHtml()+'</div>';
+  h+='<div id="compModeArp"'+(mode==='arp'?'':' style="display:none"')+'>'+composeArpPaneHtml()+'</div>';
+  h+='<div class="btnrow"><button class="btn primary" id="compApplyBtn" onclick="composeApplyPicker()"'+(mode==='note'?' style="display:none"':'')+'>'+(composeState.arpEdit? '付ける' : '追加')+'</button><button class="btn" onclick="composeClosePicker()">閉じる</button><button class="btn small" onclick="composePickerBreak()">↵ 改行</button></div>';
   return h;
 }
 function composeOpenPicker(si, ci){
   composeState.cur=si;
   composeState.insertAt={si:si, ci:ci};
   composeState.editOpen=false;
+  composeState.arpEdit=null;
   composeState.pickerTab='name';
   fbSessions.comp=fbNewSession(false);
   if(typeof fbStopPlayback==='function') fbStopPlayback();
@@ -33651,8 +33782,82 @@ function composeOpenPicker(si, ci){
 }
 function composeClosePicker(){
   composeState.insertAt=null;
+  composeState.arpEdit=null;
   closeDetail();
   composeRerender();
+}
+function composePickMode(m){
+  composeState.pickMode=m;
+  ['chord','note','arp'].forEach(x=>{
+    const pane=$('compMode'+x.charAt(0).toUpperCase()+x.slice(1));
+    if(pane) pane.style.display=(x===m)? '' : 'none';
+    const btn=$('compModeBtn'+x.charAt(0).toUpperCase()+x.slice(1));
+    if(btn) btn.classList.toggle('on', x===m);
+  });
+  const t=$('compPickerTitle'); if(t) t.textContent=composePickerTitle();
+  const apply=$('compApplyBtn');
+  if(apply){ apply.style.display=(m==='note')? 'none' : ''; apply.textContent=composeState.arpEdit? '付ける' : '追加'; }
+  if(m==='chord' && composeState.pickerTab==='board') fbRender('comp');
+  fbFitLockApply();
+}
+function composeOpenArpFor(si, ci){
+  const tok=composeState.sections[si] && composeState.sections[si].chords[ci];
+  if(!tok || compIsNote(tok)) return;
+  const arp=compArpSplit(tok);
+  composeState.cur=si;
+  composeState.insertAt=null;
+  composeState.editOpen=false;
+  composeState.arpEdit={si:si, ci:ci};
+  composeState.pickMode='arp';
+  if(arp) composeState.arpPat=arp.pat;
+  if(typeof fbStopPlayback==='function') fbStopPlayback();
+  renderPlay();
+  openSheet(composePickerHtml());
+  const inp=$('compArpInput'); if(inp) inp.value=arp? arp.name : tok;
+  composeArpPreview();
+  fbFitLockApply();
+}
+function composeNoteString(n){
+  composeState.noteStr=n;
+  const pane=$('compModeNote'); if(pane) pane.innerHTML=composeNotePaneHtml();
+}
+function composeAddNote(fret){
+  const tok='♪'+composeState.noteStr+'-'+fret;
+  composeState.lastNote=tok;
+  composeInsertToken(tok);
+  const info=compNoteInfo(tok);
+  if(info && chartEnsure()){ try{ chartPluck(info.midi, chartAC.currentTime+0.03, null); }catch(e){} }
+  composePickerRefresh();
+}
+function composeArpPat(name){
+  composeState.arpPat=name;
+  document.querySelectorAll('.comp-arppat').forEach(b=>b.classList.toggle('on', b.dataset.pat===name));
+}
+function composeArpPreview(){
+  const inp=$('compArpInput'); if(!inp) return;
+  const v=(inp.value||'').trim();
+  const err=$('compArpErr');
+  if(v && (isChordName(v) || parseCoinedName(v))){
+    const p=$('compArpPrev');
+    if(p) p.innerHTML=diagramSVG(normalizeChordName(v)||v,{easy:playState.easy, w:48});
+    const n=$('compArpPrevName'); if(n) n.textContent=v;
+    if(err) err.style.display='none';
+  }else if(err) err.style.display= v? '' : 'none';
+}
+function composeArpPick(name){ const inp=$('compArpInput'); if(inp) inp.value=name; composeArpPreview(); }
+function composeArpHear(){
+  const inp=$('compArpInput'); const v=inp? (inp.value||'').trim() : '';
+  if(!v || !(isChordName(v) || parseCoinedName(v))){ const err=$('compArpErr'); if(err) err.style.display=''; return; }
+  if(!chartEnsure()) return;
+  compArpAt(normalizeChordName(v)||v, composeState.arpPat, chartAC.currentTime+0.03, composeState.bpm);
+}
+function composeArpRemove(){
+  const ed=composeState.arpEdit; if(!ed) return;
+  const sec=composeState.sections[ed.si];
+  if(sec && sec.chords[ed.ci]) sec.chords[ed.ci]=compTokenChord(sec.chords[ed.ci]);
+  composeState.arpEdit=null;
+  compStop(); composePersist();
+  closeDetail(); composeRerender();
 }
 function composePickerTab(t){
   composeState.pickerTab=t;
@@ -33688,7 +33893,12 @@ function compFreeNameInput(){
 function composePickerRefresh(){
   const t=$('compPickerTitle'); if(t) t.textContent=composePickerTitle();
   const pills=$('compSeenPills'); if(pills) pills.innerHTML=composeSeenPillsHtml();
+  const apills=$('compArpSeenPills'); if(apills) apills.innerHTML=composeSeenPillsHtml('composeArpPick');
+  const npane=$('compModeNote'); if(npane) npane.innerHTML=composeNotePaneHtml();
   const inp=$('compInput'); if(inp) inp.value='';
+  const ainp=$('compArpInput'); if(ainp && !composeState.arpEdit) ainp.value='';
+  const aprev=$('compArpPrev'); if(aprev && !composeState.arpEdit) aprev.innerHTML='';
+  const aprevN=$('compArpPrevName'); if(aprevN && !composeState.arpEdit) aprevN.textContent='';
   const fn=$('compFreeName'); if(fn) fn.value='';
   const p=$('compPrev'); if(p) p.innerHTML='';
   const n=$('compPrevName'); if(n) n.textContent='';
@@ -33698,6 +33908,25 @@ function composePickerRefresh(){
   fbRender('comp');
 }
 function composeApplyPicker(){
+  if(composeState.pickMode==='note') return;
+  if(composeState.pickMode==='arp'){
+    const inp=$('compArpInput'); const v=inp? (inp.value||'').trim() : '';
+    if(!v || !(isChordName(v) || parseCoinedName(v))){ const err=$('compArpErr'); if(err) err.style.display=''; return; }
+    const tok=(normalizeChordName(v)||v)+'⌁'+composeState.arpPat;
+    if(composeState.arpEdit){
+      const ed=composeState.arpEdit, sec=composeState.sections[ed.si];
+      if(sec && sec.chords[ed.ci]!=null) sec.chords[ed.ci]=tok;
+      composeState.arpEdit=null;
+      compStop(); composePersist();
+      closeDetail(); composeRerender();
+      composeHear(tok);
+      return;
+    }
+    composeInsertToken(tok);
+    composePickerRefresh();
+    composeHear(tok);
+    return;
+  }
   let name='';
   if(composeState.pickerTab==='board'){
     const sess=fbSessions.comp;
@@ -33783,7 +34012,7 @@ function composeNewMemo(){
   if(has && !confirm('今のメモを消して新しく始めますか？（保存済みの曲は消えません）')) return;
   composeState.title='';
   composeState.sections=[{name:'メモ', chords:[]}];
-  composeState.cur=0; composeState.insertAt=null; composeState.editOpen=false; composeState.savedId=null;
+  composeState.cur=0; composeState.insertAt=null; composeState.editOpen=false; composeState.savedId=null; composeState.arpEdit=null; composeState.lastNote=null;
   compStop(); composePersist(); composeRerender();
 }
 function composeLines(chords){
@@ -33809,7 +34038,7 @@ function composeAllText(){
   }).filter(Boolean).join('\n\n');
 }
 function composeCopyText(text, msg){
-  if(!text){ if(typeof toast==='function') toast('コードがまだ無い'); return; }
+  if(!text){ if(typeof toast==='function') toast('まだ何も無い'); return; }
   const done=()=>{ if(typeof toast==='function') toast(msg); };
   if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(text).then(done).catch(()=>composeCopyFallback(text, done));
@@ -33824,7 +34053,7 @@ function composeCopyFallback(text, done){
 }
 function composeCopySection(si){ composeCopyText(composeSectionText(composeState.sections[si]), 'このセクションをコピーした'); }
 function composeCopyAll(){ composeCopyText(composeAllText(), '全体をコピーした'); }
-const COMPOSE_PASTE_RE=/^[A-G](?:#|b)?(?:mMaj7|maj7|m7b5|m7|sus4|sus2|add9|dim|aug|m|7|6|9|11|13|5)?$/;
+const COMPOSE_PASTE_RE=/^(?:♪[1-6]-\d{1,2}|[A-G](?:#|b)?(?:mMaj7|maj7|m7b5|m7|sus4|sus2|add9|dim|aug|m|7|6|9|11|13|5)?(?:⌁\S+)?)$/;
 function composePasteText(text){
   if(!text || !String(text).trim()) return;
   const rawLines=String(text).split(/\r?\n/);
@@ -33842,7 +34071,7 @@ function composePasteText(text){
       const toks=l.split(/[\s|,、]+/).filter(Boolean);
       let lineAdded=0;
       toks.forEach(t=>{
-        if(COMPOSE_PASTE_RE.test(t)){ if(!curSec){ curSec=composeState.sections[composeState.cur]; } curSec.chords.push(normalizeChordName(t)||t); added++; lineAdded++; }
+        if(COMPOSE_PASTE_RE.test(t)){ if(!curSec){ curSec=composeState.sections[composeState.cur]; } curSec.chords.push(compNormalizeToken(t)); added++; lineAdded++; }
         else skipped++;
       });
       if(lineAdded && curSec) curSec.chords.push('\n');
@@ -33857,7 +34086,7 @@ function composePasteText(text){
       const toks=l.split(/[\s|,、]+/).filter(Boolean);
       let lineAdded=0;
       toks.forEach(t=>{
-        if(COMPOSE_PASTE_RE.test(t)){ sec.chords.splice(at++,0,normalizeChordName(t)||t); added++; lineAdded++; }
+        if(COMPOSE_PASTE_RE.test(t)){ sec.chords.splice(at++,0,compNormalizeToken(t)); added++; lineAdded++; }
         else skipped++;
       });
       if(lineAdded && li<rawLines.length-1) sec.chords.splice(at++,0,'\n');
@@ -33866,7 +34095,7 @@ function composePasteText(text){
     composeState.insertAt={si:pos.si, ci:at};
   }
   composePersist(); composeRerender();
-  if(typeof toast==='function') toast(added? (added+'コード貼り付けた'+(skipped?'（読めない'+skipped+'件は飛ばした）':'')) : '読めるコードが無かった');
+  if(typeof toast==='function') toast(added? (added+'件貼り付けた'+(skipped?'（読めない'+skipped+'件は飛ばした）':'')) : '読めるコードが無かった');
 }
 function composePasteFromBox(){
   const el=document.getElementById('compPaste');
@@ -33932,9 +34161,13 @@ function composeDragStart(ev){
   document.addEventListener('pointerup', up);
   document.addEventListener('pointercancel', up);
 }
-function composeHear(name){
+function composeHear(tok){
   if(!chartEnsure()) return;
-  progStrumAt(name, chartAC.currentTime+0.03);
+  const note=compNoteInfo(tok);
+  if(note){ try{ chartPluck(note.midi, chartAC.currentTime+0.03, null); }catch(e){} return; }
+  const arp=compArpSplit(tok);
+  if(arp){ compArpAt(arp.name, arp.pat, chartAC.currentTime+0.03, composeState.bpm); return; }
+  progStrumAt(tok, chartAC.currentTime+0.03);
 }
 function composeApplyFlow(fi){
   const f=PROG_FLOWS[fi]; if(!f) return;
@@ -33956,7 +34189,8 @@ function composeBody(){
   composeState.sections.forEach(s=>{
     const lines=composeLines(s.chords);
     if(!lines.length) return;
-    parts.push('#'+s.name+'\n'+lines.map(l=>l.join(' | ')).join('\n'));
+    const bodyTok=t=>{ const n=compNoteInfo(t); if(n) return '♪'+n.name; const a=compArpSplit(t); return a? a.name : t; };
+    parts.push('#'+s.name+'\n'+lines.map(l=>l.map(bodyTok).join(' | ')).join('\n'));
   });
   return parts.join('\n');
 }
@@ -33968,10 +34202,10 @@ function composeSaveSong(){
     composeState.title=title; composePersist();
   }
   const body=composeBody();
-  if(!body){ alert('コードを並べてください'); return; }
+  if(!body){ alert('コードや音を並べてください'); return; }
   if(!data.songs) data.songs={};
   const id='s'+Date.now();
-  data.songs[id]={title:title, artist:'', bpm:Math.max(0, parseInt(composeState.bpm,10)||0), key:composeState.key, capo:0, body:body, memo:'', strum:'', u:Date.now(), del:false};
+  data.songs[id]={title:title, artist:'', bpm:Math.max(0, parseInt(composeState.bpm,10)||0), key:composeState.key, capo:0, body:body, memo:'', strum:'', u:Date.now(), del:false, composeTokens:JSON.parse(JSON.stringify(composeState.sections))};
   saveLocal();
   compStop();
   openPlaySong(id);
@@ -34021,9 +34255,13 @@ function compTick(){
       else { const endT=compPlay.nextT; compPlay=null; compHlPush(-1,-1,endT); compBtnSync(); return; }
     }
     const it=compPlay.seq[compPlay.step];
-    progStrumAt(it.name, compPlay.nextT);
+    const note=compNoteInfo(it.name), arp=compArpSplit(it.name);
+    let stepDur=dur;
+    if(note){ try{ chartPluck(note.midi, compPlay.nextT, null); }catch(e){} stepDur=60/compPlay.bpm; }
+    else if(arp) compArpAt(arp.name, arp.pat, compPlay.nextT, compPlay.bpm);
+    else progStrumAt(it.name, compPlay.nextT);
     compHlPush(it.si, it.ci, compPlay.nextT);
-    compPlay.nextT+=dur; compPlay.step++;
+    compPlay.nextT+=stepDur; compPlay.step++;
   }
   compPlay.timer=setTimeout(compTick, 55);
 }
