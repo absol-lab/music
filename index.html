@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.421">
+<meta name="app-version" content="3.422">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -4675,7 +4675,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.421';
+const APP_VERSION='3.422';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -11271,6 +11271,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.422','2026-12-26','作曲のコード入力を、曲ページの「コードを追加」と同じ形にした：＋を押すと下シートが開き、「名前／指板」の切り替え、名前はコード名の入力と候補ボタン、指板は横向きフレット格子で全弦・アルペジオ・順番・クリア付き。追加してもシートは開いたまま続けて入れられる。タイトル欄の右に保存ボタンを置き、フォルダボタンでは今まで作った曲メモの一覧が開いて、選ぶと開ける。「型」（王道進行・カノン進行など）は作曲画面からコード画面の新しい「型」タブへ移した'],
   ['3.421','2026-12-26','作曲画面を手描きの形にした：タイトル欄と＋（新しい曲）・フォルダ（保存した曲の一覧）の下は、大きな空欄に＋が1つだけ。左上の＋はコード入力で、弾くタブと同じ指板を押さえて候補から選ぶとどんどん並ぶ。順番の組み替え・行変え・コピペはそのまま。コピーや貼り付け、キー・BPM、型などの編集系は右下の透明な鉛筆ボタンにまとめた'],
   ['3.420','2026-12-26','作曲をコードメモ帳にした：＋を押してコードを選ぶとどんどん並ぶ。間の＋で好きな場所に挿入、⠿ドラッグで順番の組み替え、×で削除、↵で改行、1行のコード数も選べる。セクションの複製・コード列のコピーと貼り付けもできる。メモは自動で残り、曲として保存もできる。コード図の下と進行名の横のローマ数字は消した'],
   ['3.419','2026-12-26','YouTubeログインを直した：設定のYouTubeに「YouTube本体にログイン」を付けた。押すとアプリの中でYouTubeが開くので（YouTubeアプリには飛ばない）、そこでログインしてPremiumの表示と自分のアイコンが見えたら閉じる。今までのボタンはGoogle側のサインインだけで、YouTube本体には入っていなかった'],
@@ -33337,7 +33338,7 @@ function renderTrain(){
    hear the line through the shared audio engine (the prog
    scheduler's pattern), and save the result as a song in the
    existing body format. All state lives in composeState. */
-let composeState={key:'C', bpm:120, title:'', sections:[{name:'メモ', chords:[]}], cur:0, suffix:'', perRow:4, insertAt:null, editOpen:false};
+let composeState={key:'C', bpm:120, title:'', sections:[{name:'メモ', chords:[]}], cur:0, suffix:'', perRow:4, insertAt:null, editOpen:false, pickerTab:'name', savedId:null};
 const COMPOSE_SEC_PRESETS=['メモ','イントロ','Aメロ','Bメロ','サビ','間奏','アウトロ'];
 const COMPOSE_KEYS=['C','G','D','A','E','B','F#','F','Bb','Eb','Ab','Db'];
 const COMPOSE_MKEYS=['Am','Em','Bm','F#m','C#m','G#m','Dm','Gm','Cm','Fm','Bbm','Ebm'];
@@ -33345,13 +33346,13 @@ const COMPOSE_ROOTS=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const COMPOSE_SUFFIXES=[['','そのまま'],['m','m'],['7','7'],['maj7','maj7'],['m7','m7'],['sus4','sus4'],['add9','add9'],['6','6'],['dim','dim'],['aug','aug'],['m7b5','m7♭5']];
 const COMPOSE_LS='33rpm.compose.v1';
 function composePersist(){
-  try{ localStorage.setItem(COMPOSE_LS, JSON.stringify({key:composeState.key,bpm:composeState.bpm,title:composeState.title,sections:composeState.sections,cur:composeState.cur,suffix:composeState.suffix,perRow:composeState.perRow})); }catch(e){}
+  try{ localStorage.setItem(COMPOSE_LS, JSON.stringify({key:composeState.key,bpm:composeState.bpm,title:composeState.title,sections:composeState.sections,cur:composeState.cur,suffix:composeState.suffix,perRow:composeState.perRow,savedId:composeState.savedId||null})); }catch(e){}
 }
 (function composeLoad(){
   try{
     const d=JSON.parse(localStorage.getItem(COMPOSE_LS)||'null');
     if(d && Array.isArray(d.sections) && d.sections.length && d.sections.every(x=>x && Array.isArray(x.chords))){
-      composeState={key:d.key||'C', bpm:+d.bpm||120, title:d.title||'', sections:d.sections.map(x=>({name:String(x.name||'メモ'), chords:x.chords.map(String)})), cur:Math.min(Math.max(0,+d.cur||0), d.sections.length-1), suffix:d.suffix||'', perRow:(d.perRow===undefined?4:+d.perRow), insertAt:null, editOpen:false};
+      composeState={key:d.key||'C', bpm:+d.bpm||120, title:d.title||'', sections:d.sections.map(x=>({name:String(x.name||'メモ'), chords:x.chords.map(String)})), cur:Math.min(Math.max(0,+d.cur||0), d.sections.length-1), suffix:d.suffix||'', perRow:(d.perRow===undefined?4:+d.perRow), insertAt:null, editOpen:false, pickerTab:'name', savedId:d.savedId||null};
     }
   }catch(e){}
 })();
@@ -33387,8 +33388,9 @@ function composeTabHtml(){
   const pencilSvg='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>';
   let h='';
   h+='<div class="comp-titlebar"><input class="textin" value="'+escA(composeState.title||'')+'" placeholder="タイトル" oninput="composeSetTitle(this.value)">'
+    +'<button class="btn small primary" onclick="composeSaveMemo()">保存</button>'
     +'<button class="comp-iconbtn" onclick="composeNewMemo()" aria-label="新しい曲">＋</button>'
-    +'<button class="comp-iconbtn" onclick="composeOpenFolder()" aria-label="保存した曲の一覧">'+folderSvg+'</button></div>';
+    +'<button class="comp-iconbtn" onclick="composeOpenFolder()" aria-label="今まで作った曲メモの一覧">'+folderSvg+'</button></div>';
   h+='<div class="comp-canvas">';
   const multi=composeState.sections.length>1;
   composeState.sections.forEach((s, si)=>{
@@ -33416,19 +33418,8 @@ function composeTabHtml(){
     h+='</div></div>';
   });
   h+='</div>';
-  /* picker: ＋で開く下シート。選ぶたび挿入位置が1つ進む */
-  if(composeState.insertAt){
-    if(!fbSessions.comp) fbSessions.comp=fbNewSession(false);
-    h+='<div class="comp-sheet" id="compPicker"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1;min-width:0">'+composeInsertLabel()+'</b>'
-      +'<button class="btn small primary" onclick="composeClosePicker()">完了</button></div>'
-      +'<div class="note" style="margin-top:4px">指板を押さえて、候補のコード名を押すと入る。続けて次のコードも作れる。</div>'
-      +'<div id="compBoard">'+fbBoardHTML('comp', fbSessions.comp)+'</div>'
-      +'<div class="fbnotes" id="compNotes"></div>'
-      +'<div class="fbcands" id="compCands"></div>'
-      +'<div class="btnrow"><button class="btn small" onclick="fbClear(\'comp\')">クリア</button>'
-      +'<button class="btn small" onclick="composeAddBreak()">↵ 改行</button></div>';
-    h+='</div><div style="height:46vh"></div>';
-  }
+  /* v3.422: picker は曲ページの「コードを追加」と同じ下シート
+     (openSheet) で開く。ここには置かない。 */
   /* 編集メニュー: 鉛筆ボタンで開く下シートに全部まとめる */
   if(composeState.editOpen){
     h+='<div class="comp-sheet" id="compEditSheet">';
@@ -33464,20 +33455,6 @@ function composeTabHtml(){
         +'</div>';
     });
     h+='<div class="chiprow">'+COMPOSE_SEC_PRESETS.filter(n=>n!=='メモ').map(n=>'<button class="tagchip" onclick="composeAddSection(\''+n+'\')">＋ '+n+'</button>').join('')+'</div>';
-    h+='<h3 class="subhead" style="margin-top:20px">型から始める</h3>'
-      +PROG_FLOWS.map((f,fi)=>{
-        return '<div class="gtype"><div class="gtype-t"><span class="gtype-name">'+esc(f.name)+'</span>'
-        +'<span style="display:inline-flex;gap:6px;align-items:center"><button class="btn small" id="flowPlayBtn'+fi+'" onclick="flowTogglePlay('+fi+')">▶ 聞く</button>'
-        +'<button class="btn small repbtn flowloopbtn'+(flowLoopOn[fi]?' on':'')+'" data-fi="'+fi+'" onclick="flowToggleLoop('+fi+')" aria-label="ループ">'+REPEAT_SVG+'</button>'
-        +'<button class="btn small guse" onclick="composeApplyFlow('+fi+')">使う</button></span></div><div class="gflow">'
-        +f.chords.map((c,ci)=>{
-          const fr=getFingering(c, false);
-          const okF=Array.isArray(fr) && fr.length===6;
-          return (ci? '<span class="garr">→</span>':'')+'<span class="diacell"><span class="dgchip"'+(okF? ' data-frets="'+fr.join(',')+'" onclick="diaTap(event,this)"' : '')+'>'+diagramSVG(c, {w:52})+'</span>'
-            +'<span class="dianame"><b>'+esc(c)+'</b></span></span>';
-        }).join('')
-        +'</div><div class="gnote">'+esc(f.note)+'</div></div>';
-      }).join('');
     h+='</div><div style="height:46vh"></div>';
   }
   h+='<button class="comp-pencil'+(composeState.editOpen?' on':'')+'" onclick="composeToggleEdit()" aria-label="編集">'+pencilSvg+'</button>';
@@ -33488,7 +33465,78 @@ function composeToggleEdit(){
   if(composeState.editOpen) composeState.insertAt=null;
   composeRerender();
 }
-function composeOpenFolder(){ playSetTab('list'); }
+
+/* v3.422: 保存ボタン（タイトル欄）— 今のメモを曲として保存し、
+   その場に留まる。2回目からは同じ記録を上書きするので、
+   フォルダの一覧に同じ曲が増え続けない。 */
+function composeSaveMemo(){
+  let title=(composeState.title||'').trim();
+  if(!title){
+    const d=new Date();
+    title='コードメモ '+(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+    composeState.title=title;
+  }
+  const body=composeBody();
+  if(!body){ alert('コードを並べてください'); return; }
+  if(!data.songs) data.songs={};
+  let id=composeState.savedId;
+  if(!id || !data.songs[id] || data.songs[id].del) id='s'+Date.now();
+  const prev=data.songs[id]||{};
+  data.songs[id]=Object.assign({}, prev, {title:title, artist:prev.artist||'', bpm:Math.max(0, parseInt(composeState.bpm,10)||0), key:composeState.key, capo:prev.capo||0, body:body, memo:prev.memo||'', strum:prev.strum||'', u:Date.now(), del:false});
+  composeState.savedId=id;
+  saveLocal(); composePersist(); composeRerender();
+  if(typeof toast==='function') toast('保存した：「'+title+'」');
+}
+/* v3.422: フォルダボタン — 今まで作った曲メモ（自分で保存した曲）
+   の一覧。選ぶと作曲画面に開く。 */
+function composeSavedList(){
+  return Object.keys(data.songs||{})
+    .map(id=>Object.assign({id:id}, data.songs[id]))
+    .filter(x=>x && !x.del)
+    .sort((a,b)=>(+b.u||0)-(+a.u||0));
+}
+function composeOpenFolder(){
+  const list=composeSavedList();
+  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">今まで作った曲メモ</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
+  if(!list.length){
+    h+='<div class="note" style="margin-top:8px">まだ保存した曲メモがありません。コードを並べて、タイトル欄の「保存」を押すとここに入ります。</div>';
+  }else{
+    h+='<div style="margin-top:6px">'+list.map(x=>{
+      const n=(String(x.body||'').match(/\[[^\]]+\]|[A-G][#b]?(?:mMaj7|mmaj7|mM7|Maj7|M7|maj|min|dim|aug|sus|add|m|M)?[0-9]*(?:b5|#5|b9|#9|sus[24]|add[0-9])*(?:\/[A-G][#b]?)?(?=\s*(?:\||$))/gm)||[]).length;
+      const d=x.u? new Date(+x.u) : null;
+      const ds=d? (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0') : '';
+      const cur=(composeState.savedId===x.id)? '（いま開いている）' : '';
+      return '<button class="btn" style="display:flex;width:100%;justify-content:space-between;gap:10px;margin-top:6px;text-align:left" onclick="composeOpenSaved(\''+x.id+'\')"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.title||'無題')+cur+'</span><span class="note" style="flex:none">'+esc(ds)+'</span></button>';
+    }).join('')+'</div>';
+  }
+  openSheet(h);
+}
+function composeOpenSaved(id){
+  const rec=(data.songs||{})[id]; if(!rec || rec.del) return;
+  const has=composeState.sections.some(s=>s.chords.some(c=>c!=='\n'));
+  if(has && composeState.savedId!==id && !confirm('今のメモを閉じて「'+(rec.title||'無題')+'」を開きますか？（保存していない変更は消えます）')) return;
+  const secs=parseSongBody(String(rec.body||''));
+  const sections=secs.map(sec=>{
+    const chords=[];
+    sec.lines.forEach(ln=>{
+      if(ln.type==='lyric'){ (ln.segs||[]).forEach(sg=>{ if(sg.chord) chords.push(splitChordToken(sg.chord).name); }); }
+      else if(ln.type==='bar'){ barLineTokens(ln.raw).forEach(part=>part.forEach(tok=>chords.push(splitChordToken(tok).name))); }
+      if(chords.length && chords[chords.length-1]!=='\n') chords.push('\n');
+    });
+    while(chords.length && chords[chords.length-1]==='\n') chords.pop();
+    return {name:sec.name||'メモ', chords:chords};
+  }).filter(x=>x.chords.length);
+  composeState.title=rec.title||'';
+  composeState.sections=sections.length? sections : [{name:'メモ', chords:[]}];
+  composeState.cur=0; composeState.insertAt=null; composeState.editOpen=false;
+  composeState.savedId=id;
+  if(rec.key) composeState.key=rec.key;
+  if(+rec.bpm) composeState.bpm=+rec.bpm;
+  compStop(); composePersist();
+  closeDetail(); composeRerender();
+  if(typeof toast==='function') toast('開いた：「'+(rec.title||'無題')+'」');
+}
+
 
 function composePaletteHtml(){
   const dia=diatonicNames(composeState.key); if(!dia) return '';
@@ -33510,14 +33558,136 @@ function composeSetBpm(v){ const n=parseInt(v,10); composeState.bpm=(n>=40 && n<
 function composeSetCur(si){ composeState.cur=si; composePersist(); composeRerender(); }
 function composeSetSuffix(suf){ composeState.suffix=suf; composePersist(); composeRerender(); }
 function composeSetPerRow(n){ composeState.perRow=n; composePersist(); composeRerender(); }
+
+/* v3.422: コード入力は曲ページの「コードを追加」シート
+   (openChordEditor の add モード) の型をそのまま移植。
+   同じ部品・同じクラス（cetabs / playform / ppill / fbplayrow）、
+   同じ下シート (openSheet) で開く。違うのは保存先だけ：
+   追加してもシートは開いたまま、挿入位置が1つ進んで
+   続けて次のコードを入れられる（メモ帳の流れ）。 */
+function composePickerTitle(){
+  const pos=composeInsertPos(), sec=composeState.sections[pos.si];
+  let anchor='';
+  for(let i=pos.ci-1;i>=0;i--){ if(sec.chords[i]!=='\n'){ anchor=sec.chords[i]; break; } }
+  if(anchor) return anchor+' の後にコードを追加';
+  if(sec.chords.some(c=>c!=='\n')) return '先頭にコードを追加';
+  return 'コードを追加';
+}
+function composeSeenChords(){
+  const seen=[], set=new Set();
+  composeState.sections.forEach(s=>s.chords.forEach(c=>{
+    if(c!=='\n' && !set.has(c)){ set.add(c); seen.push(c); }
+  }));
+  return seen;
+}
+function composeSeenPillsHtml(){
+  const seen=composeSeenChords();
+  return seen.map(c=>'<button class="ppill" onclick="composePickerPick(\''+c+'\')">'+esc(c)+'</button>').join('');
+}
+function composePickerHtml(){
+  const tab=composeState.pickerTab==='board'? 'board' : 'name';
+  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" id="compPickerTitle" style="font-size:1.05em;flex:1">'+esc(composePickerTitle())+'</div><button class="btn small" onclick="composeClosePicker()">✕</button></div>';
+  h+='<div class="cetabs"><button class="cetab'+(tab==='name'?' on':'')+'" id="compTabBtnName" onclick="composePickerTab(\'name\')">名前</button><button class="cetab'+(tab==='board'?' on':'')+'" id="compTabBtnBoard" onclick="composePickerTab(\'board\')">指板</button></div>';
+  /* name tab */
+  h+='<div id="compTabName"'+(tab==='name'?'':' style="display:none"')+'>';
+  h+='<div style="display:flex;align-items:center;gap:12px;margin:6px 0 2px"><span class="dgchip" id="compPrev"></span><span id="compPrevName" style="font-weight:800;color:#d8a24a;font-size:1.1em"></span></div>';
+  h+='<div class="playform"><label>追加するコード名</label><input class="textin" id="compInput" value="" oninput="composePickerPreview()" autocomplete="off" autocapitalize="off"></div>';
+  h+='<div class="note" id="compErr" style="color:#e5484d;display:none;margin-top:4px">コード名として読み取れません（例：Am、F#m7、G/B）</div>';
+  h+='<div id="compSeenPills" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0">'+composeSeenPillsHtml()+'</div>';
+  h+='</div>';
+  /* fretboard tab */
+  h+='<div id="compTabBoard"'+(tab==='board'?'':' style="display:none"')+'>'
+    +'<div id="compBoard"></div><div class="fbnotes" id="compNotes"></div><div class="fbcands" id="compCands"></div>'
+    +'<div class="fbsel" id="compSel"></div>'
+    +'<div class="note" id="compBoardErr" style="color:#e5484d;visibility:hidden;margin-top:2px;height:15px;line-height:15px;overflow:hidden">候補からコードを選ぶか、下の欄に名前を付けてください</div>'
+    +'<div class="fbplayrow"><div class="fbpgrid"><div class="fbpgrp"><button class="btn small" onclick="fbPlayAll(\'comp\')">全弦</button><select class="arpsel" id="compStrumSel" onchange="fbStrumSelect(\'comp\', this.value)" aria-label="ストラムのパターン">'+fbStrumOptions('comp')+'</select></div><div class="fbpgrp"><button class="btn small" onclick="fbPlayArp(\'comp\')">アルペジオ</button><select class="arpsel" id="compArpSel" onchange="fbArpSelect(\'comp\', this.value)" aria-label="アルペジオのパターン">'+FB_ARP_PATTERNS.map(p=>'<option value="'+esc(p.name)+'"'+(p.name===fbPbState.comp.pat? ' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select></div><button class="btn small" onclick="fbPlayOrder(\'comp\')">順番</button><div class="fbpgrp"><button class="btn small grow repbtn'+(fbPbState.comp.loop? ' on':'')+'" id="compLoopBtn" onclick="fbToggleLoop(\'comp\')" aria-label="ループ">'+REPEAT_SVG+'</button><button class="btn small grow" onclick="fbClear(\'comp\')">クリア</button></div></div></div>'
+    +'<div class="playform" style="margin-top:4px"><label>名前を付けて追加</label><input class="textin" id="compFreeName" value="" oninput="compFreeNameInput()" autocomplete="off" autocapitalize="off" placeholder="候補にない名前を付けたい時"></div>'
+    +'</div>';
+  h+='<div class="btnrow"><button class="btn primary" id="compApplyBtn" onclick="composeApplyPicker()">追加</button><button class="btn" onclick="composeClosePicker()">キャンセル</button><button class="btn small" onclick="composePickerBreak()">↵ 改行</button></div>';
+  return h;
+}
 function composeOpenPicker(si, ci){
   composeState.cur=si;
   composeState.insertAt={si:si, ci:ci};
   composeState.editOpen=false;
-  composePersist(); composeRerender();
-  if(typeof fbRender==='function') fbRender('comp');
+  composeState.pickerTab='name';
+  fbSessions.comp=fbNewSession(false);
+  if(typeof fbStopPlayback==='function') fbStopPlayback();
+  composePersist(); renderPlay();
+  openSheet(composePickerHtml());
+  const card=$('dcard'); if(card) card.classList.remove('fbstable');
+  fbRender('comp');
+  fbFitLockApply();
 }
-function composeClosePicker(){ composeState.insertAt=null; composeRerender(); }
+function composeClosePicker(){
+  composeState.insertAt=null;
+  closeDetail();
+  composeRerender();
+}
+function composePickerTab(t){
+  composeState.pickerTab=t;
+  const n=$('compTabName'), b=$('compTabBoard'), bn=$('compTabBtnName'), bb=$('compTabBtnBoard');
+  if(n) n.style.display=(t==='name')? '' : 'none';
+  if(b) b.style.display=(t==='board')? '' : 'none';
+  if(bn) bn.classList.toggle('on', t==='name');
+  if(bb) bb.classList.toggle('on', t==='board');
+  const card=$('dcard'); if(card) card.classList.toggle('fbstable', t==='board');
+  if(t==='board') fbRender('comp');
+  fbFitLockApply();
+}
+function composePickerPreview(){
+  const inp=$('compInput'); if(!inp) return;
+  const v=(inp.value||'').trim();
+  const err=$('compErr');
+  if(v && (isChordName(v) || parseCoinedName(v))){
+    const p=$('compPrev');
+    if(p) p.innerHTML=diagramSVG(normalizeChordName(v)||v,{easy:playState.easy, w:48});
+    const n=$('compPrevName'); if(n) n.textContent=v;
+    if(err) err.style.display='none';
+  }else{
+    if(err) err.style.display= v? '' : 'none';
+  }
+}
+function composePickerPick(name){ const inp=$('compInput'); if(inp) inp.value=name; composePickerPreview(); }
+function compFreeNameInput(){
+  const sess=fbSessions.comp; if(!sess) return;
+  const fn=$('compFreeName'); const v=fn? (fn.value||'').trim() : '';
+  if(v && sess.sel){ sess.sel=null; fbRender('comp'); }
+  const err=$('compBoardErr'); if(err && v) err.style.visibility='hidden';
+}
+function composePickerRefresh(){
+  const t=$('compPickerTitle'); if(t) t.textContent=composePickerTitle();
+  const pills=$('compSeenPills'); if(pills) pills.innerHTML=composeSeenPillsHtml();
+  const inp=$('compInput'); if(inp) inp.value='';
+  const fn=$('compFreeName'); if(fn) fn.value='';
+  const p=$('compPrev'); if(p) p.innerHTML='';
+  const n=$('compPrevName'); if(n) n.textContent='';
+  const err=$('compErr'); if(err) err.style.display='none';
+  const berr=$('compBoardErr'); if(berr) berr.style.visibility='hidden';
+  renderPlay();
+  fbRender('comp');
+}
+function composeApplyPicker(){
+  let name='';
+  if(composeState.pickerTab==='board'){
+    const sess=fbSessions.comp;
+    const fnEl=$('compFreeName'); const free=fnEl? (fnEl.value||'').trim() : '';
+    if(sess && sess.sel) name=sess.sel;
+    else if(sess && free) name=normalizeChordName(free)||free;
+    if(!sess || !name){ const err=$('compBoardErr'); if(err) err.style.visibility='visible'; return; }
+    sess.strings=[null,null,null,null,null,null]; sess.sel=null;
+  }else{
+    const inp=$('compInput'); const v=inp? (inp.value||'').trim() : '';
+    if(!v || !(isChordName(v) || parseCoinedName(v))){ const err=$('compErr'); if(err) err.style.display=''; return; }
+    name=normalizeChordName(v)||v;
+  }
+  composeInsertToken(name);
+  composePickerRefresh();
+}
+function composePickerBreak(){
+  composeInsertToken('\n');
+  composePickerRefresh();
+}
 function composeInsertToken(tok){
   const pos=composeInsertPos();
   composeState.sections[pos.si].chords.splice(pos.ci,0,tok);
@@ -33534,7 +33704,7 @@ function composeAddChord(name, el){
   composeRerender();
 }
 function composeAddRoot(root){ composeAddChord(root+composeState.suffix, null); }
-function composeAddBreak(){ composeInsertToken('\n'); composeRerender(); }
+function composeAddBreak(){ composeInsertToken('\n'); if($('compPickerTitle')) composePickerRefresh(); else composeRerender(); }
 function composeDelChord(si, ci){
   composeState.sections[si].chords.splice(ci,1);
   if(composeState.insertAt && composeState.insertAt.si===si && composeState.insertAt.ci>ci) composeState.insertAt.ci--;
@@ -33583,7 +33753,7 @@ function composeNewMemo(){
   if(has && !confirm('今のメモを消して新しく始めますか？（保存済みの曲は消えません）')) return;
   composeState.title='';
   composeState.sections=[{name:'メモ', chords:[]}];
-  composeState.cur=0; composeState.insertAt=null; composeState.editOpen=false;
+  composeState.cur=0; composeState.insertAt=null; composeState.editOpen=false; composeState.savedId=null;
   compStop(); composePersist(); composeRerender();
 }
 function composeLines(chords){
@@ -33744,8 +33914,12 @@ function composeApplyFlow(fi){
   const baseIdx=(p.suffix==='m')? 9 : 0;
   const shift=(p.idx-baseIdx+12)%12;
   s.chords=f.chords.map(nm=>transposeChord(nm, shift));
-  composeState.insertAt={si:composeState.cur, ci:s.chords.length};
-  composePersist(); composeRerender();
+  composeState.insertAt=null; composeState.editOpen=false;
+  composePersist();
+  go('play');
+  if(playTab!=='compose'){ playTab='compose'; }
+  renderPlay(); viewScrollTo(0);
+  if(typeof toast==='function') toast('「'+f.name+'」を作曲に入れた');
 }
 function composeBody(){
   const parts=[];
@@ -33928,7 +34102,7 @@ let codeTab='chart';
    The swing / layback that used to be baked into the sequence
    grid are the user's to set there; out of the box they are
    OFF (fully straight). See feelCfg / fbSlotTime. */
-const CODE_TABS=[['chart','コード表'],['rev','逆引き'],['howto','コードの見つけ方'],['drill','コード練習']];
+const CODE_TABS=[['chart','コード表'],['rev','逆引き'],['howto','コードの見つけ方'],['drill','コード練習'],['flows','型']];
 /* v3.111: コード is a main view (its own #v-code section, the
    nav pill right of 弾く). Entering it never touches #v-play:
    a song open there — edit mode, unsaved changes, sheet scroll
@@ -33989,6 +34163,7 @@ function renderCodePage(){
   else if(codeTab==='rev') h+=revPanelHTML();
   else if(codeTab==='howto') h+=howtoPanelHTML();
   else if(codeTab==='drill') h+=drillPanelHTML();
+  else if(codeTab==='flows') h+=flowsPanelHTML();
   h+='</div>';
   /* v3.118: on the chart tab the root selector rides OUTSIDE the
      scrolling wrap, as a fixed rail on the right edge of the
@@ -34004,6 +34179,25 @@ function renderCodePage(){
   else if(codeTab==='rev'){ fbRender('rc'); renderRevResult(); }
   if(window.requestAnimationFrame) requestAnimationFrame(()=>{ layoutCodeWrap(); fbFitLockApply(); }); else { layoutCodeWrap(); fbFitLockApply(); }
   scheduleOverlayLayout();
+}
+/* v3.422: 型タブ — 王道進行・カノン進行などの型は作曲画面から
+   コード画面の新しいタブへ移した（翔万指示）。カードの形は
+   作曲の編集シートにあった「型から始める」のまま。「使う」で
+   作曲画面へ移って今のセクションに入る。 */
+function flowsPanelHTML(){
+  return PROG_FLOWS.map((f,fi)=>{
+    return '<div class="gtype"><div class="gtype-t"><span class="gtype-name">'+esc(f.name)+'</span>'
+    +'<span style="display:inline-flex;gap:6px;align-items:center"><button class="btn small" id="flowPlayBtn'+fi+'" onclick="flowTogglePlay('+fi+')">▶ 聞く</button>'
+    +'<button class="btn small repbtn flowloopbtn'+(flowLoopOn[fi]?' on':'')+'" data-fi="'+fi+'" onclick="flowToggleLoop('+fi+')" aria-label="ループ">'+REPEAT_SVG+'</button>'
+    +'<button class="btn small guse" onclick="composeApplyFlow('+fi+')">使う</button></span></div><div class="gflow">'
+    +f.chords.map((c,ci)=>{
+      const fr=getFingering(c, false);
+      const okF=Array.isArray(fr) && fr.length===6;
+      return (ci? '<span class="garr">→</span>':'')+'<span class="diacell"><span class="dgchip"'+(okF? ' data-frets="'+fr.join(',')+'" onclick="diaTap(event,this)"' : '')+'>'+diagramSVG(c, {w:52})+'</span>'
+        +'<span class="dianame"><b>'+esc(c)+'</b></span></span>';
+    }).join('')
+    +'</div><div class="gnote">'+esc(f.note)+'</div></div>';
+  }).join('');
 }
 /* フィール settings (v3.111 as a コード tab; v3.119 moved into
    the 逆引き tab, right under its play row — the settings are
@@ -37387,7 +37581,7 @@ function fbBoardMidis(id){
    (the last mode button pressed: 'all' | 'order' | 'arp'), which
    is what the loop toggle starts when it is switched on AFTER a
    mode press. The toggle no longer cares about press order. */
-const fbPbState={ ce:{loop:false, pat:'ベース跳び', spat:'デフォルト', mode:'all'}, rc:{loop:false, pat:'ベース跳び', spat:'デフォルト', mode:'all'} };
+const fbPbState={ ce:{loop:false, pat:'ベース跳び', spat:'デフォルト', mode:'all'}, rc:{loop:false, pat:'ベース跳び', spat:'デフォルト', mode:'all'}, comp:{loop:false, pat:'ベース跳び', spat:'デフォルト', mode:'all'} };
 let fbLoopTimer=null, fbLoopBoard=null, fbLoopKind=null;
 let fbSeqTimer=null, fbSeqBoard=null, fbSeqKind=null, fbSeqLoop=false;
 let fbSeqBarT=0, fbSeqSlot=0, fbSeqNotes=[];
@@ -37942,9 +38136,12 @@ function fbSelect(id, name){
   }
   if(id==='rc') renderRevResult();
   if(id==='comp'){
-    composeInsertToken(name);
-    sess.strings=[null,null,null,null,null,null]; sess.sel=null;
-    composeRerender();
+    /* v3.422: 曲ページのシートと同じく、候補タップは選択まで。
+       入れるのは「追加」ボタン（composeApplyPicker）。 */
+    const inp=$('compInput'); if(inp) inp.value=name;
+    const fn=$('compFreeName'); if(fn) fn.value='';
+    if(typeof composePickerPreview==='function') composePickerPreview();
+    const err=$('compBoardErr'); if(err) err.style.visibility='hidden';
   }
 }
 function fbInitFromFrets(sess, frets){
