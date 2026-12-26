@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.423">
+<meta name="app-version" content="3.424">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -3167,13 +3167,20 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 .gtype-t .guse{ flex:none; margin-left:10px; }
 /* v3.423: 型タブは名前だけの箇条書き（翔万指示）。一覧は
    進行名のボックス＋再生ボタンだけ。コード図・説明・
-   ループ・使うは名前を押して開く詳細の中。 */
-.flowrow{ display:flex; gap:8px; align-items:stretch; padding:5px 0; border-bottom:1px solid #453b2f; }
+   ループ・使うは名前を押して開く詳細の中。
+   v3.424: 地が茶色でイメージと違う（翔万「生成りのBOXに
+   してほしい」「幅もそんな太くなくていい」）。型タブだけ
+   生成りのBOX（既存画面の生成り #ECE0CC／#FFFADB）にし、
+   行の高さも細くした。 */
+.guidewrap.flowwrap{ background:#ECE0CC; color:#190A05; border-color:#B2AA9C; padding:6px 10px; }
+.flowrow{ display:flex; gap:6px; align-items:stretch; padding:2px 0; border-bottom:1px solid #C4B294; }
 .flowrow:last-child{ border-bottom:none; }
-.flowname{ flex:1 1 auto; min-width:0; text-align:left; font:inherit; font-weight:800; font-size:.95em; color:#ece5d8; background:#2a241d; border:1px solid #574c3a; border-radius:10px; padding:11px 13px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.flowname[aria-expanded="true"]{ border-color:#d8a24a; color:#f3d9a4; }
-.flowplay{ flex:none; width:54px; font-size:1em; }
-.flowdetail{ padding:2px 2px 12px; border-bottom:1px solid #453b2f; }
+.flowname{ flex:1 1 auto; min-width:0; text-align:left; font:inherit; font-weight:800; font-size:.9em; color:#190A05; background:#FFFADB; border:1px solid #B2AA9C; border-radius:8px; padding:5px 11px; line-height:1.25; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.flowname[aria-expanded="true"]{ border-color:#631319; color:#631319; }
+.flowrow .btn.small.flowplay{ flex:none; width:42px; min-height:32px; height:32px; padding:2px 0; align-self:center; font-size:.95em; }
+.flowdetail{ padding:2px 2px 10px; border-bottom:1px solid #C4B294; }
+.flowdetail .gnote{ color:#6B5B49; }
+.flowdetail .garr{ color:#6B5B49; }
 .flowdetail .flowacts{ display:flex; gap:6px; margin-top:8px; }
 body.win95 .flowname{ border-radius:0; }
 .progbtn{ margin-left:auto; flex:none; min-height:36px; padding:5px 13px; font-size:.8em; }
@@ -4686,7 +4693,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.423';
+const APP_VERSION='3.424';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -11282,6 +11289,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.424','2026-12-26','型タブの色を直した：茶色だった地を生成りのBOXにして、進行名のボックスも生成りに。行の幅（高さ）も細くして、名前だけの箇条書きが締まった形になった'],
   ['3.423','2026-12-26','型タブを名前だけの箇条書きにした：進行の名前と再生ボタンだけが並び、名前のボックスを押すとコード図・説明・ループ・使うが開く。型も12から53に増やした。王道だけでなく、劇的な下降、借用和音、モーダル、ジャズ、ボサノバ、転調の階段など、朽ち・湿り・燻りの軸に合う進行まで入れた'],
   ['3.422','2026-12-26','作曲のコード入力を、曲ページの「コードを追加」と同じ形にした：＋を押すと下シートが開き、「名前／指板」の切り替え、名前はコード名の入力と候補ボタン、指板は横向きフレット格子で全弦・アルペジオ・順番・クリア付き。追加してもシートは開いたまま続けて入れられる。タイトル欄の右に保存ボタンを置き、フォルダボタンでは今まで作った曲メモの一覧が開いて、選ぶと開ける。「型」（王道進行・カノン進行など）は作曲画面からコード画面の新しい「型」タブへ移した'],
   ['3.421','2026-12-26','作曲画面を手描きの形にした：タイトル欄と＋（新しい曲）・フォルダ（保存した曲の一覧）の下は、大きな空欄に＋が1つだけ。左上の＋はコード入力で、弾くタブと同じ指板を押さえて候補から選ぶとどんどん並ぶ。順番の組み替え・行変え・コピペはそのまま。コピーや貼り付け、キー・BPM、型などの編集系は右下の透明な鉛筆ボタンにまとめた'],
@@ -34170,7 +34178,7 @@ function renderCodePage(){
   h+='<div class="songhead"><div class="stitle-row">'
     +'<div class="stitle-main"><span class="stitle">コード</span></div></div>'
     +'<div class="codetabs" role="tablist">'+CODE_TABS.map(t=>'<button role="tab" class="'+(codeTab===t[0]? 'on' : '')+'" onclick="codeSetTab(\''+t[0]+'\')">'+t[1]+'</button>').join('')+'</div></div>';
-  h+='<div class="guidewrap'+(codeTab==='rev'? ' fbstable-wrap' : '')+'" id="codeWrap">';
+  h+='<div class="guidewrap'+(codeTab==='rev'? ' fbstable-wrap' : '')+(codeTab==='flows'? ' flowwrap' : '')+'" id="codeWrap">';
   if(codeTab==='chart') h+=chartPanelHTML();
   else if(codeTab==='rev') h+=revPanelHTML();
   else if(codeTab==='howto') h+=howtoPanelHTML();
