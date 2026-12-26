@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.430">
+<meta name="app-version" content="3.431">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -2616,22 +2616,26 @@ body.win95 .comp-sheet{ border-radius:0; }
 .ltwband{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:196px; height:40px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); pointer-events:none; }
 
 /* v3.430: wheel picker — Popcorn's 並び替え sheet transplanted
-   (生成り sheet, gold lines marking the centred choice, 完了
+   (bottom sheet, lines marking the centred choice, 完了
    top-right, backdrop tap cancels). For many single-choice
-   options: encyclopedia genre / era, playlist sort. */
+   options: encyclopedia genre / era, playlist sort.
+   v3.431: paint is 33RPM's own (Shoma 「色は各アプリに
+   合わせてよ」) — sheet ground --panel like #dcard, ink
+   --wfacetx, muted --wfacesub, lines/grab/完了/centred
+   choice --acc. All 12 themes follow; no Popcorn colours. */
 .wpickwrap{ position:fixed; inset:0; z-index:90; background:rgba(10,6,2,.48); animation:fadein .18s ease; }
-.wpick{ position:absolute; left:0; right:0; bottom:0; background:#ECE0CC; color:#26324E; border-top:3px solid #D99A16; border-radius:18px 18px 0 0; padding:8px 14px calc(12px + env(safe-area-inset-bottom, 0px)); max-height:78dvh; animation:wpickup .24s ease-out; font-family:inherit; }
+.wpick{ position:absolute; left:0; right:0; bottom:0; background:var(--panel); color:var(--wfacetx,var(--tx)); border-top:3px solid var(--acc); border-radius:18px 18px 0 0; padding:8px 14px calc(12px + env(safe-area-inset-bottom, 0px)); max-height:78dvh; animation:wpickup .24s ease-out; font-family:inherit; }
 @keyframes wpickup{ from{ transform:translateY(46px); } to{ transform:none; } }
-.wpick .wpgrab{ width:40px; height:4px; border-radius:999px; background:#D99A16; margin:2px auto 6px; }
+.wpick .wpgrab{ width:40px; height:4px; border-radius:999px; background:var(--acc); margin:2px auto 6px; }
 .wpick .wphead{ display:flex; align-items:center; justify-content:space-between; }
 .wpick h3{ margin:2px 0 4px; font-size:14px; }
-.wpick .wpdone{ background:none; border:none; font:inherit; font-size:14px; font-weight:800; color:#8A5E00; cursor:pointer; padding:4px 2px; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none; }
+.wpick .wpdone{ background:none; border:none; font:inherit; font-size:14px; font-weight:800; color:var(--acc); cursor:pointer; padding:4px 2px; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none; }
 .wpick .wpwheelwrap{ position:relative; margin-top:2px; }
-.wpick .wpband{ position:absolute; left:0; right:0; top:72px; height:36px; border-top:1.5px solid #D99A16; border-bottom:1.5px solid #D99A16; pointer-events:none; }
+.wpick .wpband{ position:absolute; left:0; right:0; top:72px; height:36px; border-top:1.5px solid var(--acc); border-bottom:1.5px solid var(--acc); pointer-events:none; }
 .wpick .wpwheel{ height:180px; overflow-y:auto; scroll-snap-type:y mandatory; padding:72px 0; box-sizing:border-box; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
 .wpick .wpwheel::-webkit-scrollbar{ display:none; }
-.wpick .wpwitem{ height:36px; scroll-snap-align:center; display:flex; align-items:center; justify-content:center; font-size:14px; color:rgba(38,50,78,.55); cursor:pointer; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none; white-space:nowrap; overflow:hidden; }
-.wpick .wpwitem.on{ font-size:15px; font-weight:800; color:#8A5E00; }
+.wpick .wpwitem{ height:36px; scroll-snap-align:center; display:flex; align-items:center; justify-content:center; font-size:14px; color:var(--wfacesub,var(--sub)); cursor:pointer; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none; white-space:nowrap; overflow:hidden; }
+.wpick .wpwitem.on{ font-size:15px; font-weight:800; color:var(--acc); }
 .wpick .wpwitem .gcount{ opacity:.55; font-size:.82em; margin-left:6px; font-weight:400; }
 .ltpline{ text-align:center; color:var(--sub); font-size:.86em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 /* song settings row lives at the top of the white sheet (v3.9) */
@@ -4785,7 +4789,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.430';
+const APP_VERSION='3.431';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -11406,7 +11410,8 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
-  ['3.430','2026-12-26','選択肢が多い所を下シートのホイール式選択にした：図鑑のジャンル（100以上）と年代は、チップを画面いっぱいに並べるのをやめて、ジャンル／年代ボタンを押すと生成りのシートが下から出て、回して中央の金線の間に来たものが選択中、右上の完了で確定、背景タップで取消。選んだジャンル・年代はボタンに表示される。プレイリストの並び替え（5種）も同じホイールにした'],
+  ['3.431','2026-12-26','ホイール式選択の色を33RPMの色に合わせた：図鑑のジャンル・年代とプレイリスト並び替えの下シートは、形はそのままに、シートの地・文字・中央の線・完了ボタンをこのアプリの色（臙脂のアクセント）にした。テーマを変えればホイールの色も一緒に変わる'],
+  ['3.430','2026-12-26','選択肢が多い所を下シートのホイール式選択にした：図鑑のジャンル（100以上）と年代は、チップを画面いっぱいに並べるのをやめて、ジャンル／年代ボタンを押すとシートが下から出て、回して中央の線の間に来たものが選択中、右上の完了で確定、背景タップで取消。選んだジャンル・年代はボタンに表示される。プレイリストの並び替え（5種）も同じホイールにした'],
   ['3.429','2026-12-26','アーティストページにLIVEタブを付けた：公式のライブ映像がMVとは別に並ぶ。betcover!!は新しい順に14本（new portrait Live at THE BOTTOM LINE、ソウル公演、uma tour 2フルライブなど）。タブの順番はアルバム／メンバー／インタビュー／写真／MV／LIVE／関連にし、「関係」は「関連」に改名して一番最後にした。「由来」タブは消した'],
   ['3.428','2026-12-26','作曲画面で指板で押さえた形に名前を付けて登録したら、コード名に沿った標準フォームに書き換えられていたのを直した。押さえた形そのままを保存して、その形でコード図を出す。鳴らす時も押さえた形の音で鳴る。アルペジオを付け外ししても形は残る'],
   ['3.427','2026-12-26','作曲画面のドラッグと＋ボタンを直した：コードをドラッグするとカードが画面の端へ飛んで重なっていたのを、指についてくる形に直し、入る場所が破線のマスで分かるようにした。周りのコードも滑らかにずれる。＋ボタンは場所によって大きさが違ったのを全部同じ大きさに揃えた。単音入力はtab譜に縦線をたくさん入れて小節と拍のマスに分け、マスをタップしてフレット番号を押すと次々入っていく形にした。まとめて入れてから「まとめて入れる」で一気に入る。空けたマスは休符になる。作曲画面で単音が連なっている所は、1音ずつのカードではなく6本の弦の線にフレット番号が並ぶtab譜の形で表示するようにした（縦線で拍と小節を分ける）。＋や⠿や×のマークは普段は隠し、＋は一番後ろのコードの後に1個だけ出す。鉛筆ボタンを押した編集モードの時だけ、間の＋や⠿や×も全部出す'],
