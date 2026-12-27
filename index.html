@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.434">
+<meta name="app-version" content="3.435">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -3462,7 +3462,6 @@ body.win95 .ubeatseg.now{ background:var(--wchip); border-color:var(--wdark); }
 .feedbyrow{ display:flex; gap:8px; align-items:baseline; padding:7px 0; border-bottom:1px solid var(--line); line-height:1.5; }
 .feedbyrow .feedby-name{ font-size:1.05em; flex:none; }
 .feedby-note{ color:var(--sub); font-size:.82em; min-width:0; }
-.srcpill .srcpill-lbl{ font-size:.78em; font-weight:700; margin-left:5px; vertical-align:1px; }
 /* X feed grouped by shared post: one head per post, every album
    that post carried underneath it. */
 .xgroup{ margin:20px 0 4px; }
@@ -3552,9 +3551,9 @@ body.win95 .dailypl-arrow{ color:#631319; }
    a phone — no horizontal scroll to swallow the tap. The head is
    sticky with its own stacking context above the list below. */
 .rechead{ pointer-events:auto; }
-.rechead .cetabs{ flex-wrap:wrap; } /* v3.410: named source pills wrap instead of clipping */
+.rechead .cetabs{ flex-wrap:wrap; } /* v3.435: source pills are icon-only again (his word 2026-12-27 「文字なくてアイコンだけだったはずなのにいつの間にか文字が出てる」); wrap stays as a safety net */
 .rechead .cetab{ flex:0 1 auto; padding:5px 8px; }
-.rechead .cetab.srcpill{ flex:0 0 auto; padding:5px 11px; }
+.rechead .cetab.srcpill{ flex:0 0 auto; padding:5px 11px; } /* icon-only: favicon face, no text label (v3.435) */
 .rechead .cetab.dailypill{ font-size:11.5px; padding:5px 6px; letter-spacing:-.03em; }
 /* v3.400: 日本 / 海外 best-stats row under the pill row, and the
    ranking rows (rank number + the usual feed card body). */
@@ -4821,7 +4820,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.434';
+const APP_VERSION='3.435';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -6842,7 +6841,7 @@ function recHeadHtml(){
   const title=(recTab==='daily')? '今日のプレイリスト' : (recTab==='bestjp'? '2026ベスト統計・日本' : (recTab==='bestintl'? '2026ベスト統計・海外' : srcLabel));
   return '<div class="rechead"><div class="secttl" style="margin:0 2px 6px">'+esc(title)+'</div>'
     +'<div class="cetabs" style="margin:0"><button class="cetab dailypill'+(recTab==='daily'?' on':'')+'" onclick="recSetTab(\'daily\')">今日のプレイリスト</button>'
-    +REC_FEED_SRCS.map(function(s){ return '<button class="cetab srcpill'+((recTab==='feed'&&recFeedSrc===s[0])?' on':'')+'" onclick="recSetTab(\'feed\',\''+s[0]+'\')" aria-label="'+s[1]+'" title="'+s[1]+'">'+feedSrcIcon(s[0]==='pitchfork'?'pf':s[0])+'<span class="srcpill-lbl">'+esc(s[1])+'</span></button>'; }).join('')
+    +REC_FEED_SRCS.map(function(s){ return '<button class="cetab srcpill'+((recTab==='feed'&&recFeedSrc===s[0])?' on':'')+'" onclick="recSetTab(\'feed\',\''+s[0]+'\')" aria-label="'+s[1]+'" title="'+s[1]+'">'+feedSrcIcon(s[0]==='pitchfork'?'pf':s[0])+'</button>'; /* v3.435: icon only, no text label */ }).join('')
     +'<button class="cetab wallpill" onclick="jwallOpen()" aria-label="壁" title="壁">壁</button>'
     +'</div>'
     +'<div class="cetabs marktabs"><button class="cetab markpill'+(recMarkFilter==='heard'?' on':'')+'" onclick="recSetMarkFilter(\'heard\')">聴いた <span id="markheardcnt">'+markCount('heard')+'</span></button><button class="cetab markpill'+(recMarkFilter==='want'?' on':'')+'" onclick="recSetMarkFilter(\'want\')">聴きたい <span id="markwantcnt">'+markCount('want')+'</span></button></div>'
@@ -11442,6 +11441,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.435','2026-12-27','おすすめの情報源ピルをアイコンだけに戻した：Pitchfork・RYM・Gorilla vs. Bear・X・年間ベスト集計・MUSIC MAGAZINE・上流のピルに出ていた文字を消し、ファビコンのアイコンだけで選ぶ形にした。カードの「紹介」行は名前表示のまま'],
   ['3.434','2026-12-26','作曲画面の中に録音メモを入れた：タイトルの下の「● 録音」で、コードや進行を弾いた音・鼻歌をそのまま録って、この曲メモにくっつけて残せる。止めると自動で保存され、一覧から▶で聞き直せる。名前は押して付け替え、×で削除。録音は公開側には出ず、同期できる端末同士だけに届く'],
   ['3.433','2026-12-26','コード譜の変な茶色い四角を消した：テーマのセグメント部品の見た目がコード譜のコードの箱にも当たって、コード図の周りと空きマスに茶色い箱が出ていた。本来の場所だけに絞った。あわせてコード図の下のコード名を大きく明るくして読みやすくした'],
   ['3.432','2026-12-26','作曲画面でコードや単音を長押ししたら編集や移動ができるようにした：長押しでその項目のメニュー（編集・移動・複製・前に足す・後ろに足す・削除）が開く。長押ししたまま指を動かせば、そのままドラッグで順番を組み替えられる。普段はマークを出さない形はそのまま'],
