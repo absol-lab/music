@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.437">
+<meta name="app-version" content="3.438">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -2665,6 +2665,26 @@ body.win95 .comp-sheet{ border-radius:0; }
 .wpick .wpwitem{ height:36px; scroll-snap-align:center; display:flex; align-items:center; justify-content:center; font-size:14px; color:var(--wfacesub,var(--sub)); cursor:pointer; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none; white-space:nowrap; overflow:hidden; }
 .wpick .wpwitem.on{ font-size:15px; font-weight:800; color:var(--acc); }
 .wpick .wpwitem .gcount{ opacity:.55; font-size:.82em; margin-left:6px; font-weight:400; }
+/* v3.438 (his word 2026-12-28, all-app check): every bottom sheet
+   pulls down to close and carries no close button — the grab bar
+   is the sign. The wheel is only for regular choices (era / sort /
+   time); genre names have no regularity, so genre is a plain
+   tap-to-pick list in the same sheet form. */
+#dcard::before,.lsmenu-card::before,.lsplpick-card::before,
+.lsplsheet-card::before,.lspladd-card::before,.comp-sheet::before{
+  content:''; display:block; width:40px; height:4px; border-radius:999px;
+  background:var(--sub); opacity:.55; margin:2px auto 10px; }
+.lsmenu-card::before{ margin-top:8px; }
+.wpick .wplist{ max-height:56dvh; overflow-y:auto; -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain; margin-top:2px; }
+.wpick .wplistrow{ display:flex; align-items:center; gap:8px; width:100%;
+  box-sizing:border-box; padding:13px 6px; background:none; border:0;
+  border-top:1px solid var(--line); color:inherit; font:inherit; font-size:15px;
+  text-align:left; cursor:pointer; -webkit-touch-callout:none; user-select:none;
+  -webkit-user-select:none; touch-action:manipulation; }
+.wpick .wplistrow .gcount{ opacity:.55; font-size:.82em; margin-left:auto; }
+.wpick .wplistrow.on{ font-weight:800; color:var(--acc); }
+.wpick .wplistrow .wpcheck{ flex:none; width:18px; text-align:center; color:var(--acc); }
 .ltpline{ text-align:center; color:var(--sub); font-size:.86em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 /* song settings row lives at the top of the white sheet (v3.9) */
 .sheetctl{ background:#2a241d; border:1px solid var(--line); border-radius:12px; padding:5px 8px; margin:0 0 6px; min-height:44px; box-sizing:border-box; align-items:center; touch-action:pan-y; flex-wrap:wrap; }
@@ -4836,7 +4856,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.437';
+const APP_VERSION='3.438';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -7094,6 +7114,86 @@ function artModeBarHtml(withList){
   return h;
 }
 
+/* v3.438: pull-down-to-close for every bottom sheet (his word
+   2026-12-28). One helper: drag the card down from its top
+   (card scroll at 0, no inner scroller already scrolled, not
+   starting on an input / fretboard / wheel / drag handle);
+   past 80px, or a downward flick, closes. Backdrop tap stays
+   as the other road out, so sheets carry no close button. */
+function attachSheetPull(wrap, cardSel, closeFn){
+  if(!wrap || wrap._sheetPull) return; wrap._sheetPull=true;
+  let st=null;
+  const EXCL='input,textarea,select,.fbcell,.wpwheel,.ltwheel,.lspledit-handle,.compdrag,[data-nopull]';
+  function start(x,y,target,id){
+    if(st || !target || !target.closest) return;
+    if(target.closest(EXCL)) return;
+    const card=cardSel? (target.closest(cardSel) || wrap.querySelector(cardSel)) : wrap;
+    if(!card || !card.contains(target)) return;
+    let n=target;
+    while(n && n!==card){
+      if(n.scrollHeight>n.clientHeight+4 && n.scrollTop>0) return;
+      n=n.parentElement;
+    }
+    st={id:id,x0:x,y0:y,dy:0,mode:null,card:card,lastY:y,lastT:Date.now(),vel:0};
+  }
+  function move(x,y,ev){
+    if(!st) return;
+    const dx=x-st.x0, dy=y-st.y0;
+    if(!st.mode){
+      if(Math.abs(dx)<8 && Math.abs(dy)<8) return;
+      st.mode=(dy>0 && dy>Math.abs(dx) && st.card.scrollTop<=0)? 'pull' : 'off';
+      if(st.mode==='off'){ st=null; return; }
+    }
+    if(ev && ev.cancelable) ev.preventDefault();
+    const now=Date.now();
+    if(now>st.lastT) st.vel=(y-st.lastY)/(now-st.lastT);
+    st.lastY=y; st.lastT=now;
+    st.dy=Math.max(0,dy);
+    st.card.style.transition='none';
+    st.card.style.transform='translateY('+st.dy+'px)';
+  }
+  function end(){
+    if(!st) return;
+    const s2=st; st=null;
+    if(s2.mode!=='pull') return;
+    s2.card.style.transition='transform .22s ease';
+    s2.card.style.transform='';
+    setTimeout(()=>{ s2.card.style.transition=''; },240);
+    if(s2.dy>80 || (s2.dy>40 && s2.vel>0.5)){
+      closeFn();
+      if(typeof swallowClick==='function') swallowClick();
+    }
+  }
+  wrap.addEventListener('touchstart',e=>{ const t=e.touches[0]; if(t) start(t.clientX,t.clientY,e.target,'t'); },{passive:true});
+  wrap.addEventListener('touchmove',e=>{ if(!st||st.id!=='t') return; const t=e.touches[0]; if(t) move(t.clientX,t.clientY,e); },{passive:false});
+  wrap.addEventListener('touchend',()=>{ if(st&&st.id==='t') end(); });
+  wrap.addEventListener('touchcancel',()=>{ if(st&&st.id==='t') end(); });
+  wrap.addEventListener('pointerdown',e=>{ if(e.pointerType==='touch') return; start(e.clientX,e.clientY,e.target,e.pointerId); });
+  wrap.addEventListener('pointermove',e=>{ if(st&&st.id===e.pointerId) move(e.clientX,e.clientY,e); });
+  wrap.addEventListener('pointerup',e=>{ if(st&&st.id===e.pointerId) end(); });
+  wrap.addEventListener('pointercancel',e=>{ if(st&&st.id===e.pointerId) end(); });
+}
+/* v3.438: plain list picker in the wheel sheet's form, for
+   choices with no regularity (genre names). Tap = pick + close;
+   pull down / backdrop tap = cancel. No 完了, no close button. */
+function openListPick(title, items, sel, onPick){
+  closeWheelPick();
+  const wrap=document.createElement('div');
+  wrap.className='wpickwrap'; wrap.id='wpickwrap';
+  wrap.onclick=function(e){ if(e.target===wrap) closeWheelPick(); };
+  wrap.innerHTML='<div class="wpick" role="dialog" aria-label="'+escA(title)+'"><div class="wpgrab"></div>'
+    +'<div class="wphead"><h3>'+esc(title)+'</h3></div>'
+    +'<div class="wplist" id="wplist">'
+    +items.map(function(it,i){ return '<button type="button" class="wplistrow'+(i===sel?' on':'')+'" data-i="'+i+'"><span class="wpcheck">'+(i===sel?'✓':'')+'</span><span>'+esc(it.label)+'</span>'+(it.count!=null?'<span class="gcount">'+it.count+'</span>':'')+'</button>'; }).join('')
+    +'</div></div>';
+  document.body.appendChild(wrap);
+  attachSheetPull(wrap,'.wpick',closeWheelPick);
+  wrap.querySelectorAll('.wplistrow').forEach(function(el){
+    el.onclick=function(){ const i=+el.dataset.i; closeWheelPick(); if(onPick) onPick(i); };
+  });
+  const on=wrap.querySelector('.wplistrow.on'), list=$('wplist');
+  if(on && list) list.scrollTop=Math.max(0, on.offsetTop-list.clientHeight/2+24);
+}
 /* v3.430: generic wheel sheet (Popcorn transplant). items:
    [{label, count?}]; sel is an index; onDone(index) fires
    only from 完了 — backdrop tap cancels with no change. */
@@ -7110,6 +7210,7 @@ function openWheelPick(title, items, sel, onDone){
     +items.map(function(it,i){ return '<div class="wpwitem'+(i===wpickState.sel?' on':'')+'" data-i="'+i+'" onclick="tapWheelPick('+i+')">'+esc(it.label)+(it.count!=null?'<span class="gcount">'+it.count+'</span>':'')+'</div>'; }).join('')
     +'</div></div></div>';
   document.body.appendChild(wrap);
+  attachSheetPull(wrap,'.wpick',closeWheelPick);
   const w=$('wpwheel');
   w.scrollTop=wpickState.sel*36;
   w.addEventListener('scroll',function(){
@@ -7122,15 +7223,17 @@ function openWheelPick(title, items, sel, onDone){
 function tapWheelPick(i){ const w=$('wpwheel'); if(w) w.scrollTo({top:i*36,behavior:'smooth'}); }
 function doneWheelPick(){ const st=wpickState; closeWheelPick(); if(st&&st.onDone) st.onDone(st.sel); }
 function closeWheelPick(){ wpickState=null; const el=$('wpickwrap'); if(el) el.remove(); }
-/* v3.430: genre (100+ single-choice) and era open the wheel
-   instead of a wall of chips occupying the screen. */
-function artOpenGenreWheel(){
+/* v3.430: genre (100+ single-choice) and era open a sheet
+   instead of a wall of chips occupying the screen.
+   v3.438: genre names have no regularity, so genre is a plain
+   tap-to-pick list; era (decades, ordered) keeps the wheel. */
+function artOpenGenreList(){
   const counts=new Map();
   artPop().forEach(a=>{ const seen=new Set(); (a[3]||[]).forEach(g=>{ if(!g) return; const c=genreCanon(g); if(seen.has(c)) return; seen.add(c); counts.set(c,(counts.get(c)||0)+1); }); });
   artGenreList=[...counts.entries()].map(([name,n])=>({name:name,n:n})).sort((x,y)=>(y.n-x.n)||x.name.localeCompare(y.name,'ja'));
   const items=[{label:'すべて'}].concat(artGenreList.map(g=>({label:g.name,count:g.n})));
   const sel=artGenreSel==null?0:Math.max(0,artGenreList.findIndex(g=>g.name===artGenreSel))+1;
-  openWheelPick('ジャンル',items,sel,function(i){ artSetGenreIdx(i-1); });
+  openListPick('ジャンル',items,sel,function(i){ artSetGenreIdx(i-1); });
 }
 function artOpenEraWheel(){
   const buckets=artEraBuckets();
@@ -7149,7 +7252,7 @@ function artFacetBarHtml(){
   const b=(k, label, chev, sel)=>'<button type="button" class="'+(artBrowse===k? 'open':'')+'" onclick="artSetBrowse(\''+k+'\')">'+label+(chev? '<span class="fchev">▾</span>':'')+(sel? '<span class="fsel">1</span>':'')+'</button>';
   const w=(label, selLabel, fn)=>'<button type="button" class="'+(selLabel? 'open':'')+'" onclick="'+fn+'">'+label+(selLabel? '：'+esc(selLabel):'')+'<span class="fchev">▾</span>'+(selLabel? '<span class="fsel">1</span>':'')+'</button>';
   return b('list','アーティスト',false,false)
-    + w('ジャンル', artGenreSel, 'artOpenGenreWheel()')
+    + w('ジャンル', artGenreSel, 'artOpenGenreList()')
     + w('年代', artEraSel==null? null : (artEraSel==='x'? '年代不明' : artEraSel.slice(2)+'s'), 'artOpenEraWheel()')
     + b('rel','関連',false,false);
 }
@@ -7168,7 +7271,7 @@ const GENRE_EN={'アート・ロック':'Art Rock','アートロック':'Art Roc
    keeps hitting. Unmapped names render as stored. */
 function genreCanon(g){ return GENRE_EN[g]||g; }
 function artFacetPanelHtml(){
-  /* v3.430: genre / era are wheel sheets now — no chip wall. */
+  /* v3.438: genre is a list sheet, era a wheel sheet — no chip wall. */
   if(artBrowse==='rel'){
     const c=(m, label)=>'<button class="tagchip'+(artRelMode===m? ' on':'')+'" onclick="artSetRelMode(\''+m+'\')">'+label+'</button>';
     const d=(v, label)=>'<button class="tagchip'+(artRelDetail===v? ' on':'')+'" onclick="artSetRelDetail('+(v? 'true':'false')+')">'+label+'</button>';
@@ -8561,7 +8664,7 @@ function openWorkDetail(i){
     +(w.year? '<div class="ameta" style="margin-top:5px">'+esc(String(w.year))+'</div>' : '')
     +'</div>'
     +(w.img? '' : favStarHtml('album', favKey, true))
-    +'<button class="btn small" onclick="closeDetail()">✕</button></div>';
+    +'</div>';
   if(w.note) h+='<h3 class="subhead">概要</h3><div class="areason">'+esc(w.note)+'</div>';
   h+='<div class="btnrow"><button class="btn small" onclick="openAlbumAM(\''+escJs(a? a[1] : '')+'\',\''+escJs(w.title || '')+'\')">Apple Musicで開く</button></div>';
   h+=workCreditsHtml(w);
@@ -9464,7 +9567,7 @@ function openMemberPage(i){
     + (m.role? '<div class="aartist" style="margin-top:5px">' + esc(m.role) + '</div>': '')
     + (m.note? '<div class="ameta" style="margin-top:5px">' + esc(m.note) + '</div>': '')
     + '</div>'
-    + '<button class="btn small" onclick="closeDetail()">✕</button></div>';
+    + '</div>';
   const groups = [];
   Object.values(data.artists || {}).forEach(x=>{
     if(x && !x.del && x.id && membersOf(x).some(mm=>mm.name===m.name)) groups.push(x.id);
@@ -9972,6 +10075,7 @@ function trkMenuOpen(i){
   if(!el){
     el=document.createElement('div'); el.id='trkmenu';
     el.onclick=function(e){ if(e.target===el) trkMenuClose(); };
+    attachSheetPull(el,'.lsmenu-card',trkMenuClose);
     document.body.appendChild(el);
   }
   el.innerHTML=trkMenuHtml(trkMenuSnap);
@@ -10093,7 +10197,7 @@ function openAlbum(id){
     +(art? '<button class="tagchip" style="margin-top:5px" onclick="openArtist(\''+art[0]+'\')">'+esc(c[2])+'</button>' : '<div class="aartist">'+esc(c[2])+'</div>')
     +'<div class="ameta" style="margin-top:5px">'+c[3]+' ・ '+esc(c[4])+' ・ MATCH '+sc+'</div>'+scoresHtml(c)+'</div>'
     +((!c[7] && favKey)? favStarHtml('album', favKey, true) : '')
-    +'<button class="btn small" onclick="closeDetail()">✕</button></div>';
+    +'</div>';
   h+='<div style="margin-top:12px">'+AXES.map(([k,l],i)=>'<div class="axisrow"><span style="width:64px;color:var(--sub)">'+l+'</span><div class="axisbar"><i style="width:'+(c[5][i]/5*100)+'%"></i></div><span style="width:16px;text-align:right">'+c[5][i]+'</span></div>').join('')+'</div>';
   if(c[6]) h+='<div class="areason" style="margin-top:10px">'+esc(c[6])+'</div>';
   /* v3.105: the album overview (c[9] — what kind of album it is,
@@ -11446,6 +11550,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.438','2026-12-28','下シートを全部引っ張って閉じられるようにした：詳細・メニュー・プレイリスト作成／追加・作曲の編集・ホイールなど、どの下シートも下に引っ張ると閉じる（背景タップでも閉じる）。シートの中の✕・閉じるボタンは消した。ジャンル選択は規則性のない並びなのでホイール式をやめて、押して選ぶリストにした（年代・並び替え・時刻のホイールはそのまま）'],
   ['3.437','2026-12-28','おすすめカードを小さくした：ジャケット・盤名・アーティスト・最小限のメタだけを残し、説明文・紹介した人・RYMの数字などはカードから消して、押して開く詳細の中に入れた。1画面で多くの作品を一気に見れる形'],
   ['3.436','2026-12-28','おすすめの情報源アイコンを横一列に収めた：「今日のプレイリスト」の横に年間ベスト集計と壁を置き、Pitchfork・RYM・Gorilla vs. Bear・X・MUSIC MAGAZINE・上流のアイコンはその下に横並びで全部見える形にした'],
   ['3.435','2026-12-27','おすすめの情報源ピルをアイコンだけに戻した：Pitchfork・RYM・Gorilla vs. Bear・X・年間ベスト集計・MUSIC MAGAZINE・上流のピルに出ていた文字を消し、ファビコンのアイコンだけで選ぶ形にした。カードの「紹介」行は名前表示のまま'],
@@ -15755,6 +15860,7 @@ function lsPlMenuEl(){
   if(!el){
     el=document.createElement('div'); el.id='lsplmenu';
     el.onclick=function(e){ if(e.target===el) lsPlMenuClose(); };
+    attachSheetPull(el,'.lsmenu-card',lsPlMenuClose);
     document.body.appendChild(el);
   }
   return el;
@@ -15818,6 +15924,7 @@ function lsPlSheetEl(){
   if(!el){
     el=document.createElement('div'); el.id='lsplsheet';
     el.onclick=function(e){ if(e.target===el) lsPlCreateCancel(); };
+    attachSheetPull(el,'.lsplsheet-card,.lsplpop-card',lsPlCreateCancel);
     document.body.appendChild(el);
   }
   return el;
@@ -15915,8 +16022,7 @@ function lsPlSheetOpen(){
   }else{
     el.innerHTML='<div class="lsplsheet-card" role="dialog" aria-label="'+(editing? 'プレイリストを編集' : '新規プレイリスト')+'">'
       +'<div class="lsplsheet-top">'
-      +'<button type="button" class="lsplsheet-x" aria-label="やめる" title="やめる" onclick="lsPlCreateCancel()">'
-      +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'
+      +'<span></span>'
       +'<div class="lsplsheet-ttl">'+(editing? 'プレイリストを編集' : '新規プレイリスト')+'</div>'
       +'<button type="button" id="lsPlCreateGo" class="lsplsheet-ok" aria-label="'+(editing? '保存する' : '作る')+'" title="'+(editing? '保存する' : '作る')+'"'+(editing? '' : ' disabled')+' onclick="lsPlCreate()">'
       +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg></button>'
@@ -16041,6 +16147,7 @@ function lsMenuOpen(key, plId, plIdx){
   if(!el){
     el=document.createElement('div'); el.id='lsmenu';
     el.onclick=function(e){ if(e.target===el) lsMenuClose(); };
+    attachSheetPull(el,'.lsmenu-card',lsMenuClose);
     document.body.appendChild(el);
   }
   const favOn=isFav('song', lsFavKey(row));
@@ -16108,6 +16215,7 @@ function lsPlPickOpen(key){
   if(!el){
     el=document.createElement('div'); el.id='lsplpick';
     el.onclick=function(e){ if(e.target===el) lsPlPickClose(); };
+    attachSheetPull(el,'.lsplpick-card',lsPlPickClose);
     document.body.appendChild(el);
   }
   const row=lsRowByKey(key);
@@ -16593,6 +16701,7 @@ function lsPlAddEl(){
   if(!el){
     el=document.createElement('div'); el.id='lspladd';
     el.onclick=function(e){ if(e.target===el) lsPlAddCancel(); };
+    attachSheetPull(el,'.lspladd-card',lsPlAddCancel);
     document.body.appendChild(el);
   }
   return el;
@@ -16606,8 +16715,7 @@ function lsPlAddOpen(id, fromEdit){
   const el=lsPlAddEl();
   el.innerHTML='<div class="lspladd-card" role="dialog" aria-label="'+esc(pl.name)+'に追加">'
     +'<div class="lspladd-top">'
-    +'<button type="button" class="lspladd-x" aria-label="やめる" title="やめる" onclick="lsPlAddCancel()">'
-    +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'
+    +'<span></span>'
     +'<div class="lspladd-ttl">“'+esc(pl.name)+'”に追加</div>'
     +'<button type="button" class="lspladd-ok" aria-label="追加を反映" title="追加を反映" onclick="lsPlAddDone()">'
     +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg></button>'
@@ -28754,7 +28862,7 @@ function ltPickOpen(ln){
   if(!ltPickCtx) return;
   const total=Math.max(0, Math.round(ltPickCtx.resolved));
   const m0=Math.min(59, Math.floor(total/60)), s0=total%60;
-  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">行の時刻</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
+  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">行の時刻</div>';
   h+='<div class="ltpline">'+esc(peLineLabel(ln))+'</div>';
   h+='<div class="ltwlabs"><span>分</span><span>秒</span></div>';
   h+='<div class="ltwheels"><div class="ltwheel" id="ltWheelM" onscroll="ltWheelSync(\'M\')">'+ltWheelItems()+'</div>'
@@ -28884,7 +28992,7 @@ function renderPlay(){
      and 作詞 — 曲リスト / 生成 / 作詞 / 作曲 / 辞書 / 遊び. */
   if(playTab==='gen') playTab='list'; /* v3.303: 生成タブ削除 (Shoma 2026-12-20) */
   if(playTab==='lyrics'){ el.innerHTML=playHeadWrap('')+lyricsTabHtml(); if(typeof wireArtMarqueesIn==='function') wireArtMarqueesIn(el); return; }
-  if(playTab==='compose'){ el.innerHTML=playHeadWrap('')+composeTabHtml(); return; }
+  if(playTab==='compose'){ el.innerHTML=playHeadWrap('')+composeTabHtml(); if(typeof composeWireSheet==='function') composeWireSheet(); return; }
   if(playTab==='dict'){ el.innerHTML=playHeadWrap('')+dictTabHtml(); return; }
   if(playTab==='fun'){ el.innerHTML=playHeadWrap('')+playFunHtml(); return; }
   /* v3.111: the コード card is gone (コード is a main view now,
@@ -33547,9 +33655,14 @@ function composePersist(){
     }
   }catch(e){}
 })();
+function composeWireSheet(){
+  const cs=$('compEditSheet');
+  if(cs) attachSheetPull(cs,null,composeCloseEditSheet);
+}
 function composeRerender(){
   const y=(typeof window!=='undefined')? window.scrollY : 0;
   renderPlay();
+  composeWireSheet();
   if(composeState.insertAt && typeof fbRender==='function') fbRender('comp');
   if(typeof window!=='undefined') window.scrollTo(0,y);
 }
@@ -33703,7 +33816,7 @@ function composeTabHtml(){
     h+='<div class="comp-sheet" id="compEditSheet">';
     h+='<div class="btnrow" style="margin-top:0"><button class="btn primary" id="compPlayAllBtn" onclick="compPlayAll()">▶ 全部聞く</button>'
       +'<button class="btn repbtn comploopbtn'+(compLoop?' on':'')+'" onclick="compToggleLoop()" aria-label="ループ">'+REPEAT_SVG+'</button>'
-      +'<button class="btn" onclick="composeUndo()">1つ戻す</button><button class="btn" onclick="composeCloseEditSheet()" aria-label="編集メニューを閉じる">✕</button></div>';
+      +'<button class="btn" onclick="composeUndo()">1つ戻す</button></div>';
     h+='<div class="btnrow"><button class="btn" onclick="composeCopyAll()">全体コピー</button>'
       +'<button class="btn primary" onclick="composeSaveSong()">曲として保存</button></div>';
     h+='<h3 class="subhead" style="margin-top:16px">貼り付け</h3>'
@@ -33782,7 +33895,7 @@ function composeSavedList(){
 }
 function composeOpenFolder(){
   const list=composeSavedList();
-  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">今まで作った曲メモ</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
+  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">今まで作った曲メモ</div>';
   if(!list.length){
     h+='<div class="note" style="margin-top:8px">まだ保存した曲メモがありません。コードを並べて、タイトル欄の「保存」を押すとここに入ります。</div>';
   }else{
@@ -34177,7 +34290,7 @@ function composeArpPaneHtml(){
 function composePickerHtml(){
   const tab=composeState.pickerTab==='board'? 'board' : 'name';
   const mode=composeState.pickMode||'chord';
-  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" id="compPickerTitle" style="font-size:1.05em;flex:1">'+esc(composePickerTitle())+'</div><button class="btn small" onclick="composeClosePicker()">✕</button></div>';
+  let h='<div class="atitle" id="compPickerTitle" style="font-size:1.05em">'+esc(composePickerTitle())+'</div>';
   h+='<div class="cetabs">'
     +'<button class="cetab'+(mode==='chord'?' on':'')+'" id="compModeBtnChord" onclick="composePickMode(\'chord\')">コード</button>'
     +'<button class="cetab'+(mode==='note'?' on':'')+'" id="compModeBtnNote" onclick="composePickMode(\'note\')">単音</button>'
@@ -34201,7 +34314,7 @@ function composePickerHtml(){
     +'</div></div>';
   h+='<div id="compModeNote"'+(mode==='note'?'':' style="display:none"')+'>'+composeNotePaneHtml()+'</div>';
   h+='<div id="compModeArp"'+(mode==='arp'?'':' style="display:none"')+'>'+composeArpPaneHtml()+'</div>';
-  h+='<div class="btnrow"><button class="btn primary" id="compApplyBtn" onclick="composeApplyPicker()"'+(mode==='note'?' style="display:none"':'')+'>'+(composeState.arpEdit? '付ける' : (composeState.replaceAt? '置き換える' : '追加'))+'</button><button class="btn" onclick="composeClosePicker()">閉じる</button><button class="btn small" onclick="composePickerBreak()">↵ 改行</button></div>';
+  h+='<div class="btnrow"><button class="btn primary" id="compApplyBtn" onclick="composeApplyPicker()"'+(mode==='note'?' style="display:none"':'')+'>'+(composeState.arpEdit? '付ける' : (composeState.replaceAt? '置き換える' : '追加'))+'</button><button class="btn small" onclick="composePickerBreak()">↵ 改行</button></div>';
   return h;
 }
 function composeOpenPicker(si, ci){
@@ -34843,7 +34956,7 @@ function composeItemMenu(si, ci){
   const tok=sec.chords[ci];
   const isNote=compIsNote(tok) || compIsRest(tok);
   const isBreak=(tok==='\n');
-  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">'+esc(composeItemLabel(tok))+'</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
+  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">'+esc(composeItemLabel(tok))+'</div>';
   h+='<div class="note" style="margin-top:2px">長押ししたまま指を動かすと、そのままドラッグで移動もできる</div>';
   h+='<div class="comp-itemmenu">';
   if(!isBreak) h+='<button class="btn primary" onclick="composeEditItem('+si+','+ci+')">編集</button>';
@@ -34882,12 +34995,12 @@ function composeEditNote(si, ci){
   const info=compNoteInfo(tok);
   const curStr=info? info.strNum : composeState.noteStr;
   composeState.noteStr=curStr;
-  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">'+esc(composeItemLabel(tok))+' を編集</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
+  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">'+esc(composeItemLabel(tok))+' を編集</div>';
   h+='<div class="note" style="margin-top:6px">弦</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'
     +[1,2,3,4,5,6].map(n=>'<button class="tagchip'+(n===curStr?' on':'')+'" data-compnotestr="'+n+'" onclick="composeEditNoteStr(this,'+n+')">'+n+'弦</button>').join('')+'</div>';
   h+='<div class="note" style="margin-top:12px">フレット番号（押すと置き換わる）</div><div class="comp-numpad">'
     +Array.from({length:20},(_,f)=>'<button class="comp-num" onclick="composeSetNoteItem('+si+','+ci+','+f+')">'+f+'</button>').join('')+'</div>';
-  h+='<div class="btnrow"><button class="btn" onclick="composeSetNoteItem('+si+','+ci+',-1)">休符にする</button><button class="btn" onclick="closeDetail()">閉じる</button></div>';
+  h+='<div class="btnrow"><button class="btn" onclick="composeSetNoteItem('+si+','+ci+',-1)">休符にする</button></div>';
   openSheet(h);
 }
 function composeEditNoteStr(el, n){
@@ -36097,7 +36210,7 @@ function openChartDetail(fi){
   const notes=chordNotesOf(name);
   const main=getFingering(name);
   const pill=fr=>'<div style="margin-top:7px"><button class="ppill spkonly" aria-label="この押さえ方を鳴らす" title="鳴らす" onclick="playChartFingering(['+fr.join(',')+'],this)">'+SPEAKER_SVG+'</button></div>';
-  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.3em;flex:1;color:var(--acc)">'+esc(name)+(isEssentialChord(name)? '<span class="esschip">必須</span>':'')+'</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
+  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.3em;flex:1;color:var(--acc)">'+esc(name)+(isEssentialChord(name)? '<span class="esschip">必須</span>':'')+'</div>';
   if(notes.length) h+='<div class="ameta" style="margin-top:2px">構成音：'+notes.join('・')+'</div>';
   const hibiki=CHORD_HIBIKI[f[0]], ikisaki=CHORD_IKISAKI[f[0]], tip=chartMainTip(main);
   let cmt='';
@@ -36695,7 +36808,7 @@ function builtinLyrics(song){
 function playOpenLyrics(){
   const song=playSongById(playState.openId); if(!song || !song.builtin || !song.sections) return;
   const lyr=builtinLyrics(song);
-  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">歌詞を貼る</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
+  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">歌詞を貼る</div>';
   song.sections.forEach((sec,si)=>{
     h+='<div class="playform"><label>'+esc(sec.name)+'</label><textarea id="lyr-'+si+'" style="min-height:74px" placeholder="このセクションの歌詞を歌ネットなどから貼り付け（1行＝1小節行に対応）">'+esc(lyr[si]||'')+'</textarea></div>';
   });
@@ -37476,7 +37589,7 @@ function playOpenKeyPicker(){
   const song=playSongById(playState.openId); if(!song) return;
   const cur=song.key||'';
   const row=(label, keys)=>'<div class="playform"><label>'+label+'</label><div style="display:flex;flex-wrap:wrap;gap:6px">'+keys.map(k=>'<button class="ppill'+(cur===k?' on':'')+'" onclick="playSetSongKey(\''+k+'\')">'+k+'</button>').join('')+'</div></div>';
-  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">原曲キーを変更</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
+  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">原曲キーを変更</div>';
   h+=row('メジャー', NOTES);
   h+=row('マイナー', NOTES.map(n=>n+'m'));
   openSheet(h);
@@ -37557,10 +37670,10 @@ function playLineRepeat(e, si, li){
   let curPart=0;
   if(isBar){ const parts=barLineTokens(ln.raw); curPart=(ln.repParts && parts.length)? (ln.repParts[parts.length-1]||0) : 0; }
   const chips=(kind, cur)=>[0,2,3,4].map(n=>'<button class="ppill'+(cur===n?' on':'')+'" onclick="playSetLineRepeat(\''+kind+'\','+n+')">'+(n===0? 'なし' : '×'+n)+'</button>').join('');
-  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">繰り返し</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
+  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">繰り返し</div>';
   h+='<div class="playform"><label>'+(isBar? '行全体の繰り返し' : 'この行の繰り返し')+'</label><div style="display:flex;gap:6px;flex-wrap:wrap">'+chips('line', curLine)+'</div></div>';
   if(isBar) h+='<div class="playform"><label>最後の小節の繰り返し</label><div style="display:flex;gap:6px;flex-wrap:wrap">'+chips('part', curPart)+'</div></div>';
-  h+='<div class="btnrow"><button class="btn" onclick="closeDetail()">閉じる</button></div>';
+
   openSheet(h);
 }
 function playSetLineRepeat(kind, n){
@@ -39335,7 +39448,7 @@ function openChordEditor(ctx){
     fbInitFromFrets(sess, fr);
     sess.sel=disp;
   }
-  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">'+(isAdd? addTitle : 'コードを変更')+'</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
+  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">'+(isAdd? addTitle : 'コードを変更')+'</div>';
   if(!isAdd) h+='<div class="note" style="margin:4px 0 0">いまのコード：<b>'+esc(disp)+'</b></div>';
   h+='<div class="cetabs"><button class="cetab on" id="ceTabBtnName" onclick="chordEditTab(\'name\')">名前</button><button class="cetab" id="ceTabBtnBoard" onclick="chordEditTab(\'board\')">指板</button></div>';
   /* name tab */
@@ -40357,7 +40470,7 @@ function playCopySection(e, si){
      section, lyrics included. */
   secCopyCtx={si:si, songId:song.id, srcKind:src.kind, sections:sections, consumed:false, srcText:src.text, secName:(sec.name||''), mode:'paste', targetSi:-1, targetName:''};
   const srcLabel=esc(sec.name||('セクション '+(si+1)));
-  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">セクションをコピー</div><button class="btn small" onclick="closeDetail()">✕</button></div>';
+  let h='<div style="display:flex;align-items:flex-start;gap:10px"><div class="atitle" style="font-size:1.05em;flex:1">セクションをコピー</div>';
   /* v3.78: paste sits on the LEFT, new on the RIGHT (the user's
      screenshot call). v3.80: the panel now OPENS in paste mode
      (the user's call — the existing-section side is the first
@@ -41483,6 +41596,7 @@ function initRslideBack(){
 let sheetDrag=null;
 function initSheetSwipe(){
   const sh=$('dsheet'); if(!sh) return;
+  attachSheetPull(sh,'#dcard',closeDetail);
   sh.addEventListener('pointerdown', e=>{
     if(sheetDrag || !sh.classList.contains('on')) return;
     /* v3.105: a press that starts on a fretboard cell belongs to
