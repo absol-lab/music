@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.436">
+<meta name="app-version" content="3.437">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -2059,7 +2059,7 @@ figure.work{ margin:0; background:var(--panel); border:1px solid var(--line); bo
    card heights; `auto` remembers the real size once rendered. */
 #artgrid figure.work{ content-visibility:auto; contain-intrinsic-size:auto 190px; }
 #artgrid .artlist-row{ content-visibility:auto; contain-intrinsic-size:auto 46px; }
-#v-rec .feedcard{ content-visibility:auto; contain-intrinsic-size:auto 170px; }
+#v-rec .feedcard{ content-visibility:auto; contain-intrinsic-size:auto 112px; }
 figure.work:active{ background:var(--panel2); }
 /* v3.218: the sync-complete gold frame — the app's own
    registered / collected frame (cf. .tagchip.reg,
@@ -3435,6 +3435,18 @@ body.win95 .ubeatseg.now{ background:var(--wchip); border-color:var(--wdark); }
 /* v3.66: 読む feed — integrated album cards + article cards */
 .feedzone{ font-size:.86em; font-weight:700; letter-spacing:.1em; color:var(--acc); margin:16px 2px 8px; }
 .feedcard{ cursor:pointer; }
+/* v3.437: compact list card (his word 2026-12-28 「カードが大きくて多くの作品を一気に見れない」):
+   jacket + name + minimum meta only; summary/introducers/numbers live in the detail. */
+#v-rec .card.feedcard{ padding:8px 10px; margin-bottom:6px; }
+#v-rec .feedcard .feedimg{ width:64px; height:64px; border-radius:7px; }
+#v-rec .feedcard .feedimg.sm{ width:56px; height:56px; }
+#v-rec .feedcard .atitle{ font-size:14px; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#v-rec .feedcard .aartist{ font-size:.84em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#v-rec .feedcard .ameta{ margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#v-rec .feedcard .feedscore{ width:36px; height:36px; font-size:13px; }
+#v-rec .feedcard .markrow.compact{ margin-top:6px; }
+#v-rec .feedcard .markrow.compact .markbtn{ min-height:28px; font-size:.8em; padding:3px 4px; }
+#v-rec .xgroup{ margin:14px 0 2px; }
 .feedimg{ width:96px; height:96px; object-fit:cover; border-radius:10px; border:1px solid var(--line); flex:none; background:var(--panel2); }
 .feedimg.sm{ width:84px; height:84px; }
 .feedscorewrap{ flex:none; text-align:center; }
@@ -4824,7 +4836,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.436';
+const APP_VERSION='3.437';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -10726,6 +10738,7 @@ function feedDetailHtml(it){
     if(meta) h+='<div class="ameta" style="margin-top:5px">'+meta+'</div>';
     if(it.img) h+=feedCoverImg(it, 'feedbigimg wide', true, 'margin-top:12px');
   }
+  if(it.kind==='album' && feedItemSources(it).indexOf('inst')>=0) h+='<div class="feedlinks"><span class="fchip">'+feedSrcIcon('inst')+'インスト</span></div>';
   if(it.kind==='album') h+=markHtml('album', it.artist, it.album||it.title);
   h+=feedByDetailHtml(it);
   h+=hookHtml(it, true);
@@ -10810,31 +10823,18 @@ function closeFeedPage(){
 }
 function feedAlbumHtml(it, idx, hideXChip){
   let h='<div class="card feedcard" onclick="feedTap(event,'+idx+')">';
-  h+='<div style="display:flex;gap:12px;align-items:flex-start">';
+  h+='<div style="display:flex;gap:10px;align-items:center">';
   if(it.img) h+=feedCardCoverImg(it);
   h+='<div style="flex:1;min-width:0">';
-  if(feedIsBothHigh(it)) h+='<div style="margin-bottom:5px"><span class="bothbadge">両方高評価</span></div>';
   h+='<div class="atitle"'+feedNameAttrs(it)+'>'+esc(it.album||it.title||'')+'</div>';
   if(it.artist) h+='<div class="aartist"'+feedNameAttrs(it)+'>'+esc(jpDispName(it.artist))+'</div>';
   const meta=[it.date, it.genre].filter(Boolean).map(x=>esc(x)).join(' ・ ');
   if(meta) h+='<div class="ameta">'+meta+'</div>';
-  if(it.title_ja) h+='<div class="ameta feedtitleja">'+esc(it.title_ja)+'</div>';
-  if(Array.isArray(it.descriptors) && it.descriptors.length) h+='<div class="feeddesc">'+esc(it.descriptors.join(', '))+'</div>';
   h+='</div>';
   if(it.score!=null) h+='<div class="feedscorewrap"><div class="feedscore">'+(+it.score).toFixed(1)+'</div><div class="feedscorelbl">Pitchfork</div></div>';
   h+='</div>';
-  if(it.rating!=null || it.ratings_count!=null || it.wants!=null){
-    h+='<div class="feedrym"><span class="feedrym-lbl">RYM</span>';
-    if(it.rating!=null) h+='<span class="feedrym-rate">'+(+it.rating).toFixed(2)+'</span>';
-    if(it.ratings_count!=null) h+='<span class="feedrym-n">'+feedNum(it.ratings_count)+' ratings</span>';
-    if(it.wants!=null) h+='<span class="feedrym-n">'+feedNum(it.wants)+' wants</span>';
-    h+='</div>';
-  }
-  const sum=it.summary_ja||it.summary;
-  if(sum) h+='<div class="areason">'+esc(sum)+'</div>';
-  h+=feedBylineHtml(it);
+  /* v3.437: summary / introducers / RYM numbers / descriptors are detail-only now */
   h+=markHtml('album', it.artist, it.album||it.title, true);
-  if(feedItemSources(it).indexOf('inst')>=0) h+='<div class="feedlinks"><span class="fchip">'+feedSrcIcon('inst')+'インスト</span></div>';
   h+='</div>';
   return h;
 }
@@ -10850,8 +10850,6 @@ function feedArticleHtml(it, idx){
   const meta=[jpDispName(it.artist), it.album, it.date].filter(Boolean).map(x=>esc(x)).join(' ・ ');
   if(meta) h+='<div class="ameta">'+meta+'</div>';
   h+='</div></div>';
-  const sum=it.summary_ja||it.summary;
-  if(sum) h+='<div class="areason">'+esc(sum)+'</div>';
   h+='</div>';
   return h;
 }
@@ -11050,7 +11048,6 @@ function bestStatsHtml(region){
     const meta=[it.date, it.genre].filter(Boolean).map(x=>esc(x)).join(' ・ ');
     if(meta) c+='<div class="ameta">'+meta+'</div>';
     c+='<div class="bestmeta"><span class="fchip">'+r.n+'リスト登場</span><span class="fchip">'+r.score.toFixed(1)+'点</span></div>';
-    c+='<div class="ameta" style="margin-top:6px;line-height:1.6">'+esc(bestListsShort(r.lists))+'</div>';
     c+=markHtml('album', it.artist, it.album||it.title, true);
     c+='</div></div></div>';
     return c;
@@ -11449,6 +11446,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.437','2026-12-28','おすすめカードを小さくした：ジャケット・盤名・アーティスト・最小限のメタだけを残し、説明文・紹介した人・RYMの数字などはカードから消して、押して開く詳細の中に入れた。1画面で多くの作品を一気に見れる形'],
   ['3.436','2026-12-28','おすすめの情報源アイコンを横一列に収めた：「今日のプレイリスト」の横に年間ベスト集計と壁を置き、Pitchfork・RYM・Gorilla vs. Bear・X・MUSIC MAGAZINE・上流のアイコンはその下に横並びで全部見える形にした'],
   ['3.435','2026-12-27','おすすめの情報源ピルをアイコンだけに戻した：Pitchfork・RYM・Gorilla vs. Bear・X・年間ベスト集計・MUSIC MAGAZINE・上流のピルに出ていた文字を消し、ファビコンのアイコンだけで選ぶ形にした。カードの「紹介」行は名前表示のまま'],
   ['3.434','2026-12-26','作曲画面の中に録音メモを入れた：タイトルの下の「● 録音」で、コードや進行を弾いた音・鼻歌をそのまま録って、この曲メモにくっつけて残せる。止めると自動で保存され、一覧から▶で聞き直せる。名前は押して付け替え、×で削除。録音は公開側には出ず、同期できる端末同士だけに届く'],
