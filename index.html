@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.438">
+<meta name="app-version" content="3.439">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -4856,7 +4856,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.438';
+const APP_VERSION='3.439';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -11550,6 +11550,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.439','2026-12-31','弾くタブの曲のかんたんを、カポありでローコード中心にした：かんたんを入れると曲全体のコードを見て、一番ローコード（開放弦の形）で弾けるカポの位置を自動で選ぶ。実音は変わらない。かんたんを切ると元のカポに戻る。カポを合わせても残るバレーコードは、低い位置の簡易形に置き換える'],
   ['3.438','2026-12-28','下シートを全部引っ張って閉じられるようにした：詳細・メニュー・プレイリスト作成／追加・作曲の編集・ホイールなど、どの下シートも下に引っ張ると閉じる（背景タップでも閉じる）。シートの中の✕・閉じるボタンは消した。ジャンル選択は規則性のない並びなのでホイール式をやめて、押して選ぶリストにした（年代・並び替え・時刻のホイールはそのまま）'],
   ['3.437','2026-12-28','おすすめカードを小さくした：ジャケット・盤名・アーティスト・最小限のメタだけを残し、説明文・紹介した人・RYMの数字などはカードから消して、押して開く詳細の中に入れた。1画面で多くの作品を一気に見れる形'],
   ['3.436','2026-12-28','おすすめの情報源アイコンを横一列に収めた：「今日のプレイリスト」の横に年間ベスト集計と壁を置き、Pitchfork・RYM・Gorilla vs. Bear・X・MUSIC MAGAZINE・上流のアイコンはその下に横並びで全部見える形にした'],
@@ -18494,10 +18495,10 @@ const OPEN_SHAPES={
 const EASY_SHAPES={
  'F':[-1,-1,3,2,1,1],
  'F#':[-1,-1,4,3,2,2],'Gb':[-1,-1,4,3,2,2],
+ 'F#m':[-1,-1,4,2,2,2],'Gbm':[-1,-1,4,2,2,2],
  'B':[-1,-1,4,4,4,2],
  'Bm':[-1,-1,4,4,3,2],
- 'C#m':[-1,-1,6,6,5,4],'Dbm':[-1,-1,6,6,5,4],
- 'D#m':[-1,-1,8,8,7,6],'Ebm':[-1,-1,8,8,7,6]
+ 'C#m':[-1,4,2,1,2,0],'Dbm':[-1,4,2,1,2,0]
 };
 /* Barre templates for the types the major/minor/7 family fallbacks in
    barreFingering cannot express (v3.45). Offsets are relative to the barre
@@ -18602,7 +18603,14 @@ function barreFingering(p){
 }
 function getFingering(chordName, easy){
   if(easy && EASY_SHAPES[chordName]) return EASY_SHAPES[chordName].slice();
-  if(OPEN_SHAPES[chordName]) return OPEN_SHAPES[chordName].slice();
+  const openFr=OPEN_SHAPES[chordName];
+  if(openFr){
+    const opos=openFr.filter(f=>f>0);
+    const omx=opos.length? Math.max.apply(null,opos) : 0;
+    if(!(easy && (fingeringHasBarre(openFr) || omx>4))) return openFr.slice();
+    const lowOpen=easyLowFingering(chordName);
+    return lowOpen || openFr.slice();
+  }
   const p=parseChord(chordName); if(!p) return [-1,-1,-1,-1,-1,-1];
   /* v3.48: coined deformed-chord names (Badd♭5 etc.) get a locally searched
      fingering; standard names never reach this branch (parseCoinedName
@@ -18610,7 +18618,182 @@ function getFingering(chordName, easy){
   const cn=parseCoinedName(chordName);
   if(cn) return coinedFingering(cn);
   // try open shape of normalized root+suffix family
-  return barreFingering(p);
+  const fr=barreFingering(p);
+  /* v3.439 (his word 2026-12-31): かんたん is capo + low/open chords.
+     A chord that is still a barre (or sits high) after the capo choice
+     gets a searched low-position voicing (frets 0-4, no full barre)
+     instead of the barre form. Open/low forms are untouched. */
+  if(easy){
+    const pos=fr.filter(f=>f>0);
+    const mx=pos.length? Math.max.apply(null,pos) : 0;
+    if(fingeringHasBarre(fr) || mx>4){
+      const low=easyLowFingering(chordName);
+      if(low) return low;
+    }
+  }
+  return fr;
+}
+/* v3.439: low-position substitute voicing for かんたん. Searches every
+   fingering with frets in -1..4 (muted strings only as a low-side
+   prefix, at least 4 strings sounding, span <=3, at most 4 finger
+   groups, no full barre) whose pitch classes stay inside the chord
+   formula and include the root and the defining 3rd/4th/2nd. The
+   cheapest by (bass=root, max fret, span, opens, sounding count)
+   wins. Cached per chord name; null when nothing qualifies, so the
+   caller keeps the standard form rather than inventing a bad one. */
+const EASY_LOW_CACHE={};
+function easyLowFingering(chordName){
+  if(Object.prototype.hasOwnProperty.call(EASY_LOW_CACHE, chordName)){
+    const c=EASY_LOW_CACHE[chordName]; return c? c.slice() : null;
+  }
+  let out=null;
+  try{ out=easyLowSearch(chordName); }catch(e){ out=null; }
+  EASY_LOW_CACHE[chordName]=out? out.slice() : null;
+  return out? out.slice() : null;
+}
+function easyLowSearch(chordName){
+  const p=parseChord(chordName); if(!p) return null;
+  const suf=(p.suffix||'').split('/')[0];
+  let ivs=null;
+  for(let i=0;i<CHORD_FORMULAS.length;i++){
+    if(CHORD_FORMULAS[i][0]===suf){ ivs=CHORD_FORMULAS[i][1]; break; }
+  }
+  if(!ivs) return null;
+  const allowed=new Set(ivs.map(v=>(p.idx+v)%12));
+  const needThird=(p.idx+ivs[1])%12;
+  let best=null, bestScore=1e9;
+  const fr=[-1,-1,-1,-1,-1,-1];
+  const visit=(i)=>{
+    if(i===6){
+      let first=-1, sounding=0, opens=0, fretted=0;
+      const pcs=new Set();
+      for(let k=0;k<6;k++){
+        if(fr[k]>=0){ if(first<0) first=k; sounding++; pcs.add((STRING_OPEN_PC[k]+fr[k])%12); }
+        if(fr[k]===0) opens++;
+        if(fr[k]>0) fretted++;
+      }
+      if(first<0 || first>2 || sounding<3 || fretted>4) return;
+      let last=5; while(last>first && fr[last]<0) last--;
+      let mutedMid=0;
+      for(let k=first;k<=last;k++) if(fr[k]<0) mutedMid++;
+      if(mutedMid>1) return;
+      if(!pcs.has(p.idx) || !pcs.has(needThird)) return;
+      let inside=true; pcs.forEach(pc=>{ if(!allowed.has(pc)) inside=false; });
+      if(!inside) return;
+      const pos=fr.filter(f=>f>0);
+      const mx=pos.length? Math.max.apply(null,pos) : 0;
+      const mn=pos.length? Math.min.apply(null,pos) : 0;
+      if(mx-mn>3) return;
+      if(fingeringHasBarre(fr)) return;
+      /* finger groups: same fret on adjacent strings can share a finger */
+      let groups=0;
+      for(let k=0;k<6;k++) if(fr[k]>0 && fr[k-1]!==fr[k]) groups++;
+      if(groups>4) return;
+      const bassPc=(STRING_OPEN_PC[first]+fr[first])%12;
+      let triple=0;
+      for(let f=1;f<=4;f++) if(fr.filter(x=>x===f).length>=3) triple++;
+      const score=(bassPc===p.idx? 0:7) + mx*4 + (mx-mn)*3 + fretted*2
+        + groups*2 + triple*7 - opens*3 - sounding*1.4 + first*2
+        + mutedMid*6 + (5-last)*9 + (sounding<4? 14:0);
+      if(score<bestScore){ bestScore=score; best=fr.slice(); }
+      return;
+    }
+    for(let f=-1;f<=4;f++){ fr[i]=f; visit(i+1); }
+    fr[i]=-1;
+  };
+  visit(0);
+  return best;
+}
+/* v3.439: is the かんたん fingering a substitute (different from the
+   standard form)? Drives the 簡易 tag — plain open chords are not
+   tagged, only the swapped-in low forms are. */
+function isEasySubShape(chordName){
+  const a=getFingering(chordName, true), b=getFingering(chordName, false);
+  return a.join(',')!==b.join(',');
+}
+/* v3.439: how hard one displayed chord is to finger in かんたん terms.
+   Open/low forms are near-free, mini substitutes cost a little, a
+   remaining barre costs a lot. Used only to rank capo positions. */
+function easyChordCost(chordName){
+  const fr=getFingering(chordName, true);
+  const pos=fr.filter(f=>f>0);
+  const mx=pos.length? Math.max.apply(null,pos) : 0;
+  const opens=fr.filter(f=>f===0).length;
+  const p=parseChord(chordName);
+  const sounding=fr.filter(f=>f>=0).length;
+  const mn=pos.length? Math.min.apply(null,pos) : 0;
+  let cost;
+  if(fingeringHasBarre(fr)) cost=(sounding<=4? 7+mx*0.5 : 26+mx*2);
+  else if(OPEN_SHAPES[chordName] && mx<=3) cost=1;
+  else if(mx<=3 && opens>0) cost=2.5;
+  else if(mx<=4) cost=5;
+  else cost=12+mx;
+  cost+=mx*0.35-opens*0.25+pos.length*0.5+(mx-mn)*0.7;
+  if(p && /[#b]/.test(p.root)) cost+=1.2;
+  if(p && ['C','G','D','A','E'].indexOf(p.root)>=0
+     && ['','m','7','maj7','m7','sus4','sus2','add9'].indexOf(p.suffix)>=0) cost-=0.8;
+  return cost;
+}
+/* v3.439: every chord token in a song with its occurrence count
+   (bar lines + lyric-line chords; annotations stripped, N.C. and
+   unparseable tokens ignored). */
+function songChordCounts(song){
+  const counts={};
+  const add=(tok)=>{
+    if(!tok || isNoChordToken(tok)) return;
+    const nm=splitChordToken(tok).name;
+    if(!parseChord(nm)) return;
+    counts[nm]=(counts[nm]||0)+1;
+  };
+  songSections(song).forEach(sec=>{
+    (sec.lines||[]).forEach(ln=>{
+      if(!ln) return;
+      if(ln.type==='bar') barLineTokens(ln.raw).forEach(part=>(part||[]).forEach(add));
+      else if(ln.segs) ln.segs.forEach(sg=>add(sg && sg.chord));
+    });
+  });
+  return counts;
+}
+/* v3.439: the capo position (0-7, the stepper's range) that makes
+   the whole song sit in low/open shapes. Each chord's cost is
+   weighted by how often it appears (capped, so one repeated chord
+   cannot drown the rest), with a small penalty per capo fret and
+   for moving away from the current capo, so an already-good song
+   keeps its capo. Sounding pitch never changes: display name =
+   stored + transpose - capo, exactly as dispChord renders it. */
+function bestEasyCapo(song){
+  const counts=songChordCounts(song);
+  const names=Object.keys(counts);
+  if(!names.length) return playState.capo||0;
+  let totalW=0;
+  names.forEach(nm=>{ totalW+=Math.min(counts[nm],6); });
+  let best=playState.capo||0, bestScore=1e18;
+  for(let capo=0;capo<=7;capo++){
+    let score=capo*totalW*0.55+Math.abs(capo-(playState.capo||0))*totalW*0.12;
+    names.forEach(nm=>{
+      const disp=transposeChord(nm, (playState.transpose||0)-capo);
+      score+=Math.min(counts[nm],6)*easyChordCost(disp);
+    });
+    if(score<bestScore-1e-9){ bestScore=score; best=capo; }
+  }
+  return best;
+}
+/* v3.439: かんたん on = jump to the low-chord capo (remembering the
+   capo it replaced); off = back to that capo. Shared by the song
+   page switch and the sync-view switch. */
+function setEasyMode(on){
+  if(on){
+    if(!playState.easy) playState.easyPrevCapo=playState.capo;
+    playState.easy=true;
+    const song=playState.openId? playSongById(playState.openId) : null;
+    const hasTab=song && ((typeof songTabBlocks==='function' && songTabBlocks(song).length)
+      || (typeof songTabSong==='function' && songTabSong(song)));
+    if(song && !hasTab) playState.capo=bestEasyCapo(song);
+  }else{
+    playState.easy=false;
+    if(playState.easyPrevCapo!=null) playState.capo=playState.easyPrevCapo;
+    playState.easyPrevCapo=null;
+  }
 }
 function diagramSVG(chordName, opts){
   opts=opts||{};
@@ -19072,7 +19255,7 @@ function builtinBody(song){
   // not used for rendering builtin (sections used directly), kept for editor conversion
   return song.sections.map(sec=> '#'+sec.name+'\n'+sec.bars.join('\n')).join('\n');
 }
-let playState={openId:null, mode:'list', editingId:null, transpose:0, capo:0, easy:false, font:1, bpm:136, scrollSpeed:18, scrolling:false, speedPct:100, loopSec:-1, loopRatio:1, showCtl:false, strumOpen:false, chordEdit:false};
+let playState={openId:null, mode:'list', editingId:null, transpose:0, capo:0, easy:false, easyPrevCapo:null, font:1, bpm:136, scrollSpeed:18, scrolling:false, speedPct:100, loopSec:-1, loopRatio:1, showCtl:false, strumOpen:false, chordEdit:false};
 /* v3.128: set by syncNow when a background merge changed the
    open song's source mid-gesture; the deferred sheet rebuild
    lands at the gesture's end. See the long note at syncNow. */
@@ -27734,7 +27917,7 @@ function syncSetPopHtml(song, kind){
    (v3.178's rule), so a capo / かんたん change is just a
    re-render of the view that is already up. */
 function syncAdjCapo(d){ playState.capo=Math.max(0, Math.min(7, playState.capo+d)); renderPlay(); }
-function syncToggleEasy(){ playState.easy=!playState.easy; renderPlay(); }
+function syncToggleEasy(){ setEasyMode(!playState.easy); renderPlay(); }
 /* The font stepper lands on the live sheet directly —
    playSetFont's own discipline, on this view's sheet. */
 function syncStepFont(d){
@@ -29317,7 +29500,7 @@ function openPlaySong(id){
   /* v3.187: a song with a sync stream lands in its sync
      view from the first frame (syncLandingMode) — the
      song page is no longer an intermediate stop. */
-  playState.openId=id; playState.mode=syncLandingMode(s); playState.transpose=0; playState.capo=(+s.capo||0); playState.easy=false; playState.font=1; playState.bpm=(+s.bpm||120); playState.scrollSpeed=18; playState.speedPct=100; playState.loopSec=-1; playState.strumOpen=false; playState.chordEdit=false; ctlPopOpen=false; syncPopOpen=false;
+  playState.openId=id; playState.mode=syncLandingMode(s); playState.transpose=0; playState.capo=(+s.capo||0); playState.easy=false; playState.easyPrevCapo=null; playState.font=1; playState.bpm=(+s.bpm||120); playState.scrollSpeed=18; playState.speedPct=100; playState.loopSec=-1; playState.strumOpen=false; playState.chordEdit=false; ctlPopOpen=false; syncPopOpen=false;
   renderPlay(); applyBpmScrollSpeed(); viewScrollTo(0);
 }
 function backToPlayList(){ stopPlayFx(); if(typeof fbStopPlayback==='function') fbStopPlayback(); playState.mode='list'; playState.openId=null; playState.chordEdit=false; chordEditCtx=null; ctlPopOpen=false; renderPlay(); }
@@ -36735,7 +36918,12 @@ function chordDiagram(tok, w){
   const dc=dispChord(sp.name);
   if(sp.ann){
     const fr=annotationFrets(sp.ann, playState.capo);
-    if(fr) return {name:dc, svg:diagramSVG(dc,{frets:fr, w:w}), annotated:true, frets:fr};
+    /* v3.439: in かんたん an annotated fingering that lands as a barre
+       or high up at the easy capo yields to the generated low form;
+       a low annotated form (his own voicing) stays. */
+    const annHard=playState.easy && fr
+      && (fingeringHasBarre(fr) || Math.max.apply(null, fr.concat([0]))>4);
+    if(fr && !annHard) return {name:dc, svg:diagramSVG(dc,{frets:fr, w:w}), annotated:true, frets:fr};
   }
   /* v3.62: frets = the exact fingering diagramSVG draws for this token
      (it resolves getFingering(dc, easy) internally when no explicit
@@ -36778,7 +36966,13 @@ function diatonicRowHtml(song){
   /* v3.204: the seven names come from diatonicSpellNames over the
      sounding key, so the row is spelled by that key's signature
      (Cm shows Eb / Ab / Bb, not D# / G# / A#). */
-  const dia=diatonicSpellNames(soundingKey(song)); if(!dia) return '';
+  /* v3.439: in かんたん the row follows the sheet — it names the
+     fingered family (sounding key minus capo) in low shapes, not
+     the sounding family in barres. Degrees are unchanged. */
+  const rowKey=playState.easy
+    ? transposeChord(soundingKey(song), -(playState.capo||0))
+    : soundingKey(song);
+  const dia=diatonicSpellNames(rowKey); if(!dia) return '';
   const vw=(typeof window!=='undefined' && window.innerWidth)? window.innerWidth : 390;
   const avail=Math.min(vw, 640)-28;
   const dw=Math.max(26, Math.floor((avail-6*5)/7)-4);
@@ -36799,7 +36993,7 @@ function diaTap(e, el){
   if(e && e.stopPropagation) e.stopPropagation();
   if(!el || !el.getAttribute) return;
   const fr=(el.getAttribute('data-frets')||'').split(',').map(Number);
-  if(fr.length===6 && typeof playChartFingering==='function') playChartFingering(fr, el, 0);
+  if(fr.length===6 && typeof playChartFingering==='function') playChartFingering(fr, el, playState.easy? (playState.capo||0) : 0);
 }
 function builtinLyrics(song){
   const m=(data.songMeta||{})[song.id];
@@ -37613,7 +37807,7 @@ function playSetSongKey(key){
   renderSong();
 }
 function playAdjCapo(d){ playState.capo=Math.max(0, Math.min(7, playState.capo+d)); renderSong(); }
-function playToggleEasy(){ playState.easy=!playState.easy; renderSong(); }
+function playToggleEasy(){ setEasyMode(!playState.easy); renderSong(); }
 function playSetFont(v){ playState.font=+v; const sh=$('playSheet'); if(sh) sh.style.fontSize=(playState.font*16)+'px'; const l=$('fontLbl'); if(l) l.textContent=Math.round(playState.font*100)+'%'; }
 /* v3.155: the 設定 popup's font stepper — 10% a tap, clamped
    to 70–150%, landing in playSetFont (the one state the
@@ -38393,7 +38587,7 @@ function barCellHTML(si, li, pi, ti, tok){
      line instead of wrapping inside the cell. Short names
      are byte-identical to before. The 簡易 suffix reserves
      its width in the estimate. */
-  const easyTag=(!cd.annotated && playState.easy && EASY_SHAPES[dc]);
+  const easyTag=(!cd.annotated && playState.easy && isEasySubShape(dc));
   const cell='<span class="dgchip" data-frets="'+cd.frets.join(',')+'">'+cd.svg+'</span><div class="cname"'+cnameFitAttr(dc, easyTag? 36:54)+'>'+esc(dc)+(easyTag?' <span style="font-size:.68em;color:#b3a68c">簡易</span>':'')+'</div>';
   return '<div class="bar-cell ced" data-mv="bar" data-si="'+si+'" data-li="'+li+'" data-pi="'+pi+'" data-ti="'+ti+'" onclick="playEditChordBar(event,'+si+','+li+','+pi+','+ti+')">'+cell+'</div>';
 }
@@ -41669,7 +41863,7 @@ function reopenSongForRestore(id){
   stopPlayFx();
   /* v3.187: the restore lands where opening the song
      lands — a synced song comes back into its sync view. */
-  playState.openId=id; playState.mode=syncLandingMode(s); playState.transpose=0; playState.capo=(+s.capo||0); playState.easy=false; playState.font=1; playState.bpm=(+s.bpm||120); playState.scrollSpeed=18; playState.speedPct=100; playState.loopSec=-1; playState.strumOpen=false; playState.chordEdit=false; ctlPopOpen=false; syncPopOpen=false;
+  playState.openId=id; playState.mode=syncLandingMode(s); playState.transpose=0; playState.capo=(+s.capo||0); playState.easy=false; playState.easyPrevCapo=null; playState.font=1; playState.bpm=(+s.bpm||120); playState.scrollSpeed=18; playState.speedPct=100; playState.loopSec=-1; playState.strumOpen=false; playState.chordEdit=false; ctlPopOpen=false; syncPopOpen=false;
   renderPlay(); applyBpmScrollSpeed(); viewScrollTo(0);
 }
 function restorePlaceAfterUpdate(){
