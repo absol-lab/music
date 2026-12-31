@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.440">
+<meta name="app-version" content="3.441">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
@@ -4856,7 +4856,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.440';
+const APP_VERSION='3.441';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -11550,6 +11550,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.441','2026-12-31','同期のシークレット入力欄を黒丸で隠すようにした：入力中も保存済みの鍵も見えない形にした。音源の端末登録コードの欄も同じく隠した。貼り付けと保存・接続テストは今まで通り'],
   ['3.440','2026-12-31','内部のメモ書きを整理した：見た目や動きは変わらない'],
   ['3.439','2026-12-31','弾くタブの曲のかんたんを、カポありでローコード中心にした：かんたんを入れると曲全体のコードを見て、一番ローコード（開放弦の形）で弾けるカポの位置を自動で選ぶ。実音は変わらない。かんたんを切ると元のカポに戻る。カポを合わせても残るバレーコードは、低い位置の簡易形に置き換える'],
   ['3.438','2026-12-28','下シートを全部引っ張って閉じられるようにした：詳細・メニュー・プレイリスト作成／追加・作曲の編集・ホイールなど、どの下シートも下に引っ張ると閉じる（背景タップでも閉じる）。シートの中の✕・閉じるボタンは消した。ジャンル選択は規則性のない並びなのでホイール式をやめて、押して選ぶリストにした（年代・並び替え・時刻のホイールはそのまま）'],
@@ -13890,7 +13891,7 @@ function lsAuthRowHtml(){
     }
     h+='<div class="btnrow" style="margin-top:8px"><button class="btn" onclick="lsAuthRevoke(this)">この端末の登録を消す</button></div>';
   }else{
-    h+='<div style="margin-top:8px"><input class="textin" id="ls-auth-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="登録コード（8文字）"></div>'
+    h+='<div style="margin-top:8px"><input class="textin" id="ls-auth-input" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="登録コード（8文字）"></div>'
       +'<div class="btnrow" style="margin-top:8px"><button class="btn primary" onclick="lsAuthRegister(this)">この端末を登録する</button></div>'
       +'<div class="note" style="margin-top:6px">コードは、登録済みの本人の端末の同じ場所から出せるよ。10分だけ有効で、1回だけ使える。</div>';
   }
@@ -18301,7 +18302,7 @@ function renderSet(){
       + setRow('sync','Google Drive 同期', esc(syncValText()),
         '<div class="note">URL は初期値のまま、シークレットだけ貼ってください。</div>'
         +'<div style="margin-top:8px"><input class="textin" id="relay-url-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="中継の URL" value="'+escA(urlVal)+'"></div>'
-        +'<div style="margin-top:8px"><input class="textin" id="relay-secret-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="シークレット" value="'+escA(secVal)+'"></div>'
+        +'<div style="margin-top:8px"><input class="textin" id="relay-secret-in" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="シークレット" value="'+escA(secVal)+'"></div>'
         +'<div class="btnrow"><button class="btn primary" onclick="relaySaveAndTest()">保存して接続テスト</button>'+(rc? '<button class="btn" onclick="relayClear()">中継を解除</button>':'')+'</div>'
         +'<div class="note" id="relaystat" style="margin-top:6px">'+(rc? '設定済みです。' : '未設定です（この間は端末内に保存されます）。')+'</div>',
         'val-sync')
