@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="3.439">
+<meta name="app-version" content="3.440">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#CDC1AC">
 <style id="bandpaint">html,body,header{background:#CDC1AC}</style>
-<script>/* v3.397 (Shoma 2026-12-24 11:31 「時間とか電池残量がiphone側なのはわかるよ。けどアプリのタイトルとか出てる場所はiphone側じゃないでしょ」): v3.396's theory (iOS samples the fixed header's background-color) failed on his device -- the band stayed silver. Measured facts: Damplow and Popcorn are BOTH status-bar-style=default with a static theme-color (teal #008080 / mustard #D99A16, never mutated by JS), and in both the pixels at the very top edge of the page are the app colour (Popcorn's fixed header itself is mustard; Damplow's ground is teal above the silver row). Here, after the transparency-off re-add (inset 0), the topmost pixels were the silver .toprow, and theme-color was being mutated by JS. Fix, Damplow form: keep default, stop mutating theme-color, paint html/body/header in the saved theme ground before first paint (this head style, rewritten here), and keep an opaque app-colour strip at the top edge at all times (header::before, min 6px even at inset 0) so the topmost pixels are the app colour, silver row below it. */
+<script>/* v3.397 (本人 2026-12-24 11:31 「時間とか電池残量がiphone側なのはわかるよ。けどアプリのタイトルとか出てる場所はiphone側じゃないでしょ」): v3.396's theory (iOS samples the fixed header's background-color) failed on his device -- the band stayed silver. Measured facts: Damplow and Popcorn are BOTH status-bar-style=default with a static theme-color (teal #008080 / mustard #D99A16, never mutated by JS), and in both the pixels at the very top edge of the page are the app colour (Popcorn's fixed header itself is mustard; Damplow's ground is teal above the silver row). Here, after the transparency-off re-add (inset 0), the topmost pixels were the silver .toprow, and theme-color was being mutated by JS. Fix, Damplow form: keep default, stop mutating theme-color, paint html/body/header in the saved theme ground before first paint (this head style, rewritten here), and keep an opaque app-colour strip at the top edge at all times (header::before, min 6px even at inset 0) so the topmost pixels are the app colour, silver row below it. */
 try{var __tcBg={'1':'#CDC1AC','2':'#1B2742','3':'#ECE0CC','4':'#E4D6BC','5':'#5E718C','6':'#190A05','7':'#081531','8':'#081531','9':'#1B2742','10':'#190A05','11':'#26324E','12':'#190A05'};
 var __ui=JSON.parse(localStorage.getItem('music.ui.v1')||'null');
 var __bg=__tcBg[(__ui&&__ui.wtheme)||'1']||'#CDC1AC';
@@ -25,7 +25,7 @@ document.documentElement.style.background=__bg;}catch(e){}</script>
 <style>
 :root{ --bg:#141210; --panel:#1e1a17; --panel2:#262019; --line:#3a332a; --tx:#ece5d8; --sub:#a99e8c; --acc:#d8a24a; --acc2:#7fb0a5; --sky:#64b2d8; --red:#e5484d; --green:#46a758; --ease:cubic-bezier(.22,.9,.28,1); --mot:.2s; --cell:60px; }
 *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-/* v3.340 no-longpress-copy: no long-press copy anywhere (Shoma
+/* v3.340 no-longpress-copy: no long-press copy anywhere (本人
    2026-12-22 01:57 「一旦アプリ内全て長押しできないようにして。
    コピーとかできないように」). The iOS callout and text
    selection are off on every surface, reading prose included
@@ -43,7 +43,7 @@ body input,body textarea,body select,body [contenteditable]{
 img,a{ -webkit-user-drag:none; }
 
 html,body{ margin:0; padding:0; background:var(--bg); color:var(--tx); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; touch-action:manipulation; overscroll-behavior:none; overflow-x:clip; }
-/* v3.305: no sideways slide anywhere (Shoma 2026-12-20,
+/* v3.305: no sideways slide anywhere (本人 2026-12-20,
    screenshot of the add-to-playlist sheet shifted left with
    empty space on the right). overflow-x:clip on html/body
    alone was not enough: a vertical scroller left at
@@ -118,7 +118,7 @@ h1 .en{ color:var(--acc); font-size:.58em; letter-spacing:.2em; margin-left:8px;
    (v3.104's per-view padding-bottom) is the body's 108px now,
    exactly as in zukan. */
 main{ display:block; width:100%; padding:calc(12px + var(--headsp, 0px)) 14px 24px; max-width:640px; margin:0 auto; min-height:calc(100dvh + 1px); }
-/* v3.310: その他 drops main's artificial min-height (Shoma
+/* v3.310: その他 drops main's artificial min-height (本人
    2026-12-21: 「この画面をスクロールできる意味ある？」 — the
    public rows end a third of the way down yet the page still
    scrolled ~200px on the shell's 100dvh+1px floor). Scoped by
@@ -153,7 +153,7 @@ body:has(#v-set.on) main{ min-height:0; }
    transform/opacity only, so nothing here can reflow a layout or
    heat up the phone. */
 .tagchip,.cetab,.ntpill,.secchip,.candchip,.chartchip{ transition:background-color var(--mot) var(--ease), color var(--mot) var(--ease), border-color var(--mot) var(--ease); }
-/* v3.385: popup motion unified, plan B (Shoma 2026-12-23 22:39
+/* v3.385: popup motion unified, plan B (本人 2026-12-23 22:39
    B案, 22:40 「したからのやつはpopcornが一番いいかな」).
    Role types, transplanted from source:
    1) bottom sheet = Popcorn recpickup (movie/index.html .recpick,
@@ -1347,7 +1347,7 @@ body.win95 .lspld-total{ color:var(--wfacesub); }
 .lspladd-none{ padding:14px 2px; font-size:14px; color:var(--sub); }
 
 
-/* v7.288 (Shoma 2026-12-18 12:41): settings rows had grown
+/* v7.288 (本人 2026-12-18 12:41): settings rows had grown
    loose and labels such as 画面の質感 / サウンド wrapped
    against long values. Phone widths only: compact rows,
    icons, cards and controls; labels never wrap, values stay
@@ -2418,7 +2418,7 @@ h3.subhead:first-child{ margin-top:8px; }
 /* v3.420: 作曲メモ帳 — ＋挿入、ドラッグ並べ替え、改行、コピペ */
 .compchip{ gap:4px; padding-left:6px; }
 .compdrag{ touch-action:none; cursor:grab; opacity:.55; padding:6px 3px; user-select:none; -webkit-user-select:none; font-size:.85em; }
-/* v3.425: 作曲のコードは曲ページと同じコード図（翔万
+/* v3.425: 作曲のコードは曲ページと同じコード図（本人
    「コード図が出てない」）。図の下に名前、⠿と×は上の行。 */
 .compchip.compdiag{ flex-direction:column; align-items:center; border-radius:10px; padding:2px 6px 5px; gap:1px; }
 .compdiag-top{ display:flex; justify-content:space-between; align-items:center; width:100%; }
@@ -2441,7 +2441,7 @@ h3.subhead:first-child{ margin-top:8px; }
 .comp-num{ appearance:none; border:1px solid var(--line); background:var(--panel2); color:var(--tx); border-radius:8px; min-height:44px; font-size:1em; font-weight:700; cursor:pointer; font-family:inherit; padding:0; }
 .comp-num:active{ background:#d8a24a; color:#1c1508; }
 /* v3.427: 単音入力のtab譜は縦線で小節・拍のマスに分ける
-   （翔万「縦線を沢山入れて分けてほしい」「まとめて入力できる
+   （本人「縦線を沢山入れて分けてほしい」「まとめて入力できる
    ようにするためにね」）。マスをタップしてフレット番号を押すと
    次のマスへ進み、まとめて入れてから一気に入れる。 */
 .comp-tabgridwrap{ overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:10px; padding:6px 8px 8px; margin-top:8px; }
@@ -2458,14 +2458,14 @@ h3.subhead:first-child{ margin-top:8px; }
 .comp-tabcell.sel{ box-shadow:inset 0 0 0 2px #d8a24a; background-color:rgba(216,162,74,.16); }
 .comp-rest{ width:52px; height:40px; display:flex; align-items:center; justify-content:center; font-size:19px; color:var(--sub); }
 /* v3.427: ドラッグは指についてくる浮いたカード＋入る場所の
-   破線マス（翔万「これ動きうざいな」）。前はDOM内でカード自体を
+   破線マス（本人「これ動きうざいな」）。前はDOM内でカード自体を
    差し替えながら開始位置からの移動量を重ねていたので、差し替えの
    たびに原点が跳んで画面端へ飛んでいた。 */
 .compchip.dragging{ opacity:.96; box-shadow:0 10px 26px rgba(0,0,0,.45); cursor:grabbing; transform:scale(1.04); will-change:left,top; box-sizing:border-box; }
 .compdrag-ph{ flex:none; align-self:center; border:2px dashed #d8a24a; background:rgba(216,162,74,.14); border-radius:10px; box-sizing:border-box; }
 body.comp-dragging{ user-select:none; -webkit-user-select:none; overscroll-behavior:none; }
 body.comp-dragging .compdrag{ cursor:grabbing; }
-/* v3.427: 単音が連なる所はtab譜の形で表示（翔万「単音引きは
+/* v3.427: 単音が連なる所はtab譜の形で表示（本人「単音引きは
    tab譜みたいにして」）。6本の弦の線の上にフレット番号が並び、
    縦線で拍・小節を分ける。1拍=1列で、列自体がドラッグ・削除の
    単位（data-name を持つ .compchip）なので並べ替えの読み戻しは
@@ -2482,7 +2482,7 @@ body.comp-dragging .compdrag{ cursor:grabbing; }
 .comp-tabnum{ position:absolute; left:50%; transform:translate(-50%,-50%); background:#d8a24a; color:#1c1508; border-radius:999px; padding:0 6px; font-size:.85em; font-weight:800; line-height:1.5; white-space:nowrap; }
 .comp-tabnum.rest{ background:transparent; color:var(--sub); font-size:.78em; }
 .comp-tabstep-x{ height:20px; padding:0; opacity:.6; }
-/* v3.427: マークは編集モードの時だけ（翔万「編集ボタン押して
+/* v3.427: マークは編集モードの時だけ（本人「編集ボタン押して
    ないのにこんなにたくさんボタンマークあるとうざいな」「いっこ
    だけだしといてね最初みたいなやつ」「いちばんうしろのコードの
    あとに」）。普段は＋が一番後ろのコードの後に1個だけ。 */
@@ -2493,7 +2493,7 @@ body.comp-dragging .compdrag{ cursor:grabbing; }
 .comp-canvas:not(.editing) .comp-arpmark:not(.on),
 .comp-canvas:not(.editing) .compbreakchip{ display:none !important; }
 .compbreakchip{ opacity:.75; font-weight:400; }
-/* v3.432: 長押しで編集・移動（翔万「コードとか単音引きのやつ
+/* v3.432: 長押しで編集・移動（本人「コードとか単音引きのやつ
    長押ししたら編集や移動できるようにして」）。普段はマークを
    出さない形はそのまま、長押しで項目メニューが開き、長押しの
    まま指を動かせばドラッグ移動になる。 */
@@ -2537,7 +2537,7 @@ body.win95 .compplus.on{ background:var(--wsunken); color:var(--acc); }
 .comp-sheet .comppicker{ border:none; padding:0; margin:0; }
 .comp-pencil{ position:fixed; right:18px; bottom:calc(env(safe-area-inset-bottom, 0px) + 84px); z-index:46; width:52px; height:52px; border-radius:50%; border:1px solid var(--line); background:rgba(42,36,29,.38); color:var(--acc); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; font-family:inherit; opacity:.75; }
 .comp-pencil.on{ background:rgba(216,162,74,.9); color:#1c1508; opacity:1; }
-/* v3.434: 作曲の中の録音メモ（翔万「作曲メモでさろくおんとか
+/* v3.434: 作曲の中の録音メモ（本人「作曲メモでさろくおんとか
    できないの？」「作曲とは別にコードとか進行とか録音でメモ
    したい」「作曲の中に入れちゃったほうがいいかな」）。
    タイトルの下に録音ボタンと、この曲メモに付いた録音の一覧。 */
@@ -2647,7 +2647,7 @@ body.win95 .comp-sheet{ border-radius:0; }
    (bottom sheet, lines marking the centred choice, 完了
    top-right, backdrop tap cancels). For many single-choice
    options: encyclopedia genre / era, playlist sort.
-   v3.431: paint is 33RPM's own (Shoma 「色は各アプリに
+   v3.431: paint is 33RPM's own (本人 「色は各アプリに
    合わせてよ」) — sheet ground --panel like #dcard, ink
    --wfacetx, muted --wfacesub, lines/grab/完了/centred
    choice --acc. All 12 themes follow; no Popcorn colours. */
@@ -3309,10 +3309,10 @@ button, #nav, #nav *, .fretboard, .fretboard *,
 .gtype-t{ display:flex; align-items:center; }
 .gtype-t .gtype-name{ flex:1 1 auto; min-width:0; }
 .gtype-t .guse{ flex:none; margin-left:10px; }
-/* v3.423: 型タブは名前だけの箇条書き（翔万指示）。一覧は
+/* v3.423: 型タブは名前だけの箇条書き（本人指示）。一覧は
    進行名のボックス＋再生ボタンだけ。コード図・説明・
    ループ・使うは名前を押して開く詳細の中。
-   v3.424: 地が茶色でイメージと違う（翔万「生成りのBOXに
+   v3.424: 地が茶色でイメージと違う（本人「生成りのBOXに
    してほしい」「幅もそんな太くなくていい」）。型タブだけ
    生成りのBOX（既存画面の生成り #ECE0CC／#FFFADB）にし、
    行の高さも細くした。 */
@@ -3967,7 +3967,7 @@ body.win95 .bestrank{ color:#631319; }
   .tsroot:has(> .tsflow) .tsneck{ grid-row:3; }
 }
 
-/* ===== v3.312: old-Windows UI (Shoma 2026-12-21, via Arcanum:
+/* ===== v3.312: old-Windows UI (本人 2026-12-21, via Arcanum:
    「damplowのアイコンで使い回せるやつはarcanumや33rpmに適用
    して欲しい。ベルとかね。ないやつはそれぞれアイコン作らせて。
    ちなみに33rpmも例によって古いwindows風のuiに頼む」).
@@ -4206,7 +4206,7 @@ body.win95[data-wtheme="5"]{ --bg:#5E718C; --panel:#ECE0CC; --panel2:#D8CBB9; --
 html:has(body.win95[data-wtheme="5"]){ background:#5E718C; }
 body.win95[data-wtheme="6"]{ --bg:#190A05; --panel:#ECE0CC; --panel2:#2B1A10; --line:#4A3421; --tx:#FFFADB; --sub:#C9B294; --acc:#B38A00; --wface:#3A2818; --wface2:#2B1A10; --whi:#FFFADB; --wlight:#BA9566; --wshadow:#190A05; --wdark:#190A05; --wsunken:#FFFADB; --wfacetx:#190A05; --wfacesub:#6B5B49; --wbtntx:#FFFADB; --wsunkentx:#190A05; --wtitle:#081531; --wtitletx:#FFFADB; --wsel:#631319; --wseltx:#FFFADB; --wchip:#B38A00; --wchiptx:#190A05; --wplay:#631319; --wplaytx:#FFFADB; --wnav:#B38A00; --wnavtx:#190A05; --wnavface:#3A2818; --wnavfacetx:#FFFADB; --wbadge:#631319; --wbadgetx:#FFFADB; }
 html:has(body.win95[data-wtheme="6"]){ background:#190A05; }
-/* v3.367 (Shoma 2026-12-22 23:14 「同じ色の組み合わせで、
+/* v3.367 (本人 2026-12-22 23:14 「同じ色の組み合わせで、
    大部分がダークカラーなバージョンつくって」「いくつか」):
    patterns 7-12 are the dark-majority twins of 1-6. Same color
    combinations, distribution inverted: the large surfaces
@@ -4455,7 +4455,7 @@ body.win95 .legacy-slider-row .legacy-val{ background:var(--wsunken);
   height:18px; margin:2px 0 0; accent-color:var(--acc); }
 .setlabel{ font-size:13px; }
 
-/* ===== v3.381: Arcanum header + art toolbar transplant (Shoma
+/* ===== v3.381: Arcanum header + art toolbar transplant (本人
    2026-12-23 14:01-14:02 「この上のところさ」「これと同じにして」
    「ベルとかももっと小さいし、arcanumに合わせて」). Geometry
    copied from the Arcanum live source v5.82.370
@@ -4470,14 +4470,14 @@ body.win95 header{
   background:var(--panel2); color:var(--tx);
   padding:0; border-bottom:1px solid var(--wdark);
   box-shadow:inset 0 1px 0 var(--wlight), inset 0 -1px 0 var(--wshadow);
-  /* v3.384 header blur (Shoma 2026-12-23 22:28 「上がボケてる」
+  /* v3.384 header blur (本人 2026-12-23 22:28 「上がボケてる」
      「これと同じにして」, Arcanum v5.82.374 as the reference):
      Arcanum carries neither font-smoothing:none nor
      optimizeSpeed, and no full-screen backdrop-filter overlay.
      Keep the header's own text rendering at the browser
      default so the dot type stays crisp. */
   -webkit-font-smoothing:antialiased; text-rendering:auto;
-  /* v3.387 header blur, second pass (Shoma 2026-12-24 05:53
+  /* v3.387 header blur, second pass (本人 2026-12-24 05:53
      「ヘッダーも改良されてない。バージョン読みづらい」,
      screenshot still v3.385): v3.384 removed the overlay's
      backdrop-filter, but the legacy-display overlay itself
@@ -4541,7 +4541,7 @@ body.win95 #bellbdg{
 }
 
 /* ===== v3.390: common header spec (GPT consult 2026-12-24,
-   DAMPLOW COMMON HEADER SPEC v1.1; Shoma 06:26 「そろってない」
+   DAMPLOW COMMON HEADER SPEC v1.1; 本人 06:26 「そろってない」
    「太さも高さも」). The v3.388 failure was re-interpreting the
    Damplow form through 33RPM theme vars (brown band, crimson
    sub). Now: fixed --dh-* tokens only, no app theme vars, values
@@ -4550,7 +4550,7 @@ body.win95 #bellbdg{
    logo 16px bold ls.04, sub 11px 800 ls.08 #6b4e00, version
    11px 600 #444, buttons 32x28 gap4 icons 20px, bevel white/
    black + inset #dfdfdf/#808080). Sync dot sits right after the title,
-   before the sub (Damplow order, v3.395; Shoma 10:58
+   before the sub (Damplow order, v3.395; 本人 10:58
    「緑の丸とかバージョンの位置とか色々とバラバラ」). Header count removed (list area carries it). Badge
    inside the button, 11px tall, 9px bold, max 99+, square.
    Bell/gear icons are the Damplow material verbatim. Box icon
@@ -4622,7 +4622,7 @@ body.win95.public #bell{ display:none; }
 @media (max-width:360px){
   body.win95 .appsub{ display:none; }
 }
-/* ===== v3.391: status band above the header (Shoma 2026-12-24
+/* ===== v3.391: status band above the header (本人 2026-12-24
    10:23 「ヘッダーの上に少し空間開けないとダメ。iphone16って
    上に楕円があるその辺りが透ける」「damplowは帯になっていて」).
    With the old black-translucent install cached at Add-to-Home-
@@ -4630,7 +4630,7 @@ body.win95.public #bell{ display:none; }
    with no opt-out; Damplow paints the status area as a solid
    band in the desktop colour and starts the header row below
    the translucent strip, scaled by the inset.
-   v3.392 (Shoma 10:39 「色がちゃうなぁ」「あとちょっと帯下すぎ」
+   v3.392 (本人 10:39 「色がちゃうなぁ」「あとちょっと帯下すぎ」
    「あと5mmうえにあげてほしい」): (1) the band was flat
    var(--bg) while the ground below carries the legacy texture
    overlay, so band and ground read as different colours; the
@@ -4644,13 +4644,13 @@ body.win95.public #bell{ display:none; }
    his device judgement decides. Header spec itself unchanged. */
 :root{ --dh-satop:env(safe-area-inset-top, 0px);
   --dh-bandh:calc(var(--dh-satop) * 1.58); }
-/* v3.393 (Shoma 2026-12-24 10:44 「上の帯が灰色」「この灰色は
+/* v3.393 (本人 2026-12-24 10:44 「上の帯が灰色」「この灰色は
    damplowからそのまま使ってるでしょ？そうじゃなくてアプリの
    色にして欲しいの」): the band above the header is the app
    colour (selected theme ground) flat and opaque, never the
    Damplow silver and never gradient-mixed into it. Silver is
    the header row only. */
-/* v3.396 (Shoma 2026-12-24 11:24 「灰色は変えられないの？」
+/* v3.396 (本人 2026-12-24 11:24 「灰色は変えられないの？」
    「開いたけど灰色だよ」): iOS 26+ ignores theme-color for the
    status band and samples the background-color of the fixed
    element at the top edge. Popcorn's band is yellow because its
@@ -4671,7 +4671,7 @@ body.win95 header::before{
 }
 body.win95 .toprow{
   margin-top:max(var(--dh-bandh),6px); padding-top:2px;
-  /* v3.399 (Shoma 2026-12-24 15:04 「帯はアプリの色になって
+  /* v3.399 (本人 2026-12-24 15:04 「帯はアプリの色になって
      ないよ、灰色のまま」15:10 「一番上はベージュ」): his
      「帯」 is this title row, not the status area. The row
      itself is the app colour (theme ground), like Popcorn's
@@ -4856,7 +4856,7 @@ body.win95 .regseg button.on{
     document.addEventListener(t, stop, true);
   });
 })();
-const APP_VERSION='3.439';
+const APP_VERSION='3.440';
 const $=id=>document.getElementById(id);
 /* v3.107: the zukan shell's one measured value — the fixed
    header's height, published as --hdrh so the body's top
@@ -8483,7 +8483,7 @@ function feedCoverTap(e, artist, title){
 }
 /* v3.245: feed split — jacket tap enlarges (lightbox), name tap
    flies to the album's Apple Music page, the rest of the card
-   still opens the detail. v3.331 (Shoma 2026-12-22 01:43):
+   still opens the detail. v3.331 (本人 2026-12-22 01:43):
    the LIST album cards reverse it — jacket flies to Apple
    Music, title/artist and the detail text below open the
    detail (the card's own tap). The detail page below keeps
@@ -11402,7 +11402,7 @@ function applyUi(){
       document.documentElement.style.background=bg; } }
   if(typeof fitHeader==='function') fitHeader();
 }
-/* v3.323 (Shoma 2026-12-22 01:04: こっちもクリック音ないよ):
+/* v3.323 (本人 2026-12-22 01:04: こっちもクリック音ないよ):
    the old synth tap beep had been silenced since the 2026-11-13
    all-apps mute, so this app never clicked. Transplant Damplow's
    press sound (v6.98: the clip he sent, leading silence trimmed)
@@ -11410,19 +11410,19 @@ function applyUi(){
    button press sounds -- no click for scroll, drag, pinch,
    sliders or canvas; the calculator keys keep their own beep).
    On/off is the existing その他>サウンド setting (sndOn).
-   v3.324 (Shoma 2026-12-22 01:05: 他のアプリもdamplowの
+   v3.324 (本人 2026-12-22 01:05: 他のアプリもdamplowの
    クリック音と全く同じにして): Damplow abolished its SE volume
    setting (v7.504) and fixed the click at gain 0.2, so the
    volume slider here is gone and the gain is fixed at 0.2
    whatever an old saved sndVol says.
-   v3.343 (Shoma 2026-12-22 05:28: 全アプリにクリック音を調節
+   v3.343 (本人 2026-12-22 05:28: 全アプリにクリック音を調節
    するバーつけて): the volume bar is back, but developer-mode
    only -- その他>サウンド shows the slider and playTap reads
    sndVol only while devMode(); public mode keeps the fixed
    0.2 and shows no slider, exactly as before. sndVol is a
    percent (default 20 = the old fixed 0.2), so nothing sounds
    different until he moves the bar.
-   v3.344 (Shoma 2026-12-22 10:57: 今33rpmでクリック音2%に
+   v3.344 (本人 2026-12-22 10:57: 今33rpmでクリック音2%に
    してるけどそれが一番いい。全アプリでこれにしてバー消して):
    the bar is gone again and the click is fixed at gain 0.02
    (the 2% he settled on) in BOTH developer and public mode,
@@ -11492,7 +11492,7 @@ function pressKind(t){
    button would click before the finger moves. Wait for the pointer
    to come back up near where it went down, on the same control;
    moving away, a second finger, or pointercancel cancels it.
-   v3.329 (Shoma 2026-12-22 01:36: 全アプリスライド時のクリック音
+   v3.329 (本人 2026-12-22 01:36: 全アプリスライド時のクリック音
    とめて。ちゃんとボタン押した時だけにして): a slide must never
    click. Movement tolerance is 8px (was 12); any scroll or wheel
    while the finger is down cancels; touchmove cancels as well
@@ -11550,6 +11550,7 @@ document.addEventListener('keydown',e=>{
    User language only: no internal mechanism, no technical
    cause analysis, no ①②③ walls of text. */
 const HISTORY=[
+  ['3.440','2026-12-31','内部のメモ書きを整理した：見た目や動きは変わらない'],
   ['3.439','2026-12-31','弾くタブの曲のかんたんを、カポありでローコード中心にした：かんたんを入れると曲全体のコードを見て、一番ローコード（開放弦の形）で弾けるカポの位置を自動で選ぶ。実音は変わらない。かんたんを切ると元のカポに戻る。カポを合わせても残るバレーコードは、低い位置の簡易形に置き換える'],
   ['3.438','2026-12-28','下シートを全部引っ張って閉じられるようにした：詳細・メニュー・プレイリスト作成／追加・作曲の編集・ホイールなど、どの下シートも下に引っ張ると閉じる（背景タップでも閉じる）。シートの中の✕・閉じるボタンは消した。ジャンル選択は規則性のない並びなのでホイール式をやめて、押して選ぶリストにした（年代・並び替え・時刻のホイールはそのまま）'],
   ['3.437','2026-12-28','おすすめカードを小さくした：ジャケット・盤名・アーティスト・最小限のメタだけを残し、説明文・紹介した人・RYMの数字などはカードから消して、押して開く詳細の中に入れた。1画面で多くの作品を一気に見れる形'],
@@ -11686,7 +11687,7 @@ const HISTORY=[
  ['3.305','2026-12-20','横にスライドできてしまうのを止めた。曲の右の順番の数字を消した。曲を押すと順番がリセットされて、そのアーティストの曲だけを繰り返し流すようにした'],
  ['3.304','2026-12-20','表示と流れている曲がずれることがあったのを直した：次の曲の準備が終わる前に次へ進んでも、表示の曲がそのまま鳴る'],
  ['3.303','2026-12-20','曲の切り替わりを速くし、終わったら次の曲へ進むようにした。次の曲は小さい音量から段々大きくなる。生成タブを消した'],
- ['3.302','2026-12-20','音源を登録した端末だけが聞けるようにした：翔万と秀太の端末だけ登録できて、それ以外の端末では曲が鳴らない。その他の「音源の端末登録」から登録する'],
+ ['3.302','2026-12-20','音源を登録した端末だけが聞けるようにした：本人と友人の端末だけ登録できて、それ以外の端末では曲が鳴らない。その他の「音源の端末登録」から登録する'],
  ['3.301','2026-12-20','Kucwiny Theatre Industry『Luo Sound of the Alur』を図鑑と♫に入れた：5曲全部、開発者モードだけ。着地先はApple Musicに盤が無いのでBandcamp'],
  ['3.300','2026-12-20','開発者モードでは通常版とインスト版で音量が違わないようにした：両版ある曲を全部測って、大きい方を小さい方に合わせてから鳴らす。プレイバックPart2は8.9dB違っていた\n開発者モードでは曲が鳴っている間、下のピルタブの場所に再生バーが来てピルタブは消えるようにした：再生バーを上にスライドすると下にピルタブが出てきて、下にスライドするとしまわれる。止まっている時はピルタブが出る\n和訳は一旦開発者モードだけにした：ボタンはApple Musicと同じ左下に移し、和訳は原文の下に出る形にした。日本語の曲にはボタンを出さない\n緑の同期マークをバージョンの右に移した\n曲の右に出ていた数字は再生キューの順番で、順番を決めている時だけ出すようにした\n和訳を硬い直訳調から人間味のある意訳に書き直した（入っている1曲分）\n開発者モードでは全画面の再生画面を少し下にスライドしただけでは閉じないようにした：ちゃんと下にフリックするか、長く引いた時だけ閉じる\n開発者モードでは全画面を閉じる時、大きなジャケットが下の再生バーの小さいジャケットへ吸い込まれていくようにした'],
  ['3.299','2026-12-20','開発者モードでは、アプリを開き直したら前聞いていた曲の続きのところで止まって出るようにした：曲・再生位置・キュー・ボーカルの版を覚えていて、再生ボタンを押すとそこから続く。勝手には鳴らない'],
@@ -12613,7 +12614,7 @@ function setWin95(on){ captureRelayDraft(); uiSet.win95=!!on; saveUi(); applyUi(
   const vc=$('v-code'); if(vc && vc.innerHTML && typeof renderCodePage==='function') renderCodePage();
 }
 /* ================= v3.314: 画面の質感 (Damplow LegacyDisplay transplant) =================
-   Shoma 2026-12-21 21:54: Damplowの画面の質感の設定をそのまま移植し、
+   本人 2026-12-21 21:54: Damplowの画面の質感の設定をそのまま移植し、
    このアプリ用に見た目を変え、色6パターンの切り替えボタンをそこに付ける。
    Final-output character only: layout, data and audio untouched. A
    pointer-transparent overlay supplies pixel pitch / boundary bleed /
@@ -12786,7 +12787,7 @@ function apply(){
  /* v3.384: no backdrop-filter on the full-screen overlay.
     On iOS a backdrop-filter layer over the whole screen makes
     the fixed header strip (under the translucent status bar)
-    rasterise soft -- Shoma's 2026-12-23 screenshot shows the
+    rasterise soft -- 本人の 2026-12-23 screenshot shows the
     logo, version, bell and gear all blurred while the body
     and nav stay sharp, and Arcanum (no such overlay) is crisp.
     The gradient/dither texture stays; only the contrast /
@@ -12798,7 +12799,7 @@ function apply(){
       v3.384 dropped the backdrop-filter. Arcanum (crisp) has
       no overlay over its header at all. */
    /* v3.392: cover the status band too (band and ground must
-      read as one colour, Shoma 「色がちゃうなぁ」); exclude only
+      read as one colour, 本人 「色がちゃうなぁ」); exclude only
       the silver header strip between --dh-bandh and --hdrh. */
    +'clip-path:polygon(0 var(--hdrh,0px),100% var(--hdrh,0px),100% 100%,0 100%);'
    +'-webkit-clip-path:polygon(0 var(--hdrh,0px),100% var(--hdrh,0px),100% 100%,0 100%);'
@@ -13002,7 +13003,7 @@ function actressLockBeep(freq, dur, delay){
     actressLockPlay(actressLockRegisterBuf, 1, 1.25, delay);
   }catch(e){}
 }
-/* v3.326 (Shoma 2026-12-22 01:27: 他のアプリでも頼む。
+/* v3.326 (本人 2026-12-22 01:27: 他のアプリでも頼む。
    damplow以外): the passcode-success shotgun + FAH shout at
    about half its old loudness here -- gain 0.397, half of
    the 0.794 Damplow still uses (Damplow itself unchanged).
@@ -13752,9 +13753,9 @@ async function lsFetchUrlInner(file){
    as a fallback if streaming fails. New tracks follow the same
    route (see public-worker/README.md). */
 const LS_XFADE={"ai-no-hana-saku-toki-instrumental":[205.1,0.7,8.2,56.2,2,1],"ai-no-hana-saku-toki-normal":[205.0,1.3,8.2,56.2,2,1],"aimee-mann-driving-sideways-instrumental":[231.9,5.0,4.9,43.1,3,1],"aimee-mann-driving-sideways-normal":[229.7,0.4,7.6,43.1,7,0],"aimee-mann-momentum-instrumental":[207.1,1.2,16.9,51.7,9,0],"aimee-mann-momentum-normal":[207.5,15.8,10.3,129.2,9,0],"aimee-mann-save-me-instrumental":[274.5,0.5,5.4,47.9,7,0],"aimee-mann-save-me":[287.7,0.3,4.0,47.9,10,1],"alberto-balsalm":[310.7,7.5,2.0,92.3,10,1],"alex-isley-westside-instrumental-v2":[180.0,10.4,3.6,43.1,9,0],"alex-isley-westside-normal":[180.0,10.4,3.6,43.1,9,0],"audreys-dance":[317.6,0.5,11.5,76.0,7,1],"august-10-instrumental":[178.0,2.2,6.4,58.7,9,0],"august-10-normal":[178.0,2.2,6.5,56.2,7,1],"bathroom-girl-instrumental":[145.9,43.9,8.9,68.0,7,0],"bathroom-girl-normal":[145.5,44.0,8.4,68.0,7,0],"betcover-aidoru-instrumental":[217.7,0.3,9.7,143.6,7,1],"betcover-aidoru-normal":[217.7,0.3,9.7,71.8,7,1],"betcover-aijin-instrumental":[227.8,6.6,0.7,71.8,2,1],"betcover-aijin-normal":[230.5,7.9,2.1,143.6,2,1],"betcover-barabara-instrumental":[249.3,1.7,7.5,143.6,2,1],"betcover-barabara-normal":[249.3,1.7,7.6,71.8,2,1],"betcover-bosen-instrumental":[238.5,0.2,2.8,161.5,10,0],"betcover-bosen-normal":[241.0,0.4,5.1,161.5,10,0],"betcover-chojin-instrumental":[554.3,1.6,4.6,47.9,4,0],"betcover-chojin-normal":[554.3,1.6,4.6,47.9,4,0],"betcover-chugakusei-instrumental":[739.5,0.5,9.1,61.5,6,1],"betcover-chugakusei-normal":[739.5,0.5,9.1,61.5,6,1],"betcover-cosmo-instrumental":[254.5,0.6,10.5,80.7,4,1],"betcover-cosmo-normal":[254.5,0.6,10.5,80.7,4,1],"betcover-dance-no-wakusei-instrumental":[302.8,0.6,7.1,117.5,8,0],"betcover-dance-no-wakusei-normal":[302.8,0.6,7.1,117.5,8,0],"betcover-enten-no-hi-instrumental":[318.3,33.9,4.7,46.1,8,0],"betcover-enten-no-hi-normal":[318.3,9.2,3.9,46.1,8,0],"betcover-fumei-no-kuni-instrumental":[211.0,0.5,3.8,86.1,9,0],"betcover-fumei-no-kuni-normal":[211.0,5.4,3.8,86.1,4,0],"betcover-h-instrumental":[266.3,1.6,2.6,64.6,9,0],"betcover-h-normal":[266.3,1.6,2.6,64.6,9,0],"betcover-hane-instrumental":[269.9,0.6,4.4,86.1,2,1],"betcover-hane-normal":[269.9,0.6,4.4,86.1,9,1],"betcover-heiwa-no-taishi-instrumental":[241.4,2.1,13.3,71.8,9,1],"betcover-heiwa-no-taishi-normal":[241.4,2.1,13.4,71.8,9,1],"betcover-himatsuri-no-odori-instrumental":[226.2,0.5,3.8,49.7,11,0],"betcover-himatsuri-no-odori-normal":[226.2,0.5,3.8,49.7,11,0],"betcover-ika-to-tako-no-samba-instrumental":[211.0,1.1,3.4,64.6,2,1],"betcover-ika-to-tako-no-samba-normal":[211.0,1.1,3.4,64.6,9,1],"betcover-iruka-shonen-instrumental":[293.7,0.3,11.9,99.4,9,0],"betcover-iruka-shonen-normal":[293.7,0.3,11.9,99.4,9,0],"betcover-iseijin-instrumental":[361.5,10.7,14.4,161.5,5,0],"betcover-iseijin-normal":[361.5,10.7,14.4,161.5,5,0],"betcover-kabe-instrumental":[183.0,8.7,7.6,44.6,7,0],"betcover-kabe-normal":[183.0,2.3,7.6,44.6,7,0],"betcover-kaiten-tenshi-instrumental":[340.5,33.8,8.3,61.5,10,0],"betcover-kaiten-tenshi-normal":[340.5,33.8,8.3,184.6,10,0],"betcover-kumo-no-ue-instrumental":[251.7,2.3,4.6,47.9,9,0],"betcover-kumo-no-ue-normal":[251.7,2.3,4.5,47.9,9,0],"betcover-mexican-papa-instrumental":[190.8,1.0,9.6,107.7,2,1],"betcover-mexican-papa-normal":[190.8,1.0,9.2,107.7,2,1],"betcover-nigen-no-mado-instrumental":[253.4,0.5,4.0,61.5,10,0],"betcover-nigen-no-mado-normal":[253.4,0.5,4.0,61.5,10,1],"betcover-noboru-instrumental":[324.6,13.4,9.2,61.5,9,1],"betcover-noboru-normal":[324.6,13.4,9.3,61.5,4,1],"betcover-popo-instrumental":[306.4,10.7,9.3,46.1,4,1],"betcover-popo-normal":[306.4,10.7,9.3,46.1,4,1],"betcover-sekai-wa-hiroi-yo-instrumental":[313.3,10.1,11.7,68.0,6,1],"betcover-sekai-wa-hiroi-yo-normal":[313.3,10.1,11.7,68.0,11,1],"betcover-shima-instrumental":[216.7,0.1,7.8,58.7,7,1],"betcover-shima-normal":[216.7,0.1,7.8,58.7,4,0],"betcover-suiei-kyoshitsu-instrumental":[251.9,1.1,15.3,129.2,9,0],"betcover-suiei-kyoshitsu-normal":[251.9,1.1,15.3,129.2,9,0],"betcover-summerland-instrumental":[425.0,0.1,6.6,64.6,5,0],"betcover-summerland-normal":[425.0,0.1,6.7,61.5,7,0],"betcover-toge-wo-nuite-aruku-instrumental":[181.8,0.5,6.6,71.8,4,1],"betcover-toge-wo-nuite-aruku-normal":[181.8,0.5,6.6,68.0,4,1],"betcover-tokyo-instrumental":[185.9,0.1,1.6,117.5,2,0],"betcover-tokyo-normal":[185.9,0.1,1.6,117.5,5,1],"betcover-tooi-tooi-shinseki-instrumental":[228.2,2.9,12.2,61.5,7,0],"betcover-tooi-tooi-shinseki-normal":[228.2,2.9,12.2,64.6,7,0],"betcover-umi-made-ikouze-instrumental":[260.6,0.6,8.7,68.0,7,0],"betcover-umi-made-ikouze-normal":[260.6,0.6,8.7,68.0,7,0],"betcover-wasureru-onna-instrumental":[280.7,0.1,0.9,99.4,2,1],"betcover-wasureru-onna-normal":[282.1,0.5,2.0,129.2,9,1],"betcover-yaen-instrumental":[458.5,41.1,3.7,49.7,7,0],"betcover-yaen-normal":[459.2,26.1,4.5,80.7,7,0],"betcover-yumemichatta-instrumental":[598.2,15.8,7.4,58.7,9,1],"betcover-yumemichatta-normal":[598.2,15.8,7.4,58.7,9,1],"betcover-yurei-instrumental":[306.6,0.2,20.0,44.6,11,0],"betcover-yurei-normal":[306.6,0.2,20.3,44.6,11,0],"blood-on-the-rooftops-instrumental":[326.5,6.1,12.4,58.7,11,0],"blood-on-the-rooftops-normal":[327.6,88.4,22.3,58.7,4,1],"blue-velvet-instrumental":[168.0,0.2,3.6,80.7,2,0],"blue-velvet-main-title":[85.1,3.9,8.7,61.5,4,0],"blue-velvet":[168.0,10.6,10.7,80.7,5,1],"bookhouse-boys":[313.4,0.0,8.5,76.0,0,1],"boz-scaggs-lowdown-instrumental":[318.0,0.1,20.3,117.5,9,1],"boz-scaggs-lowdown-normal":[316.7,0.6,19.1,117.5,9,1],"c418-mellohi":[98.0,0.0,2.7,46.1,7,1],"childish-gambino-sweatpants-instrumental":[185.0,1.4,3.6,80.7,4,1],"childish-gambino-sweatpants-normal":[180.7,0.0,0.7,80.7,10,1],"creepin-towards-the-door-normal":[148.5,8.5,4.7,56.2,7,1],"creepin-towards-the-door":[148.6,23.5,4.8,56.2,7,1],"criminal-instrumental":[343.2,0.7,4.7,44.6,0,1],"criminal-normal":[342.6,0.3,4.1,44.6,0,0],"dance-dream-man":[217.6,0.0,8.4,107.7,7,0],"daniel-caesar-get-you-instrumental":[277.4,10.4,25.2,76.0,2,1],"daniel-caesar-get-you-normal":[278.2,10.3,8.3,76.0,6,0],"danny-brown-really-doe-instrumental":[319.5,0.3,3.5,76.0,9,0],"danny-brown-really-doe-normal":[319.9,0.6,3.1,76.0,9,0],"every27":[156.9,17.4,10.5,99.4,9,0],"fiona-apple-a-mistake-instrumental":[296.5,0.5,1.0,68.0,7,1],"fiona-apple-a-mistake-normal":[296.4,0.5,0.9,68.0,7,1],"fiona-apple-drumset-instrumental":[160.5,5.1,3.4,56.2,8,1],"fiona-apple-drumset-normal":[161.8,5.9,3.2,56.2,3,1],"fiona-apple-fast-as-you-can-instrumental":[280.0,6.0,8.3,46.1,7,1],"fiona-apple-fast-as-you-can-normal":[278.3,6.0,6.6,46.1,7,1],"fiona-apple-get-gone-instrumental":[247.6,58.7,1.6,129.2,10,1],"fiona-apple-get-gone-normal":[252.7,16.5,6.1,129.2,10,1],"forever-instrumental":[145.4,0.5,7.4,76.0,9,0],"forever-normal":[145.0,0.5,7.0,76.0,0,1],"funny-how-time-slips-away-instrumental":[271.8,0.1,4.2,64.6,5,1],"funny-how-time-slips-away-normal":[272.0,0.2,3.9,64.6,0,1],"geordie-greep-as-if-waltz-instrumental":[474.0,0.1,23.1,64.6,7,1],"geordie-greep-as-if-waltz-normal":[473.9,0.0,17.6,64.6,2,1],"good-old-fashioned-lover-boy-instrumental":[177.5,24.7,0.3,47.9,7,0],"good-old-fashioned-lover-boy-normal":[173.2,16.6,1.1,99.4,10,1],"guitar-hiki-instrumental":[187.1,0.4,9.0,64.6,9,0],"guitar-hiki-normal":[187.0,0.9,9.8,64.6,9,0],"hallelujah-instrumental":[329.6,0.3,8.6,71.8,1,1],"hallelujah-normal":[429.7,51.1,14.2,184.6,9,0],"i-want-you-to-love-me-instrumental":[239.3,20.6,3.9,46.1,2,1],"i-want-you-to-love-me-normal":[239.3,20.6,3.9,46.1,7,1],"into-the-night-instrumental":[284.0,2.0,16.1,99.4,1,0],"into-the-night":[284.2,0.2,16.6,99.4,1,0],"jack-harlow-trade-places-instrumental":[183.1,0.4,1.1,53.8,9,0],"jack-harlow-trade-places-normal":[183.0,0.4,1.0,53.8,9,0],"jackie-gleason-all-by-myself-instrumental":[222.3,2.1,7.7,107.7,7,1],"jackie-gleason-autumn-leaves-instrumental":[220.9,9.0,7.9,184.6,4,0],"jackie-gleason-coquette-instrumental":[192.5,5.4,8.1,56.2,3,1],"jackie-gleason-dancing-in-the-dark-instrumental":[200.6,1.5,8.0,58.7,3,1],"jackie-gleason-did-i-remember-instrumental":[212.0,0.8,7.9,58.7,7,0],"jackie-gleason-five-foot-two-eyes-of-blue-has-anybody-seen-my-girl-instrumental":[164.9,0.8,5.9,161.5,9,0],"jackie-gleason-guilty-instrumental":[219.1,1.3,7.5,76.0,5,1],"jackie-gleason-i-can-t-believe-that-you-re-in-love-with-me-instrumental":[180.1,3.7,18.9,143.6,0,1],"jackie-gleason-i-m-glad-there-is-you-instrumental":[204.8,1.8,8.7,80.7,0,1],"jackie-gleason-i-ve-got-my-love-to-keep-me-warm-instrumental":[209.0,8.4,5.4,117.5,10,1],"jackie-gleason-it-s-the-talk-of-the-town-instrumental":[171.5,5.0,6.7,99.4,9,0],"jackie-gleason-it-was-so-beautiful-instrumental":[183.1,4.9,5.5,107.7,2,0],"jackie-gleason-lullaby-of-the-leaves-instrumental":[235.6,6.4,7.6,117.5,7,1],"jackie-gleason-my-sin-instrumental":[199.9,1.0,8.1,184.6,9,0],"jackie-gleason-oo-what-you-do-to-me-instrumental":[218.8,9.8,8.6,56.2,7,1],"jackie-gleason-september-song-instrumental":[194.2,6.6,7.4,117.5,7,0],"jackie-gleason-she-s-funny-that-way-instrumental":[181.0,4.8,8.9,56.2,7,0],"jackie-gleason-sweet-georgia-brown-instrumental":[170.3,2.4,5.6,161.5,2,0],"jackie-gleason-take-me-in-your-arms-instrumental":[171.5,10.5,9.4,46.1,9,0],"jackie-gleason-the-third-man-theme-instrumental":[170.9,5.4,6.5,161.5,8,0],"jackie-gleason-you-and-the-night-and-the-music-instrumental":[267.8,3.6,8.8,76.0,0,0],"jackie-gleason-you-call-it-madness-but-i-call-it-love-instrumental":[177.6,3.9,8.7,49.7,7,1],"jackie-gleason-you-re-my-greatest-love-instrumental":[164.8,2.7,7.5,56.2,3,1],"jackie-gleason-you-ve-changed-instrumental":[229.5,1.8,6.2,53.8,10,1],"jeff-buckley-grace-instrumental":[320.4,7.9,1.7,64.6,4,1],"jeff-buckley-grace-normal":[320.4,7.9,1.2,64.6,4,1],"jeff-buckley-lover-you-shouldve-come-over-instrumental":[403.6,10.3,9.1,92.3,9,1],"jeff-buckley-lover-you-shouldve-come-over-normal":[404.8,11.0,10.3,117.5,9,1],"jockstrap-acid-instrumental":[230.4,0.2,6.8,53.8,0,1],"jockstrap-acid-normal":[230.4,0.2,6.8,53.8,0,1],"jockstrap-the-city-instrumental":[284.3,177.4,1.3,68.0,9,0],"jockstrap-the-city-normal":[284.3,17.9,1.3,86.1,7,0],"jodeci-freekn-you-instrumental":[379.0,0.2,0.6,68.0,10,1],"jodeci-freekn-you-normal":[378.8,0.4,0.1,68.0,10,1],"joy-crookes-feet-dont-fail-me-now-instrumental":[198.9,0.5,3.0,76.0,10,0],"joy-crookes-feet-dont-fail-me-now-normal":[199.1,0.2,3.5,76.0,10,0],"julee-cruise-floating-instrumental":[294.7,0.2,12.8,76.0,11,0],"julee-cruise-floating-normal":[294.7,0.2,14.3,76.0,11,0],"julee-cruise-i-float-alone-instrumental":[275.6,0.4,11.4,41.7,11,0],"julee-cruise-i-float-alone-normal":[275.6,0.4,12.6,41.7,11,0],"julee-cruise-i-remember-instrumental":[253.1,0.2,17.8,47.9,11,0],"julee-cruise-i-remember-normal":[253.1,0.2,16.0,47.9,11,0],"julee-cruise-mysteries-of-love-instrumental":[269.1,8.1,11.7,80.7,11,1],"julee-cruise-mysteries-of-love-normal":[269.1,17.2,12.0,143.6,11,1],"julee-cruise-the-nightingale-instrumental":[296.2,0.3,26.8,64.6,11,1],"julee-cruise-the-nightingale-normal":[296.2,0.3,26.8,64.6,11,1],"julee-cruise-the-world-spins-instrumental":[398.1,0.1,18.5,76.0,4,1],"julee-cruise-the-world-spins-normal":[398.1,0.1,21.8,99.4,4,1],"killer-queen-instrumental":[192.0,16.6,8.3,117.5,9,0],"killer-queen-normal":[179.9,10.8,5.1,58.7,5,1],"king-crimson-red-instrumental":[375.7,0.0,2.7,86.1,4,1],"kruder-dorfmeister-swallowed-the-moon-instrumental":[205.0,0.0,0.0,64.6,5,1],"kruder-dorfmeister-swallowed-the-moon-normal":[205.0,0.1,3.4,184.6,4,1],"laura-palmer":[292.0,1.0,10.9,68.0,0,1],"leisure-suit-preben-instrumental":[254.2,0.4,10.0,56.2,9,0],"leisure-suit-preben":[254.2,0.4,10.0,56.2,2,0],"linda-scott-star-instrumental":[137.0,0.8,6.3,58.7,10,1],"linda-scott-star":[137.0,0.3,6.1,58.7,7,0],"long-may-you-burn-instrumental":[327.0,24.0,0.0,68.0,2,1],"long-may-you-burn-normal":[327.0,24.0,0.0,68.0,2,1],"magnolia-instrumental":[132.9,2.7,7.5,76.0,8,1],"momoe-yamaguchi-playback-part2-instrumental":[203.9,0.5,5.6,64.6,0,0],"momoe-yamaguchi-playback-part2-normal":[204.1,1.6,4.6,129.2,0,0],"murder-by-numbers-instrumental":[276.1,0.7,8.7,47.9,2,1],"murder-by-numbers-normal":[276.1,0.7,10.2,47.9,9,1],"nirvana-all-apologies-instrumental":[228.0,0.4,3.3,76.0,8,0],"nirvana-all-apologies-normal":[233.4,5.8,10.3,117.5,8,1],"nirvana-come-as-you-are-instrumental":[219.4,4.8,6.0,117.5,2,1],"nirvana-come-as-you-are-normal":[224.2,5.4,9.9,117.5,2,1],"nirvana-heart-shaped-box-instrumental":[279.6,3.6,1.2,99.4,4,1],"nirvana-heart-shaped-box-normal":[282.6,10.3,5.1,99.4,8,0],"nirvana-lithium-instrumental":[256.0,0.2,3.8,61.5,7,1],"nirvana-lithium-normal":[255.3,7.8,3.1,61.5,5,1],"nirvana-rape-me-instrumental":[168.5,4.4,2.9,76.0,3,1],"nirvana-rape-me-normal":[169.8,28.2,1.8,76.0,3,0],"nirvana-the-man-who-sold-the-world-instrumental":[216.0,1.8,0.7,76.0,8,0],"nirvana-the-man-who-sold-the-world-normal":[260.9,1.7,3.2,76.0,8,0],"over-the-rainbow-instrumental":[186.0,6.2,15.2,184.6,8,1],"over-the-rainbow-normal":[165.2,33.0,11.2,99.4,8,1],"pink-panther-theme":[160.3,3.7,7.1,61.5,4,0],"portishead-all-mine-instrumental":[241.5,0.2,2.4,71.8,2,0],"portishead-all-mine-normal":[253.6,0.1,1.9,71.8,10,1],"roy-budd-main-theme-carter-takes-a-train-instrumental":[178.5,0.0,0.1,129.2,5,1],"roy-budd-main-theme-carter-takes-a-train-normal":[178.5,1.6,5.4,129.2,4,0],"sault-why-why-why-why-why-instrumental":[240.8,0.0,9.2,76.0,9,0],"sault-why-why-why-why-why-normal":[238.8,0.0,7.6,56.2,9,0],"second-waltz-bokutachi-no-seizon-senryaku-instrumental":[156.8,0.5,2.7,80.7,10,1],"second-waltz-bokutachi-no-seizon-senryaku-normal":[156.8,1.0,2.9,80.7,7,0],"second-waltz-city-instrumental":[204.7,2.2,9.4,99.4,9,1],"second-waltz-city-normal":[204.7,3.1,9.5,99.4,9,1],"second-waltz-good-morning-mademoiselle-instrumental":[158.3,1.0,4.9,64.6,4,1],"second-waltz-good-morning-mademoiselle-normal":[158.3,1.8,5.1,64.6,4,1],"second-waltz-hachigatsu-no-koibito-instrumental":[199.6,1.8,8.5,51.7,0,1],"second-waltz-hachigatsu-no-koibito-normal":[199.6,1.8,10.3,51.7,0,1],"second-waltz-lily-e-no-kimochi-instrumental":[255.4,1.0,3.7,47.9,0,1],"second-waltz-lily-e-no-kimochi-normal":[255.4,1.0,4.7,47.9,0,1],"second-waltz-suki-ni-nacchatta-instrumental":[224.2,0.3,5.2,129.2,2,0],"second-waltz-suki-ni-nacchatta-normal":[224.2,0.3,6.2,129.2,2,0],"second-waltz-telepath-2-instrumental":[228.3,1.8,5.0,129.2,7,0],"second-waltz-telepath-2-normal":[228.3,2.3,6.9,129.2,3,1],"second-waltz-telepath-girl-instrumental":[180.9,0.4,3.8,129.2,5,1],"second-waltz-telepath-girl-normal":[180.9,0.6,4.3,129.2,5,0],"second-waltz-telepath-mirai-instrumental":[92.3,12.1,1.7,46.1,11,0],"second-waltz-telepath-mirai-normal":[92.3,12.1,1.7,46.1,11,0],"second-waltz-tv-instrumental":[204.1,0.2,7.4,61.5,2,1],"second-waltz-tv-normal":[204.1,0.2,7.4,61.5,2,1],"second-waltz-yume-wa-kanawanai-instrumental":[468.2,0.3,6.8,117.5,2,1],"second-waltz-yume-wa-kanawanai-normal":[468.2,0.3,6.9,117.5,2,1],"second-waltz-yurei-ni-natta-tomodachi-instrumental":[214.3,2.1,4.1,117.5,2,1],"second-waltz-yurei-ni-natta-tomodachi-normal":[214.3,2.1,4.8,117.5,2,1],"seibo-tachi-no-lullaby-instrumental":[258.5,1.8,12.9,51.7,11,0],"seibo-tachi-no-lullaby-normal":[259.0,0.7,16.5,51.7,11,0],"so-real-instrumental":[278.6,14.1,2.9,76.0,9,0],"so-real-normal":[278.6,14.0,3.5,76.0,4,1],"something-in-the-way-instrumental":[228.2,0.3,4.1,53.8,0,0],"something-in-the-way-normal":[231.0,0.3,6.8,53.8,0,1],"sumireiro-no-namida-instrumental":[171.4,1.2,5.4,47.9,10,0],"sumireiro-no-namida-normal":[171.4,1.2,8.1,184.6,10,0],"the-marias-baby-one-more-time-instrumental":[126.3,2.3,6.0,44.6,0,1],"the-marias-baby-one-more-time-normal":[125.3,2.0,5.1,44.6,0,1],"the-marias-love-you-anyway-instrumental":[237.0,5.8,11.0,71.8,6,1],"the-marias-love-you-anyway-normal":[237.2,1.6,11.3,71.8,8,0],"the-police-o-my-god-instrumental":[242.2,5.3,7.6,68.0,4,0],"the-police-o-my-god-normal":[242.3,5.6,7.7,68.0,9,0],"the-swan-instrumental":[152.8,1.0,8.0,64.6,1,1],"the-swan-normal":[152.8,1.1,8.1,64.6,10,0],"the-ultraworld-instrumental":[309.3,0.3,5.7,61.5,7,1],"the-ultraworld-normal":[309.3,0.3,5.8,61.5,7,1],"tosca-ocean-beat-instrumental":[272.6,0.0,0.0,49.7,2,0],"tosca-ocean-beat-normal":[272.6,2.0,4.3,49.7,2,1],"tosca-suzuki-instrumental":[364.5,0.0,0.0,129.2,7,0],"tosca-suzuki-normal":[364.5,25.3,2.2,129.2,7,1],"twinpeaks":[310.1,5.0,36.4,117.5,5,1],"where-is-my-mind-instrumental":[226.9,15.0,11.8,161.5,8,0],"where-is-my-mind-normal":[229.2,15.1,8.7,161.5,4,1],"yes-owner-of-a-lonely-heart-instrumental":[276.3,0.7,2.9,61.5,2,1],"yes-owner-of-a-lonely-heart-normal":[267.3,8.2,9.3,61.5,9,1],"yes-south-side-of-the-sky-instrumental":[483.5,0.0,29.8,107.7,2,1],"yes-south-side-of-the-sky-normal":[478.1,0.2,25.4,161.5,2,1],"dsotm-any-colour-instrumental":[206.0,0.0,0.1,143.6,2,1],"dsotm-any-colour-normal":[206.0,0.0,0.1,143.6,2,1],"dsotm-brain-damage-instrumental":[230.0,0.0,0.0,68.0,2,1],"dsotm-brain-damage-normal":[230.0,0.0,0.0,68.0,2,1],"dsotm-breathe-instrumental":[166.0,0.0,0.2,64.6,4,0],"dsotm-breathe-normal":[166.0,0.0,0.4,64.6,9,1],"dsotm-eclipse-instrumental":[126.7,0.1,22.9,46.1,9,1],"dsotm-eclipse-normal":[126.7,0.1,41.9,46.1,9,1],"dsotm-great-gig-instrumental":[284.0,19.3,49.6,61.5,2,0],"dsotm-great-gig-normal":[284.0,36.1,49.6,61.5,7,0],"dsotm-money-instrumental":[389.0,27.0,11.9,129.2,11,0],"dsotm-money-normal":[389.0,27.0,6.0,129.2,11,0],"dsotm-on-the-run-instrumental":[213.0,0.0,1.5,80.7,2,1],"dsotm-on-the-run-normal":[213.0,0.0,1.5,80.7,2,1],"dsotm-speak-to-me-instrumental":[71.0,13.9,0.1,58.7,9,0],"dsotm-speak-to-me-normal":[71.0,13.9,0.1,58.7,9,0],"dsotm-time-instrumental":[425.0,20.9,4.4,64.6,4,1],"dsotm-time-normal":[425.0,20.9,4.4,64.6,4,1],"dsotm-us-and-them-instrumental":[465.0,31.2,0.0,71.8,2,1],"dsotm-us-and-them-normal":[465.0,65.4,0.0,71.8,6,0],"seibo-tachi-no-lullaby-instrumental-v2":[259.0,0.7,16.5,51.7,11,0],"kucwiny-ay-iwanga-normal":[888.0,9.2,8.0,117.5,11,1],"kucwiny-agwara-instrumental":[302.0,6.2,2.2,117.5,9,0],"kucwiny-watimu-ni-mungu-normal":[571.0,1.5,2.8,41.7,7,1],"kucwiny-wajolo-welu-kama-yesu-ni-iye-normal":[294.0,10.2,1.5,117.5,6,1],"kucwiny-wiy-agu-ya-normal":[349.0,1.1,2.6,61.5,6,0]};
-/* v3.302: audio is registered-device only (Shoma 2026-12-20).
+/* v3.302: audio is registered-device only (本人 2026-12-20).
    Every track, public and developer-only alike, needs a device
-   session token issued by the musilabo-public Worker. Only Shoma
+   session token issued by the musilabo-public Worker. Only 本人
    and Shuta devices can register: this device auto-registers when
    it holds the relay secret (owner proof, secret itself never
    sent), other devices enter a single-use pairing code issued
@@ -13877,13 +13878,13 @@ function lsWarmStreamUrls(){
 function lsAuthRowHtml(){
   const user=lsSessionUser();
   const registered=!!lsSessionToken();
-  const who=user==='shoma'? '翔万' : (user==='shuta'? '秀太' : '');
-  let h='<div class="note">曲が聞けるのは、登録した端末だけだよ。登録できるのは翔万と秀太の端末だけ。</div>';
+  const who=user==='shoma'? '本人' : (user==='shuta'? '友人' : '');
+  let h='<div class="note">曲が聞けるのは、登録した端末だけだよ。登録できるのは本人と友人の端末だけ。</div>';
   if(registered){
     h+='<div class="note" style="margin-top:6px">この端末は登録済み'+(who? '（'+who+'）' : '')+'。</div>';
     if(user==='shoma'){
       h+='<div class="btnrow" style="margin-top:8px">'
-        +'<button class="btn" onclick="lsAuthPair(this,\'shuta\')">秀太の端末用のコードを出す</button>'
+        +'<button class="btn" onclick="lsAuthPair(this,\'shuta\')">友人の端末用のコードを出す</button>'
         +'<button class="btn" onclick="lsAuthPair(this,\'shoma\')">自分の別の端末用のコードを出す</button></div>'
         +'<div class="note" id="ls-auth-code" style="margin-top:6px"></div>';
     }
@@ -13891,7 +13892,7 @@ function lsAuthRowHtml(){
   }else{
     h+='<div style="margin-top:8px"><input class="textin" id="ls-auth-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="登録コード（8文字）"></div>'
       +'<div class="btnrow" style="margin-top:8px"><button class="btn primary" onclick="lsAuthRegister(this)">この端末を登録する</button></div>'
-      +'<div class="note" style="margin-top:6px">コードは、登録済みの翔万の端末の同じ場所から出せるよ。10分だけ有効で、1回だけ使える。</div>';
+      +'<div class="note" style="margin-top:6px">コードは、登録済みの本人の端末の同じ場所から出せるよ。10分だけ有効で、1回だけ使える。</div>';
   }
   h+='<div class="note" id="ls-auth-err" style="margin-top:6px;color:#e08a7a"></div>';
   return h;
@@ -17883,7 +17884,7 @@ function lsTrackTap(key){
     lsSaveMode(); renderListen(); return;
   }
   /* v3.305: tapping a track resets the whole order to that
-     artist's tracks and repeats them (Shoma 2026-12-20:
+     artist's tracks and repeats them (本人 2026-12-20:
      Owner of a Lonely Heartを押したら順番全部リセット
      されてYesの曲をリピートして欲しい). The queue becomes
      the artist's playable rows in list order, shuffle off,
@@ -18100,7 +18101,7 @@ function lsListHTML(){
       const cur=(t.key===lsKey);
       const qIndex=lsQueue.indexOf(t.key);
       /* v3.305: the queue-position number at a track's right
-         is gone entirely (Shoma 2026-12-20: 順番の表示いら
+         is gone entirely (本人 2026-12-20: 順番の表示いら
          ない). v3.300 had already limited it to order-editing
          in dev mode, but public mode still showed it on every
          row (90, 91… in his screenshot), and the artist header
@@ -29173,7 +29174,7 @@ function renderPlay(){
      v3.207: 生成 (the 日本語生成エンジン, v3.205) leaves the
      作詞 list and stands as its own tab between 曲リスト
      and 作詞 — 曲リスト / 生成 / 作詞 / 作曲 / 辞書 / 遊び. */
-  if(playTab==='gen') playTab='list'; /* v3.303: 生成タブ削除 (Shoma 2026-12-20) */
+  if(playTab==='gen') playTab='list'; /* v3.303: 生成タブ削除 (本人 2026-12-20) */
   if(playTab==='lyrics'){ el.innerHTML=playHeadWrap('')+lyricsTabHtml(); if(typeof wireArtMarqueesIn==='function') wireArtMarqueesIn(el); return; }
   if(playTab==='compose'){ el.innerHTML=playHeadWrap('')+composeTabHtml(); if(typeof composeWireSheet==='function') composeWireSheet(); return; }
   if(playTab==='dict'){ el.innerHTML=playHeadWrap('')+dictTabHtml(); return; }
@@ -33884,7 +33885,7 @@ function compArpSplit(tok){
 }
 /* v3.428: 指板で押さえた形は名前|押さえ方（曲ページと同じ
    annotation 形式）でトークンに残す。コード名だけで保存すると
-   図が標準フォームに書き換わる（翔万「こういう形で名前つけて
+   図が標準フォームに書き換わる（本人「こういう形で名前つけて
    登録したらコード名に沿って勝手にコードフォーム書き換えられた！」）。 */
 function compShapeSplit(tok){
   const a=compArpSplit(tok);
@@ -34068,7 +34069,7 @@ function composeSaveMemo(){
 }
 /* v3.422: フォルダボタン — 今まで作った曲メモの一覧。
    v3.425: 作曲画面で保存した曲メモ（composeMemo）だけ。
-   曲リスト側の既存曲は出さない（翔万「これは違う」）。
+   曲リスト側の既存曲は出さない（本人「これは違う」）。
    印が付く前に保存して今開いている分は savedId で拾う。 */
 function composeSavedList(){
   return Object.keys(data.songs||{})
@@ -35526,7 +35527,7 @@ function renderCodePage(){
   scheduleOverlayLayout();
 }
 /* v3.423: 型タブ — 一覧は進行名＋再生ボタンだけの箇条書き
-   （翔万指示「デフォルトは名前だけの箇条書き」）。名前の
+   （本人指示「デフォルトは名前だけの箇条書き」）。名前の
    ボックスを押すと詳細（コード図・説明・ループ・使う）が
    その下に開く。開閉状態は flowOpen に残るので、タブを
    行き来しても開いたまま。 */
@@ -35911,7 +35912,7 @@ function isEssentialChord(name){
   if(!fr.some(f=>f===0)) return false;
   return true;
 }
-/* 使い道の例 (v3.332, Shoma 2026-12-22 01:47): three chord
+/* 使い道の例 (v3.332, 本人 2026-12-22 01:47): three chord
    progressions per type, under 別の押さえ方 in the chart detail.
    Written once as root-relative offsets ([semitones from the
    selected root, suffix]) so all 264 chart chords spell the
@@ -41897,7 +41898,7 @@ function restorePlaceAfterUpdate(){
   }
 }
 let updAvailable=null;
-/* v3.387 (Shoma 2026-12-24 05:52 「反映されてないよ」): GitHub
+/* v3.387 (本人 2026-12-24 05:52 「反映されてないよ」): GitHub
    Pages serves max-age=600, so a fresh ship can sit unseen for
    up to 10 minutes and every fix looked undelivered. The boot
    check now reloads ONCE by itself when a newer version
